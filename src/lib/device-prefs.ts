@@ -1,5 +1,6 @@
 import { DEFAULT_FONT_STEP, FONT_SCALES, TG_BUBBLE_RADIUS, TG_FONT_PX, QUICK_REACTION_COUNT, SEND_KEYS, WALLPAPERS, isOneEmoji, type ChatPrefs, type SendKey, type Wallpaper } from "@/lib/chat/prefs";
 import { isEffectKey, type EffectKey } from "@/lib/motion/effects";
+import { isDkLevel, type DkLevel } from "@/lib/chat/v2/desktop/motion-level";
 
 /**
  * C4.1 — the choices that belong to ONE DEVICE, kept in `localStorage` under `zk-device-prefs` (like Telegram's data settings: a phone on mobile data and a
@@ -55,6 +56,8 @@ export interface DevicePrefs {
   autoDownload?: Partial<Record<Connection, Partial<Record<MediaKind, boolean>>>>;
   mirror?: DeviceMirror;
   effectsOff?: EffectKey[];
+  /** «مستوى الحركة على الكمبيوتر» (absent: the default). Only the computer's look reads it. */
+  motionLevel?: DkLevel;
 }
 
 export interface PrefsStorage {
@@ -99,6 +102,8 @@ export function cleanDevicePrefs(raw: unknown): DevicePrefs {
     const off = [...new Set(raw["effectsOff"].filter(isEffectKey))];
     if (off.length > 0) out.effectsOff = off;
   }
+
+  if (isDkLevel(raw["motionLevel"])) out.motionLevel = raw["motionLevel"];
 
   if (isPlain(raw["mirror"])) {
     const m = raw["mirror"];

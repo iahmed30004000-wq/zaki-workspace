@@ -10,6 +10,20 @@
  */
 @media (min-width: 768px) {
   :root {
+    /* area 0 of the movements (the same values as DK_TOKENS in lib/chat/v2/desktop/motion.desktop.ts) */
+    --dk-slide: 300ms cubic-bezier(0.25, 1, 0.5, 1);
+    --dk-layer: 300ms cubic-bezier(0.33, 1, 0.68, 1);
+    --dk-overshoot: 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dk-menu-in: 150ms cubic-bezier(0.2, 0, 0.2, 1);
+    --dk-menu-out: 200ms ease-in;
+    --dk-fade: 200ms ease;
+    --dk-zoomfade: 150ms ease;
+    --dk-hover: 200ms ease;
+    --dk-row: 150ms ease-in-out;
+    --dk-load: 300ms ease;
+    --dk-ripple: 700ms ease;
+    --dk-ripple-color: rgb(0 0 0 / 0.08);
+    --dk-expand: 250ms ease;
     --dk-accent: #3390ec;
     --dk-own-bubble: #e1ffc7;
     --dk-incoming: #ffffff;
@@ -549,6 +563,41 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+}
+
+/* ═════════ the movements, part 2 («حركات تيليجرام ويب»). Area 0: at «min» (chosen, asked for by the device, or «الانتقالات السلسة» off) every one of them is nothing ═════════ */
+@media (min-width: 768px) {
+  html[data-dk-motion="min"],
+  html[data-fx-off~="transitions"] {
+    --dk-slide: 0s linear;
+    --dk-layer: 0s linear;
+    --dk-overshoot: 0s linear;
+    --dk-menu-in: 0s linear;
+    --dk-menu-out: 0s linear;
+    --dk-fade: 0s linear;
+    --dk-zoomfade: 0s linear;
+    --dk-hover: 0s linear;
+    --dk-row: 0s linear;
+    --dk-load: 0s linear;
+    --dk-ripple: 0s linear;
+    --dk-expand: 0s linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      --dk-slide: 0s linear;
+      --dk-layer: 0s linear;
+      --dk-overshoot: 0s linear;
+      --dk-menu-in: 0s linear;
+      --dk-menu-out: 0s linear;
+      --dk-fade: 0s linear;
+      --dk-zoomfade: 0s linear;
+      --dk-hover: 0s linear;
+      --dk-row: 0s linear;
+      --dk-load: 0s linear;
+      --dk-ripple: 0s linear;
+      --dk-expand: 0s linear;
     }
   }
 }
