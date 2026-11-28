@@ -13,6 +13,8 @@ import { chatHref, chatRouteOf, isListScreen, selectedConversationId } from "@/l
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
 import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { useDkShape } from "@/lib/chat/v2/desktop/layout";
+import { attachDkRipple } from "@/lib/chat/v2/desktop/ripple";
+import { attachLayerShift } from "@/lib/chat/v2/desktop/layer-shift";
 
 export interface ChatShellProps {
   userId: string;
@@ -58,6 +60,23 @@ export function ChatShell({ userId, guest, canMeet, rowMenu, canPurge, tgLook, s
   // C2.8: the trail of addresses, so «back» pops the history when it can (nav-trail.ts)
   useEffect(() => navTrail.visit(pathname ?? ""), [pathname]);
   const [sheet, setSheet] = useState(false);
+  // the computer's movements that need the page itself: the press ripple, and the conversation travelling with the info panel
+  const [dkRoot, setDkRoot] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (desktop !== true || !dkRoot) return;
+    const ripple = attachDkRipple(dkRoot);
+    const pane = dkRoot.querySelector<HTMLElement>("[data-chat-pane]");
+    const shift = pane ? attachLayerShift(pane) : () => undefined;
+    return () => {
+      ripple();
+      shift();
+    };
+  }, [desktop, dkRoot]);
+  // «a conversation is open»: the stylesheet puts the list's new button away (a mark for the page only: the markup the server draws is unchanged)
+  const dkOpen = desktop === true && !isListScreen(route);
+  useEffect(() => {
+    dkRoot?.toggleAttribute("data-dk-open", dkOpen);
+  }, [dkRoot, dkOpen]);
   // C2.7: the column beside the pane where the info panel is drawn on a wide screen (the pane's info host portals into it)
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   // C2.6: the keyboard of the chat, mounted ONCE here (the list and the pane tell it what they hold); only on the computer
@@ -97,7 +116,7 @@ export function ChatShell({ userId, guest, canMeet, rowMenu, canPurge, tgLook, s
   return (
     <InfoSlotContext.Provider value={desktop === true ? infoSlot : null}>
       {/* while the screen size is unknown the pane of a list route is kept off a phone (the list is its screen), so «اختار محادثة» never flashes there */}
-      <div data-chat-shell={desktop === true ? "desktop" : "pending"} {...marker} className={isListScreen(route) && desktop === null ? "flex h-full min-h-0 max-md:hidden" : "flex h-full min-h-0"}>
+      <div ref={setDkRoot} data-chat-shell={desktop === true ? "desktop" : "pending"} {...marker} className={isListScreen(route) && desktop === null ? "flex h-full min-h-0 max-md:hidden" : "flex h-full min-h-0"}>
         {desktop === true ? (
           <div data-chat-slot="" {...(listAway ? ({ "data-dk-away": "", "aria-hidden": true, inert: "" } as Record<string, unknown>) : {})} className="hidden h-full min-h-0 shrink-0 border-e border-border bg-surface md:flex">
             {column}

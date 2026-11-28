@@ -184,7 +184,7 @@ describe("where the panel is drawn (read from the source: there is no browser he
 
   it("the info host draws nothing while `infoOpen` is false, reads only the pane's actions and the header, and toggles nothing itself", () => {
     expect(host).toMatch(/export function InfoHost\(\{ header \}: \{ header: ConversationHeaderDto \}\)/);
-    expect(host).toContain("if (!a.infoOpen) return null");
+    expect(host).toContain("if (!a.infoOpen && !closing) return null");
     expect(host).toContain("<InfoPanel");
     expect(host).not.toMatch(/fetch\(/);
   });

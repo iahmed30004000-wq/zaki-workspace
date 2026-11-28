@@ -14,6 +14,7 @@ import { chatKeys } from "@/lib/chat/cache/keys";
 import { scheduleSync } from "@/lib/chat/cache/runtime";
 import { ct } from "@/lib/chat/text";
 import { useDkShape } from "@/lib/chat/v2/desktop/layout";
+import { useClosing } from "@/lib/chat/v2/desktop/use-closing";
 import { doors } from "@/lib/chat/v2/pane/message-actions";
 import { usePeople } from "@/lib/chat/v2/pane/use-people";
 import { chatHref } from "@/lib/chat/v2/routes";
@@ -48,7 +49,8 @@ export function InfoHost({ header }: { header: ConversationHeaderDto }) {
     closeInfo();
     router.push(chatHref.info(header.id));
   }, [toScreen, closeInfo, router, header.id]);
-  if (!a.infoOpen) return null;
+  const closing = useClosing(a.infoOpen, desktop === true, slot);
+  if (!a.infoOpen && !closing) return null;
   if (toScreen) return null;
 
   // the computer draws the panel in the shell's column; the stylesheet decides whether it pushes the conversation (from 1276 px) or covers it

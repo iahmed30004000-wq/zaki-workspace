@@ -379,7 +379,24 @@
     background: rgb(var(--surface));
     box-shadow: var(--dk-card-shadow);
     overflow: hidden;
-    animation: dk-info-in 300ms cubic-bezier(0.33, 1, 0.68, 1);
+    animation: dk-info-in var(--dk-layer);
+  }
+  /* closing: the panel leaves over the conversation, which has already taken its room back (and travels to its place, lib/chat/v2/desktop/layer-shift.ts) */
+  [data-chat-shell="desktop"] > [data-chat-info-slot][data-leaving] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 40;
+    pointer-events: none;
+    animation: dk-info-out var(--dk-layer) forwards;
+  }
+  @keyframes dk-info-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% - var(--dk-gap)));
+    }
   }
   html:is([data-theme="day"], [data-theme="tg-day"]) [data-chat-shell="desktop"] > [data-chat-info-slot] {
     background: var(--dk-settings-bg);
@@ -599,5 +616,74 @@
       --dk-ripple: 0s linear;
       --dk-expand: 0s linear;
     }
+  }
+
+  /* a row's colour under the pointer comes and goes; the row that is CHOSEN turns at once */
+  [data-chat-list="column"] [data-chat-row],
+  [data-chat-list="column"] [data-saved-entry],
+  [data-chat-list="column"] [data-archived-entry] {
+    transition: background-color var(--dk-row);
+  }
+  [data-chat-list="column"] [data-chat-row][data-selected="true"] {
+    transition: none;
+  }
+  [data-chat-shell="desktop"] header[data-pane-header] :is(button, a) {
+    cursor: pointer;
+    transition: background-color var(--dk-hover);
+  }
+
+  /* area 1: the press ripple */
+  [data-chat-shell="desktop"] [data-dk-ripple] {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  [data-chat-shell="desktop"] [data-dk-ripple] > span {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--dk-ripple-color);
+    animation: dk-ripple var(--dk-ripple) forwards;
+  }
+  @keyframes dk-ripple {
+    from {
+      transform: scale(0);
+      opacity: 1;
+    }
+    to {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  /* area 1: the picture in the conversation's head fades in */
+  [data-chat-shell="desktop"] header[data-pane-header] [data-header-avatar] {
+    animation: dk-appear var(--dk-load);
+  }
+  @keyframes dk-appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* area 1: with a conversation open the new button goes down and away; it comes back while the pointer (or the keyboard) is in the list */
+  [data-chat-list="column"] [data-dk-fab] {
+    transition:
+      transform var(--dk-overshoot),
+      background-color var(--dk-hover);
+  }
+  [data-chat-shell="desktop"][data-dk-open] [data-chat-list="column"] [data-dk-fab] {
+    transform: translateY(100px);
+  }
+  [data-chat-shell="desktop"][data-dk-open] > [data-chat-slot]:is(:hover, :focus-within) [data-chat-list="column"] [data-dk-fab],
+  [data-chat-shell="desktop"] [data-chat-list="column"] [data-dk-fab][data-state="open"] {
+    transform: translateY(0);
+  }
+  [data-chat-shell="desktop"] > [data-chat-slot]:is(:hover, :focus-within) [data-chat-list="column"] [data-dk-scrolled] [data-dk-fab] {
+    transform: translateY(100px);
   }
 }
