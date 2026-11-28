@@ -51,6 +51,9 @@ import { useFolderGroupSpaces } from "@/lib/chat/v2/use-folder-groups";
 import { useGroupActions, useSpaceGroups } from "@/lib/chat/v2/use-space-groups";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
 import { FolderTurn, useFolderTurn, useListScroll } from "@/components/chat/v2/list/tg-list-motion";
+import { PhoneTopicsScreen } from "@/components/chat/v2/topics/phone-topics-screen";
+import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
+import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
 
 /**
  * C2.2 — THE CHAT LIST COLUMN. One component for both shapes of the screen: `column` (the computer: 360 px beside the rail, dragged between 300 and 480,
@@ -93,6 +96,21 @@ export function ChatListColumn(props: ChatListColumnProps) {
     setForumSpace((kept) => nextForumSpace(route, kept, holds));
   }, [route, holds]);
   const forumId = forumShown(route, forumSpace);
+  // «شاشة المواضيع» (a phone with «تيليجرام»): the list collapses into it on the way in and unfolds from it on the way out
+  const topics = useTgPhoneOn() && !column;
+  const [view, setView] = useState<TopicsView>(() => ({ path: pathname ?? "", kind: route.kind, forum: route.kind === "forum" ? route.spaceId : null, arrival: 0, leaving: null }));
+  if (view.path !== (pathname ?? "")) setView(topicsViewAfter(view, pathname ?? "", route));
+  const leaving = topics && route.kind === "list" ? view.leaving : null;
+  const topicsId = topics ? (forumId ?? leaving) : null;
+  const under = useRef<HTMLDivElement>(null);
+  // a tap on a space's row is shown at once (its page is the same empty pane): the address changes here, without a trip to the server
+  const openAtOnce = (event: React.MouseEvent) => {
+    if (!topics || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const href = (event.target as HTMLElement).closest?.("a")?.getAttribute("href");
+    if (!href || chatRouteOf(href).kind !== "forum") return;
+    event.preventDefault();
+    window.history.pushState(null, "", href);
+  };
   const forum = (spaceId: string) => (
     <ForumView spaceId={spaceId} variant={variant} userId={props.userId} guest={props.guest} rowMenu={props.rowMenu} canPurge={props.canPurge} selectedId={selectedConversationId(route)} />
   );
@@ -105,10 +123,25 @@ export function ChatListColumn(props: ChatListColumnProps) {
       style={column ? { width } : undefined}
     >
       {/* the list stays where it is (its folder, its search, its scroll) while the forum view is drawn over it; it is out of the tab order meanwhile */}
-      <div className="flex min-h-0 flex-1 flex-col" aria-hidden={forumId ? true : undefined} {...(forumId ? ({ inert: "" } as Record<string, string>) : {})}>
+      <div ref={under} className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : undefined} aria-hidden={forumId ? true : undefined} {...(forumId ? ({ inert: "" } as Record<string, string>) : {})}>
         <ListScreen {...props} selectedId={selectedConversationId(route)} rail={column && isRailWidth(width)} />
       </div>
-      {forumId ? (
+      {topicsId ? (
+        <div data-chat-forum-screen="" className="absolute inset-0 z-40">
+          <PhoneTopicsScreen
+            spaceId={topicsId}
+            userId={props.userId}
+            guest={props.guest}
+            rowMenu={props.rowMenu}
+            canPurge={props.canPurge}
+            selectedId={selectedConversationId(route)}
+            arrival={view.arrival}
+            leaving={leaving !== null}
+            onGone={() => setView((now) => ({ ...now, leaving: null, arrival: 0 }))}
+            listRef={under}
+          />
+        </div>
+      ) : forumId ? (
         column ? (
           forum(forumId)
         ) : (
@@ -241,6 +274,8 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   // a finger across the list goes to the next or the previous folder (`src/lib/chat/v2/folder-swipe.ts`); the click on a tab does the same
   // «تيليجرام»: another folder slides in from its side (the stylesheet), and scrolling down puts the search pill and the round button away
   const tg = useTgPhoneOn() && tall;
+  // «شاشة المواضيع»: the topics of the spaces on the list are asked for before one is tapped, so it opens with its rows
+  useWarmSpaces(tg ? rows.filter((row) => row.kind === "SPACE").map((row) => row.id) : []);
   const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg);
   const scroll = useListScroll(tg, folder);
   const swipe = useFolderSwipe((way) => {

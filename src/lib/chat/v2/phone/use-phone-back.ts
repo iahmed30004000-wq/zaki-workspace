@@ -2,7 +2,7 @@
 
 import { useCallback, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { backActionFor, navTrail } from "@/lib/chat/v2/phone/nav-trail";
+import { backActionFor, backTargetFor, navTrail } from "@/lib/chat/v2/phone/nav-trail";
 import { TG_MOTION } from "@/lib/chat/v2/phone/motion";
 import { effectOn } from "@/lib/motion/effects";
 import { tgPhoneNow } from "@/components/shell/tg-phone";
@@ -35,10 +35,15 @@ function fadeAway(done: () => void): boolean {
 export function usePhoneBack(): { go: (target: string) => void; onLinkClick: (target: string) => (event: MouseEvent) => void } {
   const router = useRouter();
   const go = useCallback(
-    (target: string) => {
+    (asked: string) => {
+      // «تيليجرام»: from a topic's chat the way back is to the topics it was opened from
+      const target = tgPhoneNow() ? backTargetFor(navTrail, asked) : asked;
       const leave = () => {
         if (backActionFor(navTrail, target) === "back") router.back();
-        else router.replace(target, { scroll: false });
+        else {
+          navTrail.replacing();
+          router.replace(target, { scroll: false });
+        }
       };
       const byFinger = dragged;
       dragged = false;

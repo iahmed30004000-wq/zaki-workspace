@@ -230,7 +230,8 @@ describe("a row subscribes to ITSELF (the structure that makes one new message r
     expect(virtualSrc).toContain('from "@tanstack/react-virtual"');
     expect(virtualSrc).toContain("export const OVERSCAN = 8;");
     expect(virtualSrc).toContain("overscan: OVERSCAN");
-    expect(virtualSrc).toContain("rowHeight = rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT");
+    // a screen with rows of its own (the phone's topics screen) may give its height; the list's stay 72 / 76
+    expect(virtualSrc).toContain("rowHeight = rowPx ?? (rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT)");
   });
 });
 

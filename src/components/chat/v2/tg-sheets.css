@@ -82,6 +82,75 @@
   }
 }
 
+/*
+ * «شاشة المواضيع» (the phone's topics screen). The collapse itself is script-driven (topics-collapse.ts, which asks the effects choice itself); here are
+ * the strip's number, the finger's directions, and the small movements: the bar, another space's topics, and the rows that replace the grey bars.
+ */
+.zk-topics-badge {
+  /* the ring is the strip's own ground: white on the light look, dark on the dark one, as the target screenshot draws it */
+  border: 2px solid rgb(var(--surface));
+  background-color: rgb(55 65 81);
+  color: rgb(255 255 255);
+}
+/* the browser keeps the vertical scroll; a sideways finger is the screen's */
+[data-topics-screen] [data-chat-rows],
+[data-topics-screen] [data-topics-strip],
+[data-topics-screen] [data-topic-row],
+[data-topics-screen] [data-group-row] {
+  touch-action: pan-y;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-fx-off~="transitions"]) [data-topics-bar] {
+    transition: transform var(--tg-topics-bar-ms, 200ms) ease-out;
+  }
+  html:not([data-fx-off~="transitions"]) [data-topics-swap="next"] {
+    animation: zk-topics-next var(--tg-topics-swap-ms, 220ms) ease-out both;
+  }
+  html:not([data-fx-off~="transitions"]) [data-topics-swap="prev"] {
+    animation: zk-topics-prev var(--tg-topics-swap-ms, 220ms) ease-out both;
+  }
+  html:not([data-fx-off~="transitions"]) [data-topics-title][data-way] {
+    animation: zk-topics-fade var(--tg-topics-swap-ms, 220ms) ease-out both;
+  }
+  html:not([data-fx-off~="transitions"]) [data-topics-rows][data-fresh] {
+    animation: zk-topics-fade var(--tg-topics-rows-fade-ms, 150ms) ease-out both;
+  }
+}
+/* a conversation's rows fade in over its grey bubbles */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-fx-off~="transitions"]) [data-message-viewport][data-arrived] [role="log"] {
+    animation: zk-topics-fade 150ms ease-out both;
+  }
+}
+@keyframes zk-topics-next {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tg-topics-swap-shift-px, 24px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes zk-topics-prev {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--tg-topics-swap-shift-px, 24px)));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes zk-topics-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* the option being dragged by its handle stands out */
 .tg-poll-row[data-dragging] {
   background-color: rgb(var(--surface-2));
