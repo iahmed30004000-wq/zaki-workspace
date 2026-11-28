@@ -38,6 +38,7 @@ export function ListMenu({ guest, onNewGroup }: { guest: boolean; onNewGroup?: (
     if (id) router.push(`/chat/${encodeURIComponent(id)}`);
     else setMissed(true);
   };
+  if (items.length === 0) return null;
   return (
     <>
       <DropdownMenu>

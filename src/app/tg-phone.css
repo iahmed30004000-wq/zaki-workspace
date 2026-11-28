@@ -181,6 +181,11 @@
   [data-tg-phone] header[data-pane-header] [data-privacy-dm] + [data-privacy-dot] {
     display: none;
   }
+  /* the owner (29/11): no three dots over the list. With the bottom bar drawn they hold nothing of their own: the contacts are a tab, a new group is under the round
+     button and the saved messages are a row of the list. Without that bar they stay, so nothing is lost */
+  [data-tg-phone][data-tg-bar] [data-chat-phone-bar] [data-list-menu] {
+    display: none;
+  }
 
   /* ───────── the time at the end of the words' last line, bottom left, as in his pictures ───────── */
   [data-tg-phone] [data-message-row] [data-bubble-footer] {

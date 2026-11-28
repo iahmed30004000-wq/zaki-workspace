@@ -21,6 +21,11 @@ describe("over the chat list: the name, then icons with no words", () => {
     expect(bar).not.toContain("data-tg-quiet");
   });
 
+  it("no three dots while the bottom bar is drawn (everything in them is reached from elsewhere), and never an empty menu", () => {
+    expect(SRC("app/tg-phone.css")).toContain("[data-tg-phone][data-tg-bar] [data-chat-phone-bar] [data-list-menu] {\n    display: none;");
+    expect(menu).toContain("if (items.length === 0) return null;");
+  });
+
   it("the word never touches the screen's edge, and no letter stands beside it", () => {
     expect(bar).toContain('"" : "px-3"');
     expect(bar).not.toContain("data-brand-mark");
