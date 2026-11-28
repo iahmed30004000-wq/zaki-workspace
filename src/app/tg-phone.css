@@ -274,6 +274,17 @@
   [data-tg-phone] [data-folder-swipe] [data-chat-row] {
     touch-action: pan-y;
   }
+  /* the small topic names under a space's row are words, not doors: a tap anywhere on the row opens the space's topics */
+  [data-tg-phone] [data-chat-list] [data-row-chips] {
+    pointer-events: none;
+  }
+  /* a conversation on its way shows its own shape in grey, not the app's loading page (chat/[id]/loading.tsx) */
+  [data-tg-phone] [data-chat-loading-page] {
+    display: none;
+  }
+  [data-tg-phone] [data-chat-loading-chat] {
+    display: flex;
+  }
   /* the dots under the last letter («ذكي»، «الملف الشخصي») are not cut by the one-line boxes */
   [data-tg-phone] [data-chat-phone-search="closed"] h1,
   [data-tg-phone] [data-tg-tab-bar] a > span:last-child {
