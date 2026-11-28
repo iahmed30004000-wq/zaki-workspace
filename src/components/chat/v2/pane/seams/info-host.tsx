@@ -75,6 +75,7 @@ export function InfoHost({ header }: { header: ConversationHeaderDto }) {
         scheduleSync(qc);
       }}
       {...(onClose ? { onClose } : {})}
+      {...(docked ? { desk: true } : {})}
     />
   );
 

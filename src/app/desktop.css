@@ -687,3 +687,260 @@
     transform: translateY(100px);
   }
 }
+
+/* ═════════ part 2, areas 2 and 3: the info panel in the computer's column (components/chat/v2/info/info-desk.tsx) ═════════ */
+@media (min-width: 768px) {
+  [data-info-desk] {
+    background: transparent;
+  }
+  /* the head: 64 high, fixed; the page's grey (the card's own ground in the dark looks) */
+  [data-info-desk] [data-info-head] {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 14px;
+    height: 64px;
+    padding-inline: 12px;
+  }
+  [data-info-desk] [data-info-head] > button {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color var(--dk-hover);
+  }
+  [data-info-desk] [data-info-head] > button:hover {
+    background: rgb(var(--fg) / 0.06);
+  }
+  [data-info-desk] [data-info-titles] {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  [data-info-desk] [data-info-titles] > span {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transition: opacity var(--dk-fade);
+  }
+  [data-info-desk] [data-info-titles] > span + span,
+  [data-info-desk][data-back] [data-info-titles] > span {
+    opacity: 0;
+  }
+  [data-info-desk][data-back] [data-info-titles] > span + span {
+    opacity: 1;
+  }
+  /* «✕» into the back arrow: the two strokes shrink into its head (at the right, where «back» points on this page) and the shaft grows */
+  [data-info-desk] [data-info-lead-icon] line {
+    transform-origin: 12px 12px;
+    transition:
+      transform var(--dk-slide),
+      opacity var(--dk-slide);
+  }
+  [data-info-desk] [data-info-lead-icon] [data-stroke="shaft"] {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  [data-info-desk][data-back] [data-info-lead-icon] [data-stroke="a"] {
+    transform: translate(3.5px, -3.5px) scale(0.5834);
+  }
+  [data-info-desk][data-back] [data-info-lead-icon] [data-stroke="b"] {
+    transform: translate(3.5px, 3.5px) scale(0.5834);
+  }
+  [data-info-desk][data-back] [data-info-lead-icon] [data-stroke="shaft"] {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  /* the picture, 120, in the middle; the name 20/500 and its line 14 grey */
+  [data-info-desk] [data-info-hero] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 16px 16px;
+    text-align: center;
+  }
+  [data-info-desk] [data-info-photo] {
+    display: block;
+    width: 120px;
+    height: 120px;
+    overflow: hidden;
+    border-radius: 9999px;
+    cursor: pointer;
+    view-transition-name: zk-profile;
+  }
+  [data-info-desk] [data-info-photo] > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: dk-appear var(--dk-load);
+  }
+  [data-info-desk] [data-info-who] {
+    max-width: 100%;
+    margin-top: 12px;
+  }
+  [data-info-desk] [data-info-who] h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 20px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  [data-info-desk] [data-info-who] p {
+    font-size: 14px;
+    color: rgb(var(--fg-muted));
+  }
+  /* opened: a square across the panel, the name and its line in white at its foot, at the start (the reference's «left», mirrored) */
+  [data-info-desk] [data-info-hero][data-expanded] {
+    padding: 0 0 8px;
+  }
+  [data-info-desk] [data-info-hero][data-expanded] [data-info-photo] {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 0;
+  }
+  [data-info-desk] [data-info-hero][data-expanded] [data-info-who] {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 8px;
+    margin: 0;
+    padding: 28px 20px 12px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+    color: #fff;
+    text-align: start;
+    pointer-events: none;
+  }
+  [data-info-desk] [data-info-hero][data-expanded] [data-info-who] h3 {
+    justify-content: flex-start;
+  }
+  [data-info-desk] [data-info-hero][data-expanded] [data-info-who] p {
+    color: rgb(255 255 255 / 0.75);
+  }
+  /* the browser's own change of shape, 250: only while the panel asked for it, so the theme's reveal keeps its own timing */
+  html.zk-dk-vt::view-transition-group(*),
+  html.zk-dk-vt::view-transition-old(*),
+  html.zk-dk-vt::view-transition-new(*) {
+    animation-duration: 250ms;
+    animation-timing-function: ease;
+  }
+
+  /* the cards: white, 41 round, 8 inside, a soft shadow; their rows 64 high and 27 round */
+  [data-info-desk] [data-info-card],
+  [data-info-desk] [data-info-mute] {
+    margin: 8px 12px 0;
+    padding: 8px;
+    border-radius: 41px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.05);
+  }
+  [data-info-desk] [data-info-card]:empty {
+    display: none;
+  }
+  [data-info-desk] [data-info-card] > div > p,
+  [data-info-desk] [data-info-card] > p {
+    padding: 8px 14px;
+  }
+  [data-info-desk] [data-info-card] :is(a, button) {
+    min-height: 64px;
+    border-radius: 27px;
+    cursor: pointer;
+    transition: background-color var(--dk-row);
+  }
+
+  /* area 3: everything goes under the fixed head; the shared media's tabs stop 16 under it as a floating pill, with a frosted band the pictures pass beneath */
+  [data-info-desk] [data-info-tabs-desk] {
+    margin-top: 12px;
+    padding-bottom: 12px;
+  }
+  [data-info-desk] [data-info-sticky] {
+    position: sticky;
+    top: 16px;
+    z-index: 2;
+    isolation: isolate;
+    margin: 0 12px 8px;
+  }
+  [data-info-desk] [data-info-sticky]::before {
+    content: "";
+    position: absolute;
+    inset-inline: -12px;
+    top: -16px;
+    z-index: -1;
+    height: 64px;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(rgb(var(--surface-2)), rgb(var(--surface-2) / 0));
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(#000 65%, transparent);
+    mask-image: linear-gradient(#000 65%, transparent);
+    transition: opacity var(--dk-fade);
+  }
+  [data-info-desk][data-back] [data-info-sticky]::before {
+    opacity: 1;
+  }
+  [data-info-desk] [data-info-sticky] > [role="tablist"] {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 48px;
+    padding: 6px;
+    border-radius: 24px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 8px #0000001a;
+  }
+  [data-info-desk] [data-info-sticky] [role="tab"] {
+    flex-shrink: 0;
+    height: 36px;
+    min-height: 36px;
+    padding-inline: 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  /* the list under the pill, on its own white card; always tall enough for the pill to reach the head */
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"] {
+    min-height: calc(100vh - 176px);
+    margin-inline: 12px;
+    border-radius: 41px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.05);
+    padding-block: 8px;
+  }
+
+  /* the panel's own thin thumb: it shows while the panel moves and fades away after */
+  [data-info-desk] [data-info-scroll] {
+    scrollbar-width: none;
+  }
+  [data-info-desk] [data-info-scroll]::-webkit-scrollbar {
+    display: none;
+  }
+  [data-info-desk] [data-info-thumb] {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 3px;
+    z-index: 4;
+    width: 4px;
+    height: 0;
+    border-radius: 4px;
+    background: rgb(var(--fg) / 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dk-load);
+  }
+  [data-info-desk] [data-info-frame][data-scrolling] > [data-info-thumb] {
+    opacity: 1;
+  }
+}

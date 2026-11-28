@@ -50,7 +50,7 @@ const NO_MESSAGES: never[] = [];
  * `phone` («تيليجرام على التلفون», the phone's info page): the members first, pills that scroll sideways and are swiped between, links under their month with a
  * letter tile, voice notes in the app's own player; `onCounter` hands the page's bar the active tab's line («85 رابطًا»).
  */
-export function InfoTabs({ header, people = null, initialTab, phone = false, onCounter }: { header: ConversationHeaderDto; people?: PaneMembers | null; initialTab?: InfoTabId; phone?: boolean; onCounter?: (line: string | null) => void }) {
+export function InfoTabs({ header, people = null, initialTab, phone = false, onCounter, desk = false }: { header: ConversationHeaderDto; people?: PaneMembers | null; initialTab?: InfoTabId; phone?: boolean; onCounter?: (line: string | null) => void; /** the computer's panel: the tabs are a floating pill that sticks under the panel's head */ desk?: boolean }) {
   const router = useRouter();
   const provided = useInfoJump();
   const jump = React.useCallback(
@@ -157,6 +157,23 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
           <div key={active} data-from={from ?? undefined} className={from ? "tg-tab-in p-2" : "p-2"} style={tgMotionVars(["tabSwitchMs"])}>
             {body}
           </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (desk) {
+    return (
+      <section data-info-tabs data-info-tabs-desk="">
+        <div data-info-sticky="">
+          <div role="tablist" aria-label={ct("chatinfo.tabs.label")} onKeyDown={onKeyDown} className="tg-no-scrollbar flex gap-1 overflow-x-auto">
+            {tabs.map((tab) => (
+              <TabButton key={tab.id} tab={tab} selected={tab.id === active} onSelect={() => choose(tab.id)} />
+            ))}
+          </div>
+        </div>
+        <div role="tabpanel" id={`info-panel-${active}`} aria-labelledby={`info-tab-${active}`} data-info-tab-panel={active} className="px-2 pb-3 pt-1">
+          {body}
         </div>
       </section>
     );

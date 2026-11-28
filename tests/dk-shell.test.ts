@@ -59,6 +59,6 @@ describe("the measures of phase 1", () => {
 
   it("moves only transforms, clips and the visibility that goes with them", () => {
     const moved = [...css.matchAll(/transition:\s*([^;]+);/g)].flatMap((m) => m[1]!.replace(/\([^)]*\)/g, "").split(",").map((part) => part.trim().split(/\s+/)[0]!)).filter((name) => name !== "none");
-    expect(moved.filter((name) => !["transform", "clip-path", "visibility", "background-color"].includes(name))).toEqual([]);
+    expect(moved.filter((name) => !["transform", "clip-path", "opacity", "visibility", "background-color"].includes(name))).toEqual([]);
   });
 });

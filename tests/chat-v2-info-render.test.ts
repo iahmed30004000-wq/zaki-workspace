@@ -492,7 +492,7 @@ describe("C3d — where it is wired (read from the source: there is no browser h
 
   it("the panel mounts the tabs and still imports nothing of the pane's provider", () => {
     const panel = read("src/components/chat/v2/info/info-panel.tsx");
-    expect(panel).toContain("<InfoTabs header={header} people={people} />");
+    expect(panel).toContain("<InfoTabs header={header} people={people} {...(desk ? { desk: true } : {})} />");
     for (const file of ["info-panel.tsx", "info-tabs.tsx", "info-jump.tsx", "list-search-results.tsx"]) {
       expect(read(`src/components/chat/v2/info/${file}`), file).not.toContain("pane-actions");
     }
