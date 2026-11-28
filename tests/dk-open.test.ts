@@ -37,7 +37,9 @@ describe("the conversation travels with the info panel", () => {
 describe("what the stylesheet does when a conversation opens", () => {
   it("sends the new button 100 px down with a small bounce, and brings it back under the pointer", () => {
     expect(css).toMatch(/\[data-dk-open\] \[data-chat-list="column"\] \[data-dk-fab\] \{\n    transform: translateY\(100px\);/);
-    expect(css).toContain(":is(:hover, :focus-within)");
+    // under the pointer, or while the KEYBOARD is in the list (a clicked row keeps the focus: that must not bring the button back)
+    expect(css).toContain(":is(:hover, :has(:focus-visible))");
+    expect(css).not.toContain(":focus-within) [data-chat-list");
     expect(css).toContain("transform var(--dk-overshoot),");
   });
   it("turns the chosen row at once, fades the head's picture in, and lets the panel leave on the «layer» curve", () => {

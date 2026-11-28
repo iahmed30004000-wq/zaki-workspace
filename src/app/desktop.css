@@ -601,6 +601,12 @@
     --dk-ripple: 0s linear;
     --dk-expand: 0s linear;
   }
+  html[data-dk-motion="min"] [data-chat-shell="desktop"] *,
+  html[data-dk-motion="min"] [data-chat-shell="desktop"] *::before,
+  html[data-fx-off~="transitions"] [data-chat-shell="desktop"] *,
+  html[data-fx-off~="transitions"] [data-chat-shell="desktop"] *::before {
+    transition-duration: 0s !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       --dk-slide: 0s linear;
@@ -679,11 +685,11 @@
   [data-chat-shell="desktop"][data-dk-open] [data-chat-list="column"] [data-dk-fab] {
     transform: translateY(100px);
   }
-  [data-chat-shell="desktop"][data-dk-open] > [data-chat-slot]:is(:hover, :focus-within) [data-chat-list="column"] [data-dk-fab],
+  [data-chat-shell="desktop"][data-dk-open] > [data-chat-slot]:is(:hover, :has(:focus-visible)) [data-chat-list="column"] [data-dk-fab],
   [data-chat-shell="desktop"] [data-chat-list="column"] [data-dk-fab][data-state="open"] {
     transform: translateY(0);
   }
-  [data-chat-shell="desktop"] > [data-chat-slot]:is(:hover, :focus-within) [data-chat-list="column"] [data-dk-scrolled] [data-dk-fab] {
+  [data-chat-shell="desktop"] > [data-chat-slot]:is(:hover, :has(:focus-visible)) [data-chat-list="column"] [data-dk-scrolled] [data-dk-fab] {
     transform: translateY(100px);
   }
 }
