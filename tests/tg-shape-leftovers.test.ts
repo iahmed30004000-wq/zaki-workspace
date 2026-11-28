@@ -5,22 +5,25 @@ import { describe, expect, it } from "vitest";
 /** The three places the phone still differed from the owner's pictures (2026-11-27): the bar over the chat list, over the settings and the profile, and the line under a name. */
 const SRC = (p: string) => readFileSync(join(__dirname, "..", "src", ...p.split("/")), "utf8").replace(/\r\n/g, "\n");
 
-describe("over the chat list only the name and the «⋮»", () => {
+describe("over the chat list: the name, then icons with no words", () => {
   const bar = SRC("components/chat/v2/phone/list-bar.tsx");
   const menu = SRC("components/chat/v2/list/list-menu.tsx");
 
-  it("«☰» and the notifications move INTO the «⋮», only where the new look draws that menu and there is a drawer to open", () => {
+  it("«☰», the notifications and the sliding day and night switch stand ON the bar (the owner, 28/11), not inside the «⋮»", () => {
     expect(bar).toContain("const tidy = tg && menu !== undefined && openDrawer !== null;");
-    expect(bar).toContain("{bridge?.openDrawer && !tidy ? (");
-    expect(bar).toContain("<ListMenuExtrasContext.Provider value={extras}>{menu}</ListMenuExtrasContext.Provider>");
-    expect(menu).toContain('data-list-menu-item="drawer"');
-    expect(menu).toContain('data-list-menu-item="notifications"');
+    expect(bar).toContain("{tidy && openDrawer !== null ? (");
+    expect(bar).toContain("<ThemeSwitch />");
+    expect(bar).toContain("<ThemeOnBarContext.Provider value={tidy}>{menu}</ThemeOnBarContext.Provider>");
+    expect(menu).not.toContain('data-list-menu-item="drawer"');
+    expect(menu).not.toContain('data-list-menu-item="notifications"');
+    expect(menu).toContain('.filter((item) => item !== "theme" || !themeOnBar)');
+    // the bell is always there: nothing hides it while it has no count
+    expect(bar).not.toContain("data-tg-quiet");
   });
 
-  it("the bell is still there while something is unread: it hides only while it has no count and was not asked for", () => {
-    expect(SRC("components/notification-bell.tsx")).toContain('data-unread-badge=""');
-    expect(SRC("app/tg-phone.css")).toContain("[data-tg-phone] [data-chat-phone-trailing][data-tg-quiet]:not(:has([data-unread-badge])) {");
-    expect(bar).toContain('{...(tidy && !bellAsked ? { "data-tg-quiet": "" } : {})}');
+  it("the word never touches the screen's edge, and no letter stands beside it", () => {
+    expect(bar).toContain('"" : "px-3"');
+    expect(bar).not.toContain("data-brand-mark");
   });
 });
 
