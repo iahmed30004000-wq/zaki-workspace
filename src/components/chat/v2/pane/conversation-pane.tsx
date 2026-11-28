@@ -27,7 +27,7 @@ import { hideMessage } from "@/lib/chat/cache/writer";
 import { useChatHeader, useChatRow } from "@/lib/chat/cache/selectors";
 import { useConversationHistory, type ConversationHistory } from "@/lib/chat/history/use-conversation-history";
 import { ct } from "@/lib/chat/text";
-import { useIsWide } from "@/lib/chat/v2/info/use-wide";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 import { bubbleFactsOf, sameFacts } from "@/lib/chat/v2/pane/bubble-facts";
 import type { PaneMembers } from "@/lib/chat/v2/pane/composer-detail";
 import { usePeople } from "@/lib/chat/v2/pane/use-people";
@@ -109,9 +109,9 @@ function SearchPanel({ conversationId, people }: { conversationId: string; peopl
  */
 function InfoJumpProvider({ children }: { children: React.ReactNode }) {
   const commands = usePaneCommands();
-  const wide = useIsWide();
+  const shape = useDkShape();
   const slot = useInfoSlot();
-  const docked = wide === true && slot !== null;
+  const docked = shape === "wide" && slot !== null;
   const jump = React.useCallback(
     (messageId: string) => {
       if (!docked) commands.closeInfo();

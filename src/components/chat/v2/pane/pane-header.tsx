@@ -174,7 +174,7 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
           : "flex min-h-14 items-center gap-2 border-b border-border bg-surface px-2 pt-[env(safe-area-inset-top)] md:px-3 md:pt-0"
       }
     >
-      <Link href={chatHref.list} aria-label={ct("chatc.back")} onClick={onLinkClick(chatHref.list)} className={`${iconButton} md:hidden`}>
+      <Link href={chatHref.list} data-header-back="" aria-label={ct("chatc.back")} onClick={onLinkClick(chatHref.list)} className={`${iconButton} md:hidden`}>
         <ArrowRight aria-hidden="true" className="size-5" />
       </Link>
       {/* S5.4: the picture, the name and the line under it are ONE block with ONE button stretched over all of it (a tap on any of them opens the info); the lock chip is its own button above it, so no button holds another */}

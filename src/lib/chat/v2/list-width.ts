@@ -42,6 +42,17 @@ export function readListWidth(storage: DraftStorage | null = browserStorage()): 
   }
 }
 
+/** Did the person ever choose a width on this device? (A damaged or a stranger's value is no choice.) */
+export function hasListWidth(storage: DraftStorage | null = browserStorage()): boolean {
+  if (!storage) return false;
+  try {
+    const raw = storage.getItem(LIST_WIDTH_KEY);
+    return !!raw && /^\d{2,3}$/.test(raw) && (Number(raw) >= 100 || Number(raw) === LIST_RAIL_WIDTH);
+  } catch {
+    return false;
+  }
+}
+
 export function saveListWidth(width: number, storage: DraftStorage | null = browserStorage()): void {
   if (!storage) return;
   try {

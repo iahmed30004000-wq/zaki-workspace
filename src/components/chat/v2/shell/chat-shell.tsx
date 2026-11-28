@@ -12,6 +12,7 @@ import { phoneBackOf, phoneScreenOf } from "@/lib/chat/v2/phone/screens";
 import { chatHref, chatRouteOf, isListScreen, selectedConversationId } from "@/lib/chat/v2/routes";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
 import { useIsDesktop } from "@/lib/chat/v2/use-media";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 
 export interface ChatShellProps {
   userId: string;
@@ -50,6 +51,9 @@ export function ChatShell({ userId, guest, canMeet, rowMenu, canPurge, tgLook, s
   const marker = screen === "other" ? {} : { "data-chat-screen": screen, "data-frame-bars": screen === "conversation" || screen === "info" ? "hide-all" : "hide-top" };
   const desktop = useIsDesktop();
   const tgPhone = useTgPhoneOn();
+  // the computer's look («تيليجرام ويب»): at tablet width there is ONE column, and the list slides over the conversation
+  const dkShape = useDkShape();
+  const listAway = dkShape === "tablet" && !isListScreen(route);
   const router = useRouter();
   // C2.8: the trail of addresses, so «back» pops the history when it can (nav-trail.ts)
   useEffect(() => navTrail.visit(pathname ?? ""), [pathname]);
@@ -95,7 +99,7 @@ export function ChatShell({ userId, guest, canMeet, rowMenu, canPurge, tgLook, s
       {/* while the screen size is unknown the pane of a list route is kept off a phone (the list is its screen), so «اختار محادثة» never flashes there */}
       <div data-chat-shell={desktop === true ? "desktop" : "pending"} {...marker} className={isListScreen(route) && desktop === null ? "flex h-full min-h-0 max-md:hidden" : "flex h-full min-h-0"}>
         {desktop === true ? (
-          <div data-chat-slot="" className="hidden h-full min-h-0 shrink-0 border-e border-border bg-surface md:flex">
+          <div data-chat-slot="" {...(listAway ? ({ "data-dk-away": "", "aria-hidden": true, inert: "" } as Record<string, unknown>) : {})} className="hidden h-full min-h-0 shrink-0 border-e border-border bg-surface md:flex">
             {column}
           </div>
         ) : null}
