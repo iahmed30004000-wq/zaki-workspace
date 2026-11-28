@@ -60,7 +60,8 @@ describe("where the look reaches the list", () => {
     expect(LAYOUT).toContain('isFeatureOn(actor.orgId, "tgLook")');
     expect(SHELL).toContain("tgLook?: boolean");
     expect(COLUMN).toContain("tgLook?: boolean");
-    expect(COLUMN).toContain("pill={tgLook === true}");
+    // the computer's strip is always the floating pill (the web look, phase 1); the phone's follows the switch
+    expect(COLUMN).toContain("pill={tgLook === true || !tall}");
   });
   it("the menu sits in the phone's bar and in the computer's header, only under the look", () => {
     expect(COLUMN).toContain("tgLook === true ? { menu: <ListMenu");

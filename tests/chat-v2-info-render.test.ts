@@ -189,11 +189,13 @@ describe("where the panel is drawn (read from the source: there is no browser he
     expect(host).not.toMatch(/fetch\(/);
   });
 
-  it("from 1024 px the panel is a 360 px column beside the pane (a portal into the shell's slot); below it an overlay sheet from the END side", () => {
+  it("on the computer the panel is a portal into the shell's slot (the stylesheet: it pushes from 1276 px, covers below); without a slot, an overlay sheet from the END side", () => {
     expect(host).toContain("createPortal(");
     expect(host).toContain('side="end"');
     expect(host).toContain("<Sheet ");
-    expect(read("src/lib/chat/v2/info/use-wide.ts")).toContain("(min-width: 1024px)");
+    expect(host).toContain("const docked = desktop === true && slot !== null");
+    expect(host).toContain("const pushes = docked && shape === \"wide\"");
+    expect(read("src/app/desktop.css")).toContain("[data-chat-info-slot]");
     expect(read("src/components/chat/v2/info/info-frame.tsx")).toContain("w-[22.5rem]");
     expect(shell).toContain("data-chat-info-slot");
     expect(shell).toContain("InfoSlotContext.Provider");
@@ -201,7 +203,7 @@ describe("where the panel is drawn (read from the source: there is no browser he
 
   it("the search button opens the pane's search, and on the sheet closes the sheet first so the search is not hidden behind it", () => {
     expect(host).toContain("a.openSearch()");
-    expect(host).toMatch(/if \(!docked\) a\.closeInfo\(\)/);
+    expect(host).toMatch(/if \(!pushes\) a\.closeInfo\(\)/);
   });
 
   it("a topic change goes through the pane's `call` with the topics door, then the header is asked for again", () => {

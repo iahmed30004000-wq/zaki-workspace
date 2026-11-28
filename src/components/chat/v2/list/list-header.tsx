@@ -22,6 +22,7 @@ export function ListHeader({
   onNewTopic,
   searchId,
   menu,
+  lead,
 }: {
   query: string;
   onQuery: (value: string) => void;
@@ -34,10 +35,13 @@ export function ListHeader({
   searchId: string;
   /** S6.6 «شكل تيليجرام»: the list's main «⋮» menu, at the end of the row */
   menu?: React.ReactNode;
+  /** the computer's «☰», at the start of the row */
+  lead?: React.ReactNode;
 }) {
   return (
-    <div className="relative shrink-0">
+    <div data-list-header="" className="relative shrink-0">
       <div className="flex items-center gap-2 px-3 py-2">
+        {lead}
         <div className="relative min-w-0 flex-1">
           <label htmlFor={searchId} className="sr-only">
             {ct("chatui.search.label")}

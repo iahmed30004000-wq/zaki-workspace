@@ -13,7 +13,7 @@ import { usePaneActions } from "@/components/chat/v2/pane/pane-actions";
 import { chatKeys } from "@/lib/chat/cache/keys";
 import { scheduleSync } from "@/lib/chat/cache/runtime";
 import { ct } from "@/lib/chat/text";
-import { useIsWide } from "@/lib/chat/v2/info/use-wide";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 import { doors } from "@/lib/chat/v2/pane/message-actions";
 import { usePeople } from "@/lib/chat/v2/pane/use-people";
 import { chatHref } from "@/lib/chat/v2/routes";
@@ -36,7 +36,7 @@ export function InfoHost({ header }: { header: ConversationHeaderDto }) {
   const a = usePaneActions();
   const qc = useQueryClient();
   const slot = useInfoSlot();
-  const wide = useIsWide();
+  const shape = useDkShape();
   const people = usePeople(header.id, header.memberCount);
   const router = useRouter();
   const desktop = useIsDesktop();
@@ -51,7 +51,9 @@ export function InfoHost({ header }: { header: ConversationHeaderDto }) {
   if (!a.infoOpen) return null;
   if (toScreen) return null;
 
-  const docked = wide === true && slot !== null;
+  // the computer draws the panel in the shell's column; the stylesheet decides whether it pushes the conversation (from 1276 px) or covers it
+  const docked = desktop === true && slot !== null;
+  const pushes = docked && shape === "wide";
   const topicCall = (patch: { closed?: boolean; archived?: boolean }) =>
     void a.call(doors.topic(header.id, patch), "chath.menu.done").then((ok) => {
       if (ok) void qc.invalidateQueries({ queryKey: chatKeys.header(header.id), exact: true });
@@ -61,8 +63,8 @@ export function InfoHost({ header }: { header: ConversationHeaderDto }) {
       header={header}
       people={people}
       onSearch={() => {
-        // on the sheet the search would sit behind it: close the sheet first
-        if (!docked) a.closeInfo();
+        // a panel that covers the conversation (and the sheet) would hide the search: it is closed first
+        if (!pushes) a.closeInfo();
         a.openSearch();
       }}
       onTopic={topicCall}

@@ -267,5 +267,9 @@
   "chatui.listmenu.contacts": "جهات الاتصال",
   "chatui.listmenu.group": "مجموعة جديدة",
   "chatui.listmenu.saved": "الرسائل المحفوظة",
-  "chatui.listmenu.saved_failed": "ما انفتحت الرسائل المحفوظة، جرّب كمان مرة"
+  "chatui.listmenu.saved_failed": "ما انفتحت الرسائل المحفوظة، جرّب كمان مرة",
+  "chatui.listmenu.profile": "ملفي الشخصي",
+  "chatui.listmenu.settings": "الإعدادات",
+  "chatui.listmenu.folders": "مجلدات المحادثات",
+  "chatui.listmenu.guide": "المرشد"
 }

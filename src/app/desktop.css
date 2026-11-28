@@ -1,7 +1,12 @@
 /*
- * THE COMPUTER'S LOOK («تيليجرام ويب», 768 px and wider). The phone is frozen (qa/README.md): EVERY rule of this file stays inside the one media query below
- * (tests/desktop-freeze.test.ts), and a component the phone also draws gets a computer-only variable (--dk-…) from here — its phone value is never edited.
- * Phase 0 declares the approved colours only; nothing reads them yet, so nothing looks different on any width.
+ * THE COMPUTER'S LOOK («تيليجرام ويب», 768 px and wider). The phone is frozen (qa/README.md): EVERY rule of this file stays inside a block of the one media
+ * query below (tests/desktop-freeze.test.ts), and a component the phone also draws gets its computer values from here — its phone values are never edited.
+ *
+ * Measures and colours: the reference «تفكيك تيليجرام ويب» (28/11), read as numbers; nothing here is Telegram's code or art (the pattern is our own
+ * /brand/tg/doodles.svg). The whole layout is the web one MIRRORED (approved): the sections and the list at the right, the info panel at the left.
+ *
+ * Phase 1 is the shell and the tokens. The colours replace the theme's only on the chat's pages and only in the light looks «day» and «tg-day»; the dark
+ * look is phase 5, and a look the person chose on purpose keeps its own colours (it gets the shapes only).
  */
 @media (min-width: 768px) {
   :root {
@@ -14,5 +19,536 @@
     --dk-danger: #ff3b30;
     --dk-online: #0ac630;
     --dk-date-pill: rgb(106 161 90 / 0.85);
+    --dk-badge-muted: #c4c9cc;
+    --dk-fab: #2f84d9;
+    --dk-chip: rgb(51 144 236 / 0.118);
+    --dk-gap: 16px;
+    --dk-card-radius: 40px;
+    --dk-card-shadow: 0 1px 4px #0000000d;
+    --dk-column: 720px;
+    --dk-list-w: 25vw;
+    /* the green behind everything */
+    --dk-wp: linear-gradient(135deg, #c9dba3 0%, #9fc58e 42%, #b4cf92 70%, #d3d99c 100%);
+    --dk-wp-ink: rgb(42 82 36 / 0.13);
+    /* the soft-cornered square of a picture in the list (a super-ellipse of our own drawing) */
+    --dk-squircle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z'/%3E%3C/svg%3E");
+  }
+
+  /* ───────── the light colours (the theme's own variables, on the chat's pages of a computer only) ───────── */
+  html:is([data-theme="day"], [data-theme="tg-day"]):has([data-chat-shell="desktop"]) {
+    --accent: 51 144 236;
+    --fg: 0 0 0;
+    --fg-muted: 112 117 121;
+    --muted: 112 117 121;
+    --border: 218 220 224;
+    --surface: 255 255 255;
+    --surface-1: 255 255 255;
+    --surface-2: 244 244 245;
+    --bubble-out: 225 255 199;
+    --bubble-out-fg: 0 0 0;
+    --bubble-in: 255 255 255;
+    --bubble-in-fg: 0 0 0;
+    --badge-muted: 196 201 204;
+    --danger: 255 59 48;
+  }
+
+  /* ───────── the page: one wallpaper behind everything, the panels floating over it ───────── */
+  [data-chat-shell="desktop"] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  /* what the app already draws behind the messages (the person's wallpaper, or its own default pattern) now covers the whole page; the dark looks keep that
+     until the dark phase */
+  [data-chat-shell="desktop"] {
+    background-color: rgb(var(--chat-wallpaper));
+  }
+  html[data-chat-wallpaper] [data-chat-shell="desktop"] {
+    background-image: var(--chat-wallpaper-image, none);
+    background-size: 96px 96px;
+  }
+  html[data-chat-wallpaper-kind="photo"] [data-chat-shell="desktop"] {
+    background-size: cover;
+    background-position: center;
+  }
+  /* the light looks, for whoever did NOT choose a wallpaper (the app's default pattern is not a choice): the green with our own drawings over it */
+  html:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"] {
+    background-color: #a9c992;
+    background-image: var(--dk-wp);
+    background-size: auto;
+  }
+  html:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--dk-wp-ink);
+    -webkit-mask: url("/brand/tg/doodles.svg") repeat;
+    mask: url("/brand/tg/doodles.svg") repeat;
+    -webkit-mask-size: 220px 220px;
+    mask-size: 220px 220px;
+  }
+
+  [data-chat-shell="desktop"] [data-chat-pane],
+  [data-chat-shell="desktop"] [data-chat-pane-root],
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-message-viewport],
+  html [data-chat-shell="desktop"] [data-chat-pane-root] [role="log"][data-conversation-id] {
+    background: transparent;
+  }
+  /* with no conversation open the middle is the wallpaper alone (approved); a new message and a meeting start from the list's round button */
+  [data-chat-shell="desktop"] [data-chat-empty] {
+    background: transparent;
+  }
+  [data-chat-shell="desktop"] [data-chat-empty] > * {
+    display: none;
+  }
+
+  /* ───────── the list's card ───────── */
+  [data-chat-shell="desktop"] > [data-chat-slot] {
+    margin: var(--dk-gap);
+    height: auto;
+    border: 0;
+    border-radius: var(--dk-card-radius);
+    background: rgb(var(--surface-1));
+    box-shadow: var(--dk-card-shadow);
+    overflow: hidden;
+  }
+  [data-chat-shell="desktop"] [data-chat-list="column"] {
+    background: rgb(var(--surface-1));
+  }
+  /* a space's topics over the list keep the card's round foot (their own white would show a square corner) */
+  [data-chat-shell="desktop"] [data-chat-forum] {
+    overflow: hidden;
+    border-radius: var(--dk-card-radius);
+  }
+  [data-chat-shell="desktop"] [data-chat-forum] [data-chat-rows] {
+    border-radius: 0 0 var(--dk-card-radius) var(--dk-card-radius);
+  }
+  [data-chat-list="column"][data-dk-auto] {
+    width: var(--dk-list-w);
+  }
+
+  /* the head: 64 high, the round «☰», the search pill 43 high */
+  [data-chat-list="column"] [data-list-header] > div:first-child {
+    min-height: 64px;
+    padding: 8px 13px;
+    gap: 10px;
+  }
+  [data-chat-list="column"] [data-list-header] input[type="search"] {
+    height: 43px;
+    border-radius: 22px;
+    border: 1.6px solid transparent;
+    background: var(--dk-search);
+    font-size: 16px;
+  }
+  [data-chat-list="column"] [data-list-header] input[type="search"]:focus {
+    border-color: rgb(var(--accent));
+    background: rgb(var(--surface-1));
+    outline: none;
+  }
+  html:not(:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"])) [data-chat-list="column"] [data-list-header] input[type="search"] {
+    background: rgb(var(--surface-2));
+  }
+
+  /* the folders: a floating pill 48 high, tabs 36 high, and the chip that slides under the current one */
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] {
+    position: relative;
+    isolation: isolate;
+    height: 48px;
+    align-items: center;
+    margin: 0 10px 8px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 24px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 8px #0000001a;
+    scrollbar-width: none;
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide]::-webkit-scrollbar {
+    display: none;
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] [role="tab"] {
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 16px;
+    border-radius: 20px;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] [role="tab"]::after {
+    display: none;
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] [role="tab"][aria-selected="true"] {
+    color: rgb(var(--accent));
+  }
+  [data-chat-list="column"] [data-chat-folders] [data-dk-chip] {
+    z-index: -1;
+    border-radius: 20px;
+    background: var(--dk-chip);
+    transition: clip-path 300ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] [data-folder-badge] {
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
+    border-radius: 12px;
+    background: var(--dk-badge-muted);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+  [data-chat-list="column"] [data-chat-folders][data-dk-slide] [aria-selected="true"] [data-folder-badge] {
+    background: rgb(var(--accent));
+  }
+  [data-chat-list="column"] [data-chat-folders-bar] > [data-chat-folders][data-dk-slide] {
+    margin-inline-end: 2px;
+  }
+  [data-chat-list="column"] [data-chat-folders-bar] {
+    padding-inline-end: 4px;
+  }
+
+  /* a row: 72 high, 27 round, 8 from the card's edges; the picture 54 with soft corners */
+  [data-chat-list="column"] [data-chat-row]:not([data-rail]),
+  [data-chat-list="column"] [data-archived-entry],
+  [data-chat-list="column"] [data-saved-entry],
+  [data-chat-list="column"] button[data-group-row] {
+    width: calc(100% - 16px);
+    margin-inline: 8px;
+    padding: 6px 9px;
+    gap: 9px;
+    border: 0;
+    border-radius: 27px;
+  }
+  [data-chat-list="column"] [data-chat-row]:not([data-rail]) > :first-child:not(a),
+  [data-chat-list="column"] [data-archived-entry] > span:first-child,
+  [data-chat-list="column"] [data-saved-entry] > span:first-child {
+    width: 54px;
+    height: 54px;
+    border-radius: 0;
+    -webkit-mask: var(--dk-squircle) center / 100% 100% no-repeat;
+    mask: var(--dk-squircle) center / 100% 100% no-repeat;
+  }
+  [data-chat-list="column"] [data-chat-row]:not([data-rail]) > :first-child:not(a) img {
+    border-radius: 0;
+  }
+  [data-chat-list="column"] [data-chat-row]:not([data-rail]) [data-row-link] {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  [data-chat-list="column"] [data-chat-row]:not([data-rail]) [data-row-preview] {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  /* every row is the name and ONE line of the newest message (the reference, section 9): a space's topics are behind its row */
+  [data-chat-list="column"] [data-chat-row] [data-row-chips] {
+    display: none;
+  }
+
+  /* «القصص»: small faces under the head instead of a tall row */
+  [data-chat-list="column"] [data-stories-row] {
+    gap: 2px;
+    padding: 0 8px 6px;
+    border: 0;
+  }
+  [data-chat-list="column"] [data-stories-row] [data-story-ring] > span {
+    width: 36px;
+    height: 36px;
+  }
+  [data-chat-list="column"] [data-stories-row] [role="listitem"] button:has([data-story-ring]) {
+    width: 56px;
+    gap: 0;
+    padding-block: 0;
+  }
+  [data-chat-list="column"] [data-stories-row] [data-story-mine] ~ [data-story-add] {
+    top: 20px;
+    inset-inline-end: 0;
+    width: 22px;
+    height: 22px;
+  }
+  [data-chat-list="column"] [data-stories-row] [data-story-mine] ~ [data-story-add] > span {
+    width: 18px;
+    height: 18px;
+  }
+  [data-chat-list="column"] [data-chat-row] time {
+    font-size: 12px;
+  }
+  [data-chat-list="column"] [data-unread-pill] {
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 6px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+  }
+  [data-chat-list="column"] [data-chat-row][data-selected="false"] [data-unread-pill][data-muted] {
+    background: var(--dk-badge-muted);
+    color: #fff;
+  }
+
+  /* the round button at the foot of the list: it leaves while the list goes down */
+  [data-chat-list="column"] [data-dk-fab] {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    padding: 0;
+    border-radius: 9999px;
+    background: var(--dk-fab);
+    color: #fff;
+    transition:
+      transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 150ms ease;
+  }
+  [data-chat-list="column"] [data-dk-fab]:hover {
+    background: var(--dk-accent);
+  }
+  [data-chat-list="column"] [data-dk-scrolled] [data-dk-fab] {
+    transform: translateY(100px);
+  }
+
+  /* ───────── the conversation: everything stands in one 720 column in the middle ───────── */
+  [data-chat-shell="desktop"] [data-chat-pane-root] [role="log"][data-conversation-id] > div {
+    max-width: calc(var(--dk-column) + 24px);
+    margin-inline: auto;
+  }
+  [data-chat-shell="desktop"] [data-chat-pane-root] > header[data-pane-header],
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-pinned-bar],
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-composer-host] {
+    width: min(var(--dk-column), calc(100% - 2 * var(--dk-gap)));
+    margin-inline: auto;
+  }
+  /* the head and the pinned line stand on white of their own over the wallpaper (their web shapes come with the conversation's phase) */
+  [data-chat-shell="desktop"] [data-chat-pane-root] > header[data-pane-header] {
+    margin-top: var(--dk-gap);
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: 28px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 5px -1px #00000036;
+  }
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-pinned-bar] {
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: 24px;
+    overflow: hidden;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 5px -1px #00000036;
+  }
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-composer-host] {
+    border: 0;
+    background: transparent;
+    padding: 4px 0 var(--dk-gap);
+  }
+  [data-chat-shell="desktop"] [data-chat-pane-root] > [data-composer-host]:not([data-composer-host="composer"]) {
+    margin-bottom: var(--dk-gap);
+    padding: 12px;
+    border-radius: 24px;
+    background: rgb(var(--surface-1));
+  }
+  [data-chat-shell="desktop"] [data-composer-surface] {
+    max-width: var(--dk-column);
+  }
+  html:is([data-theme="day"], [data-theme="tg-day"]) [data-chat-shell="desktop"] [data-day-separator] > span {
+    background: var(--dk-date-pill);
+    color: #fff;
+  }
+
+  /* ───────── the info panel: a grey card at the left ───────── */
+  [data-chat-shell="desktop"] > [data-chat-info-slot] {
+    height: auto;
+    margin: var(--dk-gap);
+    margin-inline-start: 0;
+    border-radius: var(--dk-card-radius);
+    background: rgb(var(--surface));
+    box-shadow: var(--dk-card-shadow);
+    overflow: hidden;
+    animation: dk-info-in 300ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  html:is([data-theme="day"], [data-theme="tg-day"]) [data-chat-shell="desktop"] > [data-chat-info-slot] {
+    background: var(--dk-settings-bg);
+  }
+  [data-chat-shell="desktop"] > [data-chat-info-slot]:empty {
+    display: none;
+  }
+  [data-chat-shell="desktop"] > [data-chat-info-slot] > [data-info-dock] {
+    width: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  /* it comes from its own edge: the left (the end of a right-to-left page) */
+  @keyframes dk-info-in {
+    from {
+      transform: translateX(calc(-100% - var(--dk-gap)));
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  /* ───────── the sections' strip at the edge: like the web's folders at the side (an icon over a small word, on light grey), its cells round ───────── */
+  [data-shell="rail"] nav a {
+    border-radius: 20px;
+  }
+  html:is([data-theme="day"], [data-theme="tg-day"]) [data-shell="rail"],
+  html:is([data-theme="day"], [data-theme="tg-day"]) [data-shell="rail"] [data-shell="rail-foot"] {
+    background: var(--dk-settings-bg);
+  }
+
+  /* «المرشد» would float over the list's card: on the chat's pages it is opened from the «☰» instead */
+  html:has([data-chat-shell="desktop"]) [data-site-guide="root"] > button {
+    display: none;
+  }
+}
+
+/* the shapes that depend on the width: blocks of the same query with more of it inside, so none of them can ever reach a phone */
+@media (min-width: 768px) {
+  /* tablet (to 925): ONE column. The list slides over the conversation */
+  @media (max-width: 925px) {
+    [data-chat-shell="desktop"] > [data-chat-slot] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 30;
+      width: min(424px, calc(100% - 2 * var(--dk-gap)));
+      transition:
+        transform 300ms cubic-bezier(0.25, 1, 0.5, 1),
+        visibility 0s linear 0s;
+    }
+    /* the list stands at the right (the start): it leaves to the right */
+    [data-chat-shell="desktop"] > [data-chat-slot][data-dk-away] {
+      transform: translateX(calc(100% + 2 * var(--dk-gap)));
+      visibility: hidden;
+      transition:
+        transform 300ms cubic-bezier(0.25, 1, 0.5, 1),
+        visibility 0s linear 300ms;
+    }
+    [data-chat-shell="desktop"] [data-chat-list="column"],
+    [data-chat-shell="desktop"] [data-chat-list="column"][data-dk-auto] {
+      width: 100%;
+    }
+    [data-chat-shell="desktop"] header[data-pane-header] > a[data-header-back] {
+      display: inline-flex;
+    }
+  }
+  /* to 1275: the list takes a third, and the info panel covers the conversation (408) */
+  @media (min-width: 926px) and (max-width: 1275px) {
+    :root {
+      --dk-list-w: 33vw;
+    }
+  }
+  @media (max-width: 1275px) {
+    [data-chat-shell="desktop"] > [data-chat-info-slot] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      z-index: 40;
+      width: min(408px, calc(100% - 2 * var(--dk-gap)));
+      margin: var(--dk-gap);
+      box-shadow: 0 4px 16px #00000029;
+    }
+  }
+  /* from 1276: the panel is a column of its own and pushes the conversation; a quarter of the screen, its margin included (368 at 1536) */
+  @media (min-width: 1276px) {
+    [data-chat-shell="desktop"] > [data-chat-info-slot] {
+      width: calc(25vw - var(--dk-gap));
+      min-width: 320px;
+    }
+  }
+  @media (min-width: 1920px) {
+    :root {
+      --dk-column: 50vw;
+    }
+  }
+  /* the sections' cells are 72 high with a 36 picture only where the screen is tall enough to hold every place; shorter screens keep today's size */
+  @media (min-height: 940px) {
+    [data-shell="rail"] nav a {
+      min-height: 72px;
+      justify-content: center;
+    }
+    [data-shell="rail"] nav a > svg {
+      width: 36px;
+      height: 36px;
+    }
+  }
+}
+
+/* less movement: the device's wish, and the person's own switch in «التأثيرات الحركية» */
+@media (min-width: 768px) {
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-shell="desktop"] > [data-chat-slot],
+    [data-chat-shell="desktop"] > [data-chat-slot][data-dk-away],
+    [data-chat-list="column"] [data-chat-folders] [data-dk-chip],
+    [data-chat-list="column"] [data-dk-fab] {
+      transition: none;
+    }
+    [data-chat-shell="desktop"] > [data-chat-info-slot] {
+      animation: none;
+    }
+  }
+  html[data-fx-off~="transitions"] [data-chat-shell="desktop"] > [data-chat-slot],
+  html[data-fx-off~="transitions"] [data-chat-list="column"] [data-chat-folders] [data-dk-chip],
+  html[data-fx-off~="transitions"] [data-chat-list="column"] [data-dk-fab] {
+    transition: none;
+  }
+  html[data-fx-off~="transitions"] [data-chat-shell="desktop"] > [data-chat-info-slot] {
+    animation: none;
+  }
+}
+
+/* the sections strip: never a scrollbar across or beside it, and on a short screen its cells and the tools under them stand closer, so every section stays on screen */
+@media (min-width: 768px) {
+  [data-shell="rail"] nav {
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  [data-shell="rail"] nav::-webkit-scrollbar {
+    display: none;
+  }
+  @media (max-height: 899px) {
+    [data-shell="rail"] [data-brand-mark] {
+      width: 36px;
+      height: 36px;
+    }
+    [data-shell="rail"] > a {
+      margin-bottom: 2px;
+    }
+    [data-shell="rail"] nav ul {
+      gap: 0;
+    }
+    [data-shell="rail"] nav a {
+      min-height: 44px;
+      gap: 0;
+      padding-block: 3px 2px;
+    }
+    [data-shell="rail"] nav a > svg {
+      width: 20px;
+      height: 20px;
+    }
+    [data-shell="rail"] [data-shell="rail-foot"] {
+      gap: 0;
+      padding-top: 2px;
+    }
+    [data-shell="rail"] [data-shell="rail-tools"] {
+      gap: 0;
+    }
+    [data-shell="rail"] [data-shell="rail-tools"] :is(a, button) {
+      height: 36px;
+      min-height: 36px;
+      justify-content: center;
+      padding-block: 0;
+    }
+    /* the little words under the tools make way (a screen reader still reads them, and each button keeps its name) */
+    [data-shell="rail"] [data-shell="rail-tools"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 }

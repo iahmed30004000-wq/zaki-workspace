@@ -54,6 +54,7 @@ import { FolderTurn, useFolderTurn, useListScroll } from "@/components/chat/v2/l
 import { PhoneTopicsScreen } from "@/components/chat/v2/topics/phone-topics-screen";
 import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
 import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 
 /**
  * C2.2 — THE CHAT LIST COLUMN. One component for both shapes of the screen: `column` (the computer: 360 px beside the rail, dragged between 300 and 480,
@@ -87,8 +88,11 @@ export function ChatListColumn(props: ChatListColumnProps) {
   const { variant } = props;
   const pathname = usePathname();
   const route = useMemo(() => chatRouteOf(pathname), [pathname]);
-  const { width, columnRef, handle } = useListWidth();
+  const { width, auto, columnRef, handle } = useListWidth();
   const column = variant === "column";
+  // at tablet width the list slides over the conversation at its own width: the dragged width and the folded rail wait for a wider screen
+  const tablet = useDkShape() === "tablet";
+  const sized = column && !auto && !tablet;
   // the forum view stays while one of its topics is open (the topics are the column, the topic is the pane); the list comes back when the person leaves it
   const [forumSpace, setForumSpace] = useState<string | null>(route.kind === "forum" ? route.spaceId : null);
   const holds = useForumHolds(forumSpace, route.kind === "conversation" ? route.id : null);
@@ -120,11 +124,12 @@ export function ChatListColumn(props: ChatListColumnProps) {
       aria-label={ct("chatui.list.label")}
       data-chat-list={variant}
       className={cn("relative flex h-full min-h-0 flex-col bg-surface text-fg", column ? "shrink-0" : "w-full")}
-      style={column ? { width } : undefined}
+      {...(column && !sized ? { "data-dk-auto": "" } : {})}
+      style={sized ? { width } : undefined}
     >
       {/* the list stays where it is (its folder, its search, its scroll) while the forum view is drawn over it; it is out of the tab order meanwhile */}
       <div ref={under} className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : undefined} aria-hidden={forumId ? true : undefined} {...(forumId ? ({ inert: "" } as Record<string, string>) : {})}>
-        <ListScreen {...props} selectedId={selectedConversationId(route)} rail={column && isRailWidth(width)} />
+        <ListScreen {...props} selectedId={selectedConversationId(route)} rail={sized && isRailWidth(width)} />
       </div>
       {topicsId ? (
         <div data-chat-forum-screen="" className="absolute inset-0 z-40">
@@ -151,7 +156,7 @@ export function ChatListColumn(props: ChatListColumnProps) {
           </div>
         )
       ) : null}
-      {column ? (
+      {column && !tablet ? (
         <div
           {...handle}
           aria-label={ct("chatui.list.resize")}
@@ -274,6 +279,8 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   // a finger across the list goes to the next or the previous folder (`src/lib/chat/v2/folder-swipe.ts`); the click on a tab does the same
   // «تيليجرام»: another folder slides in from its side (the stylesheet), and scrolling down puts the search pill and the round button away
   const tg = useTgPhoneOn() && tall;
+  // the computer: the round button at the foot of the list leaves while the person scrolls down
+  const dkScroll = useListScroll(!tall, folder);
   // «شاشة المواضيع»: the topics of the spaces on the list are asked for before one is tapped, so it opens with its rows
   useWarmSpaces(tg ? rows.filter((row) => row.kind === "SPACE").map((row) => row.id) : []);
   const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg);
@@ -388,17 +395,17 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div data-folder-swipe="" className="flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : {})}>
+      <div data-folder-swipe="" className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
         <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={scroll.down} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
       ) : rail ? null : (
-        <ListHeader query={query} onQuery={setQuery} searchId={searchId} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} {...(guest ? {} : { onNewMessage: () => setNewDm(true), onNewGroup: openGroup, onNewTopic: openTopic })} />
+        <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} />
       )}
       {/* «القصص»: between the bar and the folders, as in Telegram; a search or the folded rail puts the row away */}
       {rail || words ? null : stories.row}
       {/* the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it */}
-      {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true} {...inline.tabProps} />}
+      {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />}
       {/* M1a: the installed app's pieces: «فعّل الإشعارات لتوصلك الرسائل والجهاز مسكّر» (only while a question can still be answered), the service worker, `?new=message` */}
       {rail ? null : <ChatPwaHost guest={guest} />}
       {/* the owner (2026-11-22), like Telegram: «المحادثات المؤرشفة» at the top of the list, with how many; a press opens the archive */}
@@ -449,7 +456,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
         </FolderTurn>
       )}
 
-      {!guest && tall ? <NewMessageFab onClick={() => setNewDm(true)} onGroup={openGroup} onTopic={openTopic} canMeet={canMeet} /> : null}
+      {!guest && !rail ? <NewMessageFab computer={!tall} onClick={() => setNewDm(true)} onGroup={openGroup} onTopic={openTopic} canMeet={canMeet} /> : null}
       {stories.camera}
       {!guest ? <NewDmDialog open={newDm} onOpenChange={setNewDm} /> : null}
       {!guest ? <NewGroupDialog open={newGroup} onOpenChange={setNewGroup} /> : null}
