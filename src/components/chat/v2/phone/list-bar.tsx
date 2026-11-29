@@ -82,7 +82,21 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
             </button>
           ) : null}
           {/* both sides are padded: on the mirrored row a padding at the «start» alone lands on the wrong side and the word touches the screen's edge */}
-          <h1 className={`min-w-0 flex-1 truncate text-lg font-semibold leading-tight text-fg ${bridge?.openDrawer && !tidy ? "" : "px-3"}`}>{title}</h1>
+          <h1 className={`min-w-0 flex-1 truncate text-lg font-semibold leading-tight text-fg ${bridge?.openDrawer && !tidy ? "" : "px-3"}`}>
+            {tidy && title === ct("chatui.phone.title") ? (
+              // the owner's wordmark where the app's own name stands (inside a folder the bar says the folder's name); the name stays for a screen reader.
+              // Two drawings, one for the light looks and one for the dark: the stylesheet shows the one that suits the page
+              <>
+                <span className="sr-only">{title}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
+                <img data-wordmark="day" src="/brand/wordmark/zaki-day.png" alt="" width={59} height={31} draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
+                <img data-wordmark="night" src="/brand/wordmark/zaki-night.png" alt="" width={59} height={31} draggable={false} />
+              </>
+            ) : (
+              title
+            )}
+          </h1>
           {tg && !scrolled ? null : (
             <button type="button" data-chat-phone-search-open="" aria-label={ct("chatui.phone.search.open")} onClick={() => setOpen(true)} className={iconButton}>
               <Search aria-hidden="true" className="size-5" />

@@ -26,6 +26,16 @@ describe("over the chat list: the name, then icons with no words", () => {
     expect(menu).toContain("if (items.length === 0) return null;");
   });
 
+  it("the owner's wordmark stands where the app's name was, in a drawing for the light looks and one for the dark, with the name kept for a screen reader", () => {
+    expect(bar).toContain('{tidy && title === ct("chatui.phone.title") ? (');
+    expect(bar).toContain('<span className="sr-only">{title}</span>');
+    for (const file of ["zaki-day.png", "zaki-night.png"]) {
+      expect(bar).toContain(`/brand/wordmark/${file}`);
+      expect(readFileSync(join(__dirname, "..", "public", "brand", "wordmark", file)).subarray(1, 4).toString()).toBe("PNG");
+    }
+    expect(SRC("app/tg-phone.css")).toContain('[data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"],');
+  });
+
   it("the word never touches the screen's edge, and no letter stands beside it", () => {
     expect(bar).toContain('"" : "px-3"');
     expect(bar).not.toContain("data-brand-mark");
