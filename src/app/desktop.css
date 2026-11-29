@@ -1440,6 +1440,31 @@
   }
 }
 
+/* a folder's counter pops in from nothing (the reference, movement 5) */
+@media (min-width: 768px) {
+  [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+    animation: dk-badge 150ms ease-out;
+  }
+  @keyframes dk-badge {
+    from {
+      transform: scale(0);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+      animation: none;
+    }
+  }
+}
+
 /* ═════════ the conversation on a computer (the reference 5.6, 5.8, 5.9; movements 14, 16, 17, 20) ═════════ */
 @media (min-width: 768px) {
   /* the bubble: 15 round, 5 8 6 inside, a soft shadow, at most 480 wide */
@@ -1623,7 +1648,7 @@
     [data-chat-shell="desktop"] [data-message-row][data-dk-menu-open]::before {
       animation: none;
     }
-    .zk-menu [data-reaction-bar] > * {
+    html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > * {
       animation: none;
     }
   }

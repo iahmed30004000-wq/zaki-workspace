@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { CompanyRows } from "./company-rows";
 import { useInlineFolders } from "./folder-inline";
 import { FolderTabs, useChatPrefs } from "./folder-tabs";
+import { useDkFolderSlide } from "@/lib/chat/v2/desktop/folder-slide";
 import { nextTab, useFolderSwipe } from "@/lib/chat/v2/folder-swipe";
 import { ListHeader } from "./list-header";
 import { ListMenu } from "./list-menu";
@@ -284,6 +285,9 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   // «شاشة المواضيع»: the topics of the spaces on the list are asked for before one is tapped, so it opens with its rows
   useWarmSpaces(tg ? rows.filter((row) => row.kind === "SPACE").map((row) => row.id) : []);
   const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg);
+  // the computer: the next folder's rows come 24 from their side
+  const dkRows = useRef<HTMLDivElement>(null);
+  useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);
   const scroll = useListScroll(tg, folder);
   const swipe = useFolderSwipe((way) => {
     const target = nextTab(folders, folder, way);
@@ -395,7 +399,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div data-folder-swipe="" className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
+      <div data-folder-swipe="" ref={dkRows} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
         <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={scroll.down} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
