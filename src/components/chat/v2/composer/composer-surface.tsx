@@ -8,6 +8,7 @@ import { AttachMenu } from "@/components/chat/v2/composer/attach-menu";
 import { AttachSheet } from "@/components/chat/v2/composer/attach-sheet";
 import { EmojiKeyboard, EmojiPopover } from "@/components/chat/v2/composer/emoji-panel";
 import { useTgPhone } from "@/components/shell/tg-phone";
+import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { deleteBack, insertPiece, type TextEdit } from "@/lib/chat/v2/composer/panel-text";
 import { FileTray } from "@/components/chat/v2/composer/file-tray";
 import { FormatToolbar } from "@/components/chat/v2/composer/format-toolbar";
@@ -97,6 +98,9 @@ export function ComposerSurface({ c, me, reply, replyQuote = null, editing, onCa
   const [emojiOpen, setEmojiOpen] = React.useState(false);
   // «تيليجرام على التلفون»: the emojis stand where the keyboard stood (the box is NOT focused while they do), and the caret is kept by hand
   const tg = useTgPhone();
+  // on a computer the paperclip opens the little menu at the button, as in the reference (5.2); the sheet stays the phone's
+  const computer = useIsDesktop() === true;
+  const sheet = attachSheet && !computer;
   const panelCaret = React.useRef<{ start: number; end: number } | null>(null);
   const toggleEmoji = () => {
     if (!tg) return setEmojiOpen((open) => !open);
@@ -268,7 +272,7 @@ export function ComposerSurface({ c, me, reply, replyQuote = null, editing, onCa
           className="max-h-60 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-[11px] text-base leading-[1.45] text-fg outline-none placeholder:text-fg-muted md:min-h-10 md:py-[9px]"
           placeholder={ct("chatc.message")}
         />
-        {!editing && attachSheet ? (
+        {!editing && sheet ? (
           <AttachSheet
             items={attachItemsOf(me)}
             pollExtras={pollExtras}
@@ -286,7 +290,7 @@ export function ComposerSurface({ c, me, reply, replyQuote = null, editing, onCa
             onPick={(id) => (id === "media" ? c.mediaInput.current?.click() : id === "file" ? c.fileInput.current?.click() : c.setPollOpen(true))}
           />
         ) : null}
-        {!editing && !attachSheet ? <AttachMenu items={attachItemsOf(me)} disabled={c.busy} onPick={(id) => (id === "media" ? c.mediaInput.current?.click() : id === "file" ? c.fileInput.current?.click() : c.setPollOpen(true))} /> : null}
+        {!editing && !sheet ? <AttachMenu items={attachItemsOf(me)} disabled={c.busy} onPick={(id) => (id === "media" ? c.mediaInput.current?.click() : id === "file" ? c.fileInput.current?.click() : c.setPollOpen(true))} /> : null}
         {mic && video && !c.tg ? (
           <button type="button" data-video-note-button className={COMPOSER_ICON_BUTTON} aria-label={ct("tgstories.videonote.record")} title={ct("tgstories.videonote.record")} disabled={c.busy} onClick={video.startLocked}>
             <Video aria-hidden="true" className="size-6" />
