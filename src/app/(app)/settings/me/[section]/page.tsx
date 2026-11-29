@@ -136,8 +136,9 @@ export default async function SettingsMeSectionPage({ params, searchParams }: { 
       break;
   }
 
+  // keyed: another section is another box, so its arrival on a computer plays again
   return (
-    <div data-settings-section={section} className="pb-8">
+    <div key={section} data-settings-section={section} className="pb-8">
       <SectionHead section={section} sub={sub} />
       {body}
     </div>
@@ -165,7 +166,7 @@ async function CompanySectionPage({ actor, section, searchParams }: { actor: Awa
   // `oneDoor`: the body is drawn inside the settings frame, so its own links point at the frame (S3.3)
   const ctx: SectionCtx = { actor, userId: actor.userId, access: found.access, searchParams, t, oneDoor: true };
   return (
-    <div data-settings-section={section} data-settings-company="" className="pb-8">
+    <div key={section} data-settings-section={section} data-settings-company="" className="pb-8">
       <BackLink />
       <div className="p-3 md:p-0">{await companyBody(section, ctx)}</div>
     </div>
