@@ -12,7 +12,7 @@ import { fetchSpaces, ORGS_QUERY_KEY } from "@/components/shell/space-switcher";
 import { ForumView } from "@/components/chat/v2/forum/forum-view";
 import type { RowMenuContext } from "@/components/chat/v2/row-menu";
 import type { ChatRowDto } from "@/lib/chat/cache/types";
-import { PhoneListBar } from "@/components/chat/v2/phone/list-bar";
+import { PhoneListBar, PhoneSearchPill } from "@/components/chat/v2/phone/list-bar";
 import { useListWidth } from "@/components/chat/v2/use-list-width";
 import { isRailWidth } from "@/lib/chat/v2/list-width";
 import { useChatList, useChatSpace, useChatUnreadSummary } from "@/lib/chat/cache/selectors";
@@ -51,7 +51,9 @@ import { expandSpaces, groupItems, groupOfRow, type GroupMeta } from "@/lib/chat
 import { useFolderGroupSpaces } from "@/lib/chat/v2/use-folder-groups";
 import { useGroupActions, useSpaceGroups } from "@/lib/chat/v2/use-space-groups";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
-import { FoldPart, FolderTurn, useFolderTurn, useListFold, useListScroll } from "@/components/chat/v2/list/tg-list-motion";
+import { useFolderTurn, useListScroll, useTgFolderPager, useTgListTop } from "@/components/chat/v2/list/tg-list-motion";
+import type { PagerWay } from "@/lib/chat/v2/phone/folder-pager";
+import { flushSync } from "react-dom";
 import { PhoneTopicsScreen } from "@/components/chat/v2/topics/phone-topics-screen";
 import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
 import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
@@ -283,7 +285,10 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   const [newGroup, setNewGroup] = useState(false);
   const [newTopic, setNewTopic] = useState(false);
   const [creatingSpace, setCreatingSpace] = useState(false);
-  const stories = useStories({ enabled: storiesOn === true && !guest, phone: tall, camera: storyCamera === true });
+  // «تيليجرام على التلفون»
+  const tg = useTgPhoneOn() && tall;
+  // there the stories take no row above the chats: a stack of faces in the top bar opens them
+  const stories = useStories({ enabled: storiesOn === true && !guest, phone: tall, camera: storyCamera === true, tuck: tg });
 
   // C3a.1: «الأرشيف» is offered only while the switch is on AND the person has a chat they archived (the server sends none as archived while it is off)
   const archived = list.personal && list.archivedRows.length > 0;
@@ -303,13 +308,13 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   const items = useMemo(() => rowItems(rows), [rows]);
 
   // a finger across the list goes to the next or the previous folder (`src/lib/chat/v2/folder-swipe.ts`); the click on a tab does the same
-  // «تيليجرام»: another folder slides in from its side (the stylesheet), and scrolling down puts the search pill and the round button away
-  const tg = useTgPhoneOn() && tall;
+  // «تيليجرام»: a finger drags the folder's chats with it; a tap on a tab brings the folder in from its side (the stylesheet)
   // the computer: the round button at the foot of the list leaves while the person scrolls down
   const dkScroll = useListScroll(!tall, folder);
   // «شاشة المواضيع»: the topics of the spaces on the list are asked for before one is tapped, so it opens with its rows
   useWarmSpaces(tg ? rows.filter((row) => row.kind === "SPACE").map((row) => row.id) : []);
-  const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg);
+  const dragged = useRef(false);
+  const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg, dragged);
   // the computer: the next folder's rows come 24 from their side
   const dkRows = useRef<HTMLDivElement>(null);
   // the computer's search: from the moment the field is entered until «back» (or a chat is opened with nothing typed) the folders make way
@@ -319,14 +324,40 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   useEffect(() => setSearchOpen(false), [selectedId]);
   const dkSearching = !tall && !rail && (searchOpen || query !== "");
   useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);
-  // «تيليجرام»: the top of the list moves with the chats; it only does while the rows themselves are on the screen
-  const rowsShown = !company && !(list.rows.length === 0 && (list.isPending || list.isError)) && rows.length > 0;
-  const fold = useListFold(tg, `${folder}|${rowsShown}`);
-  const scroll = useListScroll(tg, folder, fold.scrolled);
+  // «تيليجرام»: the search pill and the folders scroll with the chats; the bar and the round buttons hear when they have gone
+  const onListTop = useTgListTop(tg, dkRows, folder);
+  const [pillSearch, setPillSearch] = useState(false);
+  // the folder beside this one, while a finger drags the chats toward it
+  const [peekWay, setPeekWay] = useState<PagerWay | null>(null);
+  useTgFolderPager(tg, dkRows, {
+    has: (way) => nextTab(folders, folder, way) !== null,
+    onPeek: setPeekWay,
+    onTurn: (way) => {
+      const target = nextTab(folders, folder, way);
+      if (!target) return;
+      dragged.current = true;
+      // drawn at once: the page that was dragged away must not show again for a frame
+      flushSync(() => {
+        setPeekWay(null);
+        setFolderKey(target.key);
+      });
+    },
+  });
+  const peek = useMemo(() => {
+    const target = peekWay ? nextTab(folders, folder, peekWay) : null;
+    if (!peekWay || !target) return null;
+    const own = prefs.folders.find((f) => customTabKey(f.id) === target.key) ?? null;
+    const key = own ? null : (target.key as ListFolderKey);
+    if (key !== null && isCompanyFolder(key)) return { way: peekWay, items: [] };
+    const found = own
+      ? folderRows(folderSource, own, { scope: list.scope, spaceId: list.spaceId }, { query: words, orders })
+      : listRows(key === "archived" ? list.archivedRows : list.rows, { scope: list.scope, spaceId: list.spaceId, folder: key!, query: words, orders });
+    return { way: peekWay, items: rowItems(found) };
+  }, [peekWay, folders, folder, prefs.folders, folderSource, list.scope, list.spaceId, list.rows, list.archivedRows, words, orders]);
   const swipe = useFolderSwipe((way) => {
     const target = nextTab(folders, folder, way);
     if (target) setFolderKey(target.key);
-  }, tall || !rail);
+  }, !tg && (tall || !rail));
 
   // C2.6: the keyboard (Alt+↑/↓, Alt+Shift+↑/↓, Ctrl+1…9) reads the rows in the order they are drawn and the folders of THIS list. A space row is not a
   // conversation, so it is not a chat to step to. The source is registered once and always answers from the latest rows.
@@ -433,73 +464,96 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div data-folder-swipe="" ref={dkRows} {...(dkSearching ? { "data-dk-searching": "" } : searchWasOpen.current && !tall ? { "data-dk-searched": "" } : {})} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
+      <div data-folder-swipe="" ref={dkRows} {...(dkSearching ? { "data-dk-searching": "" } : searchWasOpen.current && !tall ? { "data-dk-searched": "" } : {})} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: onListTop, ...(nextTab(folders, folder, "prev") ? { "data-tg-pager-prev": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
-        <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={tg ? fold.pillGone : scroll.down} folds={tg} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
+        <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} {...(tg ? { pillBelow: true, searchOpen: pillSearch, onSearchOpen: setPillSearch, stories: stories.stack, under: stories.panel } : {})} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
       ) : rail ? null : (
         <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} searching={{ open: dkSearching, onEnter: () => setSearchOpen(true), onLeave: () => { setSearchOpen(false); setQuery(""); } }} />
       )}
-      {/* «القصص»: between the bar and the folders, as in Telegram; a search or the folded rail puts the row away */}
-      <FoldPart on={tg} part="before">
-        {rail || words || dkSearching ? null : stories.row}
-      </FoldPart>
-      {/* the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it */}
-      <FoldPart on={tg} part="tabs" mark={fold.mark}>
-        {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />}
-      </FoldPart>
-      {/* what stands under the folders and goes on under them as the chats are scrolled */}
-      <FoldPart on={tg} part="after">
-      {/* M1a: the installed app's pieces: «فعّل الإشعارات لتوصلك الرسائل والجهاز مسكّر» (only while a question can still be answered), the service worker, `?new=message` */}
-      {rail ? null : <ChatPwaHost guest={guest} />}
-      {/* the owner (2026-11-22), like Telegram: «المحادثات المؤرشفة» at the top of the list, with how many; a press opens the archive */}
-      {archived && !rail && !words && folder === "all" && !list.isPending ? <ArchivedEntry tall={tall} count={list.archivedRows.length} onOpen={() => setFolderKey("archived")} {...(tg ? { names: list.archivedRows.slice(0, 3).map((r) => r.title).join("\u060C ") } : {})} /> : null}
-      {/* C3a.3: «المحفوظة» before it exists: one pinned entry on top of the list (the folder «الكل», no search) */}
-      {savedOn && !hasSaved && !company && !words && folder === "all" && !list.isPending ? <SavedEntry tall={tall} /> : null}
-      {/* a refresh that failed while the list shows what it already holds (the start copy, or the last good answer): said, with the way to try again */}
-      {!company && list.isError && list.rows.length > 0 ? <ListError onRetry={() => void list.refetch()} /> : null}
-      {groupable && canManageGroups && !rail ? (
-        <div data-groups-toolbar="" className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
-          <button
-            type="button"
-            data-new-group-button=""
-            onClick={() => setNewGroupOpen(true)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <FolderPlus className="size-4" aria-hidden="true" />
-            {ct("chatgrp.new")}
-          </button>
-          {groupMode && groups.length > 1 ? (
-            <button
-              type="button"
-              data-groups-arrange=""
-              aria-pressed={arrangingGroups}
-              onClick={() => setArrangingGroups((on) => !on)}
-              className={cn("ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", arrangingGroups ? "bg-accent/15 text-accent" : "text-fg-muted hover:text-fg")}
-            >
-              <ArrowUpDown className="size-4" aria-hidden="true" />
-              {ct(arrangingGroups ? "chatgrp.arrange_done" : "chatgrp.arrange")}
-            </button>
+      {(() => {
+        // the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it
+        const tabs = rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />;
+        // what stands under the folders and goes on under them as the chats are scrolled
+        const under = (
+          <>
+          {/* M1a: the installed app's pieces: «فعّل الإشعارات لتوصلك الرسائل والجهاز مسكّر» (only while a question can still be answered), the service worker, `?new=message` */}
+          {rail ? null : <ChatPwaHost guest={guest} />}
+          {/* the owner (2026-11-22), like Telegram: «المحادثات المؤرشفة» at the top of the list, with how many; a press opens the archive */}
+          {archived && !rail && !words && folder === "all" && !list.isPending ? <ArchivedEntry tall={tall} count={list.archivedRows.length} onOpen={() => setFolderKey("archived")} {...(tg ? { names: list.archivedRows.slice(0, 3).map((r) => r.title).join("\u060C ") } : {})} /> : null}
+          {/* C3a.3: «المحفوظة» before it exists: one pinned entry on top of the list (the folder «الكل», no search) */}
+          {savedOn && !hasSaved && !company && !words && folder === "all" && !list.isPending ? <SavedEntry tall={tall} /> : null}
+          {/* a refresh that failed while the list shows what it already holds (the start copy, or the last good answer): said, with the way to try again */}
+          {!company && list.isError && list.rows.length > 0 ? <ListError onRetry={() => void list.refetch()} /> : null}
+          {groupable && canManageGroups && !rail ? (
+            <div data-groups-toolbar="" className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
+              <button
+                type="button"
+                data-new-group-button=""
+                onClick={() => setNewGroupOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <FolderPlus className="size-4" aria-hidden="true" />
+                {ct("chatgrp.new")}
+              </button>
+              {groupMode && groups.length > 1 ? (
+                <button
+                  type="button"
+                  data-groups-arrange=""
+                  aria-pressed={arrangingGroups}
+                  onClick={() => setArrangingGroups((on) => !on)}
+                  className={cn("ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", arrangingGroups ? "bg-accent/15 text-accent" : "text-fg-muted hover:text-fg")}
+                >
+                  <ArrowUpDown className="size-4" aria-hidden="true" />
+                  {ct(arrangingGroups ? "chatgrp.arrange_done" : "chatgrp.arrange")}
+                </button>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
-      </FoldPart>
-
-      {company ? (
-        <CompanyRows selectedId={selectedId} />
-      ) : list.isPending && list.rows.length === 0 ? (
-        <ListSkeleton tall={tall} />
-      ) : list.isError && list.rows.length === 0 ? (
-        <ListError onRetry={() => void list.refetch()} />
-      ) : rows.length === 0 ? (
-        <ListEmpty folder={custom ? "custom" : (folder as ListFolderKey)} query={words} {...(canCreateSpace && folder === "all" && !words ? { onCreateSpace: () => setCreatingSpace(true) } : {})} />
-      ) : arrangingGroups && groupMode ? (
-        <ArrangeRows listId={`groups-${groupSpaceId}`} entries={groups.map((g) => ({ id: g.id, label: g.name, emoji: g.emoji, imageUrl: g.imageUrl ?? null }))} onReorder={(ids) => groupActions.reorder.mutate(ids)} />
-      ) : (
-        <FolderTurn on={tg} folder={folder} way={turn}>
-          <VirtualRows items={shownItems} tall={tall} rail={rail} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.list.rows")} day={day} onOpenGroup={onOpenGroup} lift={fold.lift} />
-        </FolderTurn>
-      )}
+          </>
+        );
+        // what the list says instead of rows (null: it has rows)
+        const instead = company ? (
+          <CompanyRows selectedId={selectedId} />
+        ) : list.isPending && list.rows.length === 0 ? (
+          <ListSkeleton tall={tall} />
+        ) : list.isError && list.rows.length === 0 ? (
+          <ListError onRetry={() => void list.refetch()} />
+        ) : rows.length === 0 ? (
+          <ListEmpty folder={custom ? "custom" : (folder as ListFolderKey)} query={words} {...(canCreateSpace && folder === "all" && !words ? { onCreateSpace: () => setCreatingSpace(true) } : {})} />
+        ) : arrangingGroups && groupMode ? (
+          <ArrangeRows listId={`groups-${groupSpaceId}`} entries={groups.map((g) => ({ id: g.id, label: g.name, emoji: g.emoji, imageUrl: g.imageUrl ?? null }))} onReorder={(ids) => groupActions.reorder.mutate(ids)} />
+        ) : null;
+        const chats = (more?: Pick<React.ComponentProps<typeof VirtualRows>, "head" | "tail" | "pageKey" | "way" | "peek">) => (
+          <VirtualRows items={instead ? [] : shownItems} tall={tall} rail={rail} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.list.rows")} day={day} onOpenGroup={onOpenGroup} {...more} />
+        );
+        // «تيليجرام على التلفون»: the pill, the folders and what is under them scroll WITH the chats, in one scroller (the folders stay at its top)
+        if (tg)
+          return chats({
+            pageKey: folder,
+            way: turn,
+            peek,
+            ...(instead ? { tail: instead } : {}),
+            head: (
+              <>
+                <div data-tg-pill-wrap="" className="flex shrink-0 flex-col">
+                  {pillSearch || query ? null : <PhoneSearchPill onOpen={() => setPillSearch(true)} />}
+                </div>
+                <div data-tg-stick="">{tabs}</div>
+                {under}
+              </>
+            ),
+          });
+        return (
+          <>
+            {/* «القصص»: between the bar and the folders; a search or the folded rail puts the row away */}
+            {rail || words || dkSearching ? null : stories.row}
+            {tabs}
+            {under}
+            {instead ?? chats()}
+          </>
+        );
+      })()}
 
       {!guest && !rail ? <NewMessageFab computer={!tall} onClick={() => setNewDm(true)} onGroup={openGroup} onTopic={openTopic} canMeet={canMeet} /> : null}
       {stories.camera}

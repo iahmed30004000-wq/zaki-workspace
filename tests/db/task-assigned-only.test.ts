@@ -6,6 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 import * as inboxRoute from "@/app/api/instant/inbox/route";
+import * as memberRoute from "@/app/api/organizations/[id]/members/[userId]/route";
+import * as taskMoveRoute from "@/app/api/tasks/[id]/move/route";
 import * as boardRoute from "@/app/api/boards/[id]/route";
 import * as projectBoardsRoute from "@/app/api/projects/[id]/boards/route";
 import * as projectsRoute from "@/app/api/projects/route";
@@ -208,5 +210,54 @@ describe("the switch is on", () => {
     expect(res.text).not.toContain(w.elsewhere.title);
     await loginAs(w.admin.id);
     expect((await call(taskRoute.GET, { params: { id: w.mine.id } })).text).toContain(w.elsewhere.title);
+  });
+});
+
+describe("the box «يشوف كل مهام مساحاته»", () => {
+  const give = (w: World, userId: string) => db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.orgId, userId } }, data: { capabilities: ["tasks.see_all"] } });
+
+  it("its holder opens a project where they hold nothing, and adds, moves and comments on cards there", async () => {
+    const w = await world();
+    await loginAs(w.lead.id);
+    expect(await projectIds(w)).toEqual([]);
+    expect((await call(boardRoute.GET, { params: { id: w.alpha.board.id } })).status).toBe(403);
+    await give(w, w.lead.id);
+    expect(await projectIds(w)).toEqual([w.alpha.project.id, w.beta.project.id].sort());
+    expect((await call(boardRoute.GET, { params: { id: w.alpha.board.id } })).status).toBe(200);
+    expect(await listIds(w)).toEqual(w.all.filter((id) => id !== w.secret.id));
+    const made = await call(tasksRoute.POST, { method: "POST", body: { workspaceId: w.space.id, projectId: w.alpha.project.id, boardId: w.alpha.board.id, title: "بطاقة جديدة" } });
+    expect(made.status).toBe(201);
+    // no longer held to their own: a card with nobody named stays with nobody
+    expect((made.json?.["task"] as { assigneeId: string | null }).assigneeId).toBeNull();
+    expect((await call(taskMoveRoute.POST, { method: "POST", params: { id: w.made.id }, body: { columnId: w.alpha.done.id } })).status).toBe(200);
+    expect((await call(taskCommentsRoute.POST, { method: "POST", params: { id: w.elsewhere.id }, body: { body: "تعليق" } })).status).toBe(201);
+  });
+
+  it("it gives no private task and no space the person is not in, and nobody else changes", async () => {
+    const w = await world();
+    await give(w, w.lead.id);
+    const away = await makeWorkspace(w.orgId, [{ userId: w.other.id }], "مساحة تانية");
+    const far = await makeProject(away.id, "بعيد");
+    const hidden = await makeTask({ orgId: w.orgId, workspaceId: away.id, projectId: far.project.id, boardId: far.board.id, columnId: far.todo.id, creatorId: w.other.id, assigneeId: w.other.id, title: "بمساحة مش إله" });
+    await loginAs(w.lead.id);
+    expect(await status(w.secret.id)).toBe(404);
+    expect(await status(hidden.id)).not.toBe(200);
+    expect((await call(boardRoute.GET, { params: { id: far.board.id } })).status).not.toBe(200);
+    await loginAs(w.worker.id);
+    expect(await status(w.nobody.id)).toBe(403);
+  });
+
+  it("only the company's owner hands it out: an admin may not", async () => {
+    const w = await world();
+    const params = { id: w.orgId, userId: w.worker.id };
+    await loginAs(w.admin.id);
+    expect((await call(memberRoute.PATCH, { method: "PATCH", params, body: { capabilities: ["tasks.see_all"] } })).status).toBe(403);
+    await loginAs(w.owner.id);
+    const before = (await db.user.findUniqueOrThrow({ where: { id: w.worker.id } })).tokenVersion;
+    expect((await call(memberRoute.PATCH, { method: "PATCH", params, body: { capabilities: ["tasks.see_all"] } })).status).toBe(200);
+    // switching it on ends nobody's session
+    expect((await db.user.findUniqueOrThrow({ where: { id: w.worker.id } })).tokenVersion).toBe(before);
+    await loginAs(w.worker.id);
+    expect(await status(w.nobody.id)).toBe(200);
   });
 });

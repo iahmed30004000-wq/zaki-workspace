@@ -69,7 +69,7 @@ describe("the screens", () => {
   const column = read("src/components/chat/v2/list/chat-list-column.tsx");
   it("the folders are the strip of tabs above the list on the computer too: no column beside it", () => {
     expect(column).not.toContain("<FolderRail");
-    expect(column).toMatch(/\{rail \? null : <FolderTabs folders=\{folders\}/);
+    expect(column).toMatch(/const tabs = rail \? null : <FolderTabs folders=\{folders\}/);
     expect(column).toContain("useFolderSwipe");
   });
 

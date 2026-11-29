@@ -7,6 +7,7 @@ import { pollMs } from "@/lib/economy";
 import { ringsOf, startIndexOf, type ViewerPlace } from "@/lib/chat/v2/stories/model";
 import type { StoriesFeedDto, StoryPersonDto } from "@/lib/chat/v2/stories/types";
 import { StoriesRow } from "./stories-row";
+import { StoriesPanel, StoriesStack } from "./stories-stack";
 import { StoryCameraFab, StoryPickItems, type StoryPick } from "./story-camera-fab";
 import { StoryCompose } from "./story-compose";
 import { StoryViewer } from "./story-viewer";
@@ -17,22 +18,27 @@ export const STORIES_KEY = ["stories"] as const;
 const REFRESH_MS = 60_000;
 
 export interface StoriesUi {
-  /** the row of rings (null: nothing to draw) */
+  /** the row of rings above the list (null: nothing to draw, or the row is tucked into the bar) */
   row: React.ReactNode;
+  /** tucked: the little stack of faces for the top bar, and the row it opens under the bar */
+  stack: React.ReactNode;
+  panel: React.ReactNode;
   /** the phone's round camera button (null on a computer, and with its switch off) */
   camera: React.ReactNode;
   /** the viewer, the new-story step and the hidden file pickers */
   overlays: React.ReactNode;
 }
 
-const NOTHING: StoriesUi = { row: null, camera: null, overlays: null };
+const NOTHING: StoriesUi = { row: null, stack: null, panel: null, camera: null, overlays: null };
 
 /**
  * Everything the chat list draws for «القصص». `enabled` is the server's word (the switch is on and the person is not an external
  * partner): off, nothing is asked and nothing is drawn. `phone`: the list is the whole screen — the row appears when somebody has a
  * story up (or when there is no camera button to post with); on a computer the row is always there, for its «+» is the way to post.
+ * `tuck` (Telegram's look on a phone): the row takes no room above the chats; it is a stack of faces in the top bar that opens it.
  */
-export function useStories({ enabled, phone, camera }: { enabled: boolean; phone: boolean; camera: boolean }): StoriesUi {
+export function useStories({ enabled, phone, camera, tuck = false }: { enabled: boolean; phone: boolean; camera: boolean; tuck?: boolean }): StoriesUi {
+  const [rowOpen, setRowOpen] = useState(false);
   const queries = useQueryClient();
   const feed = useQuery({
     queryKey: STORIES_KEY,
@@ -98,12 +104,25 @@ export function useStories({ enabled, phone, camera }: { enabled: boolean; phone
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
+        setRowOpen(false);
         if (file) setPicked({ file, n: (picks.current += 1) });
       }}
     />
   );
+  const rowOf = (onOpen: (person: StoryPersonDto) => void) => <StoriesRow me={feed.data!.me} rings={rings} seen={seen} onOpen={onOpen} onAdd={() => pick("gallery")} {...(phone ? { addMenu: <StoryPickItems onPick={pick} /> } : {})} />;
+  const tucked = tuck && showRow;
   return {
-    row: showRow ? <StoriesRow me={feed.data.me} rings={rings} seen={seen} onOpen={open} onAdd={() => pick("gallery")} {...(phone ? { addMenu: <StoryPickItems onPick={pick} /> } : {})} /> : null,
+    row: showRow && !tuck ? rowOf(open) : null,
+    stack: tucked ? <StoriesStack me={feed.data.me} rings={rings} seen={seen} open={rowOpen} onToggle={() => setRowOpen((was) => !was)} /> : null,
+    panel:
+      tucked && rowOpen ? (
+        <StoriesPanel onClose={() => setRowOpen(false)}>
+          {rowOf((person) => {
+            setRowOpen(false);
+            open(person);
+          })}
+        </StoriesPanel>
+      ) : null,
     camera: withCamera ? <StoryCameraFab onPick={pick} /> : null,
     overlays: (
       <>

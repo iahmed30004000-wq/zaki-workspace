@@ -165,6 +165,8 @@ object AccountWords {
         "members.cap.tasks.delete.title" to "يحذف مهام",
         "members.cap.tasks.edit.hint" to "بيضيف مهمة، بيعدّلها، بينقلها، بيخلّصها، وبيعلّق عليها.",
         "members.cap.tasks.edit.title" to "يضيف ويعدّل بالمهام",
+        "members.cap.tasks.see_all.hint" to "إلها معنى بس لما يكون «كل موظف بيشوف مهامه بس» مشغّل: هالشخص بيضل يشوف كل المشاريع والمهام بالمساحات اللي هو فيها، متل قبل. ما بتعطيه مساحة جديدة ولا مهمة خاصة ولا أي صلاحية تانية. المالك والمشرف بيشوفوا هيك أصلًا بحكم رتبتهم. مفتاح المالك لحاله.",
+        "members.cap.tasks.see_all.title" to "يشوف كل مهام مساحاته",
         "members.cap.tasks.view.hint" to "بيشوف المهام: مهامي، القائمة، التقويم، لوحة المشروع.",
         "members.cap.tasks.view.title" to "يشوف المهام",
         "members.cap.tickets.delete.hint" to "بيحذف من التذاكر.",
