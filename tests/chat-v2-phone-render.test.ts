@@ -320,7 +320,7 @@ describe("the phone list's rows slide to their place", () => {
     expect(src).toContain("useFlipRows(");
     expect(src).toContain('querySelector<HTMLElement>(`[data-row-index="${at.index}"]`)');
     expect(src).not.toMatch(/\bref=\{\(el\)/);
-    expect(src).toMatch(/transform: `translateY\(\$\{virtual\.start\}px\)`/);
+    expect(src).toMatch(/transform: `translateY\(\$\{virtual\.start - margin\}px\)`/);
   });
 });
 

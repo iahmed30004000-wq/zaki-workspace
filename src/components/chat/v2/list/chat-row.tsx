@@ -340,7 +340,8 @@ function SwipeShell({ row, personal, children }: { row: ChatRowDto; personal: bo
       rtl,
       width: () => window.innerWidth,
       reveal: () => live.current.reveal,
-      enabled: () => true,
+      // under Telegram's look, where there is a folder that way the sideways finger is the folder's (as in the app); an open row can still be closed
+      enabled: () => box.getAttribute("data-row-swipe-open") === "true" || !box.closest("[data-tg-pager-prev]"),
       onOffset: (px, animate) => {
         lead.style.transition = animate && !prefersReducedMotion() ? `transform ${SLIDE_MS}ms ease-out` : "none";
         lead.style.transform = px > 0 ? `translateX(${(rtl() ? 1 : -1) * px}px)` : "";

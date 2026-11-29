@@ -380,26 +380,25 @@
     pointer-events: none;
   }
 
-  /* ───────── the list's top moves with the chats (`lib/chat/v2/phone/list-fold.ts`): the numbers are set as the rows are scrolled ───────── */
+  /* ───────── the list's top is INSIDE the rows' scroller (`list/virtual-rows.tsx`, `head`): the browser moves it under the finger, the folders stay at its top ───────── */
   [data-tg-phone] [data-chat-phone-bar] {
     z-index: 30;
   }
-  [data-tg-phone] [data-tg-fold] {
-    position: relative;
-    z-index: 11;
+  [data-tg-phone] [data-tg-stick] {
+    position: sticky;
+    top: 0;
+    z-index: 13;
     background-color: rgb(var(--surface-1));
   }
-  [data-tg-phone] [data-tg-fold="before"] {
-    transform: translateY(calc(-1 * var(--fold-a, 0px)));
-    opacity: var(--fold-fade, 1);
+  /* the pill leaving also leaves the bar its search picture */
+  [data-tg-phone] [data-folder-swipe]:not([data-tg-pill-gone]) [data-chat-phone-search-open] {
+    display: none;
   }
-  [data-tg-phone] [data-tg-fold="tabs"] {
-    z-index: 13;
-    transform: translateY(calc(-1 * var(--fold-a, 0px)));
+  /* ───────── «القصص»: a stack of faces in the bar; its row opens under the bar, over the chats ───────── */
+  [data-tg-phone] [data-stories-panel] [data-stories-row] {
+    border-bottom-width: 0;
   }
-  [data-tg-phone] [data-tg-fold="after"] {
-    transform: translateY(calc(-1 * var(--fold-b, 0px)));
-  }
+
   /* the folders a little closer, so more chats show */
   [data-tg-phone] [data-chat-folders][data-folders-pill] {
     margin-block: 0.25rem;
@@ -456,6 +455,12 @@
 
 @media not all and (min-width: 768px) {
   @media (prefers-reduced-motion: no-preference) {
+    /* the pill fades as it goes under the bar: tied to the scroll itself, with no script (a browser without it just slides the pill under) */
+    html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-tg-pill-wrap] > * {
+      animation: zk-tg-pill-away linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
     /* opening a conversation: it fades in and slides 24px from the side, 220ms */
     html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-chat-phone-screen].zk-tg-open {
       animation: zk-tg-push 220ms ease-out both;
@@ -537,6 +542,11 @@
   }
 }
 
+@keyframes zk-tg-pill-away {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes zk-tg-push {
   from {
     opacity: 0;

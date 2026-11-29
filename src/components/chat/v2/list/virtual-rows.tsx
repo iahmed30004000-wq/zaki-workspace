@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import React, { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ListItem } from "@/lib/chat/list-folders";
 import type { GroupRowModel } from "@/lib/chat/v2/groups";
@@ -21,6 +21,7 @@ import { GroupRowItem } from "./group-row";
  */
 export const OVERSCAN = 8;
 const INITIAL_RECT = { width: 360, height: 720 } as const;
+const useBrowserLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
 export function VirtualRows({
   items,
@@ -34,7 +35,11 @@ export function VirtualRows({
   onOpenGroup,
   rowPx,
   renderRow,
-  lift = 0,
+  head,
+  tail,
+  pageKey,
+  way = null,
+  peek = null,
 }: {
   items: readonly ListItem[];
   tall: boolean;
@@ -51,10 +56,46 @@ export function VirtualRows({
   /** a screen with rows of its own (the phone's topics screen): their height, and how a row or a group is drawn (nothing given: the list's own) */
   rowPx?: number;
   renderRow?: (item: ListItem) => React.ReactNode | undefined;
-  /** the phone's list whose top moves with the chats: the rows' box runs that much up under it, and the first row starts below it */
-  lift?: number;
+  /**
+   * «تيليجرام على التلفون»: what stands above the chats and scrolls WITH them, in the same scroller, so the browser itself moves it under the finger (the folders'
+   * strip inside it stays at the top: `[data-tg-stick]`). With it given, the rows are a «page» of their own that a sideways finger drags.
+   */
+  head?: React.ReactNode;
+  /** what the page says when it has no rows to draw */
+  tail?: React.ReactNode;
+  /** another folder is another page */
+  pageKey?: string;
+  /** the side this page comes in from, when a tap on a tab brought it */
+  way?: "next" | "prev" | null;
+  /** the folder beside this one while a finger drags the page: its first rows, drawn at that side */
+  peek?: { way: "next" | "prev"; items: readonly ListItem[] } | null;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const headed = head !== undefined;
+  // how far down the rows begin under what scrolls with them
+  const [margin, setMargin] = useState(0);
+  useBrowserLayoutEffect(() => {
+    const box = scrollRef.current;
+    const page = pageRef.current;
+    if (!headed || !box || !page) return;
+    const measure = () => setMargin((was) => (was === page.offsetTop ? was : page.offsetTop));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    for (const el of box.children) if (el !== page) watch.observe(el);
+    return () => watch.disconnect();
+  });
+  // another folder begins at its top; what is above the folders' strip stays where the person left it
+  const lastPage = useRef(pageKey);
+  useBrowserLayoutEffect(() => {
+    if (lastPage.current === pageKey) return;
+    lastPage.current = pageKey;
+    const box = scrollRef.current;
+    if (!box) return;
+    const stuck = box.querySelector<HTMLElement>(":scope > [data-tg-pill-wrap]")?.offsetHeight ?? 0;
+    if (box.scrollTop > stuck) box.scrollTop = stuck;
+  }, [pageKey]);
   const rowHeight = rowPx ?? (rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT);
   const sizeOf = useCallback((index: number) => (items[index]?.type === "section" ? SECTION_HEIGHT : rowHeight), [items, rowHeight]);
   const keyOf = useCallback((index: number) => items[index]?.key ?? index, [items]);
@@ -65,18 +106,18 @@ export function VirtualRows({
     getItemKey: keyOf,
     overscan: OVERSCAN,
     initialRect: INITIAL_RECT,
-    paddingStart: lift,
+    scrollMargin: margin,
   });
 
   // the sizes are fixed per row height: if it changes while the list is mounted (a screen that crosses the phone's width) the offsets are worked out again
   useEffect(() => {
     virtualizer.measure();
-  }, [rowHeight, lift, virtualizer]);
+  }, [rowHeight, margin, virtualizer]);
 
   // C2.8: a row that moves (a new message sends its chat to the top) slides 150 ms to its place (FLIP) instead of jumping; nothing under reduced motion.
   // The offsets of the rows drawn now are compared with the render before; a change of the row height (a screen that crosses the phone's width) slides nothing.
   const virtualItems = virtualizer.getVirtualItems();
-  const starts = new Map<string | number, number>(virtualItems.map((virtual) => [virtual.key as string | number, virtual.start]));
+  const starts = new Map<string | number, number>(virtualItems.map((virtual) => [virtual.key as string | number, virtual.start - margin]));
   useFlipRows(
     starts,
     // the element of a row that moved, found by its place in the window (only asked for the rows that moved)
@@ -119,31 +160,62 @@ export function VirtualRows({
     move(Number(holder.dataset["rowIndex"]), event.key === "ArrowDown" ? 1 : -1);
   };
 
-  return (
-    <div ref={scrollRef} onKeyDown={onKeyDown} data-chat-rows="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain" {...(lift > 0 ? { style: { marginTop: -lift } } : {})} role="list" aria-label={label}>
-      <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-        {virtualItems.map((virtual) => {
-          const item = items[virtual.index];
-          if (!item) return null;
-          return (
-            <div
-              key={virtual.key}
-              role="listitem"
-              data-row-index={virtual.index}
-              className="absolute start-0 top-0 w-full"
-              style={{ height: virtual.size, transform: `translateY(${virtual.start}px)` }}
-            >
-              {renderRow?.(item) ?? (item.type === "section" ? (
-                <div className="flex h-full items-center border-b border-border/60 px-3 text-xs font-semibold text-fg-muted">{ct("chath.archived", { n: item.count })}</div>
-              ) : item.type === "group" ? (
-                <GroupRowItem group={item.group} tall={tall} now={new Date()} onOpen={(group) => onOpenGroup?.(group)} />
-              ) : (
-                <ChatRowItem id={item.id} selected={selectedId === item.id} tall={tall} rail={rail} userId={userId} menu={menu} day={day} />
-              ))}
-            </div>
-          );
-        })}
+  const draw = (item: ListItem) =>
+    renderRow?.(item) ?? (item.type === "section" ? (
+      <div className="flex h-full items-center border-b border-border/60 px-3 text-xs font-semibold text-fg-muted">{ct("chath.archived", { n: item.count })}</div>
+    ) : item.type === "group" ? (
+      <GroupRowItem group={item.group} tall={tall} now={new Date()} onOpen={(group) => onOpenGroup?.(group)} />
+    ) : (
+      <ChatRowItem id={item.id} selected={selectedId === item.id} tall={tall} rail={rail} userId={userId} menu={menu} day={day} />
+    ));
+
+  const height = virtualizer.getTotalSize();
+  const drawn = virtualItems.map((virtual) => {
+    const item = items[virtual.index];
+    if (!item) return null;
+    return (
+      <div key={virtual.key} role="listitem" data-row-index={virtual.index} className="absolute start-0 top-0 w-full" style={{ height: virtual.size, transform: `translateY(${virtual.start - margin}px)` }}>
+        {draw(item)}
       </div>
+    );
+  });
+
+  if (!headed)
+    return (
+      <div ref={scrollRef} onKeyDown={onKeyDown} data-chat-rows="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="list" aria-label={label}>
+        <div className="relative w-full" style={{ height }}>
+          {drawn}
+        </div>
+      </div>
+    );
+
+  return (
+    <div ref={scrollRef} onKeyDown={onKeyDown} data-chat-rows="" data-tg-scroller="" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+      {head}
+      <div key={pageKey} ref={pageRef} data-tg-page="" {...(way ? { "data-tg-folder-way": way } : {})} className="relative w-full">
+        {tail ?? (
+          <div className="relative w-full" style={{ height }} role="list" aria-label={label}>
+            {drawn}
+          </div>
+        )}
+        {peek ? <PeekPage way={peek.way} items={peek.items} rowHeight={rowHeight} top={Math.max(0, (scrollRef.current?.scrollTop ?? 0) - margin)} draw={draw} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** how many rows of the folder beside are drawn: a screenful */
+const PEEK_ROWS = 10;
+
+/** The folder beside the one being dragged: it hangs off the page's side, level with what is on the screen, and travels with it. */
+function PeekPage({ way, items, rowHeight, top, draw }: { way: "next" | "prev"; items: readonly ListItem[]; rowHeight: number; top: number; draw: (item: ListItem) => React.ReactNode }) {
+  return (
+    <div data-tg-peek={way} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={{ top, transform: `translateX(${way === "next" ? 100 : -100}%)` }}>
+      {items.slice(0, PEEK_ROWS).map((item) => (
+        <div key={item.key} className="w-full" style={{ height: item.type === "section" ? SECTION_HEIGHT : rowHeight }}>
+          {draw(item)}
+        </div>
+      ))}
     </div>
   );
 }
