@@ -181,6 +181,11 @@
   [data-tg-phone] header[data-pane-header] [data-privacy-dm] + [data-privacy-dot] {
     display: none;
   }
+  /* the day and night switch sits a little smaller on the list's bar (the owner, 29/11): the same drawing, scaled evenly; what the finger presses keeps its size */
+  [data-tg-phone] [data-chat-phone-bar] [data-chat-theme] > button > span,
+  [data-tg-phone] [data-chat-phone-bar] [data-chat-theme] > :not(button) {
+    scale: 0.82;
+  }
   /* the owner's wordmark: the light drawing, and the other one on the dark looks */
   [data-tg-phone] [data-chat-phone-bar] [data-wordmark] {
     display: block;
@@ -444,7 +449,8 @@
     [data-tg-phone] [data-chat-fab] {
       transition: transform 150ms ease-out;
     }
-    [data-tg-phone] [data-tg-search-pill-row] {
+    [data-tg-phone] [data-tg-search-pill-row],
+    [data-tg-phone] [data-stories-fold] {
       transition: grid-template-rows 150ms ease-out, opacity 150ms ease-out;
     }
     [data-tg-phone] [data-tg-settings-bar] {
