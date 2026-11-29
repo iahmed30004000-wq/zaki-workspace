@@ -233,6 +233,7 @@ function MessageBubbleView({ message, conversationId, facts, start, end, mention
     <div
       className={cn("group relative flex", mine ? "justify-end" : "justify-start", selecting && "cursor-pointer rounded-lg ps-9", selecting && select?.selected && "bg-accent/[0.08]")}
       data-message-row={mine ? "mine" : "other"}
+      {...(menuOpen ? { "data-dk-menu-open": "" } : {})}
       data-run={bubbleRun(start, end)}
       {...(tg
         ? {
@@ -314,6 +315,9 @@ function MessageBubbleView({ message, conversationId, facts, start, end, mention
                 if (canAct && gestures && replyOnDoubleClick({ pointerType: pointer.current, target: e.target })) gestures.reply(message, facts);
               }}
               {...(bare ? { "data-tg-bare": "" } : {})}
+              {...(start ? { "data-run-first": "" } : {})}
+              {...(end ? { "data-run-last": "" } : {})}
+              {...(mentionsMe ? { "data-mentions-me": "" } : {})}
               {...(roundNote ? { "data-round-note": "" } : {})}
               className={cn(bubbleClass({ mine, mentionsMe, tail: end, highlighted }), fresh && "animate-fade-up motion-reduce:animate-none", roundNote && "border-transparent bg-transparent px-0 text-fg shadow-none", bare && "max-md:border-transparent max-md:bg-transparent max-md:px-0 max-md:text-fg max-md:shadow-none", "max-md:max-w-[min(82vw,100%)]" /* with or without the phone look: a share of a box that shrinks to the words broke every short message in two */)}
             >

@@ -1439,3 +1439,192 @@
     color: rgb(255 255 255 / 0.6);
   }
 }
+
+/* ═════════ the conversation on a computer (the reference 5.6, 5.8, 5.9; movements 14, 16, 17, 20) ═════════ */
+@media (min-width: 768px) {
+  /* the bubble: 15 round, 5 8 6 inside, a soft shadow, at most 480 wide */
+  [data-chat-shell="desktop"] [data-message-row] article[data-message-id]:not([data-round-note], [data-tg-bare]) {
+    max-width: min(480px, 100%);
+    padding: 5px 8px 6px;
+    border-radius: 15px;
+    box-shadow: 0 1px 2px rgb(114 114 114 / 0.25);
+  }
+  /* on the writer's side the corners that touch a neighbour are 6 (mine stands at the inline end, the others at the start) */
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
+    border-start-end-radius: 6px;
+  }
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
+    border-end-end-radius: 6px;
+  }
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
+    border-start-start-radius: 6px;
+  }
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
+    border-end-start-radius: 6px;
+  }
+  /* the last of a run has our own tail, 9 by 18, in the bubble's colour (a message that mentions me keeps its see-through tint and a small corner) */
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
+    border-end-end-radius: 0;
+  }
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
+    border-end-start-radius: 0;
+  }
+  [data-chat-shell="desktop"] [data-message-row] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    width: 9px;
+    height: 18px;
+    pointer-events: none;
+  }
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
+    left: -9px;
+    background: rgb(var(--bubble-out));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M9 0V18H0C5.5 14.5 9 8 9 0Z'/%3E%3C/svg%3E") no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M9 0V18H0C5.5 14.5 9 8 9 0Z'/%3E%3C/svg%3E") no-repeat;
+  }
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
+    right: -9px;
+    background: rgb(var(--bubble-in));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M0 0V18H9C3.5 14.5 0 8 0 0Z'/%3E%3C/svg%3E") no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M0 0V18H9C3.5 14.5 0 8 0 0Z'/%3E%3C/svg%3E") no-repeat;
+  }
+
+  /* the message whose menu is open stands on a darker band across the column */
+  [data-chat-shell="desktop"] [data-message-row][data-dk-menu-open]::before {
+    content: "";
+    position: absolute;
+    inset-block: -3px;
+    inset-inline: -50vw;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(0 0 0 / 0.2);
+    opacity: 0.55;
+    animation: dk-band 200ms ease-out;
+  }
+  @keyframes dk-band {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 0.55;
+    }
+  }
+  /* the quick reactions grow from half, one after another, 140 after the menu starts */
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > * {
+    animation: dk-react 200ms ease-out 140ms backwards;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(2) {
+    animation-delay: 160ms;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(4) {
+    animation-delay: 200ms;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(5) {
+    animation-delay: 220ms;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(6) {
+    animation-delay: 240ms;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [data-reaction-bar] > :nth-child(n + 7) {
+    animation-delay: 260ms;
+  }
+  @keyframes dk-react {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* the first letter: the send arrow grows in, past its size and back */
+  [data-chat-shell="desktop"] button[data-composer-face="send"] > svg {
+    animation: dk-send 400ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  @keyframes dk-send {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  /* the reply or edit line opens upwards, 150 */
+  [data-chat-shell="desktop"] :is([data-reply-bar], [data-edit-bar]) {
+    animation: dk-reply 150ms ease-out;
+  }
+  @keyframes dk-reply {
+    from {
+      opacity: 0;
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* the emoji card: 358 wide, 27 round, over the writing line, growing from 85% in 200 */
+  [data-chat-shell="desktop"] [data-emoji-popover] {
+    width: 358px;
+    border-radius: 27px;
+    box-shadow: 0 4px 8px 2px rgb(114 114 114 / 0.25);
+    transform-origin: bottom right;
+    animation: dk-emoji 200ms cubic-bezier(0.2, 0, 0.2, 1);
+  }
+  @keyframes dk-emoji {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* where nothing may move, nothing does */
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-shell="desktop"] [data-emoji-popover] {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-shell="desktop"] button[data-composer-face="send"] > svg {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-shell="desktop"] :is([data-reply-bar], [data-edit-bar]) {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-shell="desktop"] [data-message-row][data-dk-menu-open]::before {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) .zk-menu [data-reaction-bar] > * {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-shell="desktop"] [data-emoji-popover] {
+      animation: none;
+    }
+    [data-chat-shell="desktop"] button[data-composer-face="send"] > svg {
+      animation: none;
+    }
+    [data-chat-shell="desktop"] :is([data-reply-bar], [data-edit-bar]) {
+      animation: none;
+    }
+    [data-chat-shell="desktop"] [data-message-row][data-dk-menu-open]::before {
+      animation: none;
+    }
+    .zk-menu [data-reaction-bar] > * {
+      animation: none;
+    }
+  }
+}
