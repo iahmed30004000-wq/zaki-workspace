@@ -1,6 +1,7 @@
-import type { OrgRole, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { featureOn } from "@/lib/features";
 import { db } from "@/server/db";
+import { effectiveCapabilities, type CapabilitySource } from "@/server/policy/capabilities";
 
 /**
  * «كل واحد بيشوف مهامه بس» (the switch `assignedTasksOnly`, ask 4 of the owner's tasks prompt, 2026-11-25).
@@ -9,14 +10,23 @@ import { db } from "@/server/db";
  * OWNER and ADMINs. Not by whoever made it, not by the space's supervisor, not up the reporting line: the owner chose that.
  * A project is seen by whoever holds a task in it; one with no task yet stays with whoever made it.
  *
+ * One more way out, by name: the person's box `tasks.see_all` («يشوف كل مهام مساحاته», off for every rank, the owner's to
+ * hand out). Its holder sees what they saw before the switch, in the spaces they are in; it gives no space, no private task
+ * and no other power (made for an account that works the whole board, such as an agent, without making it an ADMIN).
+ *
  * The rule itself is applied in `team-scope.ts` (lists and single rows) and `auth.ts` (the doors: 403). This file says WHO is
  * held to it and what «holding a task» means. It only ever TAKES sight away: the private-task rule still applies on top.
  */
 
-/** Is a person of this rank, in a company with these settings, held to «their own tasks only»? */
-export function seesAssignedOnly(role: OrgRole | null | undefined, orgSettings: unknown): boolean {
-  return role !== "OWNER" && role !== "ADMIN" && featureOn(orgSettings, "assignedTasksOnly");
+/** Is this member, in a company with these settings, held to «their own tasks only»? */
+export function seesAssignedOnly(member: CapabilitySource | null | undefined, orgSettings: unknown): boolean {
+  if (!featureOn(orgSettings, "assignedTasksOnly")) return false;
+  if (!member) return true;
+  return member.role !== "OWNER" && member.role !== "ADMIN" && !effectiveCapabilities(member).has("tasks.see_all");
 }
+
+/** What the rule reads about a member. */
+export const ASSIGNED_ONLY_MEMBER = { role: true, capabilities: true, revokedCapabilities: true, primaryOwner: true, spaceOnly: true } as const;
 
 /** The ways a task is somebody's: its first person, one of the people beside, or the one asked to take it (still waiting). */
 export function heldBy(userId: string): Prisma.TaskWhereInput[] {
@@ -34,8 +44,8 @@ type Client = Pick<Prisma.TransactionClient, "organization" | "organizationMembe
 export async function assignedOnlyInCompany(userId: string, orgId: string, client: Client = db): Promise<boolean> {
   const org = await client.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
   if (!featureOn(org?.settings, "assignedTasksOnly")) return false;
-  const member = await client.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: orgId, userId } }, select: { role: true } }); // all-statuses: only the rank is read; who is still IN is decided by the door before this
-  return seesAssignedOnly(member?.role, org?.settings);
+  const member = await client.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: orgId, userId } }, select: ASSIGNED_ONLY_MEMBER }); // all-statuses: only the rank and the boxes are read; who is still IN is decided by the door before this
+  return seesAssignedOnly(member, org?.settings);
 }
 
 /** The same, for the company that owns a space. */
@@ -63,7 +73,7 @@ export async function mayHearOfTask(userIds: readonly string[], taskId: string):
   });
   if (!task || !featureOn(task.organization.settings, "assignedTasksOnly")) return [...userIds];
   const holders = new Set([task.assigneeId, ...task.coAssignees.map((c) => c.userId), ...task.assignRequests.map((r) => r.toUserId)]);
-  const members = await db.organizationMember.findMany({ where: { organizationId: task.orgId, userId: { in: [...userIds] } }, select: { userId: true, role: true } }); // all-statuses: only the rank is read; who is still IN is decided by the sender
-  const rank = new Map(members.map((m) => [m.userId, m.role]));
-  return userIds.filter((id) => holders.has(id) || !seesAssignedOnly(rank.get(id), task.organization.settings));
+  const members = await db.organizationMember.findMany({ where: { organizationId: task.orgId, userId: { in: [...userIds] } }, select: { userId: true, ...ASSIGNED_ONLY_MEMBER } }); // all-statuses: only the rank and the boxes are read; who is still IN is decided by the sender
+  const byUser = new Map(members.map((m) => [m.userId, m]));
+  return userIds.filter((id) => holders.has(id) || !seesAssignedOnly(byUser.get(id), task.organization.settings));
 }

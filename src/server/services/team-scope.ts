@@ -61,9 +61,9 @@ export interface WorkScope {
 export async function loadWorkScope(userId: string): Promise<WorkScope> {
   const memberships = await db.organizationMember.findMany({
     where: { userId, status: "ACTIVE" },
-    select: { role: true, organizationId: true, capabilities: true, revokedCapabilities: true, primaryOwner: true, organization: { select: { settings: true } } },
+    select: { role: true, organizationId: true, capabilities: true, revokedCapabilities: true, primaryOwner: true, spaceOnly: true, organization: { select: { settings: true } } },
   });
-  const assignedOnlyOrgs = new Set(memberships.filter((m) => seesAssignedOnly(m.role, m.organization.settings)).map((m) => m.organizationId));
+  const assignedOnlyOrgs = new Set(memberships.filter((m) => seesAssignedOnly(m, m.organization.settings)).map((m) => m.organizationId));
   const full = new Set<string>();
   const partial = new Set<string>();
   const teamIds = new Set<string>();

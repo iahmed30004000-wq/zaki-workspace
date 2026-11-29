@@ -264,7 +264,7 @@ export const CAPABILITY_GROUPS: readonly { id: CapabilityGroupId; capabilities: 
   // the customers' view / add-edit / delete are the section grid's row («العملاء»); prices stay a switch here
   { id: "customers", capabilities: ["prices.view"] },
   { id: "money", capabilities: ["cash.view", "penalties.view"] },
-  { id: "admin", capabilities: ["integrations.manage", "announce.send", "escalation.configure"] },
+  { id: "admin", capabilities: ["integrations.manage", "announce.send", "escalation.configure", "tasks.see_all"] },
   // «لوحتي» (own page, on by rank) and «لوحة الفريق» (the people of the spaces one manages, off until the owner switches it on)
   { id: "board", capabilities: ["board.self", "board.team"] },
   // «الأداء والتطوير»: who sets the reporting lines and the skills checklist, and who enters skills, reviews and plans (both off for every rank)
@@ -279,7 +279,7 @@ export const CAPABILITY_GROUPS: readonly { id: CapabilityGroupId; capabilities: 
  * give it to. Only switches that are offered: each later phase adds its own when it wires the
  * capability (cash and penalties come with the phases that use them).
  */
-export const SENSITIVE_CAPABILITIES: readonly Capability[] = ["users.manage", "integrations.manage", "prices.view", "board.team", "people.manage_lines", "people.review", "manufacturing.cost"];
+export const SENSITIVE_CAPABILITIES: readonly Capability[] = ["users.manage", "tasks.see_all", "integrations.manage", "prices.view", "board.team", "people.manage_lines", "people.review", "manufacturing.cost"];
 
 /** Is this capability a switch the screen offers today? */
 export function isOffered(capability: Capability): boolean {
@@ -448,7 +448,7 @@ export type PermissionAreaId = "work" | "chat" | "files" | "customers" | "report
  * `isOffered` keeps them off the screen until then (R12 of docs/PHASE0-AUDIT.md).
  */
 export const PERMISSION_AREAS: readonly { id: PermissionAreaId; sections: readonly SectionId[]; switches: readonly Capability[] }[] = [
-  { id: "work", sections: ["projects", "tasks", "goals", "production", "ideas", "tickets"], switches: ["escalation.configure"] },
+  { id: "work", sections: ["projects", "tasks", "goals", "production", "ideas", "tickets"], switches: ["tasks.see_all", "escalation.configure"] },
   { id: "chat", sections: ["calls", "watch"], switches: ["announce.send"] },
   { id: "files", sections: ["files"], switches: [] },
   { id: "customers", sections: ["crm", "campaigns"], switches: ["prices.view", "cash.view", "penalties.view"] },

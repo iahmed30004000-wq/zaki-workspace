@@ -406,11 +406,11 @@ describe("the panel of one person: only what the actor may do is offered", () =>
   it("a person who cannot hand out a switch sees it locked, with why (a team lead who was given users.manage lacks integrations.manage and, since 2026-10-25, spaces.create)", () => {
     const markup = render(sheet(MEMBER, leadManagerActor));
     expect(markup).toContain(t("members.caps_locked_actor"));
-    // integrations.manage, spaces.create, «لوحة الفريق» (board.team), «الهيكل» (people.manage_lines), «تقييم الفريق» (people.review), the three of «مخزون التصنيع» (view and edit are an ADMIN's, the cost the owner's alone) , announce.send and escalation.configure (an ADMIN's) and, wired by I1.3, cash.view (the owner's extra): a lead holds none by default
-    expect(count(markup, /role="switch"[^>]*disabled=""/g)).toBe(11);
-    // an ADMIN holds every wired switch but the four the owner alone hands out (board.team, people.manage_lines, people.review, manufacturing.cost) and cash.view (an extra only the owner gives): those are locked
+    // integrations.manage, spaces.create, «لوحة الفريق» (board.team), «الهيكل» (people.manage_lines), «تقييم الفريق» (people.review), the three of «مخزون التصنيع» (view and edit are an ADMIN's, the cost the owner's alone) , announce.send and escalation.configure (an ADMIN's), cash.view (the owner's extra, wired by I1.3) and «يشوف كل مهام مساحاته» (tasks.see_all, the owner's extra): a lead holds none by default
+    expect(count(markup, /role="switch"[^>]*disabled=""/g)).toBe(12);
+    // an ADMIN holds every wired switch but the four the owner alone hands out (board.team, people.manage_lines, people.review, manufacturing.cost) and the two extras only the owner gives (cash.view, tasks.see_all): those are locked
     const admin = render(sheet(MEMBER, adminActor));
-    expect(count(admin, /role="switch"[^>]*disabled=""/g)).toBe(5);
+    expect(count(admin, /role="switch"[^>]*disabled=""/g)).toBe(6);
   });
 
   it("a suspended person can be reactivated or offboarded, not suspended again", () => {

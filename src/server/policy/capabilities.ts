@@ -21,6 +21,8 @@ export const CAPABILITIES = [
   "integrations.manage", // n8n, Telegram, Google Drive
   "announce.send", // company-wide announcements
   "escalation.configure", // the escalation thresholds
+  // «يشوف كل مهام مساحاته»: not held to «كل موظف بيشوف مهامه بس» (src/server/policy/assigned-only.ts); off for every rank (OWNER and ADMIN see so by rank)
+  "tasks.see_all",
   "cash.view", // the cash custody card (data comes from the OMS)
   "penalties.view", // everybody's penalties and rewards (data comes from the OMS)
   "archive.view", // the owner's archive and "all of the company" chat view: never grantable
@@ -138,6 +140,7 @@ export const WIRED_CAPABILITIES: readonly Capability[] = [
   // holds neither it nor `prices.view` (src/server/services/approval-access.ts `seesMoney`); `penalties.view` stays out (R12 of docs/PHASE0-AUDIT.md)
   "announce.send",
   "escalation.configure",
+  "tasks.see_all",
   "prices.view",
   "cash.view",
   "board.self",

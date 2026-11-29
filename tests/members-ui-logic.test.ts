@@ -299,7 +299,7 @@ describe("capability switches: rank defaults + extras - revoked", () => {
     const member = person({ role: "MEMBER" });
     for (const row of rows(member, actorOf("OWNER")).values()) expect(row.locked, row.capability).toBeNull();
     for (const row of rows(member, actorOf("ADMIN")).values()) {
-      expect(row.locked, row.capability).toBe(["board.team", "people.manage_lines", "people.review", "manufacturing.cost", "cash.view"].includes(row.capability) ? "actor_lacks" : null);
+      expect(row.locked, row.capability).toBe(["board.team", "people.manage_lines", "people.review", "manufacturing.cost", "cash.view", "tasks.see_all"].includes(row.capability) ? "actor_lacks" : null);
     }
   });
 
