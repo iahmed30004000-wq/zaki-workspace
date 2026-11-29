@@ -421,7 +421,7 @@ describe("the small pure helpers", () => {
 describe("where it is wired, and what is not touched (read from the source)", () => {
   it("the panel hands the people to the tabs and mounts the mute row", () => {
     const panel = read("src/components/chat/v2/info/info-panel.tsx");
-    expect(panel).toContain("<InfoTabs header={header} people={people} />");
+    expect(panel).toContain("<InfoTabs header={header} people={people} {...(desk ? { desk: true } : {})} />");
     expect(panel).toContain("<MuteRow");
     expect(panel).not.toContain("pane-actions");
   });

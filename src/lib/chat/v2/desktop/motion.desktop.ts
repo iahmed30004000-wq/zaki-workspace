@@ -15,6 +15,27 @@ export const DK_CURVE = {
   linear: "linear",
 } as const;
 
+/**
+ * Area 0 of part 2 («حركات تيليجرام ويب، الجزء 2», section 1): the named durations and curves every computer movement is built on. The stylesheet holds the same
+ * values as `--dk-…` variables (tests/dk-motion.test.ts holds the two together); at the level «min» the stylesheet sets them to nothing.
+ */
+export const DK_TOKENS = {
+  slide: { ms: 300, curve: DK_CURVE.slide },
+  layer: { ms: 300, curve: DK_CURVE.panel },
+  overshoot: { ms: 250, curve: DK_CURVE.bounce },
+  menuIn: { ms: 150, curve: DK_CURVE.menu },
+  menuOut: { ms: 200, curve: DK_CURVE.easeIn },
+  fade: { ms: 200, curve: DK_CURVE.ease },
+  zoomFade: { ms: 150, curve: DK_CURVE.ease, fromScale: 1.1 },
+  hover: { ms: 200, curve: DK_CURVE.ease },
+  row: { ms: 150, curve: "ease-in-out" },
+  load: { ms: 300, curve: DK_CURVE.ease },
+  /** its colour is the stylesheet's (--dk-ripple-color: black at 8 %) */
+  ripple: { ms: 700, curve: DK_CURVE.ease, toScale: 2 },
+  /** the profile picture opening and folding: the browser's own view transition and the box's height */
+  expand: { ms: 250, curve: DK_CURVE.ease },
+} as const;
+
 export const DK_MOTION = {
   /** 1 — a conversation opens (the level «nice and fast» uses `subPage` instead) */
   openChat: { ms: 450, curve: DK_CURVE.slide },

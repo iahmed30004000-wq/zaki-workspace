@@ -187,7 +187,8 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
           onClick={a.toggleInfo}
           className="absolute inset-0 rounded-lg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         />
-        <span className="pointer-events-none relative shrink-0">
+        {/* its own key: another conversation's picture is a new element, so the computer's stylesheet fades it in */}
+        <span key={header.id} data-header-avatar="" className="pointer-events-none relative shrink-0">
           <HeaderAvatar header={header} />
         </span>
         <div className="pointer-events-none relative min-w-0 flex-1 text-start">
