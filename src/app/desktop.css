@@ -1608,6 +1608,10 @@
     transform-origin: bottom right;
     animation: dk-emoji 200ms cubic-bezier(0.2, 0, 0.2, 1);
   }
+  /* the card stands 394 high: its list gives up the difference */
+  [data-chat-shell="desktop"] [data-emoji-popover] [data-emoji-panel] > [frimousse-root] {
+    height: min(336px, 60vh);
+  }
   @keyframes dk-emoji {
     from {
       opacity: 0;
