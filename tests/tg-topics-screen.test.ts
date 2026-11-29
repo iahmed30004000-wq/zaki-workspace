@@ -232,3 +232,21 @@ describe("what keeps it to the phone and to the effects choice", () => {
     expect(AR["chatc.loading"]).toBeTruthy();
   });
 });
+
+describe("one group's topics", () => {
+  const screen = readFileSync(path.resolve(__dirname, "../src/components/chat/v2/topics/phone-topics-screen.tsx"), "utf8").replace(/\r\n/g, "\n");
+
+  it("open inside the panel, beside the strip, with the screen's own rows, and come and go from its side", () => {
+    const panel = screen.indexOf('data-topics-panel=""');
+    const sheets = screen.indexOf("{/* the sheets read right to left, as everywhere */}");
+    const pane = screen.indexOf("<GroupTopicsPane");
+    expect(pane).toBeGreaterThan(panel);
+    expect(pane).toBeLessThan(sheets);
+    expect(screen).toContain('data-topics-group={groupLeaving ? "out" : "in"}');
+    expect(screen).toContain("rowPx={TOPICS_SIZE.rowPx} renderRow={renderGroupRow}");
+    const css = readFileSync(path.resolve(__dirname, "../src/components/chat/v2/tg-sheets.css"), "utf8").replace(/\r\n/g, "\n");
+    const calm = css.indexOf("@media (prefers-reduced-motion: no-preference)", css.indexOf("«شاشة المواضيع»"));
+    expect(css.indexOf('[data-topics-group="in"]')).toBeGreaterThan(calm);
+    expect(css).toContain("@keyframes zk-topics-group-back {");
+  });
+});
