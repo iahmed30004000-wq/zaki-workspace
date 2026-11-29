@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MessagesSquare, Search, SquarePen, Users, X } from "lucide-react";
+import { ArrowRight, MessagesSquare, Search, SquarePen, Users, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ListSearchPanel } from "@/components/chat/v2/info/list-search-results";
 import { ct } from "@/lib/chat/text";
@@ -23,6 +23,7 @@ export function ListHeader({
   searchId,
   menu,
   lead,
+  searching,
 }: {
   query: string;
   onQuery: (value: string) => void;
@@ -37,11 +38,32 @@ export function ListHeader({
   menu?: React.ReactNode;
   /** the computer's «☰», at the start of the row */
   lead?: React.ReactNode;
+  /** the computer's search: while `open`, the «☰» is a way back; the field says when it is entered */
+  searching?: { open: boolean; onEnter: () => void; onLeave: () => void };
 }) {
   return (
     <div data-list-header="" className="relative shrink-0">
       <div className="flex items-center gap-2 px-3 py-2">
-        {lead}
+        {/* the «☰» turns into the way back as the search opens, and back again (on this right-to-left page «back» points right) */}
+        {searching ? (
+          <span key={searching.open ? "back" : "menu"} data-dk-lead={searching.open ? "back" : "menu"} className="grid shrink-0 place-items-center">
+            {searching.open ? (
+              <button
+                type="button"
+                data-list-search-back=""
+                aria-label={ct("chatui.search.clear")}
+                onClick={searching.onLeave}
+                className="grid size-10 place-items-center rounded-full text-fg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <ArrowRight className="size-6" aria-hidden="true" />
+              </button>
+            ) : (
+              lead
+            )}
+          </span>
+        ) : (
+          lead
+        )}
         <div className="relative min-w-0 flex-1">
           <label htmlFor={searchId} className="sr-only">
             {ct("chatui.search.label")}
@@ -52,10 +74,15 @@ export function ListHeader({
             type="search"
             value={query}
             onChange={(event) => onQuery(event.currentTarget.value)}
+            onFocus={searching?.onEnter}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query) {
                 event.preventDefault();
                 onQuery("");
+              } else if (event.key === "Escape" && searching?.open) {
+                event.preventDefault();
+                event.currentTarget.blur();
+                searching.onLeave();
               }
             }}
             placeholder={ct("chatui.search.placeholder")}
