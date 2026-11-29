@@ -1657,3 +1657,76 @@
     }
   }
 }
+
+/* ═════════ the computer's search (the reference 5.3, movements 8 and 9) ═════════ */
+@media (min-width: 768px) {
+  /* the «☰» and the arrow turn into each other, 250 */
+  [data-chat-list="column"] [data-dk-lead] > * {
+    animation: dk-lead 250ms ease;
+  }
+  @keyframes dk-lead {
+    from {
+      transform: rotate(-180deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+  /* the folders make way for the search */
+  [data-chat-list="column"] [data-dk-searching] :is([data-chat-folders], [data-chat-folders-bar]) {
+    display: none;
+  }
+  /* what is searched comes from a little larger; the folders come back from a little smaller */
+  [data-chat-list="column"] [data-dk-searching] [data-chat-rows] {
+    animation: dk-zoom-in 150ms ease;
+  }
+  [data-chat-list="column"] [data-dk-searched] [data-chat-folders] {
+    animation: dk-zoom-back 150ms ease;
+  }
+  @keyframes dk-zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(1.1);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dk-zoom-back {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* entered, the field is white with a blue line of 1.6 */
+  [data-chat-list="column"] [data-dk-searching] [data-list-header] input[type="search"] {
+    border-color: rgb(var(--accent));
+    border-width: 1.6px;
+    background: rgb(var(--surface-1));
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-dk-lead] > * {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-dk-searching] [data-chat-rows] {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-dk-searched] [data-chat-folders] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-list="column"] [data-dk-lead] > * {
+      animation: none;
+    }
+    [data-chat-list="column"] [data-dk-searching] [data-chat-rows] {
+      animation: none;
+    }
+    [data-chat-list="column"] [data-dk-searched] [data-chat-folders] {
+      animation: none;
+    }
+  }
+}

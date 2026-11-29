@@ -287,6 +287,12 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   const turn = useFolderTurn(folders.findIndex((f) => f.key === folder), tg);
   // the computer: the next folder's rows come 24 from their side
   const dkRows = useRef<HTMLDivElement>(null);
+  // the computer's search: from the moment the field is entered until «back» (or a chat is opened with nothing typed) the folders make way
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchWasOpen = useRef(false);
+  searchWasOpen.current ||= searchOpen;
+  useEffect(() => setSearchOpen(false), [selectedId]);
+  const dkSearching = !tall && !rail && (searchOpen || query !== "");
   useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);
   const scroll = useListScroll(tg, folder);
   const swipe = useFolderSwipe((way) => {
@@ -399,15 +405,15 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div data-folder-swipe="" ref={dkRows} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
+      <div data-folder-swipe="" ref={dkRows} {...(dkSearching ? { "data-dk-searching": "" } : searchWasOpen.current && !tall ? { "data-dk-searched": "" } : {})} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
         <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={scroll.down} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
       ) : rail ? null : (
-        <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} />
+        <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} searching={{ open: dkSearching, onEnter: () => setSearchOpen(true), onLeave: () => { setSearchOpen(false); setQuery(""); } }} />
       )}
       {/* «القصص»: between the bar and the folders, as in Telegram; a search or the folded rail puts the row away */}
-      {rail || words ? null : stories.row}
+      {rail || words || dkSearching ? null : stories.row}
       {/* the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it */}
       {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />}
       {/* M1a: the installed app's pieces: «فعّل الإشعارات لتوصلك الرسائل والجهاز مسكّر» (only while a question can still be answered), the service worker, `?new=message` */}
