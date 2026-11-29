@@ -12,6 +12,8 @@ import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { VoicePlayer } from "@/components/chat/message/voice-player";
 import { MediaViewerContext, MediaViewerProvider, safeMediaUrl, viewerItemsOfMedia } from "@/components/chat/v2/media-viewer";
 import { useInfoJump } from "@/components/chat/v2/info/info-jump";
+import { useSlidingChip } from "@/components/chat/v2/list/folder-tabs";
+import { runTabSlide, stillCopyOf, type TabSide } from "@/lib/chat/v2/desktop/tab-slide";
 import { ct, ctCount } from "@/lib/chat/text";
 import { durationLabel, memberTagKeyOf, membersTabOf, type MembersTab } from "@/lib/chat/v2/info/info-model";
 import { activeTabOf, counterKeyOf, emptyKeyOf, isPagedTab, orderTabs, phoneActiveTabOf, safeLinkHref, swipeTabOf, tabAfterKey, tabsOf, type InfoTab, type InfoTabId, type PagedTab } from "@/lib/chat/v2/info/info-tabs";
@@ -79,8 +81,18 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
   const [chosen, setChosen] = React.useState<InfoTabId | null>(initialTab ?? null);
   const active = phone ? phoneActiveTabOf(tabs, chosen) : activeTabOf(tabs, chosen);
   /** which side the new tab's content slides in from (null: nothing was changed yet, nothing slides) */
-  const [from, setFrom] = React.useState<"next" | "prev" | null>(null);
+  const [from, setFrom] = React.useState<TabSide | null>(null);
   const list = React.useRef<HTMLDivElement>(null);
+  // the computer's panel: one filled chip that slides to the chosen tab, and the lists that slide as it changes
+  const chip = useSlidingChip(list, desk);
+  const panel = React.useRef<HTMLDivElement>(null);
+  const leaving = React.useRef<{ ghost: HTMLElement; side: TabSide } | null>(null);
+  React.useLayoutEffect(() => {
+    const change = leaving.current;
+    leaving.current = null;
+    if (!change || !panel.current) return;
+    return runTabSlide(panel.current, change.ghost, change.side);
+  }, [chosen]);
   const finger = React.useRef<{ x: number; y: number } | null>(null);
   // the line of the bar follows the active tab; a number that is not known yet is not said
   const shownTab = tabs.find((t) => t.id === active);
@@ -93,7 +105,12 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
 
   const choose = (next: InfoTabId) => {
     const order = tabs.map((t) => t.id);
-    setFrom(order.indexOf(next) > order.indexOf(active) ? "next" : "prev");
+    const side: TabSide = order.indexOf(next) > order.indexOf(active) ? "next" : "prev";
+    setFrom(side);
+    if (desk && next !== active) {
+      const body = panel.current?.querySelector<HTMLElement>(":scope > [data-info-tab-body]");
+      leaving.current = body ? { ghost: stillCopyOf(body), side } : null;
+    }
     setChosen(next);
     if (!phone) return;
     // the chosen pill comes into view inside its own row (the page itself never moves)
@@ -134,7 +151,7 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
   const known = (id: PagedTab): number | null => (counts ? tabs.find((t) => t.id === id)?.count ?? 0 : null);
 
   const body = isPagedTab(active) ? (
-    <PagedPanel key={active} header={header} tab={active} jump={jump} count={known(active)} phone={phone} />
+    <PagedPanel key={active} header={header} tab={active} jump={jump} count={known(active)} phone={phone} desk={desk} />
   ) : active === "groups" ? (
     <CommonPanel groups={common ?? []} />
   ) : active === "members" ? (
@@ -166,14 +183,17 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
     return (
       <section data-info-tabs data-info-tabs-desk="">
         <div data-info-sticky="">
-          <div role="tablist" aria-label={ct("chatinfo.tabs.label")} onKeyDown={onKeyDown} className="tg-no-scrollbar flex gap-1 overflow-x-auto">
+          <div ref={list} role="tablist" aria-label={ct("chatinfo.tabs.label")} onKeyDown={onKeyDown} className="tg-no-scrollbar flex gap-1 overflow-x-auto">
+            <span ref={chip} aria-hidden="true" data-dk-chip="" className="pointer-events-none absolute" />
             {tabs.map((tab) => (
               <TabButton key={tab.id} tab={tab} selected={tab.id === active} onSelect={() => choose(tab.id)} />
             ))}
           </div>
         </div>
-        <div role="tabpanel" id={`info-panel-${active}`} aria-labelledby={`info-tab-${active}`} data-info-tab-panel={active} className="px-2 pb-3 pt-1">
-          {body}
+        <div ref={panel} role="tabpanel" id={`info-panel-${active}`} aria-labelledby={`info-tab-${active}`} data-info-tab-panel={active} className="px-2 pb-3 pt-1">
+          <div key={active} data-info-tab-body="">
+            {body}
+          </div>
         </div>
       </section>
     );
@@ -232,14 +252,17 @@ function Empty({ tab, children }: { tab: "media" | "files" | "links" | "voice" |
 // ───────────────────────────── the four paged tabs ─────────────────────────────
 
 /** `count` is what the counts door said for this tab (null: not known yet). Zero asks for nothing and says «empty» at once. */
-function PagedPanel({ header, tab, jump, count, phone }: { header: ConversationHeaderDto; tab: PagedTab; jump: (messageId: string) => void; count: number | null; phone: boolean }) {
+function PagedPanel({ header, tab, jump, count, phone, desk }: { header: ConversationHeaderDto; tab: PagedTab; jump: (messageId: string) => void; count: number | null; phone: boolean; desk: boolean }) {
   const query = useMediaPages(header.id, tab, count !== 0);
+  // the computer: a list that had to be waited for fades in over its spinner (one that was already here only slides with its tab)
+  const waited = React.useRef(false);
+  if (count !== 0 && query.isPending) waited.current = true;
   const pages: MediaPageDto[] = query.data?.pages ?? [];
   const items = pages.flatMap((p) => p.items);
   const links = mergeLinkPages(pages.map((p) => p.links));
   const empty = items.length === 0 && links.length === 0;
   return (
-    <div data-info-list={tab}>
+    <div data-info-list={tab} {...(desk && waited.current && !query.isPending ? { "data-dk-arrived": "" } : {})}>
       {count === 0 ? (
         <Empty tab={tab} />
       ) : query.isError && empty ? (
@@ -248,6 +271,11 @@ function PagedPanel({ header, tab, jump, count, phone }: { header: ConversationH
           <button type="button" onClick={() => void query.refetch()} className={pillButton}>
             {ct("chatinfo.retry")}
           </button>
+        </p>
+      ) : query.isPending && desk ? (
+        <p role="status" data-dk-wait="">
+          <span aria-hidden="true" data-dk-spinner="" />
+          <span className="sr-only">{ct("chatinfo.loading")}</span>
         </p>
       ) : query.isPending ? (
         <p role="status" className="p-3 text-center text-sm text-fg-muted">
@@ -274,6 +302,12 @@ function PagedPanel({ header, tab, jump, count, phone }: { header: ConversationH
     </div>
   );
 }
+
+/** A tile's picture says when it is here: the computer's stylesheet fades it in (one the browser already had says so as it is drawn). */
+const markLoaded = (img: HTMLImageElement) => img.setAttribute("data-loaded", "");
+const markIfLoaded = (img: HTMLImageElement | null) => {
+  if (img?.complete) markLoaded(img);
+};
 
 /** The grid of pictures and videos; a tap opens the viewer (the pane's own when there is one, so it also steps through what is loaded in the conversation). */
 function MediaGrid({ header, items }: { header: ConversationHeaderDto; items: MediaItemDto[] }) {
@@ -325,7 +359,7 @@ function Tiles({ header, items }: { header: ConversationHeaderDto; items: MediaI
                     </span>
                   </span>
                   {length ? (
-                    <span aria-hidden="true" className="absolute bottom-1 start-1 rounded bg-scrim px-1 text-xs tabular-nums text-on-photo">
+                    <span aria-hidden="true" data-info-length="" className="absolute bottom-1 start-1 rounded bg-scrim px-1 text-xs tabular-nums text-on-photo">
                       {length}
                     </span>
                   ) : null}
@@ -334,7 +368,7 @@ function Tiles({ header, items }: { header: ConversationHeaderDto; items: MediaI
                 <GifThumb src={src} alt="" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- our own attachment address (checked above); a small tile of the real file
-                <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                <img ref={markIfLoaded} onLoad={(event) => markLoaded(event.currentTarget)} onError={(event) => markLoaded(event.currentTarget)} src={src} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
               )}
             </button>
           </li>

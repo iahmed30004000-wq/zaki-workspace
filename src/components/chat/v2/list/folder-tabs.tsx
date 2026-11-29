@@ -107,7 +107,7 @@ export function chipClip(tabs: readonly { left: number; width: number }[], curre
 }
 
 /** Keeps the chip's layer under all the tabs and clipped to the one the person is in. It is placed again after every draw and whenever a tab changes size. */
-function useSlidingChip(strip: React.RefObject<HTMLDivElement>, on: boolean) {
+export function useSlidingChip(strip: React.RefObject<HTMLDivElement>, on: boolean) {
   const layer = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const box = strip.current;

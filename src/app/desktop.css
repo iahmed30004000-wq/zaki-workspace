@@ -950,3 +950,102 @@
     opacity: 1;
   }
 }
+
+/* ═════════ part 2, area 4: the shared media's tabs (lib/chat/v2/desktop/tab-slide.ts) ═════════ */
+@media (min-width: 768px) {
+  /* one filled chip that slides under the chosen tab (a clip of one layer); the tabs themselves stay bare */
+  [data-info-desk] [data-info-sticky] > [role="tablist"] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-info-desk] [data-info-sticky] [data-dk-chip] {
+    z-index: -1;
+    border-radius: 20px;
+    background: var(--dk-chip);
+    transition: clip-path var(--dk-slide);
+  }
+  [data-info-desk] [data-info-sticky] [role="tab"] {
+    background: transparent;
+  }
+  [data-info-desk] [data-info-sticky] [role="tab"][aria-selected="true"] {
+    color: rgb(var(--accent));
+  }
+
+  /* the old list leaves over the new one, inside the card */
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"] {
+    position: relative;
+    overflow: clip;
+  }
+  [data-info-desk] [data-dk-tab-ghost] {
+    position: absolute;
+    inset-inline: 8px;
+    top: 8px;
+    pointer-events: none;
+  }
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"][data-info-tab-panel="media"] {
+    padding: 0;
+  }
+  [data-info-desk] [data-info-tab-panel="media"] > [data-dk-tab-ghost] {
+    inset-inline: 0;
+    top: 0;
+  }
+
+  /* waiting for a list: a ring that turns once a second; what arrives fades in */
+  [data-info-desk] [data-dk-wait] {
+    display: grid;
+    place-items: center;
+    padding: 40px 0;
+  }
+  [data-info-desk] [data-dk-spinner] {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    border: 3px solid rgb(var(--accent) / 0.2);
+    border-top-color: rgb(var(--accent));
+    animation: dk-turn 1s linear infinite;
+  }
+  [data-info-desk] [data-dk-arrived] {
+    animation: dk-appear var(--dk-fade);
+  }
+  @keyframes dk-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-info-desk] [data-dk-spinner] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-info-desk] [data-dk-spinner] {
+      animation: none;
+    }
+  }
+
+  /* three equal columns, 1 px apart; the card's own round corners cut the outer ones */
+  [data-info-desk] [data-info-media-grid] {
+    gap: 1px;
+  }
+  [data-info-desk] [data-info-media-grid] button {
+    border-radius: 0;
+    cursor: pointer;
+  }
+  [data-info-desk] [data-info-media-grid] img {
+    opacity: 0;
+    transition: opacity var(--dk-load);
+  }
+  [data-info-desk] [data-info-media-grid] img[data-loaded] {
+    opacity: 1;
+  }
+  [data-info-desk] [data-info-length] {
+    top: 5px;
+    bottom: auto;
+    left: 5px;
+    right: auto;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.25);
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+  }
+}
