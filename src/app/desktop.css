@@ -1729,6 +1729,98 @@
       animation: none;
     }
   }
+
+  /* ───────── a space's topics beside the strip of pictures (the reference 5.5, movement 6) ───────── */
+  /* the panel stops 80 short of the card's start, so each row of the list under it still shows its picture */
+  [data-chat-list="column"]:is([data-dk-strip], [data-leaving]) [data-chat-forum] {
+    inset-inline-start: 80px;
+    box-shadow: 0 0 10px rgb(0 0 0 / 0.12);
+    animation: dk-topics-in 300ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+  }
+  [data-chat-list="column"][data-leaving] [data-chat-forum] {
+    pointer-events: none;
+    animation: dk-topics-out 300ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+  }
+  /* the list folds: the pictures draw in to 90 %, everything beside them fades and slides a fifth of its width */
+  [data-chat-list="column"] [data-dk-under] [data-chat-row]:not([data-rail]) > :first-child:not(a),
+  [data-chat-list="column"] [data-dk-under] :is([data-archived-entry], [data-saved-entry]) > span:first-child {
+    transition: transform 300ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-chat-row]:not([data-rail]) > :first-child:not(a),
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] :is([data-archived-entry], [data-saved-entry]) > span:first-child {
+    transform: translateX(4px) scale(0.9);
+  }
+  [data-chat-list="column"] [data-dk-under] [data-chat-row]:not([data-rail]) > div > :is(div:first-child, [data-row-chips]),
+  [data-chat-list="column"] [data-dk-under] [data-chat-row]:not([data-rail]) > div > div > :is(p, svg, span:not([data-unread-pill])),
+  [data-chat-list="column"] [data-dk-under] :is([data-archived-entry], [data-saved-entry]) > span:not(:first-child),
+  [data-chat-list="column"] [data-dk-under] [data-list-header] > div:first-child > :not(:first-child),
+  [data-chat-list="column"] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar]) {
+    transition:
+      opacity 300ms cubic-bezier(0.33, 1, 0.68, 1),
+      transform 300ms cubic-bezier(0.33, 1, 0.68, 1),
+      visibility 300ms;
+  }
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-chat-row]:not([data-rail]) > div > :is(div:first-child, [data-row-chips]),
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-chat-row]:not([data-rail]) > div > div > :is(p, svg, span:not([data-unread-pill])),
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] :is([data-archived-entry], [data-saved-entry]) > span:not(:first-child) {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-list-header] > div:first-child > :not(:first-child),
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar]) {
+    visibility: hidden;
+    opacity: 0;
+  }
+  /* what is unread moves onto the picture's corner */
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-chat-row]:not([data-rail]) [data-unread-pill] {
+    position: absolute;
+    inset-inline-start: 44px;
+    bottom: 4px;
+    box-shadow: 0 0 0 2px rgb(var(--surface-1));
+  }
+
+  /* a topic's row: the small mark (22, a white ring 2) beside the name, the newest message under both */
+  [data-chat-list="column"] [data-chat-forum] [data-chat-row][data-kind="TOPIC"]:not([data-rail]) > [data-dk-topic-mark] {
+    position: absolute;
+    inset-inline-start: 11px;
+    top: 13px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    -webkit-mask: none;
+    mask: none;
+    box-shadow: 0 0 0 2px #fff;
+    font-size: 12px;
+    line-height: 1;
+  }
+  [data-chat-list="column"] [data-chat-forum] [data-chat-row][data-kind="TOPIC"]:not([data-rail]) > div > div:first-child {
+    padding-inline-start: 32px;
+  }
+
+  @keyframes dk-topics-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes dk-topics-out {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"]:is([data-dk-strip], [data-leaving]) [data-chat-forum] {
+    animation: none;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-dk-under] * {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-list="column"]:is([data-dk-strip], [data-leaving]) [data-chat-forum] {
+      animation: none;
+    }
+    [data-chat-list="column"] [data-dk-under] * {
+      transition: none;
+    }
+  }
 }
 
 /* ═════════ the settings on a computer (the reference 5.12): round white cards on the grey page ═════════ */

@@ -18,3 +18,13 @@ export const topicLead: RowLead = (row, tall, usual) => {
     </>
   );
 };
+
+/** A computer's topic rows (the reference 5.5): a small round mark in the topic's own colour, with its emoji or the first letter of its name. */
+export const dkTopicLead: RowLead = (row, _tall, usual) => {
+  if (row.kind !== "TOPIC") return usual;
+  return (
+    <span aria-hidden="true" data-dk-topic-mark="" className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-on-photo", topicColourOf(row.id))}>
+      {topicGlyphOf(row)}
+    </span>
+  );
+};
