@@ -2,11 +2,12 @@
 
 import React, { useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpDown, FolderPlus, MessageSquarePlus, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpDown, FolderPlus, MessageSquarePlus, Plus, X } from "lucide-react";
 import { NewTopicDialog } from "@/components/chat/home/new-topic-dialog";
-import { topicLead } from "@/components/chat/v2/forum/topic-lead";
+import { dkTopicLead, topicLead } from "@/components/chat/v2/forum/topic-lead";
 import { RowLeadProvider } from "@/components/chat/v2/list/row-lead";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 import { Button } from "@/components/ui/button";
 import { tgMotionVars } from "@/lib/chat/v2/phone/motion";
 import { fabHiddenAfter } from "@/lib/chat/v2/topic-icon";
@@ -51,6 +52,7 @@ export function ForumView({
   rowMenu,
   canPurge,
   selectedId,
+  onClose,
 }: {
   spaceId: string;
   variant: "column" | "screen";
@@ -59,9 +61,12 @@ export function ForumView({
   rowMenu: boolean;
   canPurge: boolean;
   selectedId: string | null;
+  /** the computer's «✕»: closes the topics; it may keep the open topic by holding the link back */
+  onClose?: (event: React.MouseEvent) => void;
 }) {
   const tall = variant === "screen";
   const tg = useTgPhoneOn();
+  const computer = useDkShape() !== null && !tall;
   const [fabHidden, setFabHidden] = useState(false);
   const scrolledTo = useRef(0);
   const searchId = useId();
@@ -100,7 +105,7 @@ export function ForumView({
   };
 
   return (
-    <RowLeadProvider value={tg ? topicLead : null}>
+    <RowLeadProvider value={computer ? dkTopicLead : tg ? topicLead : null}>
     <div data-chat-forum="" data-tg-forum={tg ? "" : undefined} data-space-id={spaceId} onScrollCapture={tg ? onScrollCapture : undefined} className="absolute inset-0 z-40 flex min-h-0 flex-col bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-1">
         <Link
@@ -108,9 +113,12 @@ export function ForumView({
           scroll={false}
           prefetch
           aria-label={ct("chatui.forum.back")}
+          onClick={onClose}
+          data-forum-close=""
           className="grid size-11 shrink-0 place-items-center rounded-full text-fg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <ArrowRight className="size-5" aria-hidden="true" />
+          {/* a computer closes the panel (the reference 5.5); a phone goes back */}
+          {computer ? <X className="size-5" aria-hidden="true" /> : <ArrowRight className="size-5" aria-hidden="true" />}
         </Link>
         {space ? (
           <>

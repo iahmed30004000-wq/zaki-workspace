@@ -7,6 +7,7 @@ import type { ConversationHeaderDto, ReaderDto } from "@/server/chat/dto";
 import { JumpButtons, StickyDateChip, useMentionsWalk } from "@/components/chat/v2/pane/floating";
 import { dayStayMs, glideToEnd } from "@/lib/chat/v2/desktop/chat-scroll";
 import { dkMoves } from "@/lib/chat/v2/desktop/motion-level";
+import { useDkDeleteMotion } from "@/lib/chat/v2/desktop/use-delete-motion";
 import { useDkArrival } from "@/lib/chat/v2/desktop/use-arrival";
 import { DateJumpSheet } from "@/components/chat/v2/pane/date-jump-sheet";
 import { useBubbleGestures } from "@/components/chat/v2/menu/gesture-context";
@@ -159,6 +160,8 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   if (!history.ready) waited.current = true;
   const v = useMessageViewport({ rows, hasNewer: history.hasNewer, scroll: history.scroll, resetKey: conversationId, onViewport, smoothNear: tg && effectOn("transitions") });
   useMessageMotion({ enabled: tg, rootRef: logRef, messages: history.messages, conversationId });
+  // the computer: a message that goes draws in and fades, and the others close the gap (the hook looks at the level itself)
+  useDkDeleteMotion({ enabled: !tg, rootRef: logRef, messages: history.messages, conversationId });
   // the computer: another conversation's messages fade in once they are there (200 ms); a phone has its own arrival
   useDkArrival(logRef, conversationId, history.ready);
 

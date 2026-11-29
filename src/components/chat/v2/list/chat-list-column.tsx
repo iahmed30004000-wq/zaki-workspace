@@ -58,6 +58,9 @@ import { PhoneTopicsScreen } from "@/components/chat/v2/topics/phone-topics-scre
 import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
 import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
 import { useDkShape } from "@/lib/chat/v2/desktop/layout";
+import { DkReopenLastTopic } from "@/components/chat/v2/forum/dk-last-topic";
+import { writeLastTopic } from "@/lib/chat/v2/desktop/topics-panel";
+import { useClosing } from "@/lib/chat/v2/desktop/use-closing";
 
 /**
  * C2.2 — THE CHAT LIST COLUMN. One component for both shapes of the screen: `column` (the computer: 360 px beside the rail, dragged between 300 and 480,
@@ -94,7 +97,8 @@ export function ChatListColumn(props: ChatListColumnProps) {
   const { width, auto, columnRef, handle } = useListWidth();
   const column = variant === "column";
   // at tablet width the list slides over the conversation at its own width: the dragged width and the folded rail wait for a wider screen
-  const tablet = useDkShape() === "tablet";
+  const shape = useDkShape();
+  const tablet = shape === "tablet";
   const sized = column && !auto && !tablet;
   // the forum view stays while one of its topics is open (the topics are the column, the topic is the pane); the list comes back when the person leaves it
   const [forumSpace, setForumSpace] = useState<string | null>(route.kind === "forum" ? route.spaceId : null);
@@ -118,8 +122,27 @@ export function ChatListColumn(props: ChatListColumnProps) {
     event.preventDefault();
     window.history.pushState(null, "", href);
   };
+  // the computer: the space's topics stand beside the list, which stays as a strip of pictures (the reference 5.5); folded to a rail there is no strip
+  const rail = sized && isRailWidth(width);
+  // the shape is known only in the browser: the first paint is the plain overlay
+  const dkStrip = column && shape !== null && !rail && forumId !== null;
+  const dkClosing = useClosing(forumId !== null, column, columnRef.current);
+  const lastForum = useRef(forumId);
+  if (forumId) lastForum.current = forumId;
+  const columnForum = forumId ?? (dkClosing ? lastForum.current : null);
+  // the topic the person is in is the one the space opens with next time
+  const inTopic = column && holds === true && forumId !== null && route.kind === "conversation" ? route.id : null;
+  useEffect(() => {
+    if (inTopic && forumId) writeLastTopic(props.userId, forumId, inTopic);
+  }, [inTopic, forumId, props.userId]);
+  // the panel's «✕» on a computer closes the topics and keeps the open topic where it is
+  const closeKeepingChat = (event: React.MouseEvent) => {
+    if (route.kind !== "conversation" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setForumSpace(null);
+  };
   const forum = (spaceId: string) => (
-    <ForumView spaceId={spaceId} variant={variant} userId={props.userId} guest={props.guest} rowMenu={props.rowMenu} canPurge={props.canPurge} selectedId={selectedConversationId(route)} />
+    <ForumView spaceId={spaceId} variant={variant} userId={props.userId} guest={props.guest} rowMenu={props.rowMenu} canPurge={props.canPurge} selectedId={selectedConversationId(route)} {...(column ? { onClose: closeKeepingChat } : {})} />
   );
   return (
     <section
@@ -128,11 +151,12 @@ export function ChatListColumn(props: ChatListColumnProps) {
       data-chat-list={variant}
       className={cn("relative flex h-full min-h-0 flex-col bg-surface text-fg", column ? "shrink-0" : "w-full")}
       {...(column && !sized ? { "data-dk-auto": "" } : {})}
+      {...(dkStrip ? { "data-dk-strip": "" } : {})}
       style={sized ? { width } : undefined}
     >
       {/* the list stays where it is (its folder, its search, its scroll) while the forum view is drawn over it; it is out of the tab order meanwhile */}
-      <div ref={under} className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : undefined} aria-hidden={forumId ? true : undefined} {...(forumId ? ({ inert: "" } as Record<string, string>) : {})}>
-        <ListScreen {...props} selectedId={selectedConversationId(route)} rail={sized && isRailWidth(width)} />
+      <div ref={under} data-dk-under="" className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : undefined} aria-hidden={forumId && !dkStrip ? true : undefined} {...(forumId && !dkStrip ? ({ inert: "" } as Record<string, string>) : {})}>
+        <ListScreen {...props} selectedId={dkStrip ? forumId : selectedConversationId(route)} rail={rail} />
       </div>
       {topicsId ? (
         <div data-chat-forum-screen="" className="absolute inset-0 z-40">
@@ -149,16 +173,17 @@ export function ChatListColumn(props: ChatListColumnProps) {
             listRef={under}
           />
         </div>
+      ) : column ? (
+        columnForum ? (
+          forum(columnForum)
+        ) : null
       ) : forumId ? (
-        column ? (
-          forum(forumId)
-        ) : (
           // C2.8: on the phone the frame's top bar (which owned the notch) is hidden on a chat screen, and the forum view's own header has no inset: the view starts below it
           <div data-chat-forum-screen="" className="absolute inset-x-0 bottom-0 top-[env(safe-area-inset-top)] z-40">
             {forum(forumId)}
           </div>
-        )
       ) : null}
+      {column && shape !== null && !tablet && route.kind === "forum" ? <DkReopenLastTopic userId={props.userId} spaceId={route.spaceId} /> : null}
       {column && !tablet ? (
         <div
           {...handle}
