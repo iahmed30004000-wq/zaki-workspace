@@ -217,5 +217,5 @@ export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDiv
 
 /** Buttons at the end of the line, separated from the body by a hairline. */
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>): React.JSX.Element {
-  return <div className={cn("flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3", className)} {...props} />;
+  return <div data-dialog-footer="" className={cn("flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3", className)} {...props} />;
 }

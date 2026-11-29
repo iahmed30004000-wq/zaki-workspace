@@ -1215,3 +1215,227 @@
     transition: background-color var(--dk-row);
   }
 }
+
+/* ═════════ the popup menus of the computer's chat (the reference 5.2, movements 10 and 11) ═════════ */
+@media (min-width: 768px) {
+  html:has([data-chat-shell="desktop"]) .zk-menu {
+    min-width: 216px;
+    padding: 4px;
+    border: 0;
+    border-radius: 27px;
+    background: rgb(var(--surface-1) / 0.73);
+    box-shadow: 0 4px 8px 2px rgb(114 114 114 / 0.25);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+    min-height: 32px;
+    padding-block: 4px;
+    border-inline-start-width: 0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[data-highlighted] {
+    background: rgb(var(--fg) / 0.07);
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu [role="menuitem"].text-danger[data-highlighted] {
+    background: rgb(var(--danger) / 0.1);
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) > svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* it grows from the point it was asked from, 150; it leaves in 200 */
+  html:has([data-chat-shell="desktop"]) .zk-menu[data-state="open"] {
+    animation: dk-menu-in var(--dk-menu-in) both;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-menu[data-state="closed"] {
+    animation: dk-menu-out var(--dk-menu-out) both;
+  }
+  @keyframes dk-menu-in {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dk-menu-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+  }
+}
+
+/* ═════════ the windows of the computer's chat (the reference 5.10, movements 22 and 23) ═════════ */
+@media (min-width: 768px) {
+  html:has([data-chat-shell="desktop"]) .zk-fade {
+    background: rgb(0 0 0 / 0.25);
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet) {
+    border: 0;
+    border-radius: 55px;
+    box-shadow: 0 4px 8px 2px rgb(114 114 114 / 0.25);
+    --tw-ring-shadow: 0 0 #0000;
+  }
+  /* a window with something to write in is a form: less round, so nothing is cut at its corners */
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet):has(input, textarea, select) {
+    border-radius: 32px;
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet, :has(input, textarea, select)) {
+    max-width: 384px;
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet) h2 {
+    font-size: 20px;
+    font-weight: 500;
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] {
+    border-top: 0;
+    padding: 8px 20px 16px;
+  }
+  /* the buttons are words: blue, and red for what destroys */
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] button {
+    border: 0;
+    border-radius: 28px;
+    background: transparent;
+    box-shadow: none;
+    color: rgb(var(--accent));
+    font-size: 16px;
+    font-weight: 500;
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] button:hover:not(:disabled) {
+    background: rgb(var(--accent) / 0.08);
+  }
+  /* «إلغاء»: blue on a breath of blue */
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] button.border-border {
+    background: rgb(var(--accent) / 0.08);
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] button.bg-danger {
+    color: rgb(var(--danger));
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop [data-dialog-footer] button.bg-danger:hover:not(:disabled) {
+    background: rgb(var(--danger) / 0.08);
+  }
+  /* the window comes down 20 into its place as the page dims, and goes on down as it leaves. One movement each way (the fade is done by three quarters) */
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet)[data-state="open"] {
+    animation: dk-window-in 200ms ease both;
+  }
+  html:has([data-chat-shell="desktop"]) [role="dialog"].zk-pop:not(.zk-menu, .zk-sheet)[data-state="closed"] {
+    animation: dk-window-out 200ms ease both;
+  }
+  html:has([data-chat-shell="desktop"]) .zk-fade[data-state="open"] {
+    animation: dk-appear 150ms ease both;
+  }
+  @keyframes dk-window-in {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    75% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dk-window-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    75% {
+      opacity: 0;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+  /* where nothing may move, nothing does */
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]):has([data-chat-shell="desktop"]) :is(.zk-menu, .zk-pop, .zk-fade)[data-state] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:has([data-chat-shell="desktop"]) :is(.zk-menu, .zk-pop, .zk-fade)[data-state] {
+      animation: none;
+    }
+  }
+}
+
+/* ═════════ the dark looks of the computer's chat: the web's purple night (the reference 3, the approved decision) ═════════
+   Only the three plain dark looks; a look chosen for its own art keeps it. */
+@media (min-width: 768px) {
+  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):has([data-chat-shell="desktop"]) {
+    --accent: 135 116 225;
+    --accent-fg: 255 255 255;
+    --fg: 255 255 255;
+    --fg-muted: 170 170 170;
+    --muted: 170 170 170;
+    --border: 48 48 48;
+    --surface: 33 33 33;
+    --surface-1: 33 33 33;
+    --surface-2: 44 44 44;
+    --bubble-out: 118 106 200;
+    --bubble-out-fg: 255 255 255;
+    --bubble-in: 33 33 33;
+    --bubble-in-fg: 255 255 255;
+    --selected-row: 118 106 200;
+    --selected-row-fg: 255 255 255;
+    --chat-wallpaper: 15 15 15;
+    --chat-pattern: 33 33 33;
+    --badge-muted: 113 117 121;
+    --dk-accent: #8774e1;
+    --dk-own-bubble: #766ac8;
+    --dk-incoming: #212121;
+    --dk-muted: #aaaaaa;
+    --dk-search: #0f0f0f;
+    --dk-settings-bg: #0f0f0f;
+    --dk-online: #00c73e;
+    --dk-date-pill: rgb(33 33 33 / 0.85);
+    --dk-badge-muted: #717579;
+    --dk-fab: #8774e1;
+    --dk-chip: rgb(135 116 225 / 0.18);
+    --dk-ripple-color: rgb(255 255 255 / 0.08);
+    --dk-card-shadow: 0 1px 4px #00000040;
+  }
+  /* for whoever did NOT choose a wallpaper: black, with our own drawings in soft colours */
+  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"] {
+    background-color: #0f0f0f;
+    background-image: none;
+  }
+  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(135deg, rgb(135 116 225 / 0.3), rgb(88 150 214 / 0.22) 45%, rgb(190 112 210 / 0.26));
+    -webkit-mask: url("/brand/tg/doodles.svg") repeat;
+    mask: url("/brand/tg/doodles.svg") repeat;
+    -webkit-mask-size: 220px 220px;
+    mask-size: 220px 220px;
+  }
+}
+
+/* the time and the ticks inside my own message: green on the light looks, soft white on the purple night (the reference 3) */
+@media (min-width: 768px) {
+  html:is([data-theme="day"], [data-theme="tg-day"]):has([data-chat-shell="desktop"]) [data-message-row="mine"] [data-bubble-footer] {
+    color: rgb(63 140 0 / 0.8);
+  }
+  html:is([data-theme="day"], [data-theme="tg-day"]):has([data-chat-shell="desktop"]) [data-message-row="mine"] [data-bubble-footer] [data-ticks] {
+    color: #3f8c00;
+  }
+  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):has([data-chat-shell="desktop"]) [data-message-row="mine"] [data-bubble-footer],
+  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):has([data-chat-shell="desktop"]) [data-message-row="mine"] [data-bubble-footer] [data-ticks] {
+    color: rgb(255 255 255 / 0.6);
+  }
+}
