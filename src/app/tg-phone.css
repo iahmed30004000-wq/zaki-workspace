@@ -181,6 +181,11 @@
   [data-tg-phone] header[data-pane-header] [data-privacy-dm] + [data-privacy-dot] {
     display: none;
   }
+  /* the day and night switch sits a little smaller on the list's bar (the owner, 29/11): the same drawing, scaled evenly; what the finger presses keeps its size */
+  [data-tg-phone] [data-chat-phone-bar] [data-chat-theme] > button > span,
+  [data-tg-phone] [data-chat-phone-bar] [data-chat-theme] > :not(button) {
+    scale: 0.82;
+  }
   /* the owner's wordmark: the light drawing, and the other one on the dark looks */
   [data-tg-phone] [data-chat-phone-bar] [data-wordmark] {
     display: block;
@@ -357,13 +362,56 @@
     display: none;
   }
 
-  /* ───────── the round button to write: above the floating bar ───────── */
+  /* ───────── the round buttons: at the right above the floating bar, as in the owner's video; down the list they sink and fade, up it they return ───────── */
   [data-tg-phone][data-tg-bar] [data-chat-fab] {
     bottom: calc(5rem + env(safe-area-inset-bottom));
   }
+  [data-tg-phone] [data-chat-list] :is([data-chat-fab], [data-forum-fab]) {
+    right: 1rem;
+    left: auto;
+  }
+  [data-tg-phone] [data-chat-list] [data-story-camera] {
+    right: 1.375rem;
+    left: auto;
+  }
   [data-tg-phone] [data-tg-scrolled] [data-chat-fab] {
     transform: translateY(calc(100% + 6rem));
+    opacity: 0;
     pointer-events: none;
+  }
+
+  /* ───────── the list's top moves with the chats (`lib/chat/v2/phone/list-fold.ts`): the numbers are set as the rows are scrolled ───────── */
+  [data-tg-phone] [data-chat-phone-bar] {
+    z-index: 30;
+  }
+  [data-tg-phone] [data-tg-fold] {
+    position: relative;
+    z-index: 11;
+    background-color: rgb(var(--surface-1));
+  }
+  [data-tg-phone] [data-tg-fold="before"] {
+    transform: translateY(calc(-1 * var(--fold-a, 0px)));
+    opacity: var(--fold-fade, 1);
+  }
+  [data-tg-phone] [data-tg-fold="tabs"] {
+    z-index: 13;
+    transform: translateY(calc(-1 * var(--fold-a, 0px)));
+  }
+  [data-tg-phone] [data-tg-fold="after"] {
+    transform: translateY(calc(-1 * var(--fold-b, 0px)));
+  }
+  /* the folders a little closer, so more chats show */
+  [data-tg-phone] [data-chat-folders][data-folders-pill] {
+    margin-block: 0.25rem;
+    padding-block: 0.125rem;
+  }
+
+  /* ───────── the chats run to the screen's foot, under the floating bar (the last one can still be scrolled clear of it) ───────── */
+  [data-tg-phone][data-tg-bar] #zk-main:has([data-chat-screen="list"]):not(:has([data-chat-forum-screen])) {
+    padding-bottom: 0;
+  }
+  [data-tg-phone][data-tg-bar] #zk-main:has([data-chat-screen="list"]):not(:has([data-chat-forum-screen])) [data-folder-swipe] [data-chat-rows] {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 
   /* ───────── the settings: a bar that appears when the big picture has scrolled away ───────── */
@@ -442,7 +490,7 @@
       animation: zk-tg-fade 240ms ease-out both;
     }
     [data-tg-phone] [data-chat-fab] {
-      transition: transform 150ms ease-out;
+      transition: transform 200ms ease-out, opacity 200ms ease-out;
     }
     [data-tg-phone] [data-tg-search-pill-row] {
       transition: grid-template-rows 150ms ease-out, opacity 150ms ease-out;
