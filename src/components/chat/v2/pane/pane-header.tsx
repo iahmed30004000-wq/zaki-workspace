@@ -27,6 +27,7 @@ import { doors } from "@/lib/chat/v2/pane/message-actions";
 import { useTyping } from "@/lib/realtime/use-realtime";
 import { chatHref } from "@/lib/chat/v2/routes";
 import { usePhoneBack } from "@/lib/chat/v2/phone/use-phone-back";
+import { useIsDesktop } from "@/lib/chat/v2/use-media";
 
 const iconButton = "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-2";
 
@@ -53,7 +54,9 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
   const qc = useQueryClient();
   const a = usePaneActions();
   const selection = useSelection();
-  const selecting = selection.active && selection.conversationId === header.id;
+  // a computer keeps its head: there the bar stands where the box to write in stood (`seams/composer-host.tsx`; the reference «تفكيك تيليجرام ويب», 5.7)
+  const computer = useIsDesktop() === true;
+  const selecting = selection.active && selection.conversationId === header.id && !computer;
   const { onLinkClick } = usePhoneBack();
   const { typingNames } = useTyping(header.id);
   // C3a.3: the saved chat has nobody to call and nobody who types: no call button and no typing line there

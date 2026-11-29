@@ -7,6 +7,8 @@ import { ChatComposerV2 } from "@/components/chat/v2/composer/chat-composer-v2";
 import { OutboxStatusLine } from "@/components/chat/composer/outbox-status";
 import { SelectionBottomBarHost } from "@/components/chat/v2/menu/tg-selection-bar";
 import { useTgPhone } from "@/components/shell/tg-phone";
+import { SelectionBarHost } from "@/components/chat/v2/menu/selection-bar";
+import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { useSelection } from "@/lib/chat/selection";
 import { usePaneActions, usePaneCommands } from "@/components/chat/v2/pane/pane-actions";
 import { Button } from "@/components/ui/button";
@@ -56,7 +58,16 @@ export function ComposerHost({ header, people, onSent }: { header: ConversationH
   // «تيليجرام على التلفون»: while messages are picked, «رد» · «تحويل» stand where the box stood
   const tg = useTgPhone();
   const selection = useSelection();
-  const picking = tg && selection.active && selection.conversationId === conversationId;
+  const computer = useIsDesktop() === true;
+  const picking = (tg || computer) && selection.active && selection.conversationId === conversationId;
+  // a computer: the whole bar of the picked messages is a pill where the box stood
+  const pickBar = computer ? (
+    <div data-dk-selection="">
+      <SelectionBarHost header={header} />
+    </div>
+  ) : (
+    <SelectionBottomBarHost header={header} />
+  );
 
   // «↑» in an empty box: my last text message (the registry's edit rule), read from the cache when the key is pressed
   const canPost = header.me.canPost;
@@ -70,7 +81,7 @@ export function ComposerHost({ header, people, onSent }: { header: ConversationH
     return (
       <footer data-composer-host={bar} className={FOOTER_CLASS + " text-center text-sm"}>
         {picking ? (
-          <SelectionBottomBarHost header={header} />
+          pickBar
         ) : bar === "join" ? (
           <div className="flex flex-col items-center gap-1">
             <Button
@@ -98,7 +109,7 @@ export function ComposerHost({ header, people, onSent }: { header: ConversationH
 
   return (
     <footer data-composer-host="composer" className={FOOTER_CLASS}>
-      {picking ? <SelectionBottomBarHost header={header} /> : null}
+      {picking ? pickBar : null}
       {/* hidden, never unmounted, while messages are picked: the words, the files and a recording are still there afterwards */}
       <div data-composer-body="" className={picking ? "hidden" : "contents"}>
       {liveElsewhere && (
