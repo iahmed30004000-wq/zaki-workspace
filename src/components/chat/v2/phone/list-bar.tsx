@@ -22,7 +22,7 @@ const iconButton =
  * C3d: while the field is open and holds two letters, the chats, people and messages the server found (`GET /api/search?scope=chat`) are drawn as a panel under the
  * bar, over the rows; opening one folds the field.
  */
-export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled = false }: { title: string; query: string; onQuery: (value: string) => void; searchId: string; /** S6.6 «شكل تيليجرام»: the list's main «⋮» menu */ menu?: React.ReactNode; /** «تيليجرام»: the list is scrolled down, so the search pill folds into an icon */ scrolled?: boolean }) {
+export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled = false, folds = false }: { title: string; query: string; onQuery: (value: string) => void; searchId: string; /** S6.6 «شكل تيليجرام»: the list's main «⋮» menu */ menu?: React.ReactNode; /** «تيليجرام»: the search pill is away, so the bar shows the search picture */ scrolled?: boolean; /** the list's top moves with the chats: the pill stands under the bar as a part of its own, and the list slides it under the bar */ folds?: boolean }) {
   const bridge = useFrameBridge();
   const tg = useTgPhoneOn();
   // the field stays open while it holds words (a rebuilt list must not close what the person is typing)
@@ -41,7 +41,21 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
   const openDrawer = bridge?.openDrawer ?? null;
   const tidy = tg && menu !== undefined && openDrawer !== null;
 
-  return (
+  // «تيليجرام»: the search is a pill under the title. Where the list's top moves with the chats it keeps its height and is slid away; elsewhere it folds
+  const away = scrolled && !folds;
+  const pill =
+    tg && !expanded ? (
+      <div data-tg-search-pill-row="" className={`grid ${away ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}>
+        <div className="min-h-0 overflow-hidden">
+          <button type="button" data-tg-search-pill="" tabIndex={scrolled ? -1 : 0} aria-hidden={scrolled ? true : undefined} onClick={() => setOpen(true)} className="mx-3 mb-2 flex min-h-11 w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-surface-2 px-4 text-start text-sm text-fg-muted">
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="truncate">{ct("chatui.search.placeholder")}</span>
+          </button>
+        </div>
+      </div>
+    ) : null;
+
+  const head = (
     <header data-chat-phone-bar="" className="relative shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
       {expanded ? (
         <div data-chat-phone-search="open" className={tg ? "mx-2 my-1.5 flex h-11 items-center gap-1 rounded-full bg-surface-2" : "flex h-14 items-center gap-1 px-1"}>
@@ -121,18 +135,18 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
           ) : null}
         </div>
       )}
-      {tg && !expanded ? (
-        // «تيليجرام»: the search is a pill under the title; scrolling the list down folds it away (the icon above takes its place)
-        <div data-tg-search-pill-row="" className={`grid ${scrolled ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}>
-          <div className="min-h-0 overflow-hidden">
-            <button type="button" data-tg-search-pill="" tabIndex={scrolled ? -1 : 0} aria-hidden={scrolled ? true : undefined} onClick={() => setOpen(true)} className="mx-3 mb-2 flex min-h-11 w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-surface-2 px-4 text-start text-sm text-fg-muted">
-              <Search aria-hidden="true" className="size-4 shrink-0" />
-              <span className="truncate">{ct("chatui.search.placeholder")}</span>
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {folds ? null : pill}
       {expanded ? <ListSearchPanel query={query} onPick={fold} /> : null}
     </header>
+  );
+  if (!folds) return head;
+  return (
+    <>
+      {head}
+      {/* the wrapper stays while the search is open (empty then): the list measures it */}
+      <div data-tg-fold="before" className="flex shrink-0 flex-col">
+        {pill}
+      </div>
+    </>
   );
 }
