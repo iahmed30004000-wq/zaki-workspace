@@ -264,6 +264,7 @@ export function RowView({
                 "min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs font-semibold leading-5 tabular-nums",
                 on ? "bg-accent-fg text-accent" : muted ? "bg-surface-2 text-fg-muted" : "bg-accent text-accent-fg",
               )}
+              {...(muted ? { "data-muted": "" } : {})}
             >
               {row.unread > 0 ? unreadText(row.unread) : <span className="sr-only">{ct("chatui.row.marked_unread")}</span>}
             </span>

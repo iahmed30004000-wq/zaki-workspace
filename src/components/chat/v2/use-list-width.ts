@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { LIST_RAIL_WIDTH, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, readListWidth, saveListWidth, widthFromKey, widthFromPointer } from "@/lib/chat/v2/list-width";
+import { LIST_RAIL_WIDTH, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, hasListWidth, readListWidth, saveListWidth, widthFromKey, widthFromPointer } from "@/lib/chat/v2/list-width";
 
 /**
  * C2.1 — the width of the list column: 360 px, dragged between 300 and 480 by its END edge (the keyboard works too: the arrow keys, Home and End), kept
@@ -9,6 +9,8 @@ import { LIST_RAIL_WIDTH, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, readListWidth, sav
  */
 export function useListWidth(): {
   width: number;
+  /** the person never chose a width on this device: the stylesheet decides (a share of the screen) */
+  auto: boolean;
   columnRef: React.RefObject<HTMLElement>;
   handle: {
     role: "separator";
@@ -25,12 +27,16 @@ export function useListWidth(): {
   };
 } {
   const [width, setWidth] = useState(LIST_WIDTH_DEFAULT);
+  const [auto, setAuto] = useState(true);
   const columnRef = useRef<HTMLElement>(null);
   const dragging = useRef(false);
   const latest = useRef(width);
   latest.current = width;
 
-  useEffect(() => setWidth(readListWidth()), []);
+  useEffect(() => {
+    setWidth(readListWidth());
+    setAuto(!hasListWidth());
+  }, []);
 
   const isRtl = useCallback(() => (columnRef.current ? getComputedStyle(columnRef.current).direction === "rtl" : true), []);
 
@@ -43,6 +49,7 @@ export function useListWidth(): {
     (event: PointerEvent<HTMLElement>) => {
       if (!dragging.current || !columnRef.current) return;
       setWidth(widthFromPointer(event.clientX, columnRef.current.getBoundingClientRect(), isRtl()));
+      setAuto(false);
     },
     [isRtl],
   );
@@ -54,17 +61,21 @@ export function useListWidth(): {
   }, []);
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      const next = widthFromKey(latest.current, event.key, isRtl());
+      // while the width is the stylesheet's, a step starts from what is on the screen
+      const drawn = columnRef.current?.getBoundingClientRect().width;
+      const next = widthFromKey(auto && drawn ? Math.round(drawn) : latest.current, event.key, isRtl());
       if (next === null) return;
       event.preventDefault();
       setWidth(next);
+      setAuto(false);
       saveListWidth(next);
     },
-    [isRtl],
+    [isRtl, auto],
   );
 
   return {
     width,
+    auto,
     columnRef,
     handle: {
       role: "separator",

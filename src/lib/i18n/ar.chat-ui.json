@@ -87,6 +87,15 @@
   "chatui.forum.topics.two": "موضوعان",
   "chatui.forum.topics.few": "{n} مواضيع",
   "chatui.forum.topics.many": "{n} موضوعًا",
+  "chattopics.strip": "المساحات",
+  "chattopics.search": "بحث في المواضيع",
+  "chattopics.search_close": "سكّر البحث",
+  "chattopics.menu": "خيارات المساحة",
+  "chattopics.open_space": "صفحة المساحة",
+  "chattopics.members.one": "عضو واحد",
+  "chattopics.members.two": "عضوان",
+  "chattopics.members.few": "{n} أعضاء",
+  "chattopics.members.many": "{n} عضوًا",
   "chatui.pane.call_bar": "مكالمة جارية · انضم",
   "chatui.pane.unread_line": "رسائل غير مقروءة",
   "chatui.pane.calls.one": "مكالمة وحدة",
@@ -258,5 +267,9 @@
   "chatui.listmenu.contacts": "جهات الاتصال",
   "chatui.listmenu.group": "مجموعة جديدة",
   "chatui.listmenu.saved": "الرسائل المحفوظة",
-  "chatui.listmenu.saved_failed": "ما انفتحت الرسائل المحفوظة، جرّب كمان مرة"
+  "chatui.listmenu.saved_failed": "ما انفتحت الرسائل المحفوظة، جرّب كمان مرة",
+  "chatui.listmenu.profile": "ملفي الشخصي",
+  "chatui.listmenu.settings": "الإعدادات",
+  "chatui.listmenu.folders": "مجلدات المحادثات",
+  "chatui.listmenu.guide": "المرشد"
 }

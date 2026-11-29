@@ -230,7 +230,8 @@ describe("a row subscribes to ITSELF (the structure that makes one new message r
     expect(virtualSrc).toContain('from "@tanstack/react-virtual"');
     expect(virtualSrc).toContain("export const OVERSCAN = 8;");
     expect(virtualSrc).toContain("overscan: OVERSCAN");
-    expect(virtualSrc).toContain("rowHeight = rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT");
+    // a screen with rows of its own (the phone's topics screen) may give its height; the list's stay 72 / 76
+    expect(virtualSrc).toContain("rowHeight = rowPx ?? (rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT)");
   });
 });
 
@@ -308,7 +309,9 @@ describe("the whole column, from a seeded cache", () => {
     expect(column).toContain('role="separator"');
     expect(column).toContain('aria-valuemin="72"');
     expect(column).toContain('aria-valuemax="720"');
-    expect(column).toContain("width:360px");
+    // until the person drags it, the width is the stylesheet's share of the screen (25 %, 33 % on a narrower computer)
+    expect(column).toContain('data-dk-auto=""');
+    expect(column).not.toContain("width:360px");
     const phone = render(createElement(ChatListColumn, { ...props, variant: "screen" }), seeded(dto(rows)));
     expect(phone).not.toContain('role="separator"');
     expect(phone).toContain('data-chat-list="screen"');
@@ -316,7 +319,7 @@ describe("the whole column, from a seeded cache", () => {
     expect(phone).toContain("height:76px");
   });
 
-  it("the new-message button is a round one at the bottom END on the phone and a pencil in the header on the computer (hidden by CSS from the other size)", () => {
+  it("the new-message button is a round one at the bottom END, on the phone and in the computer's card (each hidden by CSS from the other size)", () => {
     where.pathname = "/chat";
     const phone = render(createElement(ChatListColumn, { ...props, variant: "screen" }), seeded(dto(rows)));
     const fab = phone.match(/<button[^>]*data-chat-fab[^>]*>/)?.[0] ?? "";
@@ -325,8 +328,12 @@ describe("the whole column, from a seeded cache", () => {
     expect(fab).toContain("md:hidden");
     expect(fab).not.toMatch(/\bleft-|\bright-/);
     const column = render(createElement(ChatListColumn, props), seeded(dto(rows)));
-    expect(column).not.toContain("data-chat-fab");
-    expect(column).toMatch(/<button[^>]*aria-label="رسالة جديدة"[^>]*md:grid/);
+    const computer = column.match(/<button[^>]*data-chat-fab[^>]*>/)?.[0] ?? "";
+    expect(computer).toContain('data-dk-fab=""');
+    expect(computer).toContain("max-md:hidden");
+    expect(computer).not.toMatch(/\bleft-|\bright-/);
+    // the head holds the «☰» menu and the search; the pencil is the round button
+    expect(column).toContain('data-list-menu="main"');
   });
 
   it("«كل الشركة» appears only when the SERVER's list says canOversee", () => {

@@ -15,6 +15,7 @@ import { useTgPhone } from "@/components/shell/tg-phone";
 import { tgMotionVars } from "@/lib/chat/v2/phone/motion";
 import { effectOn } from "@/lib/motion/effects";
 import { cn } from "@/lib/utils";
+import { ChatSkeleton } from "@/components/chat/v2/pane/chat-skeleton";
 import { ViewportRow, rowPadding, type RowEnv } from "@/components/chat/v2/pane/viewport-row";
 import { discardPending, retryPending } from "@/lib/chat/outbox/optimistic";
 import { removePending } from "@/lib/chat/cache/pending";
@@ -150,6 +151,9 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   // scroll anchor has been put back before the rows are compared)
   const tg = useTgPhone();
   const logRef = React.useRef<HTMLDivElement>(null);
+  // the messages were waited for: when they come they fade in over the grey bubbles
+  const waited = React.useRef(false);
+  if (!history.ready) waited.current = true;
   const v = useMessageViewport({ rows, hasNewer: history.hasNewer, scroll: history.scroll, resetKey: conversationId, onViewport, smoothNear: tg && effectOn("transitions") });
   useMessageMotion({ enabled: tg, rootRef: logRef, messages: history.messages, conversationId });
 
@@ -244,7 +248,7 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   );
 
   return (
-    <div ref={logRef} data-message-viewport {...(tg ? { style: tgMotionVars(["quoteFlashMs", "bubbleGrowMs", "deleteSettleMs"]) as React.CSSProperties } : {})} className="relative flex min-h-0 flex-1 flex-col bg-surface-1">
+    <div ref={logRef} data-message-viewport data-arrived={tg && waited.current && history.ready ? "" : undefined} {...(tg ? { style: tgMotionVars(["quoteFlashMs", "bubbleGrowMs", "deleteSettleMs"]) as React.CSSProperties } : {})} className="relative flex min-h-0 flex-1 flex-col bg-surface-1">
       <div ref={v.scrollRef} role="log" aria-label={ct("chatc.log")} data-conversation-id={conversationId} onScroll={flashDate} className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", tg && "overflow-x-hidden")}>
         <div className="relative w-full" style={{ height: v.totalSize }}>
           {v.items.map((item) => {
@@ -272,9 +276,13 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
         onMention={walk.onMention}
       />
       {!history.ready && !history.error ? (
-        <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-sm text-fg-muted">
-          {ct("chatc.loading")}
-        </p>
+        tg ? (
+          <ChatSkeleton className="pointer-events-none absolute inset-0" />
+        ) : (
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-sm text-fg-muted">
+            {ct("chatc.loading")}
+          </p>
+        )
       ) : null}
       {history.error ? (
         <div role="alert" className="absolute inset-x-0 top-1/2 flex flex-col items-center gap-2 text-center text-sm">

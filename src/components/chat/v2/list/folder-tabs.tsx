@@ -97,6 +97,40 @@ function StripTab<K extends string>({ folder, on, badge, onChange, onManage, pil
   );
 }
 
+/** The layer's box (it spans every tab, wherever a scrolled right-to-left strip puts them) and the clip that leaves only the current tab's part. */
+export function chipClip(tabs: readonly { left: number; width: number }[], current: { left: number; width: number }): { left: number; width: number; path: string } {
+  const left = Math.min(...tabs.map((tab) => tab.left));
+  const right = Math.max(...tabs.map((tab) => tab.left + tab.width));
+  const before = current.left - left;
+  const after = right - (current.left + current.width);
+  return { left, width: right - left, path: `inset(0px ${after}px 0px ${before}px round 20px)` };
+}
+
+/** Keeps the chip's layer under all the tabs and clipped to the one the person is in. It is placed again after every draw and whenever a tab changes size. */
+function useSlidingChip(strip: React.RefObject<HTMLDivElement>, on: boolean) {
+  const layer = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const box = strip.current;
+    const chip = layer.current;
+    if (!on || !box || !chip) return;
+    const place = () => {
+      const tabs = [...box.querySelectorAll<HTMLElement>('[role="tab"]')];
+      const current = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
+      chip.hidden = !current;
+      if (!current) return;
+      const clip = chipClip(tabs.map((tab) => ({ left: tab.offsetLeft, width: tab.offsetWidth })), { left: current.offsetLeft, width: current.offsetWidth });
+      Object.assign(chip.style, { left: `${clip.left}px`, width: `${clip.width}px`, top: `${current.offsetTop}px`, height: `${current.offsetHeight}px`, clipPath: clip.path });
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(place);
+    watch.observe(box);
+    box.querySelectorAll('[role="tab"]').forEach((tab) => watch.observe(tab));
+    return () => watch.disconnect();
+  });
+  return layer;
+}
+
 /**
  * C2.2 — the folders on top of the list: «الكل · غير مقروء · خاص · المساحات · ذكروني» (and «كل الشركة» for the people who hold the silent oversight), each
  * with the number of chats waiting in it. C3a.2: the person's own folders follow the built-in ones (a built-in tab they hid is not in `folders`).
@@ -112,11 +146,14 @@ export function FolderTabs<K extends string>({
   addDisabled,
   onManage,
   pill = false,
+  slide = false,
 }: {
   folders: readonly TabItem<K>[];
   active: K;
   badges: Partial<Record<K, number>>;
   onChange: (key: K) => void;
+  /** the computer: the filled chip of the folder you are in is ONE layer that slides to the next one (a clip of the same box) */
+  slide?: boolean;
   /** S6.6 «شكل تيليجرام»: the strip is one rounded pill and the folder you are in a filled chip, not underlined tabs on a hairline */
   pill?: boolean;
 } & FolderStripExtras<K>) {
@@ -125,6 +162,7 @@ export function FolderTabs<K extends string>({
   useEffect(() => {
     stripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, [active]);
+  const chip = useSlidingChip(stripRef, slide);
   const strip = (
     <div
       ref={stripRef}
@@ -132,12 +170,14 @@ export function FolderTabs<K extends string>({
       aria-label={ct("chatui.folders.label")}
       data-chat-folders=""
       {...(pill ? { "data-folders-pill": "" } : {})}
+      {...(slide ? { "data-dk-slide": "" } : {})}
       className={cn(
         "flex gap-1 overflow-x-auto",
         pill ? "mx-3 my-2 rounded-full bg-surface-1 p-1 shadow-card" : "px-2",
         onAdd ? "min-w-0 flex-1" : pill ? "shrink-0" : "shrink-0 border-b border-border",
       )}
     >
+      {slide ? <span ref={chip} aria-hidden="true" data-dk-chip="" className="pointer-events-none absolute" /> : null}
       {folders.map((folder) => (
         <StripTab key={folder.key} folder={folder} on={folder.key === active} badge={badges[folder.key] ?? 0} onChange={onChange} onManage={onManage} pill={pill} />
       ))}

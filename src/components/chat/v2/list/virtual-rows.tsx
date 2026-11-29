@@ -32,6 +32,8 @@ export function VirtualRows({
   label,
   day,
   onOpenGroup,
+  rowPx,
+  renderRow,
 }: {
   items: readonly ListItem[];
   tall: boolean;
@@ -45,9 +47,12 @@ export function VirtualRows({
   day: string;
   /** «مجموعات المواضيع»: a tap on a group row (null: «عام») */
   onOpenGroup?: (group: GroupRowModel) => void;
+  /** a screen with rows of its own (the phone's topics screen): their height, and how a row or a group is drawn (nothing given: the list's own) */
+  rowPx?: number;
+  renderRow?: (item: ListItem) => React.ReactNode | undefined;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const rowHeight = rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT;
+  const rowHeight = rowPx ?? (rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT);
   const sizeOf = useCallback((index: number) => (items[index]?.type === "section" ? SECTION_HEIGHT : rowHeight), [items, rowHeight]);
   const keyOf = useCallback((index: number) => items[index]?.key ?? index, [items]);
   const virtualizer = useVirtualizer({
@@ -124,13 +129,13 @@ export function VirtualRows({
               className="absolute start-0 top-0 w-full"
               style={{ height: virtual.size, transform: `translateY(${virtual.start}px)` }}
             >
-              {item.type === "section" ? (
+              {renderRow?.(item) ?? (item.type === "section" ? (
                 <div className="flex h-full items-center border-b border-border/60 px-3 text-xs font-semibold text-fg-muted">{ct("chath.archived", { n: item.count })}</div>
               ) : item.type === "group" ? (
                 <GroupRowItem group={item.group} tall={tall} now={new Date()} onOpen={(group) => onOpenGroup?.(group)} />
               ) : (
                 <ChatRowItem id={item.id} selected={selectedId === item.id} tall={tall} rail={rail} userId={userId} menu={menu} day={day} />
-              )}
+              ))}
             </div>
           );
         })}

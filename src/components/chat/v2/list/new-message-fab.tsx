@@ -24,8 +24,12 @@ import { ct } from "@/lib/chat/text";
  * «رسالة جديدة» button it always was.
  */
 const FAB_CLASS = "absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-20 md:hidden";
+/** the computer's: inside the list's card; its look, and its leaving while the list scrolls, are the computer's stylesheet's */
+const COMPUTER_CLASS = "absolute bottom-4 end-4 z-20 max-md:hidden";
 
-export function NewMessageFab({ onClick, onGroup, onTopic, canMeet = false }: { onClick: () => void; onGroup?: () => void; onTopic?: () => void; canMeet?: boolean }) {
+export function NewMessageFab({ onClick, onGroup, onTopic, canMeet = false, computer = false }: { onClick: () => void; onGroup?: () => void; onTopic?: () => void; canMeet?: boolean; computer?: boolean }) {
+  const place = computer ? COMPUTER_CLASS : FAB_CLASS;
+  const mark = computer ? { "data-dk-fab": "" } : {};
   const router = useRouter();
   const toast = useOptionalToast();
   const [busy, setBusy] = React.useState(false);
@@ -44,7 +48,7 @@ export function NewMessageFab({ onClick, onGroup, onTopic, canMeet = false }: { 
 
   if (!canMeet && !onGroup && !onTopic) {
     return (
-      <Button type="button" variant="fab" aria-label={ct("chath.new_dm")} data-chat-fab="" onClick={onClick} className={FAB_CLASS}>
+      <Button type="button" variant="fab" aria-label={ct("chath.new_dm")} data-chat-fab="" {...mark} onClick={onClick} className={place}>
         <SquarePen className="size-6" aria-hidden="true" />
       </Button>
     );
@@ -52,11 +56,11 @@ export function NewMessageFab({ onClick, onGroup, onTopic, canMeet = false }: { 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="fab" aria-label={ct("chath.new_dm")} data-chat-fab="" disabled={busy} className={FAB_CLASS}>
+        <Button type="button" variant="fab" aria-label={ct("chath.new_dm")} data-chat-fab="" {...mark} disabled={busy} className={place}>
           <SquarePen className="size-6" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="z-[60]">
+      <DropdownMenuContent side="top" align="end" className="z-[60]" {...(computer ? { "data-dk-menu": "" } : {})}>
         <DropdownMenuItem onSelect={onClick}>
           <SquarePen aria-hidden="true" className="size-4" /> {ct("chath.new_dm")}
         </DropdownMenuItem>

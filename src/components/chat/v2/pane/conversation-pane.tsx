@@ -13,6 +13,8 @@ import { MessageViewport } from "@/components/chat/v2/pane/message-viewport";
 import { PaneActionsProvider, usePaneActions, usePaneCommands } from "@/components/chat/v2/pane/pane-actions";
 import { PaneHeader } from "@/components/chat/v2/pane/pane-header";
 import { PinnedBar } from "@/components/chat/v2/pane/pinned-bar";
+import { ChatSkeleton } from "@/components/chat/v2/pane/chat-skeleton";
+import { useTgPhoneOn } from "@/components/shell/tg-phone";
 import { VoiceMiniPlayer } from "@/components/chat/v2/pane/voice-mini-player";
 import { ComposerHost } from "@/components/chat/v2/pane/seams/composer-host";
 import { InfoHost } from "@/components/chat/v2/pane/seams/info-host";
@@ -25,7 +27,7 @@ import { hideMessage } from "@/lib/chat/cache/writer";
 import { useChatHeader, useChatRow } from "@/lib/chat/cache/selectors";
 import { useConversationHistory, type ConversationHistory } from "@/lib/chat/history/use-conversation-history";
 import { ct } from "@/lib/chat/text";
-import { useIsWide } from "@/lib/chat/v2/info/use-wide";
+import { useDkShape } from "@/lib/chat/v2/desktop/layout";
 import { bubbleFactsOf, sameFacts } from "@/lib/chat/v2/pane/bubble-facts";
 import type { PaneMembers } from "@/lib/chat/v2/pane/composer-detail";
 import { usePeople } from "@/lib/chat/v2/pane/use-people";
@@ -43,14 +45,16 @@ export interface ConversationPaneProps {
 
 const NO_MEMBERS: never[] = [];
 
-/** The pane before the header is known: the same box, the same loading line. */
+/** The pane before the header is known: the same box, the same loading line (a phone with «تيليجرام» shows the conversation's shape in grey instead). */
 function PaneLoading() {
+  const tg = useTgPhoneOn();
   return (
     <section dir="rtl" lang="ar" data-chat-pane-root data-pane-state="loading" className="relative flex h-full min-h-0 flex-col bg-surface" aria-label={ct("chatc.title_fallback")}>
       <div className="min-h-14 border-b border-border" />
-      <p role="status" className="p-6 text-center text-sm text-fg-muted">
+      <p role="status" className={tg ? "p-6 text-center text-sm text-fg-muted max-md:hidden" : "p-6 text-center text-sm text-fg-muted"}>
         {ct("chatc.loading")}
       </p>
+      {tg ? <ChatSkeleton className="flex-1 md:hidden" /> : null}
     </section>
   );
 }
@@ -105,9 +109,9 @@ function SearchPanel({ conversationId, people }: { conversationId: string; peopl
  */
 function InfoJumpProvider({ children }: { children: React.ReactNode }) {
   const commands = usePaneCommands();
-  const wide = useIsWide();
+  const shape = useDkShape();
   const slot = useInfoSlot();
-  const docked = wide === true && slot !== null;
+  const docked = shape === "wide" && slot !== null;
   const jump = React.useCallback(
     (messageId: string) => {
       if (!docked) commands.closeInfo();

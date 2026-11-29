@@ -164,7 +164,22 @@ export const TG_MOTION = {
   storyClosePx: 96,
   /** the viewer fading in */
   storyOpenMs: 180,
+  // the topics screen (the owner's addendum of 2026-11-28, «شاشة المواضيع»)
+  /** the list collapses into the strip of pictures while the topics come in from the right; back is the exact reverse */
+  topicsCollapseMs: 300,
+  /** the blue bar sliding to another picture of the strip */
+  topicsBarMs: 200,
+  /** another space's topics: a slide of `topicsSwapShiftPx` and a fade */
+  topicsSwapMs: 220,
+  topicsSwapShiftPx: 24,
+  /** the real rows fading in over the grey bars */
+  topicsRowsFadeMs: 150,
+  /** a sideways swipe this long on the topics goes to the next or the previous space */
+  topicsSwipePx: 56,
 } as const;
+
+/** The curve of the topics screen's collapse (and of its reverse). */
+export const TG_TOPICS_EASE = "cubic-bezier(.33,1,.68,1)";
 
 export type TgTiming = keyof typeof TG_MOTION;
 
