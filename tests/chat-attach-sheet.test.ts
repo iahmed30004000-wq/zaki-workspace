@@ -70,8 +70,10 @@ describe("where the sheet is used", () => {
   const SURFACE = readFileSync(path.resolve(__dirname, "../src/components/chat/v2/composer/composer-surface.tsx"), "utf8");
   const HOST = readFileSync(path.resolve(__dirname, "../src/components/chat/v2/composer/chat-composer-v2.tsx"), "utf8");
   it("replaces the little menu only while «شكل تيليجرام» is on, and never while a message is being edited", () => {
-    expect(SURFACE).toContain("{!editing && attachSheet ? (");
-    expect(SURFACE).toContain("{!editing && !attachSheet ? <AttachMenu");
+    // a computer has the little menu at the button (the reference 5.2); below 768 the sheet, as before
+    expect(SURFACE).toContain("const sheet = attachSheet && !computer;");
+    expect(SURFACE).toContain("{!editing && sheet ? (");
+    expect(SURFACE).toContain("{!editing && !sheet ? <AttachMenu");
     expect(HOST).toContain("attachSheet={detail.tgLook !== false}");
   });
   it("sends through the composer's own submit, so the caption, the album and the offline outbox are the ones already tested", () => {

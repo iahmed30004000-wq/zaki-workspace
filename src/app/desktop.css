@@ -1920,6 +1920,14 @@
   }
 }
 
+/* ═════════ the box to write in draws no ring of its own: the round capsule is its edge (the reference 5.7) ═════════ */
+@media (min-width: 768px) {
+  html [data-chat-shell="desktop"] [data-composer-host] textarea:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
 /* ═════════ the settings on a computer (the reference 5.12): round white cards on the grey page ═════════ */
 @media (min-width: 768px) {
   /* the list of sections: one card 40 round */
