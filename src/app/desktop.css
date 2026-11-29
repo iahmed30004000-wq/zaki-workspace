@@ -1049,3 +1049,76 @@
     line-height: 18px;
   }
 }
+
+/* ═════════ part 2, area 5: the picture viewer (components/chat/v2/media-viewer.tsx, lib/chat/v2/desktop/viewer-motion.ts) ═════════ */
+@media (min-width: 768px) {
+  [data-media-viewer-overlay] {
+    background: rgb(0 0 0 / 0.9);
+    animation: dk-appear var(--dk-load);
+    transition: opacity var(--dk-load);
+  }
+  [data-media-viewer-overlay][data-dk-closing] {
+    opacity: 0;
+  }
+  /* the head: 60 high, darker at its top; who and when at the start, round buttons at the end, «✕» last */
+  [data-media-viewer] [data-viewer-head] {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    gap: 8px;
+    height: 60px;
+    padding: 0 16px;
+    background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
+    animation: dk-appear var(--dk-load);
+    transition: opacity var(--dk-load);
+  }
+  [data-media-viewer] [data-viewer-head] > :is(button, a) {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color var(--dk-hover);
+  }
+  [data-media-viewer] [data-viewer-head] > :is(button, a):hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+  }
+  [data-media-viewer] [data-viewer-head] > [data-viewer-close] {
+    order: 1;
+  }
+  /* the previous and the next: unseen strips a tenth of the screen wide at its sides; the arrow shows under the pointer or the keyboard */
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]) {
+    top: 0;
+    bottom: 0;
+    width: 10%;
+    min-width: 56px;
+    height: 100%;
+    transform: none;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]):disabled {
+    pointer-events: none;
+    opacity: 0;
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]) > svg {
+    opacity: 0;
+    transition: opacity var(--dk-zoomfade);
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]):is(:hover, :focus-visible) > svg {
+    opacity: 1;
+  }
+  [data-media-viewer] [data-viewer-foot] {
+    transition: opacity var(--dk-zoomfade);
+  }
+  [data-media-viewer][data-dk-closing] {
+    pointer-events: none;
+  }
+  [data-media-viewer][data-dk-closing] :is([data-viewer-head], [data-viewer-foot], [data-viewer-prev], [data-viewer-next]) {
+    animation: none;
+    opacity: 0;
+  }
+  [data-media-viewer][data-dk-closing] :is([data-viewer-prev], [data-viewer-next]) {
+    transition: opacity var(--dk-load);
+  }
+}
