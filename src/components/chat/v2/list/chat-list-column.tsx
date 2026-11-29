@@ -51,7 +51,7 @@ import { expandSpaces, groupItems, groupOfRow, type GroupMeta } from "@/lib/chat
 import { useFolderGroupSpaces } from "@/lib/chat/v2/use-folder-groups";
 import { useGroupActions, useSpaceGroups } from "@/lib/chat/v2/use-space-groups";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
-import { FolderTurn, StoriesFold, useFolderTurn, useListScroll } from "@/components/chat/v2/list/tg-list-motion";
+import { FoldPart, FolderTurn, useFolderTurn, useListFold, useListScroll } from "@/components/chat/v2/list/tg-list-motion";
 import { PhoneTopicsScreen } from "@/components/chat/v2/topics/phone-topics-screen";
 import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
 import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
@@ -294,7 +294,10 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   useEffect(() => setSearchOpen(false), [selectedId]);
   const dkSearching = !tall && !rail && (searchOpen || query !== "");
   useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);
-  const scroll = useListScroll(tg, folder);
+  // «تيليجرام»: the top of the list moves with the chats; it only does while the rows themselves are on the screen
+  const rowsShown = !company && !(list.rows.length === 0 && (list.isPending || list.isError)) && rows.length > 0;
+  const fold = useListFold(tg, `${folder}|${rowsShown}`);
+  const scroll = useListScroll(tg, folder, fold.scrolled);
   const swipe = useFolderSwipe((way) => {
     const target = nextTab(folders, folder, way);
     if (target) setFolderKey(target.key);
@@ -408,18 +411,20 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
       <div data-folder-swipe="" ref={dkRows} {...(dkSearching ? { "data-dk-searching": "" } : searchWasOpen.current && !tall ? { "data-dk-searched": "" } : {})} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: scroll.onScroll, ...(scroll.down ? { "data-tg-scrolled": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
-        <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={scroll.down} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
+        <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} scrolled={tg ? fold.pillGone : scroll.down} folds={tg} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
       ) : rail ? null : (
         <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} searching={{ open: dkSearching, onEnter: () => setSearchOpen(true), onLeave: () => { setSearchOpen(false); setQuery(""); } }} />
       )}
       {/* «القصص»: between the bar and the folders, as in Telegram; a search or the folded rail puts the row away */}
-      {rail || words || dkSearching || !stories.row ? null : (
-        <StoriesFold on={tg} away={scroll.foldable}>
-          {stories.row}
-        </StoriesFold>
-      )}
+      <FoldPart on={tg} part="before">
+        {rail || words || dkSearching ? null : stories.row}
+      </FoldPart>
       {/* the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it */}
-      {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />}
+      <FoldPart on={tg} part="tabs" mark={fold.mark}>
+        {rail ? null : <FolderTabs folders={folders} active={folder} badges={badges} onChange={setFolderKey} pill={tgLook === true || !tall} slide={!tall} {...inline.tabProps} {...(tall ? {} : { onAdd: undefined })} />}
+      </FoldPart>
+      {/* what stands under the folders and goes on under them as the chats are scrolled */}
+      <FoldPart on={tg} part="after">
       {/* M1a: the installed app's pieces: «فعّل الإشعارات لتوصلك الرسائل والجهاز مسكّر» (only while a question can still be answered), the service worker, `?new=message` */}
       {rail ? null : <ChatPwaHost guest={guest} />}
       {/* the owner (2026-11-22), like Telegram: «المحادثات المؤرشفة» at the top of the list, with how many; a press opens the archive */}
@@ -453,6 +458,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
           ) : null}
         </div>
       ) : null}
+      </FoldPart>
 
       {company ? (
         <CompanyRows selectedId={selectedId} />
@@ -466,7 +472,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
         <ArrangeRows listId={`groups-${groupSpaceId}`} entries={groups.map((g) => ({ id: g.id, label: g.name, emoji: g.emoji, imageUrl: g.imageUrl ?? null }))} onReorder={(ids) => groupActions.reorder.mutate(ids)} />
       ) : (
         <FolderTurn on={tg} folder={folder} way={turn}>
-          <VirtualRows items={shownItems} tall={tall} rail={rail} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.list.rows")} day={day} onOpenGroup={onOpenGroup} />
+          <VirtualRows items={shownItems} tall={tall} rail={rail} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.list.rows")} day={day} onOpenGroup={onOpenGroup} lift={fold.lift} />
         </FolderTurn>
       )}
 

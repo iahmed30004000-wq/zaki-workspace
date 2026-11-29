@@ -34,6 +34,7 @@ export function VirtualRows({
   onOpenGroup,
   rowPx,
   renderRow,
+  lift = 0,
 }: {
   items: readonly ListItem[];
   tall: boolean;
@@ -50,6 +51,8 @@ export function VirtualRows({
   /** a screen with rows of its own (the phone's topics screen): their height, and how a row or a group is drawn (nothing given: the list's own) */
   rowPx?: number;
   renderRow?: (item: ListItem) => React.ReactNode | undefined;
+  /** the phone's list whose top moves with the chats: the rows' box runs that much up under it, and the first row starts below it */
+  lift?: number;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowHeight = rowPx ?? (rail ? RAIL_ROW_HEIGHT : tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT);
@@ -62,12 +65,13 @@ export function VirtualRows({
     getItemKey: keyOf,
     overscan: OVERSCAN,
     initialRect: INITIAL_RECT,
+    paddingStart: lift,
   });
 
   // the sizes are fixed per row height: if it changes while the list is mounted (a screen that crosses the phone's width) the offsets are worked out again
   useEffect(() => {
     virtualizer.measure();
-  }, [rowHeight, virtualizer]);
+  }, [rowHeight, lift, virtualizer]);
 
   // C2.8: a row that moves (a new message sends its chat to the top) slides 150 ms to its place (FLIP) instead of jumping; nothing under reduced motion.
   // The offsets of the rows drawn now are compared with the render before; a change of the row height (a screen that crosses the phone's width) slides nothing.
@@ -116,7 +120,7 @@ export function VirtualRows({
   };
 
   return (
-    <div ref={scrollRef} onKeyDown={onKeyDown} data-chat-rows="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="list" aria-label={label}>
+    <div ref={scrollRef} onKeyDown={onKeyDown} data-chat-rows="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain" {...(lift > 0 ? { style: { marginTop: -lift } } : {})} role="list" aria-label={label}>
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualItems.map((virtual) => {
           const item = items[virtual.index];
