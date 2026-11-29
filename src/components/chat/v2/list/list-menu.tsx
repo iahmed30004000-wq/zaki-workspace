@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Bookmark, CircleUserRound, Compass, Folder, Menu, MoonStar, MoreVertical, Settings, Sun, Users, UsersRound } from "lucide-react";
+import { Bookmark, CircleUserRound, Compass, Folder, Menu, MoonStar, MoreVertical, Settings, Sun, Users, UsersRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useThemeToggle } from "@/components/theme/use-theme-toggle";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
@@ -13,8 +13,8 @@ import { listMenuItemsOf } from "@/lib/chat/v2/list-menu";
 import { openSavedId } from "@/lib/chat/v2/menu/menu-context";
 import { cn } from "@/lib/utils";
 
-/** What the phone's bar moves into the «⋮» when it draws neither «☰» nor a bell of its own (the owner's pictures show only the app's name and the «⋮»). */
-export const ListMenuExtrasContext = React.createContext<{ openDrawer: () => void; openNotifications: () => void } | null>(null);
+/** The phone's bar draws the day and night switch itself: the «⋮» then leaves that item out. */
+export const ThemeOnBarContext = React.createContext(false);
 
 /**
  * The list's main «⋮» (Telegram's top-corner menu, under `tgLook`): «وضع النهار» / «وضع الليل» (the same switch as everywhere), «جهات الاتصال» (`/contacts`), «مجموعة جديدة» and
@@ -30,7 +30,7 @@ export function ListMenu({ guest, onNewGroup, variant = "more", folders = false 
   const router = useRouter();
   const { dark, setDark } = useThemeToggle();
   const tg = useTgPhoneOn();
-  const extras = React.useContext(ListMenuExtrasContext);
+  const themeOnBar = React.useContext(ThemeOnBarContext);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const turnTheme = () => {
     if (!tg) return setDark(!dark);
@@ -38,13 +38,14 @@ export function ListMenu({ guest, onNewGroup, variant = "more", folders = false 
     const origin = box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : undefined;
     window.setTimeout(() => setDark(!dark, origin, false, "circle"), TG_MOTION.themeMenuMs);
   };
-  const items = listMenuItemsOf({ guest, canGroup: onNewGroup !== undefined });
+  const items = listMenuItemsOf({ guest, canGroup: onNewGroup !== undefined }).filter((item) => item !== "theme" || !themeOnBar);
   const [missed, setMissed] = React.useState(false);
   const openSaved = async () => {
     const id = await openSavedId();
     if (id) router.push(`/chat/${encodeURIComponent(id)}`);
     else setMissed(true);
   };
+  if (items.length === 0) return null;
   return (
     <>
       <DropdownMenu onOpenChange={lookForGuide}>
@@ -67,18 +68,6 @@ export function ListMenu({ guest, onNewGroup, variant = "more", folders = false 
                 {ct("chatui.listmenu.profile")}
               </Link>
             </DropdownMenuItem>
-          ) : null}
-          {extras ? (
-            <>
-              <DropdownMenuItem data-list-menu-item="drawer" className="gap-3" onSelect={extras.openDrawer}>
-                <Menu aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
-                {ct("chatui.phone.menu")}
-              </DropdownMenuItem>
-              <DropdownMenuItem data-list-menu-item="notifications" className="gap-3" onSelect={extras.openNotifications}>
-                <Bell aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
-                {ct("notif.title")}
-              </DropdownMenuItem>
-            </>
           ) : null}
           {items.includes("theme") ? (
             <DropdownMenuItem data-list-menu-item="theme" className="gap-3" onSelect={turnTheme}>
