@@ -23,7 +23,7 @@ import { ct, ctCount } from "@/lib/chat/text";
 import { groupedForumItems, groupOfRow } from "@/lib/chat/v2/groups";
 import { attachTopicsGestures } from "@/lib/chat/v2/phone/topics-gestures";
 import { buildCollapse, type Collapse } from "@/lib/chat/v2/phone/topics-collapse";
-import { TG_MOTION, TG_TOPICS_EASE, tgMotionVars } from "@/lib/chat/v2/phone/motion";
+import { TG_MOTION, TG_TOPICS_EASE, prefersReducedMotion, tgMotionVars } from "@/lib/chat/v2/phone/motion";
 import { navTrail } from "@/lib/chat/v2/phone/nav-trail";
 import { stripNeighbour, stripRows, swapWay, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
 import { usePhoneBack } from "@/lib/chat/v2/phone/use-phone-back";
@@ -92,6 +92,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<GroupPick | null>(null);
+  // the group is on its way back out, to the side it came from
+  const [groupLeaving, setGroupLeaving] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [newGroup, setNewGroup] = useState(false);
   const [moving, setMoving] = useState<ChatRowDto | null>(null);
@@ -105,6 +107,7 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
     setQuery("");
     setCreating(false);
     setOpen(null);
+    setGroupLeaving(false);
     setArranging(false);
     setNewGroup(false);
     setMoving(null);
@@ -206,8 +209,41 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
 
   const renderRow = (item: ListItem) => {
     if (item.type === "row") return <TopicRow id={item.id} userId={userId} selected={selectedId === item.id} menu={menu} />;
-    if (item.type === "group") return <TopicGroupRow group={item.group} onOpen={(group) => setOpen({ id: group.id, name: group.name, emoji: group.emoji })} />;
+    if (item.type === "group")
+      return (
+        <TopicGroupRow
+          group={item.group}
+          onOpen={(group) => {
+            setGroupLeaving(false);
+            setOpen({ id: group.id, name: group.name, emoji: group.emoji });
+          }}
+        />
+      );
     return undefined;
+  };
+
+  /* ───────── one group's topics: in the panel, beside the strip; they come from its side and go back to it ───────── */
+  const dropGroup = () => {
+    setOpen(null);
+    setGroupLeaving(false);
+  };
+  const closeGroup = () => {
+    if (prefersReducedMotion() || !effectOn("transitions")) dropGroup();
+    else setGroupLeaving(true);
+  };
+  // should the end of the movement never be heard (a screen put away in the middle of it), the group still goes
+  useEffect(() => {
+    if (!groupLeaving) return;
+    const timer = setTimeout(dropGroup, TG_MOTION.topicsSwapMs + 80);
+    return () => clearTimeout(timer);
+    // dropGroup only sets state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupLeaving]);
+
+  // a topic's row is laid out for this screen, whose lines run left to right; the group's pane reads right to left, so its rows are told again
+  const renderGroupRow = (item: ListItem) => {
+    const drawn = renderRow(item);
+    return drawn === undefined ? undefined : <div className="h-full [direction:ltr]">{drawn}</div>;
   };
 
   const muted = here?.muted === true;
@@ -360,6 +396,18 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
             </button>
           ) : null}
         </div>
+        {open ? (
+          <div
+            dir="rtl"
+            data-topics-group={groupLeaving ? "out" : "in"}
+            onAnimationEnd={(event) => {
+              if (groupLeaving && event.target === event.currentTarget) dropGroup();
+            }}
+            className="absolute inset-0 z-30 bg-surface-1 [direction:rtl]"
+          >
+            <GroupTopicsPane spaceId={spaceId} group={open} rows={rows} groups={groups} orders={orders} canManage={canManage} variant="screen" userId={userId} menu={menu} selectedId={selectedId} onBack={closeGroup} onEdited={(next) => setOpen((now) => (now ? { ...now, ...next } : now))} rowPx={TOPICS_SIZE.rowPx} renderRow={renderGroupRow} />
+          </div>
+        ) : null}
         {space?.canCreateTopic && !arranging ? (
           <Button
             type="button"
@@ -379,13 +427,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
         ) : null}
       </div>
 
-      {/* the sheets and the pane of one group read right to left, as everywhere */}
+      {/* the sheets read right to left, as everywhere */}
       <div dir="rtl" className="contents [direction:rtl]">
-        {open ? (
-          <div className="absolute inset-0 z-40 [direction:rtl]">
-            <GroupTopicsPane spaceId={spaceId} group={open} rows={rows} groups={groups} orders={orders} canManage={canManage} variant="screen" userId={userId} menu={menu} selectedId={selectedId} onBack={() => setOpen(null)} onEdited={(next) => setOpen((now) => (now ? { ...now, ...next } : now))} />
-          </div>
-        ) : null}
         {newGroup ? <NewTopicGroupDialog spaceId={spaceId} onClose={() => setNewGroup(false)} /> : null}
         {moving ? <MoveToGroupDialog row={moving} spaceId={spaceId} groups={groups} current={groupOfRow(moving, groups)} onClose={() => setMoving(null)} /> : null}
         {space?.canCreateTopic && creating && settled ? <NewTopicDialog open onOpenChange={setCreating} space={{ id: spaceId, name: space.name, sections }} /> : null}

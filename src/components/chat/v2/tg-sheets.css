@@ -92,6 +92,10 @@
   background-color: rgb(55 65 81);
   color: rgb(255 255 255);
 }
+/* one group's pane stands on the panel's own ground */
+[data-topics-group] [data-group-topics] {
+  background-color: rgb(var(--surface-1));
+}
 /* the browser keeps the vertical scroll; a sideways finger is the screen's */
 [data-topics-screen] [data-chat-rows],
 [data-topics-screen] [data-topics-strip],
@@ -114,6 +118,29 @@
   }
   html:not([data-fx-off~="transitions"]) [data-topics-rows][data-fresh] {
     animation: zk-topics-fade var(--tg-topics-rows-fade-ms, 150ms) ease-out both;
+  }
+  /* one group's topics come into the panel from its side, the strip standing still, and go back the same way */
+  html:not([data-fx-off~="transitions"]) [data-topics-group="in"] {
+    animation: zk-topics-group var(--tg-topics-swap-ms, 220ms) cubic-bezier(0.33, 1, 0.68, 1) both;
+  }
+  html:not([data-fx-off~="transitions"]) [data-topics-group="out"] {
+    animation: zk-topics-group-back var(--tg-topics-swap-ms, 220ms) cubic-bezier(0.32, 0, 0.67, 0) both;
+  }
+}
+@keyframes zk-topics-group {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes zk-topics-group-back {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 /* a conversation's rows fade in over its grey bubbles */

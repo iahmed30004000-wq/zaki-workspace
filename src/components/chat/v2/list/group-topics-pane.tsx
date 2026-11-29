@@ -44,6 +44,8 @@ export function GroupTopicsPane({
   selectedId,
   onBack,
   onEdited,
+  rowPx,
+  renderRow,
 }: {
   spaceId: string;
   group: GroupPick;
@@ -58,6 +60,9 @@ export function GroupTopicsPane({
   onBack: () => void;
   /** a manager changed the group's name or picture here: the list that opened it keeps the new ones */
   onEdited?: (next: { name: string; emoji: string | null }) => void;
+  /** a screen with rows of its own (the phone's topics screen): their height and how one is drawn */
+  rowPx?: number;
+  renderRow?: React.ComponentProps<typeof VirtualRows>["renderRow"];
 }) {
   const tall = variant === "screen";
   // the picture is read from the live groups (the pick only holds the name and emoji it was opened with), so a new picture shows at once
@@ -129,7 +134,7 @@ export function GroupTopicsPane({
           {ct("chatgrp.empty")}
         </p>
       ) : (
-        <VirtualRows items={items} tall={tall} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.forum.rows")} day={day} />
+        <VirtualRows items={items} tall={tall} selectedId={selectedId} userId={userId} menu={menu} label={ct("chatui.forum.rows")} day={day} {...(rowPx ? { rowPx } : {})} {...(renderRow ? { renderRow } : {})} />
       )}
       {editing && group.id !== null ? <EditTopicGroupDialog spaceId={spaceId} group={{ id: group.id, name: group.name, emoji: group.emoji, imageUrl: pictureOf }} onClose={() => setEditing(false)} {...(onEdited ? { onSaved: onEdited } : {})} /> : null}
     </div>
