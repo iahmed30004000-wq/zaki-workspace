@@ -1439,3 +1439,28 @@
     color: rgb(255 255 255 / 0.6);
   }
 }
+
+/* a folder's counter pops in from nothing (the reference, movement 5) */
+@media (min-width: 768px) {
+  [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+    animation: dk-badge 150ms ease-out;
+  }
+  @keyframes dk-badge {
+    from {
+      transform: scale(0);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-list="column"] [data-chat-folders] [data-folder-badge] {
+      animation: none;
+    }
+  }
+}
