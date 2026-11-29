@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils";
 import { ct } from "@/lib/chat/text";
 import { useReturnFocus } from "@/components/ui/dialog";
 import { ImageText } from "@/components/image-text";
+import { Avatar } from "@/components/ui/avatar";
+import { fmtShort, fmtTime } from "@/lib/format";
+import { DK_VIEWER, FLY_END, flyFrom, onScreen, slideShift, tileOf } from "@/lib/chat/v2/desktop/viewer-motion";
+import { dkMoves, onComputer } from "@/lib/chat/v2/desktop/motion-level";
 import { stripFormatting } from "@/lib/chat/format/parse";
 import { isAlbumMedia, safeMediaUrl } from "@/lib/chat/album-layout";
 import type { AttachmentDto, MessageDto } from "@/server/chat/dto";
@@ -44,12 +48,14 @@ export interface ViewerItem {
   /** the message's words without their markers, or null */
   caption: string | null;
   authorName: string | null;
+  /** the sender's picture, when the source knows it (the computer's head draws it) */
+  authorAvatar?: string | null;
   /** C3d: the message's time (ISO) and the picture's place inside it, when the source knows them: what orders the loaded part and the fetched part together */
   at?: string;
   position?: number;
 }
 
-function itemOf(attachment: AttachmentDto, message: (Pick<MessageDto, "id" | "body" | "authorName"> & { createdAt?: string }) | null, position?: number): ViewerItem | null {
+function itemOf(attachment: AttachmentDto, message: (Pick<MessageDto, "id" | "body" | "authorName"> & { createdAt?: string; authorAvatar?: string | null }) | null, position?: number): ViewerItem | null {
   const url = safeMediaUrl(attachment.url);
   if (!url || !isAlbumMedia(attachment)) return null;
   const caption = message?.body ? stripFormatting(message.body).trim() : "";
@@ -60,6 +66,7 @@ function itemOf(attachment: AttachmentDto, message: (Pick<MessageDto, "id" | "bo
     url,
     caption: caption || null,
     authorName: message?.authorName ?? null,
+    ...(message?.authorAvatar ? { authorAvatar: message.authorAvatar } : {}),
     ...(message?.createdAt ? { at: message.createdAt } : {}),
     ...(position !== undefined ? { position } : {}),
   };
@@ -137,8 +144,8 @@ export function stepOfKey(key: string, rtl: boolean): -1 | 0 | 1 {
 
 const SWIPE_MIN_PX = 60;
 /** A swipe (the finger's travel in pixels) as a step: long enough, and mostly sideways. In a right-to-left screen a finger moving to the right brings the NEXT one in. */
-export function swipeStepOf(dx: number, dy: number, rtl: boolean): -1 | 0 | 1 {
-  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+export function swipeStepOf(dx: number, dy: number, rtl: boolean, min: number = SWIPE_MIN_PX): -1 | 0 | 1 {
+  if (Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
   return rtl === dx > 0 ? 1 : -1;
 }
 
@@ -151,17 +158,22 @@ export interface View {
 }
 const FIT: View = { scale: 1, x: 0, y: 0 };
 
-export function clampScale(scale: number): number {
+export interface ScaleLimits {
+  min: number;
+  max: number;
+}
+const LIMITS: ScaleLimits = { min: 1, max: MAX_SCALE };
+export function clampScale(scale: number, limits: ScaleLimits = LIMITS): number {
   if (!Number.isFinite(scale)) return 1;
-  return Math.min(MAX_SCALE, Math.max(1, scale));
+  return Math.min(limits.max, Math.max(limits.min, scale));
 }
 /** The scale after a wheel turn (a negative delta zooms in). */
 export function wheelScale(scale: number, deltaY: number): number {
   return clampScale(scale * Math.exp(-deltaY * 0.0015));
 }
 /** Zoom to `next`, keeping the point `focal` (pixels from the stage's centre) where it is. Back to 1 recentres. */
-export function zoomAt(view: View, next: number, focal: { x: number; y: number }): View {
-  const scale = clampScale(next);
+export function zoomAt(view: View, next: number, focal: { x: number; y: number }, limits: ScaleLimits = LIMITS): View {
+  const scale = clampScale(next, limits);
   if (scale === 1) return FIT;
   const ratio = scale / view.scale;
   return { scale, x: focal.x - (focal.x - view.x) * ratio, y: focal.y - (focal.y - view.y) * ratio };
@@ -250,6 +262,18 @@ export function MediaViewerProvider({ messages, conversationId, onShowInChat, ch
   );
 }
 
+/** The picture that is on the screen, as a still copy standing exactly where it is, for the computer's step (a video has none). */
+function ghostOf(stage: HTMLElement | null): HTMLElement | null {
+  const img = stage?.querySelector<HTMLImageElement>("img[data-viewer-media]:not([data-dk-viewer-ghost])");
+  if (!img) return null;
+  const copy = img.cloneNode() as HTMLImageElement;
+  copy.setAttribute("data-dk-viewer-ghost", "");
+  copy.setAttribute("aria-hidden", "true");
+  copy.alt = "";
+  Object.assign(copy.style, { position: "absolute", left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px`, maxWidth: "none", maxHeight: "none", margin: "0", pointerEvents: "none", transition: "none" });
+  return copy;
+}
+
 const swallow = (event: React.SyntheticEvent) => event.stopPropagation();
 const TAP_MS = 300;
 const TAP_PX = 30;
@@ -278,6 +302,18 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
   const [view, setView] = React.useState<View>(FIT);
   const [gesturing, setGesturing] = React.useState(false);
   const [rtl, setRtl] = React.useState(true);
+  // the computer's viewer (768 px and wider, asked once as it opens): its own zoom limits, and its pictures fly, slide and fade out
+  const [computer] = React.useState(onComputer);
+  const limits: ScaleLimits = computer ? { min: 1, max: DK_VIEWER.maxScale } : LIMITS;
+  /** a zoom that was asked for by a press (not by a wheel or a finger) settles more slowly on a computer */
+  const [settling, setSettling] = React.useState(false);
+  const [closing, setClosing] = React.useState(false);
+  const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), []);
+  // what was pressed to open the viewer, read before the dialog takes the focus: the picture flies out of it and back into it
+  const [opener] = React.useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
+  const flown = React.useRef(false);
+  const sliding = React.useRef<{ ghost: HTMLElement | null; step: number; touch: boolean } | null>(null);
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const [stage, setStage] = React.useState<HTMLDivElement | null>(null);
   // the dialog's content (and the stage inside it) is drawn one commit AFTER this component (Radix mounts its portal in a layout effect), so a ref read in a mount
@@ -330,16 +366,78 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
     [measure],
   );
 
-  function go(step: number) {
+  function go(step: number, touch = false) {
     const next = stepIndex(at, step, items.length);
     if (next === at) return;
+    if (computer && dkMoves()) sliding.current = { ghost: ghostOf(stage), step, touch };
+    flown.current = true;
     setCurrentId(items[next]!.id);
     setView(FIT);
     pointers.current.clear();
     gesture.current = null;
     lastTap.current = null;
   }
-  const zoomBy = (factor: number) => apply(zoomAt(viewRef.current, viewRef.current.scale * factor, { x: 0, y: 0 }));
+  const zoomBy = (factor: number) => {
+    setSettling(computer);
+    apply(zoomAt(viewRef.current, viewRef.current.scale * factor, { x: 0, y: 0 }, limits));
+  };
+
+  // the computer: the strip steps one screen — the new one comes from its side while the still copy of the old one leaves by the other. It is asked as the new
+  // picture's own node arrives (before it is painted)
+  const arrive = React.useCallback(
+    (now: HTMLElement | null) => {
+      const change = sliding.current;
+      if (!now || !change || !stage) return;
+      sliding.current = null;
+      const shift = slideShift(change.step, getComputedStyle(stage).direction !== "ltr", stage.clientWidth, change.touch);
+    const timing: KeyframeAnimationOptions = { duration: DK_VIEWER.slideMs, easing: DK_VIEWER.slideCurve };
+      now.animate?.([{ transform: `translateX(${shift.incoming}px)` }, { transform: "translateX(0px)" }], timing);
+      const ghost = change.ghost;
+      if (!ghost) return;
+      // a copy still on its way from a quicker press makes room
+      stage.querySelectorAll("[data-dk-viewer-ghost]").forEach((old) => old.remove());
+      stage.appendChild(ghost);
+      const start = ghost.style.transform || "translate(0px, 0px)";
+      ghost.animate?.([{ transform: start }, { transform: `translateX(${shift.outgoing}px) ${start}` }], { ...timing, fill: "forwards" });
+      window.setTimeout(() => ghost.remove(), DK_VIEWER.slideMs);
+    },
+    [stage],
+  );
+  const arriveImage = React.useCallback(
+    (node: HTMLImageElement | null) => {
+      imageRef.current = node;
+      arrive(node);
+    },
+    [arrive],
+  );
+
+  /** The computer: the picture flies out of the tile it was opened from, once, as soon as it is here. */
+  const flyIn = (img: HTMLImageElement) => {
+    if (!computer || flown.current || !dkMoves()) return;
+    flown.current = true;
+    const tile = tileOf(opener);
+    if (!tile) return;
+    const from = tile.getBoundingClientRect();
+    if (!onScreen(from, { width: window.innerWidth, height: window.innerHeight })) return;
+    const frame = flyFrom(from, img.getBoundingClientRect(), parseFloat(getComputedStyle(tile).borderTopLeftRadius) || 0);
+    if (frame) img.animate?.([frame, { transform: "translate(0px, 0px) scale(1)", ...FLY_END }], { duration: DK_VIEWER.flyMs, easing: DK_VIEWER.flyCurve });
+  };
+
+  /** Closing: at once on a phone and where nothing may move. On a computer the dark and the head fade while the picture flies back to its tile (or fades). */
+  const requestClose = () => {
+    if (!computer || !dkMoves()) {
+      onClose();
+      return;
+    }
+    if (closeTimer.current) return;
+    setClosing(true);
+    const media = stage?.querySelector<HTMLElement>("[data-viewer-media]:not([data-dk-viewer-ghost])");
+    const tile = currentId === startId ? tileOf(opener) : null;
+    const to = tile?.isConnected ? tile.getBoundingClientRect() : null;
+    const frame = media && to && isImage && viewRef.current.scale === 1 && onScreen(to, { width: window.innerWidth, height: window.innerHeight }) ? flyFrom(to, media.getBoundingClientRect(), parseFloat(getComputedStyle(tile!).borderTopLeftRadius) || 0) : null;
+    media?.animate?.(frame ? [{ transform: "translate(0px, 0px) scale(1)", ...FLY_END }, frame] : [{ opacity: 1 }, { opacity: 0 }], { duration: DK_VIEWER.flyMs, easing: DK_VIEWER.flyCurve, fill: "forwards" });
+    closeTimer.current = setTimeout(onClose, DK_VIEWER.fadeMs);
+  };
 
   // the wheel zooms a picture. A passive listener cannot stop the page behind from moving, so it is attached by hand
   React.useEffect(() => {
@@ -348,11 +446,12 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
       if (!isImageRef.current) return;
       event.preventDefault();
       const current = viewRef.current;
-      apply(zoomAt(current, wheelScale(current.scale, event.deltaY * (event.ctrlKey ? 3 : 1)), relative(event.clientX, event.clientY)));
+      setSettling(false);
+      apply(zoomAt(current, wheelScale(current.scale, event.deltaY * (event.ctrlKey ? 3 : 1)), relative(event.clientX, event.clientY), { min: 1, max: computer ? DK_VIEWER.maxScale : MAX_SCALE }));
     };
     stage.addEventListener("wheel", onWheel, { passive: false });
     return () => stage.removeEventListener("wheel", onWheel);
-  }, [stage, apply, relative]);
+  }, [stage, apply, relative, computer]);
 
   function onPointerDown(event: React.PointerEvent) {
     // the arrows and the buttons over the stage are theirs: capturing the pointer here would swallow their click
@@ -365,6 +464,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
     }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     setGesturing(true);
+    setSettling(false);
     const rel = relative(event.clientX, event.clientY);
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
@@ -381,8 +481,11 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
       const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       const mid = relative((a.x + b.x) / 2, (a.y + b.y) / 2);
-      const zoomed = zoomAt(g.base, g.base.scale * (dist / g.dist0), g.mid0);
-      apply({ ...zoomed, x: zoomed.x + (mid.x - g.mid0.x), y: zoomed.y + (mid.y - g.mid0.y) });
+      // on a computer two fingers may pull past the ends (a rubber band): the picture settles back when they lift
+      const zoomed = zoomAt(g.base, g.base.scale * (dist / g.dist0), g.mid0, computer ? DK_VIEWER.rubber : LIMITS);
+      const moved = { ...zoomed, x: zoomed.x + (mid.x - g.mid0.x), y: zoomed.y + (mid.y - g.mid0.y) };
+      if (computer) setView(moved);
+      else apply(moved);
     } else if (g.kind === "pan") {
       const dx = event.clientX - g.startX;
       const dy = event.clientY - g.startY;
@@ -396,6 +499,12 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
     pointers.current.delete(event.pointerId);
     if (pointers.current.size > 0) {
       // one finger of a pinch is up: the pinch is over, nothing else is decided by the other one
+      if (computer && g?.kind === "pinch") {
+        const now = viewRef.current;
+        setGesturing(false);
+        setSettling(true);
+        apply(now.scale > limits.max ? zoomAt(now, limits.max, g.mid0, DK_VIEWER.rubber) : now);
+      }
       gesture.current = null;
       return;
     }
@@ -410,13 +519,20 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
       if (previous && now - previous.at < TAP_MS && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < TAP_PX) {
         lastTap.current = null;
         const current = viewRef.current;
-        apply(current.scale > 1 ? FIT : zoomAt(current, DOUBLE_TAP_SCALE, g.mid0));
+        setSettling(computer);
+        apply(current.scale > 1 ? FIT : zoomAt(current, computer ? DK_VIEWER.doubleScale : DOUBLE_TAP_SCALE, g.mid0, limits));
       } else {
         lastTap.current = { at: now, x: event.clientX, y: event.clientY };
       }
       return;
     }
-    if (g.moved && g.base.scale === 1 && viewRef.current.scale === 1) go(swipeStepOf(dx, dy, rtl));
+    if (g.moved && g.base.scale === 1 && viewRef.current.scale === 1) {
+      const touch = event.pointerType !== "mouse";
+      const step = swipeStepOf(dx, dy, rtl, computer ? DK_VIEWER.swipePx : undefined);
+      if (step) go(step, touch);
+      // the computer, under a finger: a drag up or down closes
+      else if (computer && touch && Math.abs(dy) >= DK_VIEWER.swipePx && Math.abs(dy) > Math.abs(dx) * 1.5) requestClose();
+    }
   }
 
   /** the browser took the gesture away (a scroll, a system swipe): nothing is decided from it */
@@ -458,12 +574,13 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
   const showInChat = onShowInChat && item.messageId ? onShowInChat : null;
 
   return (
-    <DialogPrimitive.Root open onOpenChange={(open) => (open ? undefined : onClose())}>
+    <DialogPrimitive.Root open onOpenChange={(open) => (open ? undefined : requestClose())}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay data-media-viewer-overlay className="fixed inset-0 z-[90] bg-scrim" />
+        <DialogPrimitive.Overlay data-media-viewer-overlay {...(closing ? { "data-dk-closing": "" } : {})} className="fixed inset-0 z-[90] bg-scrim" />
         <DialogPrimitive.Content
           ref={setContent}
           data-media-viewer
+          {...(closing ? { "data-dk-closing": "" } : {})}
           tabIndex={-1}
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
@@ -486,11 +603,27 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
         >
           {returnFocus.noteOpener}
           <DialogPrimitive.Title className="sr-only">{ct("chatalb.viewer")}</DialogPrimitive.Title>
-          <div className="flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-            <DialogPrimitive.Close className={barButton} aria-label={ct("chatalb.close")}>
+          <div data-viewer-head className="flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <DialogPrimitive.Close data-viewer-close className={barButton} aria-label={ct("chatalb.close")}>
               <X className="size-5" aria-hidden="true" />
             </DialogPrimitive.Close>
-            <p data-viewer-position className="min-w-0 flex-1 truncate text-sm" aria-live="polite">
+            {/* the computer's head: who sent it and when (the place in the list is still read out) */}
+            <div data-viewer-who className="hidden min-w-0 flex-1 items-center gap-3 md:flex">
+              {item.authorName ? (
+                <>
+                  <Avatar name={item.authorName} src={item.authorAvatar ?? null} className="size-10 shrink-0 text-sm" />
+                  <span className="min-w-0">
+                    <bdi className="block truncate text-base font-medium leading-5">{item.authorName}</bdi>
+                    {item.at ? (
+                      <span className="block truncate text-sm leading-5 opacity-50">
+                        {fmtShort(item.at)} · {fmtTime(item.at)}
+                      </span>
+                    ) : null}
+                  </span>
+                </>
+              ) : null}
+            </div>
+            <p data-viewer-position className="min-w-0 flex-1 truncate text-sm md:sr-only" aria-live="polite">
               {ct("chatalb.position", { n: at + 1, total: items.length })}
               {item.authorName ? <span className="ms-2 text-xs opacity-80">{item.authorName}</span> : null}
             </p>
@@ -499,7 +632,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
                 <button type="button" className={barButton} aria-label={ct("chatalb.zoom_out")} disabled={view.scale <= 1} onClick={() => zoomBy(1 / 1.5)}>
                   <ZoomOut className="size-5" aria-hidden="true" />
                 </button>
-                <button type="button" className={barButton} aria-label={ct("chatalb.zoom_in")} disabled={view.scale >= MAX_SCALE} onClick={() => zoomBy(1.5)}>
+                <button type="button" className={barButton} aria-label={ct("chatalb.zoom_in")} disabled={view.scale >= limits.max} onClick={() => zoomBy(1.5)}>
                   <ZoomIn className="size-5" aria-hidden="true" />
                 </button>
               </>
@@ -508,7 +641,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
               <button
                 type="button"
                 data-viewer-show
-                className={cn(barButton, "w-auto gap-1.5 px-3 text-sm")}
+                className={cn(barButton, "w-auto gap-1.5 px-3 text-sm md:px-0")}
                 onClick={() => {
                   jumping.current = true;
                   showInChat(item.messageId as string);
@@ -516,7 +649,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
                 }}
               >
                 <MessageSquare className="size-4" aria-hidden="true" />
-                <span>{ct("chatalb.show")}</span>
+                <span className="md:sr-only">{ct("chatalb.show")}</span>
               </button>
             ) : null}
             <a href={item.url} download={item.attachment.name} className={barButton} aria-label={ct("chatc.download", { name: item.attachment.name })}>
@@ -538,15 +671,17 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
               // eslint-disable-next-line @next/next/no-img-element -- our own attachment address (checked above); the zoom is a CSS transform on the real file
               <img
                 key={item.id}
-                ref={imageRef}
+                ref={arriveImage}
+                data-viewer-media
+                onLoad={(event) => flyIn(event.currentTarget)}
                 src={item.url}
                 alt={item.attachment.name}
                 draggable={false}
                 className="max-h-full max-w-full select-none object-contain"
-                style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transition: gesturing ? "none" : "transform 120ms ease-out" }}
+                style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transition: gesturing || (computer && !dkMoves()) ? "none" : settling ? `transform ${DK_VIEWER.zoomMs}ms ${DK_VIEWER.zoomCurve}` : "transform 120ms ease-out" }}
               />
             ) : (
-              <video key={item.id} src={item.url} controls playsInline preload="metadata" aria-label={item.attachment.name} className="max-h-full max-w-full" />
+              <video key={item.id} ref={arrive} data-viewer-media src={item.url} controls playsInline preload="metadata" aria-label={item.attachment.name} className="max-h-full max-w-full" />
             )}
             {items.length > 1 ? (
               <>
@@ -561,7 +696,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
           </div>
 
           {item.caption || (canReadImages && isImage && OCR_MIMES.has(item.attachment.mime)) ? (
-            <div className="flex max-h-[40%] flex-col gap-2 overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+            <div data-viewer-foot className="flex max-h-[40%] flex-col gap-2 overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
               {item.caption ? (
                 <p data-viewer-caption dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">
                   {item.caption}

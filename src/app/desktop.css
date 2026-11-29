@@ -950,3 +950,268 @@
     opacity: 1;
   }
 }
+
+/* ═════════ part 2, area 4: the shared media's tabs (lib/chat/v2/desktop/tab-slide.ts) ═════════ */
+@media (min-width: 768px) {
+  /* one filled chip that slides under the chosen tab (a clip of one layer); the tabs themselves stay bare */
+  [data-info-desk] [data-info-sticky] > [role="tablist"] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-info-desk] [data-info-sticky] [data-dk-chip] {
+    z-index: -1;
+    border-radius: 20px;
+    background: var(--dk-chip);
+    transition: clip-path var(--dk-slide);
+  }
+  [data-info-desk] [data-info-sticky] [role="tab"] {
+    background: transparent;
+  }
+  [data-info-desk] [data-info-sticky] [role="tab"][aria-selected="true"] {
+    color: rgb(var(--accent));
+  }
+
+  /* the old list leaves over the new one, inside the card */
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"] {
+    position: relative;
+    overflow: clip;
+  }
+  [data-info-desk] [data-dk-tab-ghost] {
+    position: absolute;
+    inset-inline: 8px;
+    top: 8px;
+    pointer-events: none;
+  }
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"][data-info-tab-panel="media"] {
+    padding: 0;
+  }
+  [data-info-desk] [data-info-tab-panel="media"] > [data-dk-tab-ghost] {
+    inset-inline: 0;
+    top: 0;
+  }
+
+  /* waiting for a list: a ring that turns once a second; what arrives fades in */
+  [data-info-desk] [data-dk-wait] {
+    display: grid;
+    place-items: center;
+    padding: 40px 0;
+  }
+  [data-info-desk] [data-dk-spinner] {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    border: 3px solid rgb(var(--accent) / 0.2);
+    border-top-color: rgb(var(--accent));
+    animation: dk-turn 1s linear infinite;
+  }
+  [data-info-desk] [data-dk-arrived] {
+    animation: dk-appear var(--dk-fade);
+  }
+  @keyframes dk-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-info-desk] [data-dk-spinner] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-info-desk] [data-dk-spinner] {
+      animation: none;
+    }
+  }
+
+  /* three equal columns, 1 px apart; the card's own round corners cut the outer ones */
+  [data-info-desk] [data-info-media-grid] {
+    gap: 1px;
+  }
+  [data-info-desk] [data-info-media-grid] button {
+    border-radius: 0;
+    cursor: pointer;
+  }
+  [data-info-desk] [data-info-media-grid] img {
+    opacity: 0;
+    transition: opacity var(--dk-load);
+  }
+  [data-info-desk] [data-info-media-grid] img[data-loaded] {
+    opacity: 1;
+  }
+  [data-info-desk] [data-info-length] {
+    top: 5px;
+    bottom: auto;
+    left: 5px;
+    right: auto;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.25);
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+  }
+}
+
+/* ═════════ part 2, area 5: the picture viewer (components/chat/v2/media-viewer.tsx, lib/chat/v2/desktop/viewer-motion.ts) ═════════ */
+@media (min-width: 768px) {
+  [data-media-viewer-overlay] {
+    background: rgb(0 0 0 / 0.9);
+    animation: dk-appear var(--dk-load);
+    transition: opacity var(--dk-load);
+  }
+  [data-media-viewer-overlay][data-dk-closing] {
+    opacity: 0;
+  }
+  /* the head: 60 high, darker at its top; who and when at the start, round buttons at the end, «✕» last */
+  [data-media-viewer] [data-viewer-head] {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    gap: 8px;
+    height: 60px;
+    padding: 0 16px;
+    background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
+    animation: dk-appear var(--dk-load);
+    transition: opacity var(--dk-load);
+  }
+  [data-media-viewer] [data-viewer-head] > :is(button, a) {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color var(--dk-hover);
+  }
+  [data-media-viewer] [data-viewer-head] > :is(button, a):hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+  }
+  [data-media-viewer] [data-viewer-head] > [data-viewer-close] {
+    order: 1;
+  }
+  /* the previous and the next: unseen strips a tenth of the screen wide at its sides; the arrow shows under the pointer or the keyboard */
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]) {
+    top: 0;
+    bottom: 0;
+    width: 10%;
+    min-width: 56px;
+    height: 100%;
+    transform: none;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]):disabled {
+    pointer-events: none;
+    opacity: 0;
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]) > svg {
+    opacity: 0;
+    transition: opacity var(--dk-zoomfade);
+  }
+  [data-media-viewer] :is([data-viewer-prev], [data-viewer-next]):is(:hover, :focus-visible) > svg {
+    opacity: 1;
+  }
+  [data-media-viewer] [data-viewer-foot] {
+    transition: opacity var(--dk-zoomfade);
+  }
+  [data-media-viewer][data-dk-closing] {
+    pointer-events: none;
+  }
+  [data-media-viewer][data-dk-closing] :is([data-viewer-head], [data-viewer-foot], [data-viewer-prev], [data-viewer-next]) {
+    animation: none;
+    opacity: 0;
+  }
+  [data-media-viewer][data-dk-closing] :is([data-viewer-prev], [data-viewer-next]) {
+    transition: opacity var(--dk-load);
+  }
+}
+
+/* ═════════ part 2, area 6: scrolling a conversation (components/chat/v2/pane/floating.tsx, lib/chat/v2/desktop/chat-scroll.ts) ═════════ */
+@media (min-width: 768px) {
+  /* the day: white on the wallpaper's own green, under the head and the pinned line; it comes and goes in 300 */
+  [data-chat-shell="desktop"] [data-sticky-date] > :is(button, span) {
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--dk-date-pill);
+    box-shadow: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    transition: opacity var(--dk-load);
+  }
+  /* «to the newest»: a white circle of 48 that rises from 72 below, and leaves the same way */
+  [data-chat-shell="desktop"] [data-jump-buttons] {
+    animation:
+      dk-rise var(--dk-overshoot),
+      dk-appear var(--dk-fade);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons][data-leaving] {
+    animation: none;
+    transform: translateY(72px);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dk-overshoot),
+      opacity var(--dk-fade);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] > button {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 2px rgb(114 114 114 / 0.25);
+    color: rgb(var(--fg-muted));
+    transform: none;
+    transition: background-color var(--dk-hover);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] > button:hover {
+    background: rgb(var(--surface-2));
+  }
+  /* the count stands on the circle's top edge; «آخر الرسائل» is the button's name, not drawn */
+  [data-chat-shell="desktop"] [data-jump-buttons] [data-jump-count] {
+    position: absolute;
+    top: -6px;
+    inset-inline-start: 50%;
+    min-width: 22px;
+    height: 22px;
+    margin-inline-start: -11px;
+    border-radius: 11px;
+    line-height: 22px;
+    text-align: center;
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] [data-jump-words] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @keyframes dk-rise {
+    from {
+      transform: translateY(72px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* ═════════ part 2, area 7: under the pointer and under the press (the ripple is lib/chat/v2/desktop/ripple.ts) ═════════ */
+@media (min-width: 768px) {
+  /* everything that can be pressed says so */
+  [data-chat-shell="desktop"] :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], a[href], summary):not(:disabled, [aria-disabled="true"]),
+  :is([role="menu"], [role="listbox"]) :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]):not([data-disabled]) {
+    cursor: pointer;
+  }
+  /* a round button's grey comes and goes in 200, a row's in 150 (weightless: anything with a movement of its own keeps it) */
+  :where([data-chat-shell="desktop"]) :where(button, [role="button"], a[href]) {
+    transition:
+      background-color var(--dk-hover),
+      opacity var(--dk-hover);
+  }
+  :where([role="menu"]) :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+    transition: background-color var(--dk-row);
+  }
+}

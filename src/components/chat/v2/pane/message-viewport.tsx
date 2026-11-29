@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Quote } from "lucide-react";
 import type { ConversationHeaderDto, ReaderDto } from "@/server/chat/dto";
 import { JumpButtons, StickyDateChip, useMentionsWalk } from "@/components/chat/v2/pane/floating";
+import { dayStayMs, glideToEnd } from "@/lib/chat/v2/desktop/chat-scroll";
+import { dkMoves } from "@/lib/chat/v2/desktop/motion-level";
 import { useDkArrival } from "@/lib/chat/v2/desktop/use-arrival";
 import { DateJumpSheet } from "@/components/chat/v2/pane/date-jump-sheet";
 import { useBubbleGestures } from "@/components/chat/v2/menu/gesture-context";
@@ -132,7 +134,7 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   const flashDate = React.useCallback(() => {
     setScrolling(true);
     if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setScrolling(false), STICKY_DATE_MS);
+    hideTimer.current = setTimeout(() => setScrolling(false), dayStayMs(STICKY_DATE_MS));
   }, []);
   // where the person REALLY is, from the scroll metrics the viewport reports once a landing has been applied: null until the first report. The hook's own
   // `atBottom` starts as true (before anything was scrolled), and a conversation that opens on its first unread line far above the newest message must
@@ -275,7 +277,13 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
       <JumpButtons
         down={down}
         mentions={walk.mentions}
-        onDown={() => (history.atNewest ? v.scrollToBottom(true) : history.backToNewest())}
+        onDown={() => {
+          if (!history.atNewest) return void history.backToNewest();
+          // the computer glides there (from near when it is far); a phone keeps the list's own slide
+          const box = logRef.current?.querySelector<HTMLElement>('[role="log"]');
+          if (box && dkMoves()) glideToEnd(box, () => v.scrollToBottom());
+          else v.scrollToBottom(true);
+        }}
         onMention={walk.onMention}
       />
       {!history.ready && !history.error ? (
