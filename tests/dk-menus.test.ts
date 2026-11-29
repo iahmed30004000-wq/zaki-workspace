@@ -47,3 +47,12 @@ describe("the purple night", () => {
     expect(css).toContain('[data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before');
   });
 });
+
+describe("a change of folder", () => {
+  it("slides the next rows 24 on a computer only, and pops the counters in", () => {
+    const column = read("src/components/chat/v2/list/chat-list-column.tsx");
+    expect(column).toContain("useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);");
+    expect(read("src/lib/chat/v2/desktop/folder-slide.ts")).toContain('tabSlideFrames("med",');
+    expect(css).toContain("animation: dk-badge 150ms ease-out;");
+  });
+});
