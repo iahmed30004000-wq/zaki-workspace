@@ -179,7 +179,7 @@ describe("the areas of the person's sheet", () => {
     }
     const byId = (id: string) => permissionAreas(person(), owner, true).find((a) => a.id === id);
     expect(byId("chat")?.rows.map((r) => r.capability)).toEqual(["announce.send"]);
-    expect(byId("work")?.rows.map((r) => r.capability)).toEqual(["escalation.configure"]);
+    expect(byId("work")?.rows.map((r) => r.capability)).toEqual(["tasks.see_all", "escalation.configure"]);
   });
 
   it("show the same states and locks as the switches and the grid always did (the server's own questions)", () => {
