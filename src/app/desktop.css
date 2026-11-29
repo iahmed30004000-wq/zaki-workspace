@@ -1754,7 +1754,7 @@
   [data-chat-list="column"] [data-dk-under] [data-chat-row]:not([data-rail]) > div > div > :is(p, svg, span:not([data-unread-pill])),
   [data-chat-list="column"] [data-dk-under] :is([data-archived-entry], [data-saved-entry]) > span:not(:first-child),
   [data-chat-list="column"] [data-dk-under] [data-list-header] > div:first-child > :not(:first-child),
-  [data-chat-list="column"] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar]) {
+  [data-chat-list="column"] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar], [data-push-banner]) {
     transition:
       opacity 300ms cubic-bezier(0.33, 1, 0.68, 1),
       transform 300ms cubic-bezier(0.33, 1, 0.68, 1),
@@ -1767,7 +1767,7 @@
     transform: translateX(-20%);
   }
   [data-chat-list="column"][data-dk-strip] [data-dk-under] [data-list-header] > div:first-child > :not(:first-child),
-  [data-chat-list="column"][data-dk-strip] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar]) {
+  [data-chat-list="column"][data-dk-strip] [data-dk-under] :is([data-chat-folders], [data-chat-folders-bar], [data-stories-row], [data-groups-toolbar], [data-push-banner]) {
     visibility: hidden;
     opacity: 0;
   }
