@@ -6,7 +6,8 @@ import { ListSearchPanel } from "@/components/chat/v2/info/list-search-results";
 import { ct } from "@/lib/chat/text";
 import { useFrameBridge } from "@/lib/chat/v2/phone/frame-bridge";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
-import { ListMenuExtrasContext } from "@/components/chat/v2/list/list-menu";
+import { ThemeOnBarContext } from "@/components/chat/v2/list/list-menu";
+import { ThemeSwitch } from "@/components/theme/theme-switch";
 
 const iconButton =
   "grid size-11 shrink-0 place-items-center rounded-full text-fg hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
@@ -35,26 +36,10 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
     onQuery("");
     setOpen(false);
   };
-  // «تيليجرام»: as in his pictures, only the app's name and the «⋮» stand over the list: «☰» and the notifications are items of the «⋮», and the bell shows by
-  // itself only while something is unread (or once it was asked for from the menu)
+  // «تيليجرام» (the owner, 28/11): the app's name at one side; at the other, as icons with no words, the «⋮», the day and night switch (it slides), the notifications
+  // and the «☰»
   const openDrawer = bridge?.openDrawer ?? null;
   const tidy = tg && menu !== undefined && openDrawer !== null;
-  const [bellAsked, setBellAsked] = React.useState(false);
-  const trailing = React.useRef<HTMLDivElement>(null);
-  const extras = React.useMemo(
-    () =>
-      tidy && openDrawer !== null
-        ? {
-            openDrawer,
-            openNotifications: () => {
-              setBellAsked(true);
-              // after the menu has closed and given the focus back, or the bell's panel would close at once
-              window.setTimeout(() => trailing.current?.querySelector<HTMLButtonElement>("button")?.click(), 220);
-            },
-          }
-        : null,
-    [tidy, openDrawer],
-  );
 
   return (
     <header data-chat-phone-bar="" className="relative shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
@@ -96,17 +81,43 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
               <Menu aria-hidden="true" className="size-6" />
             </button>
           ) : null}
-          <h1 className={`min-w-0 flex-1 truncate text-lg font-semibold leading-tight text-fg ${bridge?.openDrawer && !tidy ? "" : "ps-3"}`}>{title}</h1>
+          {/* both sides are padded: on the mirrored row a padding at the «start» alone lands on the wrong side and the word touches the screen's edge */}
+          <h1 className={`min-w-0 flex-1 truncate text-lg font-semibold leading-tight text-fg ${bridge?.openDrawer && !tidy ? "" : "px-3"}`}>
+            {tidy && title === ct("chatui.phone.title") ? (
+              // the owner's wordmark where the app's own name stands (inside a folder the bar says the folder's name); the name stays for a screen reader.
+              // Two drawings, one for the light looks and one for the dark: the stylesheet shows the one that suits the page
+              <>
+                <span className="sr-only">{title}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
+                <img data-wordmark="day" src="/brand/wordmark/zaki-day.png" alt="" width={59} height={31} draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
+                <img data-wordmark="night" src="/brand/wordmark/zaki-night.png" alt="" width={59} height={31} draggable={false} />
+              </>
+            ) : (
+              title
+            )}
+          </h1>
           {tg && !scrolled ? null : (
             <button type="button" data-chat-phone-search-open="" aria-label={ct("chatui.phone.search.open")} onClick={() => setOpen(true)} className={iconButton}>
               <Search aria-hidden="true" className="size-5" />
             </button>
           )}
-          <ListMenuExtrasContext.Provider value={extras}>{menu}</ListMenuExtrasContext.Provider>
+          <ThemeOnBarContext.Provider value={tidy}>{menu}</ThemeOnBarContext.Provider>
+          {tidy ? (
+            // the switch reads its sides from an Arabic page: on this mirrored row it is told so again, or its knob leaves the track
+            <span data-chat-theme="" dir="rtl" className="flex shrink-0 items-center">
+              <ThemeSwitch />
+            </span>
+          ) : null}
           {bridge?.trailing ? (
-            <div ref={trailing} data-chat-phone-trailing="" {...(tidy && !bellAsked ? { "data-tg-quiet": "" } : {})} className="flex shrink-0 items-center">
+            <div data-chat-phone-trailing="" className="flex shrink-0 items-center">
               {bridge.trailing}
             </div>
+          ) : null}
+          {tidy && openDrawer !== null ? (
+            <button type="button" data-chat-drawer-open="" aria-label={ct("chatui.phone.menu")} onClick={openDrawer} className={iconButton}>
+              <Menu aria-hidden="true" className="size-6" />
+            </button>
           ) : null}
         </div>
       )}

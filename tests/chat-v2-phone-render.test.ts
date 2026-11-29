@@ -110,7 +110,8 @@ describe("the list screen's bar", () => {
   it("uses logical sides only", () => {
     const src = read("src/components/chat/v2/phone/list-bar.tsx");
     expect(src).not.toMatch(/(?<![\w-])(?:ml|mr|pl|pr|left|right)-\d/);
-    expect(src).toMatch(/\bps-3\b/);
+    // the title is padded on BOTH sides: on the mirrored «تيليجرام» row a padding at the «start» alone lands on the wrong side
+    expect(src).toMatch(/\bpx-3\b/);
   });
 });
 

@@ -181,8 +181,27 @@
   [data-tg-phone] header[data-pane-header] [data-privacy-dm] + [data-privacy-dot] {
     display: none;
   }
-  /* the bell over the chat list waits out of sight while nothing is unread (it is an item of the «⋮») */
-  [data-tg-phone] [data-chat-phone-trailing][data-tg-quiet]:not(:has([data-unread-badge])) {
+  /* the owner's wordmark: the light drawing, and the other one on the dark looks */
+  [data-tg-phone] [data-chat-phone-bar] [data-wordmark] {
+    display: block;
+    width: auto;
+    height: 31px;
+    /* the row reads from the right here: the drawing keeps to the screen's edge, where the name stood */
+    margin: 0 auto 0 0;
+  }
+  [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"],
+  html:is([data-theme="night"], [data-theme="blue-night"], [data-theme="tg-night"], [data-theme="neon-coast"], [data-theme="islamic-epic"]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="day"],
+  html:not([data-theme]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="day"] {
+    display: none;
+  }
+  html:is([data-theme="night"], [data-theme="blue-night"], [data-theme="tg-night"], [data-theme="neon-coast"], [data-theme="islamic-epic"]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"],
+  html:not([data-theme]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"] {
+    display: block;
+  }
+
+  /* the owner (29/11): no three dots over the list. With the bottom bar drawn they hold nothing of their own: the contacts are a tab, a new group is under the round
+     button and the saved messages are a row of the list. Without that bar they stay, so nothing is lost */
+  [data-tg-phone][data-tg-bar] [data-chat-phone-bar] [data-list-menu] {
     display: none;
   }
 
