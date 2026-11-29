@@ -20,6 +20,7 @@ import { isSavedHeader, isSavedRow } from "@/lib/chat/v2/menu/menu-context";
 import { usePeerProfile, useTeamName } from "@/lib/chat/v2/info/use-info-data";
 import { composerDetailOf, type PaneMembers } from "@/lib/chat/v2/pane/composer-detail";
 import { ProfileQrRow } from "./profile-qr";
+import { DeskInfoHead, DeskProfileHero, useDeskScroll, withProfileTransition } from "@/components/chat/v2/info/info-desk";
 
 const card = "mt-2 bg-surface-1 px-4 py-3";
 const row = "inline-flex min-h-11 w-full items-center rounded-lg px-3 text-start text-sm hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
@@ -70,9 +71,24 @@ export interface InfoPanelProps {
   onMessage?: () => void;
   /** the active tab's line for the page's bar («85 رابطًا»), or null while it is not known */
   onCounter?: (line: string | null) => void;
+  /** the computer's column beside the conversation: the web's head, picture and scrolling (info-desk.tsx) */
+  desk?: boolean;
 }
 
-export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, onClose, phone = false, onMessage, onCounter }: InfoPanelProps) {
+export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, onClose, phone = false, onMessage, onCounter, desk = false }: InfoPanelProps) {
+  // the computer's panel: the photo opened to a square, folded again by the first scroll down
+  const [photoOpen, setPhotoOpen] = React.useState(false);
+  const photoRef = React.useRef(photoOpen);
+  photoRef.current = photoOpen;
+  const fold = React.useCallback(() => {
+    if (photoRef.current) {
+      photoRef.current = false;
+      withProfileTransition(() => setPhotoOpen(false));
+    }
+  }, []);
+  const scroll = useDeskScroll(desk, fold);
+  // another conversation in the same panel starts folded
+  React.useEffect(() => setPhotoOpen(false), [header.id]);
   const listed = useChatRow(header.id);
   const system = listed?.system === true;
   const teamName = useTeamName(header.id, header.space?.id ?? null, header.teamId ?? null);
@@ -89,8 +105,10 @@ export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, 
   const settingsTopic = React.useMemo(() => composerDetailOf(header, people), [header, people]);
 
   return (
-    <div data-info-panel className="flex h-full min-h-0 flex-1 flex-col bg-surface-2 text-fg">
-      {onClose ? (
+    <div data-info-panel {...(desk ? { "data-info-desk": "", ...(scroll.stuck ? { "data-back": "" } : {}) } : {})} className="flex h-full min-h-0 flex-1 flex-col bg-surface-2 text-fg">
+      {desk && onClose ? (
+        <DeskInfoHead stuck={scroll.stuck} onClose={onClose} onTop={scroll.toTop} {...(model.moderator.includes("settings") ? { onEdit: () => setSettingsOpen(true) } : {})} />
+      ) : onClose ? (
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-1 px-3">
           <h2 className="font-semibold">{ct("chatui.pane.menu.info")}</h2>
           <button type="button" data-info-close aria-label={ct("chatui.info.close")} onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-surface-2">
@@ -98,7 +116,33 @@ export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, 
           </button>
         </div>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div data-info-frame="" className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={scroll.scroller} onScroll={desk ? scroll.onScroll : undefined} data-info-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {desk ? (
+          <DeskProfileHero
+            name={model.title}
+            src={model.avatar.kind === "person" && !saved ? model.avatar.src : null}
+            line={model.subtitle && !saved ? model.subtitle : null}
+            expanded={photoOpen}
+            onExpand={() => withProfileTransition(() => setPhotoOpen(true))}
+            {...(model.kind === "dm" && !saved && header.peer?.verified ? { badge: <VerifiedBadge /> } : {})}
+            picture={
+              saved ? (
+                <span aria-hidden="true" data-info-saved-avatar className="grid size-[120px] place-items-center rounded-full bg-accent text-accent-fg">
+                  <Bookmark className="size-14" />
+                </span>
+              ) : model.avatar.kind === "person" ? (
+                <Avatar name={model.avatar.name} src={model.avatar.src} className="size-[120px] text-4xl" />
+              ) : (
+                <span aria-hidden="true" className="grid size-[120px] place-items-center rounded-full bg-surface-1 text-6xl">
+                  {model.avatar.emoji}
+                </span>
+              )
+            }
+          >
+            {tg && model.kind === "dm" && !saved && model.peerId ? <InfoMenu userId={model.peerId} name={header.title} onSearch={onSearch} /> : null}
+          </DeskProfileHero>
+        ) : (
         <section data-info-hero className={phone ? "relative flex flex-col items-center gap-1 px-4 pb-4 pt-3 text-center" : "relative flex flex-col items-center gap-1 px-4 pb-3 pt-6 text-center"}>
           {tg && model.kind === "dm" && !saved && model.peerId ? <InfoMenu userId={model.peerId} name={header.title} onSearch={onSearch} /> : null}
           {saved ? (
@@ -119,9 +163,13 @@ export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, 
           </h3>
           {model.subtitle && !saved ? <p className="max-w-full break-words text-sm text-fg-muted">{model.subtitle}</p> : null}
         </section>
+        )}
 
         {phone ? (
           <InfoActions header={header} people={people} model={model} saved={saved} onMessage={onMessage ?? onSearch} onSearch={onSearch} />
+        ) : desk ? (
+          // the web's panel has no «بحث» and «اتصال» tiles: both stand in the conversation's head
+          <MuteRow header={header} saved={saved} tg={tg} />
         ) : (
           <>
             <div className={`grid ${tg ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3"} gap-2 px-4 pb-3`}>
@@ -138,7 +186,7 @@ export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, 
         {/* S5.1: «صوت هالموضوع»: كل الرسائل / الذكر بس (this device; only while the company's switch `chatSounds` is on) */}
         <TopicSoundRow header={header} saved={saved} />
 
-        <div className={`space-y-3 ${cardClass}`}>
+        <div data-info-card="" className={`space-y-3 ${cardClass}`}>
           {model.kind === "dm" && profile ? (
             <div data-info-profile className="space-y-2 text-sm">
               {profile.jobTitle ? (
@@ -219,7 +267,9 @@ export function InfoPanel({ header, people, onSearch, onTopic, onSettingsSaved, 
             {ct("tgsheets.info.add_members")}
           </button>
         ) : null}
-        {phone ? <InfoTabs header={header} people={people} phone {...(onCounter ? { onCounter } : {})} /> : <InfoTabs header={header} people={people} />}
+        {phone ? <InfoTabs header={header} people={people} phone {...(onCounter ? { onCounter } : {})} /> : <InfoTabs header={header} people={people} {...(desk ? { desk: true } : {})} />}
+      </div>
+      {desk ? <span ref={scroll.thumb} data-info-thumb="" aria-hidden="true" /> : null}
       </div>
       {header.kind === "TOPIC" && header.me.canModerate ? <TopicSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} topic={settingsTopic} onSaved={() => onSettingsSaved?.()} /> : null}
     </div>

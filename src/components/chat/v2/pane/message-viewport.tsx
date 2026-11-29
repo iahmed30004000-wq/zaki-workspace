@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Quote } from "lucide-react";
 import type { ConversationHeaderDto, ReaderDto } from "@/server/chat/dto";
 import { JumpButtons, StickyDateChip, useMentionsWalk } from "@/components/chat/v2/pane/floating";
+import { useDkArrival } from "@/lib/chat/v2/desktop/use-arrival";
 import { DateJumpSheet } from "@/components/chat/v2/pane/date-jump-sheet";
 import { useBubbleGestures } from "@/components/chat/v2/menu/gesture-context";
 import { usePaneCommands } from "@/components/chat/v2/pane/pane-actions";
@@ -156,6 +157,8 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   if (!history.ready) waited.current = true;
   const v = useMessageViewport({ rows, hasNewer: history.hasNewer, scroll: history.scroll, resetKey: conversationId, onViewport, smoothNear: tg && effectOn("transitions") });
   useMessageMotion({ enabled: tg, rootRef: logRef, messages: history.messages, conversationId });
+  // the computer: another conversation's messages fade in once they are there (200 ms); a phone has its own arrival
+  useDkArrival(logRef, conversationId, history.ready);
 
   // ---- the read mark and the arrival sound
   useReadMarking({ conversationId, messages: history.messages, atNewest: history.atNewest, atBottom: nearBottom === true, silent: header.me.oversight });

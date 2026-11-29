@@ -287,7 +287,7 @@ describe("the info screen /chat/<id>/info", () => {
     const host = read("src/components/chat/v2/pane/seams/info-host.tsx");
     expect(host).toMatch(/const toScreen = a\.infoOpen && desktop === false/);
     expect(host).toContain("router.push(chatHref.info(header.id))");
-    expect(host).toContain("if (!a.infoOpen) return null;");
+    expect(host).toContain("if (!a.infoOpen && !closing) return null;");
   });
 });
 

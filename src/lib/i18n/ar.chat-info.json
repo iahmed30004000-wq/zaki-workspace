@@ -13,5 +13,10 @@
   "chatinfo.tag.admin": "مشرف",
   "chatinfo.tag.bot": "بوت",
   "chatprof.mute.label": "كتم الإشعارات",
-  "chatprof.mute.muted": "الإشعارات مكتومة"
+  "chatprof.mute.muted": "الإشعارات مكتومة",
+  "chatinfo.desk.title": "معلومات",
+  "chatinfo.desk.media": "الوسائط المشتركة",
+  "chatinfo.desk.top": "ارجع إلى أعلى اللوحة",
+  "chatinfo.desk.photo": "كبّر صورة «{name}»",
+  "chatinfo.desk.view": "افتح صورة «{name}»"
 }

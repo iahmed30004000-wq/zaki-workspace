@@ -57,6 +57,7 @@ if(typeof m.fontPx==="number"&&m.fontPx>=12&&m.fontPx<=30){h.style.setProperty("
 if(typeof m.bubbleRadius==="number"&&m.bubbleRadius>=0&&m.bubbleRadius<=17){h.style.setProperty("--tg-bubble-radius",m.bubbleRadius+"px")}
 if(m.wallpaper){h.setAttribute("data-chat-wallpaper-chosen","")}
 var off=p.effectsOff;if(off&&off.length&&off.join){h.setAttribute("data-fx-off",off.join(" "))}
+if(p.motionLevel==="min"||p.motionLevel==="max"){h.setAttribute("data-dk-motion",p.motionLevel)}
 if(c==="system"||(c===null&&(m.themeAuto===true||v2))){
 var dark=!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
 var t=(v2?D.v2:D.v1)[dark?"dark":"light"];
