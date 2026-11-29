@@ -1122,3 +1122,96 @@
     transition: opacity var(--dk-load);
   }
 }
+
+/* ═════════ part 2, area 6: scrolling a conversation (components/chat/v2/pane/floating.tsx, lib/chat/v2/desktop/chat-scroll.ts) ═════════ */
+@media (min-width: 768px) {
+  /* the day: white on the wallpaper's own green, under the head and the pinned line; it comes and goes in 300 */
+  [data-chat-shell="desktop"] [data-sticky-date] > :is(button, span) {
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--dk-date-pill);
+    box-shadow: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    transition: opacity var(--dk-load);
+  }
+  /* «to the newest»: a white circle of 48 that rises from 72 below, and leaves the same way */
+  [data-chat-shell="desktop"] [data-jump-buttons] {
+    animation:
+      dk-rise var(--dk-overshoot),
+      dk-appear var(--dk-fade);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons][data-leaving] {
+    animation: none;
+    transform: translateY(72px);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dk-overshoot),
+      opacity var(--dk-fade);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] > button {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 2px rgb(114 114 114 / 0.25);
+    color: rgb(var(--fg-muted));
+    transform: none;
+    transition: background-color var(--dk-hover);
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] > button:hover {
+    background: rgb(var(--surface-2));
+  }
+  /* the count stands on the circle's top edge; «آخر الرسائل» is the button's name, not drawn */
+  [data-chat-shell="desktop"] [data-jump-buttons] [data-jump-count] {
+    position: absolute;
+    top: -6px;
+    inset-inline-start: 50%;
+    min-width: 22px;
+    height: 22px;
+    margin-inline-start: -11px;
+    border-radius: 11px;
+    line-height: 22px;
+    text-align: center;
+  }
+  [data-chat-shell="desktop"] [data-jump-buttons] [data-jump-words] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @keyframes dk-rise {
+    from {
+      transform: translateY(72px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* ═════════ part 2, area 7: under the pointer and under the press (the ripple is lib/chat/v2/desktop/ripple.ts) ═════════ */
+@media (min-width: 768px) {
+  /* everything that can be pressed says so */
+  [data-chat-shell="desktop"] :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], a[href], summary):not(:disabled, [aria-disabled="true"]),
+  :is([role="menu"], [role="listbox"]) :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]):not([data-disabled]) {
+    cursor: pointer;
+  }
+  /* a round button's grey comes and goes in 200, a row's in 150 (weightless: anything with a movement of its own keeps it) */
+  :where([data-chat-shell="desktop"]) :where(button, [role="button"], a[href]) {
+    transition:
+      background-color var(--dk-hover),
+      opacity var(--dk-hover);
+  }
+  :where([role="menu"]) :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+    transition: background-color var(--dk-row);
+  }
+}

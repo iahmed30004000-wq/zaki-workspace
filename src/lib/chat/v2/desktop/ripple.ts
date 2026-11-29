@@ -5,8 +5,24 @@
 import { DK_TOKENS } from "@/lib/chat/v2/desktop/motion.desktop";
 import { dkMoves } from "@/lib/chat/v2/desktop/motion-level";
 
-/** Where a press ripples (the rows of the list; the other buttons join with the reference's area 7). */
-export const DK_RIPPLE_ON = "[data-chat-list] [data-chat-row], [data-chat-list] [data-saved-entry], [data-chat-list] [data-archived-entry], [data-chat-list] button[data-group-row]";
+/**
+ * Where a press ripples: the rows of the list, and (area 7) the buttons of the list's head, the folder tabs, the conversation's head and its jump buttons, and the
+ * rows, the tabs and the head of the info panel. Not the tiles of pictures (they fly open) and nothing that a finger or the keyboard types into.
+ */
+export const DK_RIPPLE_ON = [
+  "[data-chat-list] [data-chat-row]",
+  "[data-chat-list] [data-saved-entry]",
+  "[data-chat-list] [data-archived-entry]",
+  "[data-chat-list] button[data-group-row]",
+  '[data-chat-list] [data-chat-folders] [role="tab"]',
+  "[data-chat-list] [data-list-menu]",
+  "[data-pane-header] button",
+  "[data-jump-buttons] button",
+  "[data-info-desk] [data-info-head] > button",
+  "[data-info-desk] [data-info-card] button",
+  "[data-info-desk] [data-info-card] a",
+  '[data-info-desk] [data-info-sticky] [role="tab"]',
+].join(", ");
 
 /** The circle for a press at (x, y) inside a box: it is centred on the point, and at twice its size it covers the whole box. */
 export function rippleBox(box: { width: number; height: number }, x: number, y: number): { size: number; left: number; top: number } {
