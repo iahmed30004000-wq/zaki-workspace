@@ -63,5 +63,7 @@ describe("the numbers are the reference's", () => {
     expect(viewer).toContain("if (computer && dkMoves()) sliding.current");
     expect(viewer).toContain("if (!computer || flown.current || !dkMoves()) return;");
     expect(viewer).toContain("if (!computer || !dkMoves()) {\n      onClose();");
+    // at «min» the zoom does not glide either
+    expect(viewer).toContain('transition: gesturing || (computer && !dkMoves()) ? "none"');
   });
 });

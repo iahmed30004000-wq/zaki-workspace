@@ -678,7 +678,7 @@ export function MediaViewer({ items, startId, onClose, onShowInChat, canReadImag
                 alt={item.attachment.name}
                 draggable={false}
                 className="max-h-full max-w-full select-none object-contain"
-                style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transition: gesturing ? "none" : settling ? `transform ${DK_VIEWER.zoomMs}ms ${DK_VIEWER.zoomCurve}` : "transform 120ms ease-out" }}
+                style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transition: gesturing || (computer && !dkMoves()) ? "none" : settling ? `transform ${DK_VIEWER.zoomMs}ms ${DK_VIEWER.zoomCurve}` : "transform 120ms ease-out" }}
               />
             ) : (
               <video key={item.id} ref={arrive} data-viewer-media src={item.url} controls playsInline preload="metadata" aria-label={item.attachment.name} className="max-h-full max-w-full" />
