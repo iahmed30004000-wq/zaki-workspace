@@ -37,7 +37,7 @@ by an agent. 🔧 They wait for the owner's own word (`AGENTS.md`, the fixed blo
 | Shared file | Held by | Why |
 |---|---|---|
 | `prisma/schema.prisma` + `prisma/migrations/**` | nobody in wave 1 | additive only; one migration row at a time, each in its own timestamp folder |
-| `src/server/validation.ts` | J1 (`profileSchema` and a profile-only job-title shape beside it; never `jobTitleShape`, which `registerSchema` shares) | one file of shared zod shapes |
+| `src/server/validation.ts` | nobody (J1 gave it back when #398 merged) | one file of shared zod shapes |
 | `src/lib/i18n/dict.ts` | nobody in wave 1 | a row adds its strings to an existing fragment it owns, so the list of fragments does not change |
 | `src/app/desktop.css`, `src/app/globals.css` | nobody in wave 1 | one sheet each; the freeze tests read them whole |
 | `docs/agents/**` | the orchestrator | so the board and the deploy log never conflict |
@@ -50,28 +50,55 @@ by an agent. 🔧 They wait for the owner's own word (`AGENTS.md`, the fixed blo
 
 ## Wave 1 — independent of each other
 
-Not started. Both rows were checked against `main` on 2026-11-30 and are still true — the two faults are still there, so
-neither is done. Each waits for its cloud session.
+Both rows are merged (2026-11-30), one PR at a time, each on a green CI and after a read-only reviewer agent that was not
+its builder; neither reviewer had a blocking finding. Neither is deployed yet: see `DEPLOY.md`, batch 1.
 
 | ID | Title | Owns | Depends on | Status | Lock |
 |---|---|---|---|---|---|
-| J1 | `PATCH /api/me` can clear a job title. Today an empty one is read as «unchanged» (`jobTitleShape` turns `""` into `undefined`, `updateProfile` skips it), so a person can never remove their own title — only somebody above them can, from People. An absent `jobTitle` must stay «unchanged». No client change: the site and the phone already send an empty string | `profileSchema` plus a profile-only job-title shape beside it in `src/server/validation.ts`; `ProfilePatch` and `updateProfile` in `src/server/services/users.ts`; a test of its own in `tests/` or `tests/db/` | — | todo | validation (as the Locks table says) |
-| K1 | The password rule's error keys `password.min8` / `password.letter` / `password.digit` have no Arabic sentence, so the person's own password change («إعداداتي» → «حسابي», `passwordErrorText` in `src/components/profile-form.tsx`) shows a general error instead of the rule | the three keys in `src/lib/i18n/ar.onboarding.json` (beside `password.wrong_current`; its own lines only), a test of its own in `tests/` | — | todo | no |
+| J1 | `PATCH /api/me` can clear a job title. Today an empty one is read as «unchanged» (`jobTitleShape` turns `""` into `undefined`, `updateProfile` skips it), so a person can never remove their own title — only somebody above them can, from People. An absent `jobTitle` must stay «unchanged». No client change: the site and the phone already send an empty string | `profileSchema` plus a profile-only job-title shape beside it in `src/server/validation.ts`; `ProfilePatch` and `updateProfile` in `src/server/services/users.ts`; a test of its own in `tests/` or `tests/db/` | — | merged (#398, `60765dad`) | validation (as the Locks table says) |
+| K1 | The password rule's error keys `password.min8` / `password.letter` / `password.digit` have no Arabic sentence, so the person's own password change («إعداداتي» → «حسابي», `passwordErrorText` in `src/components/profile-form.tsx`) shows a general error instead of the rule | the three keys in `src/lib/i18n/ar.onboarding.json` (beside `password.wrong_current`; its own lines only), a test of its own in `tests/` | — | merged (#397, `d4e3c041`) | no |
 
 ## Later — not started in wave 1, and why
 
 | ID | Title | Owns | Depends on | Status | Why it waits |
 |---|---|---|---|---|---|
-| K2 | The registration screen still shows a general error for a weak password: its route answers `validation.failed` with no message key, so the form never reads the details | `src/app/api/auth/register/route.ts` (its validation answer only), a test of its own; `tests/register-hardening.test.ts` pins the form and stays as it is | K1 | todo | needs K1's three sentences first |
+| K2 | The registration screen still shows a general error for a weak password: its route answers `validation.failed` with no message key, so the form never reads the details | `src/app/api/auth/register/route.ts` (its validation answer only), a test of its own; `tests/register-hardening.test.ts` pins the form and stays as it is | K1 (merged) | todo | nothing: K1's three sentences are on `main`, so this is the next row an agent may take |
 | A1 | Android: the add button and the vote box of «الأفكار» show to someone who may not add ideas; the server refuses. The phone has no «may edit» flag today | `android/app/src/main/java/io/zakiai/workspace/feature/desk/DeskScreens.kt` and `DeskViewModels.kt`, `core/net/N6Dtos.kt` (`IdeasAnswer`), and one OPTIONAL field added to the answer of `GET /api/ideas` (`src/app/api/ideas/route.ts`) | — | todo | ⚠️ CI is the only compiler a row can count on, and a merge that touches `android/**` publishes the release «android-latest» by itself. 🔧 Started alone, after wave 1, and merged only on the owner's own word |
 | F1 | `tests/db/members-ui-api.test.ts`: the assertion «ADMIN creating MEMBER» of the test «rank creatable…» failed once in a full `test:db` run and passes alone: find the shared state | that test file and the harness lines it needs | — | todo | ⚠️ needs a PostgreSQL to reproduce. 🔧 Started in a session that has one (`docker compose up db -d`) |
 
-Noticed while writing the rows, not a row yet: `jobTitle.min2`, `jobTitle.max60` and `bio.max500` have no Arabic sentence
-either, and the profile form shows only the general error for them.
+Noticed, not a row yet (from writing the rows, and from the «noticed, not fixed» lines and the reviewers of #397 and #398):
+
+- `jobTitle.min2`, `jobTitle.max60` and `bio.max500` have no Arabic sentence, and the profile form shows only the general
+  error for them.
+- ⚠️ The new-password field of the profile form carries `minLength={8}`: a browser stops a too-short password with its own
+  bubble, in the browser's language, before any request, so K1's «8 خانات» sentence is reached only by a client without that
+  attribute (the letter and digit sentences are reached normally). 🔧 A row owning `src/components/profile-form.tsx` shows
+  the Arabic sentence for that case too.
+- ⚠️ The site and the phone send the whole profile form from the values they loaded. Since J1, a person whose form was open
+  with an empty title while somebody above gave them one removes it on their next save (before, the empty field was ignored;
+  a stale non-empty title and the bio were always overwritten this way). 🔧 A row that makes both clients send only the
+  fields that changed.
+- The People screen accepts a job title of 1 to 80 characters, the profile 2 to 60: a person given a 1-character or a
+  61+ title cannot save their profile until they change or empty the field. One rule for both is a row.
+
+## Decisions log
+
+The owner's word for wave 1 (2026-11-30): do the two rows without asking him anything, take the decisions, write them here.
+
+| Date | Row | Decision | Why |
+|---|---|---|---|
+| 2026-11-30 | wave 1 | One cloud session built both rows, each on its own branch and PR (`agents/k1-password-rule-arabic`, `agents/j1-clear-job-title`), and edited this board and `DEPLOY.md` as the orchestrator | the owner's instruction for this wave; the rows share no file, and each PR still got a reviewer agent that was not its builder |
+| 2026-11-30 | wave 1 | Order of the merge queue: K1 (#397) first, then J1 (#398) after it took the new `main` and its CI ran again | K1 was green and reviewed first; a PR is merged only while it holds the latest `main` |
+| 2026-11-30 | K1 | The three sentences repeat the onboarding's `onboarding.err_min8` / `_letter` / `_digit` word for word, and the test pins that | the same rule must read the same in both places; they are also the phone's sentences |
+| 2026-11-30 | J1 | An empty or spaces-only job title on `PATCH /api/me` removes it (NULL); an absent one is «unchanged»; `null` is still refused (422) as before | both clients send an empty string; a second spelling of «remove» is a wider contract than the row asked for |
+| 2026-11-30 | J1 | The profile got a shape of its own (`ownJobTitleShape`); `jobTitleShape` and `registerSchema` are untouched, and a test pins that registration still reads an empty title as «nothing given» | the lock on `validation.ts` said so |
+| 2026-11-30 | J1 | The comment on `ProfilePatch.jobTitle` sits on the field's own line | `docs/CODEMAP.md` records the line count of `users.ts` and is outside the row: one more line would have forced an edit of a generated file |
+| 2026-11-30 | wave 1 | The reviewers' non-blocking notes were not fixed in the two PRs; they are the «noticed» lines above | `AGENTS.md`: review checks against the Definition of Done, anything else is noted and not fixed in the same PR |
+| 2026-11-30 | wave 1 | Nothing was deployed | a merge is not a deploy; «Redeploy» is the owner's word (`DEPLOY.md`) |
 
 ## Ramp
 
-Wave 1 has **2** rows. That is the honest count: this repository has no open issue and no handover file, so the rows are the
+Wave 1 had **2** rows, both merged with no conflict and no red `main`. That was the honest count: this repository has no open issue and no handover file, so the rows are the
 «noticed, not fixed» lines of the merged PRs (#360, #361) that a reviewer agent confirmed against `main` on 2026-11-30, and
 only the ones an agent can prove with a test. The number of agents never exceeds the number of independent rows. A wave that merges with no conflict and no red `main` → the next rows start. New rows come from: an issue
 the owner opens, a «noticed, not fixed» line of a merged PR, or a row the owner dictates; each is added here by the
