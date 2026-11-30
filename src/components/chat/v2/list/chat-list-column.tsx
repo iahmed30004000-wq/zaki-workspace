@@ -10,6 +10,7 @@ import { WorkspaceCreateModal } from "@/components/create-forms";
 import { ChatPwaHost } from "@/components/pwa/chat-pwa-host";
 import { fetchSpaces, ORGS_QUERY_KEY } from "@/components/shell/space-switcher";
 import { ForumView } from "@/components/chat/v2/forum/forum-view";
+import { DkSearchPanel } from "@/components/chat/v2/desktop/dk-search-panel";
 import type { RowMenuContext } from "@/components/chat/v2/row-menu";
 import type { ChatRowDto } from "@/lib/chat/cache/types";
 import { PhoneListBar, PhoneSearchPill } from "@/components/chat/v2/phone/list-bar";
@@ -323,6 +324,8 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
   searchWasOpen.current ||= searchOpen;
   useEffect(() => setSearchOpen(false), [selectedId]);
   const dkSearching = !tall && !rail && (searchOpen || query !== "");
+  // with «تيليجرام» on, the computer's search is a page of its own in the list's place (tabs, the people last written with, what was last opened)
+  const searchPage = useTgPhoneOn() && dkSearching;
   useDkFolderSlide(folders.findIndex((f) => f.key === folder), dkRows, !tall);
   // «تيليجرام»: the search pill and the folders scroll with the chats; the bar and the round buttons hear when they have gone
   const onListTop = useTgListTop(tg, dkRows, folder);
@@ -469,7 +472,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands
         <PhoneListBar title={custom ? custom.name : ct(folder === "all" ? "chatui.phone.title" : (folders.find((f) => f.key === folder)?.labelKey ?? "chatui.phone.title"))} query={query} onQuery={setQuery} searchId={searchId} {...(tg ? { pillBelow: true, searchOpen: pillSearch, onSearchOpen: setPillSearch, stories: stories.stack, under: stories.panel } : {})} {...(tgLook === true ? { menu: <ListMenu guest={guest} {...(openGroup ? { onNewGroup: openGroup } : {})} /> } : {})} />
       ) : rail ? null : (
-        <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} searching={{ open: dkSearching, onEnter: () => setSearchOpen(true), onLeave: () => { setSearchOpen(false); setQuery(""); } }} />
+        <ListHeader query={query} onQuery={setQuery} searchId={searchId} lead={<ListMenu variant="main" guest={guest} folders={inline.tabProps.onAdd !== undefined} {...(openGroup ? { onNewGroup: openGroup } : {})} />} searching={{ open: dkSearching, onEnter: () => setSearchOpen(true), onLeave: () => { setSearchOpen(false); setQuery(""); } }} panel={!searchPage} />
       )}
       {(() => {
         // the owner (item 7): the folders are ONE strip of tabs above the list, on the phone and on the computer alike (the column beside the list is gone); folded to a rail there is no room for it
@@ -555,6 +558,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
         );
       })()}
 
+      {searchPage ? <DkSearchPanel query={query} userId={userId} rows={list.rows} onPick={() => { setSearchOpen(false); setQuery(""); }} /> : null}
       {!guest && !rail ? <NewMessageFab computer={!tall} onClick={() => setNewDm(true)} onGroup={openGroup} onTopic={openTopic} canMeet={canMeet} /> : null}
       {stories.camera}
       {!guest ? <NewDmDialog open={newDm} onOpenChange={setNewDm} /> : null}

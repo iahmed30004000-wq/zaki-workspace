@@ -1920,6 +1920,49 @@
   }
 }
 
+/* ═════════ the search as a page of its own (the reference 5.3): a grey page, a floating strip of tabs, white round cards ═════════ */
+@media (min-width: 768px) {
+  [data-chat-list="column"] [data-dk-search] {
+    border-radius: 0 0 40px 40px;
+    background: var(--dk-search);
+    animation: dk-zoom-in 150ms ease;
+  }
+  html:not(:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"])) [data-chat-list="column"] [data-dk-search] {
+    background: rgb(var(--surface));
+  }
+  [data-chat-list="column"] [data-dk-search-tabs] {
+    min-height: 48px;
+    padding: 6px 4px;
+    border-radius: 24px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 8px 0 #0000001a;
+    scrollbar-width: none;
+  }
+  [data-chat-list="column"] [data-dk-search-tabs] [role="tab"] {
+    min-height: 36px;
+    border-radius: 20px;
+  }
+  [data-chat-list="column"] [data-dk-card] {
+    border-radius: 24px;
+  }
+  [data-chat-list="column"] [data-dk-search] [data-list-search-section] h3 {
+    padding: 10px 16px 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  [data-chat-list="column"] [data-dk-search] [data-list-search-section] ul > * + * {
+    border-top-width: 0;
+  }
+  html:is([data-dk-motion="min"], [data-fx-off~="transitions"]) [data-chat-list="column"] [data-dk-search] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-list="column"] [data-dk-search] {
+      animation: none;
+    }
+  }
+}
+
 /* ═════════ the sides of the conversation, and the box to write in, as in the reference (5.6, 5.7) ═════════ */
 @media (min-width: 768px) {
   /* mine at the right, the others at the left: the whole line is mirrored, so the bubble, its writer's picture, its buttons and the picking circle change sides together. The words keep reading right to left (each bubble says so itself) */

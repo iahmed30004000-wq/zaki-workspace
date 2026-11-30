@@ -19,7 +19,7 @@ import { useTgPhoneOn } from "@/components/shell/tg-phone";
 import { dayDiff, fmtShort, fmtTime } from "@/lib/format";
 
 /** «تيليجرام»: the words being looked for, so the part that matched is drawn in the accent. Empty: nothing is coloured. */
-const SearchWords = React.createContext("");
+export const SearchWords = React.createContext("");
 
 function Matched({ text }: { text: string }) {
   const words = React.useContext(SearchWords);
