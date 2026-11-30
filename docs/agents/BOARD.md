@@ -66,6 +66,7 @@ A row that touches a published contract waits for the owner's own word (the seco
 | ID | Title | Owns | Depends on | Status |
 |---|---|---|---|---|
 | W2 | A person's task on the media buyer IS its Workspace card: `/api/v1` reads the cards of the token's space that are open to the whole space (finished ones included), moves a card as the person who moved it (the app's own move route), hands over the card's log and its changes, and the people numbers of «لوحة المالك» (the board's own route). Three system-only scopes for «الميديا باير»; section 12 of `docs/contracts/workspace-door.v1.md`; the other repository's side is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md` | `src/app/api/v1/**` (the five new routes), `src/server/services/api-door-work.ts`, `src/server/door/work-acting.ts`, their lines in `api-door.ts` / `tokens.ts` / `payload.ts` / `systems.ts` / `api-tokens.ts` / `door/messages.ts`, the warning line of `src/components/system-tokens-card.tsx`, the two i18n fragments of the tokens, comments in `acting-as.ts` and `auth.ts`, the contract and the ordered prompt, the generated `docs/CODEMAP.md`, `tests/db/api-door-work.test.ts` and the pins it moved | — | merged (#400, `a0391122`) |
+| W3 | A comment on a card through the door: `POST /api/v1/tasks/{id}/comments { text, actorUserId? }`, the fourth system-only scope `tasks.comment` of «الميديا باير», the app's own comment route run as the person who wrote it; and the door's two app-route writes (move, comment) no longer hold a pooled connection while the route runs (`src/server/door/write-gate.ts`) | `src/app/api/v1/tasks/[id]/comments/route.ts`, `doorCommentTask` in `api-door-work.ts`, `commentCardAs` in `work-acting.ts`, `commentBodySchema` in `payload.ts`, the scope in `tokens.ts` / `systems.ts`, `replayable` in `api-door.ts`, `write-gate.ts`, the i18n lines of the scope, the contract (sections 1, 3, 5, 6, 7, 10, 12), the ordered prompt (step 3b), the generated `docs/CODEMAP.md`, `tests/db/api-door-work.test.ts`, `tests/door-write-gate.test.ts` and the pins it moved | W2 | merged (#402, `c7a9b81d`) |
 
 ## Later — not started in wave 1, and why
 
@@ -108,6 +109,21 @@ Noticed, not a row yet (from writing the rows, and from the «noticed, not fixed
     `integrations.manage` (it was so before W2; the three new scopes are refused there).
   - The comment on `ApiToken.permissions` in `prisma/schema.prisma` still lists four names (a comment; the file is locked).
 
+- From #402 (W3) and its reviewer:
+  - ⚠️ A token made before `tasks.comment` existed does not hold it (`403`). 🔧 The owner makes a new token on «توكنات الأنظمة» and
+    revokes the old one (the one new token is the same step as W2's).
+  - ⚠️ `text` of a comment is the sender's free text, checked by shape only. 🔧 The contract and the ordered prompt say: the
+    person's own words about the work, never a customer's name, phone or address.
+  - ⚠️ The gate of three door writes at a time is one for the whole app, not one per company: a company whose n8n webhook is slow
+    can keep the places busy, and another company's move or comment then gets `503 door.busy` (nothing done, a retry is safe).
+    🔧 A share per company, or dispatching n8n outside the gate, when it matters.
+  - The turn-taking of identical requests lives in the app's one process, like the door's rate limits; with a second container
+    two identical requests at the same moment could each write a comment (the answer kept for the key stays one). Said in the contract.
+  - Pre-existing, found by the reviewer: `moveTask` reads a feature switch on the shared client from inside its own transaction
+    (`custom-fields.ts:388`), so about 12 concurrent *app* moves already starve the pool on `main`; and `withApi` logs the message
+    of a Prisma error (`api.ts:65`). Neither is touched.
+  - There is still no way to READ a comment's text through the door: the log says that one was written.
+
 ## Decisions log
 
 The owner's word for wave 1 (2026-11-30): do the two rows without asking him anything, take the decisions, write them here.
@@ -133,6 +149,11 @@ The owner's word for wave 1 (2026-11-30): do the two rows without asking him any
 | 2026-11-30 | W2 | The log's actor is returned only to a token holding `tasks.read.all`; a plain `tasks.read` token reads the log of its own cards with no person | the request gave the log to `tasks.read`, and the contract promised those tokens no other person |
 | 2026-11-30 | W2 | `assigneeIds` (opaque ids) was added to the card's answer for `tasks.read.all` | without it the media buyer cannot tell whose card a card is |
 | 2026-11-30 | W2 | Merged on a green CI of its last commit; both reviewers had approved the commit before it (`a76207a`), and the last one (`c054c7a`) is the one defect they found in that look, fixed with its test and not read again; not deployed | the owner's word for this request was «merge when green»; a deploy is his own step |
+| 2026-11-30 | W3 | A new scope `tasks.comment`, not `tasks.move` widened | a token carries named permissions; giving an issued permission a new power is what the contract promises not to do. The cost is one new token, which W2 needs anyway |
+| 2026-11-30 | W3 | A comment is judged by the app's own comment route, as the person (or as the token's identity when nobody is named); the same name rules as a move | one rule for who may write on a card; no silent fallback to the bot when a name is wrong |
+| 2026-11-30 | W3 | The text is 1 to 2000 characters, the answer is `{ id, taskId, at }` with no text, and no route returns a comment | the request said «short»; the door never carries a message body out |
+| 2026-11-30 | W3 | The first version took a Postgres advisory lock inside a transaction while the route ran; the reviewer showed that nine concurrent writes froze the whole app for 10 s and wrote comments with a 500 and no record. Replaced by in-process turn-taking (same key one after the other, three writes at a time, 503 with nothing done after 15 s) and a short transaction for the record | no pooled connection is held while the app's route runs; pinned by bursts larger than the pool, which fail on the first version |
+| 2026-11-30 | W3 | Merged on the owner's «نعم، انشر» and a green CI of the last commit, after the reviewer approved it (`df538a0`); not deployed: production answered 404 on the new route after the merge | merging is not deploying; Coolify's «Redeploy» is the owner's and no session here can press it |
 | 2026-11-30 | W2 | The row was written on this board after its merge, not before its start as the «Ramp» paragraph asks | the request came straight from the owner into a running session; the board records it rather than gates it |
 
 ## Ramp
