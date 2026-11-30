@@ -2024,6 +2024,26 @@
   }
 }
 
+/* ═════════ the shared media's «الصور المتحركة» and «الموسيقى» tabs (components/chat/v2/info/info-tabs.tsx) ═════════ */
+@media (min-width: 768px) {
+  /* the GIFs are the same edge-to-edge grid as the pictures */
+  [data-info-desk] [data-info-tabs-desk] > [role="tabpanel"][data-info-tab-panel="gifs"] {
+    padding: 0;
+  }
+  [data-info-desk] [data-info-tab-panel="gifs"] > [data-dk-tab-ghost] {
+    inset-inline: 0;
+    top: 0;
+  }
+  /* a GIF that plays by itself (bubble/gif-image.tsx, `GifThumb`) never says «loaded», so the grid's fade-in would leave its tile empty for good: it is drawn at once */
+  [data-info-desk] [data-info-media-grid] img[data-gif] {
+    opacity: 1;
+  }
+  /* a song: its name over one player, clear of the card's edges */
+  [data-info-desk] [data-info-music] > li {
+    padding-inline: 8px;
+  }
+}
+
 /* ═════════ the settings on a computer (the reference 5.12): round white cards on the grey page ═════════ */
 @media (min-width: 768px) {
   /* the list of sections: one card 40 round */

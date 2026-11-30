@@ -6,7 +6,7 @@ import { CHAT_GC_MS } from "@/lib/chat/cache/constants";
 import { chatKeys, convIdOfKey, isMessagesKey } from "@/lib/chat/cache/keys";
 import { messagesOfData } from "@/lib/chat/cache/reducers";
 import type { MessagesData } from "@/lib/chat/cache/types";
-import { commonUrl, mediaCountsUrl, mediaPageUrl, TAB_KIND, workUrl, type PagedTab } from "@/lib/chat/v2/info/info-tabs";
+import { commonUrl, mediaCountsUrl, mediaPageUrl, TAB_KIND, tabCountsOf, workUrl, type PagedTab, type TabCounts } from "@/lib/chat/v2/info/info-tabs";
 import type { CommonGroupDto } from "@/server/chat/common-groups";
 import type { ConversationWorkDto, MediaCountsDto, MediaPageDto } from "@/server/chat/media";
 
@@ -79,7 +79,7 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function useMediaCounts(conversationId: string, enabled = true): MediaCountsDto["counts"] | null {
+export function useMediaCounts(conversationId: string, enabled = true): TabCounts | null {
   const query = useQuery({
     queryKey: mediaCountsKey(conversationId),
     enabled,
@@ -87,7 +87,7 @@ export function useMediaCounts(conversationId: string, enabled = true): MediaCou
     gcTime: CHAT_GC_MS,
     retry: false,
     refetchOnWindowFocus: false,
-    queryFn: async ({ signal }) => (await getJson<MediaCountsDto>(mediaCountsUrl(conversationId), signal)).counts,
+    queryFn: async ({ signal }) => tabCountsOf(await getJson<MediaCountsDto>(mediaCountsUrl(conversationId), signal)),
   });
   return query.data ?? null;
 }

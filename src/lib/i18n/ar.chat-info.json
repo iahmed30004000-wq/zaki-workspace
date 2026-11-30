@@ -7,6 +7,8 @@
   "chatprof.empty.files": "ما في ملفات بهالمحادثة لسا",
   "chatprof.empty.links": "ما في روابط بهالمحادثة لسا",
   "chatprof.empty.voice": "ما في تسجيلات صوتية بهالمحادثة لسا",
+  "chatprof.empty.music": "ما في موسيقى أو ملفات صوت بهالمحادثة لسا",
+  "chatprof.empty.gifs": "ما في صور متحركة بهالمحادثة لسا",
   "chatprof.empty.members": "ما في أسماء لعرضها هون",
   "chatprof.members.online": "متصل هلأ",
   "chatinfo.tag.owner": "مالك",
