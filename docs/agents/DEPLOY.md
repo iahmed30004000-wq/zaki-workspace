@@ -26,3 +26,19 @@ Deploy: `e04bee25` (batch 0, no migration) — deployed 2026-11-30 09:27 UTC on 
 stylesheet carries this batch's rules, `/api/health` answers `ok` (app, database, realtime), the sign-in page opens.
 ⚠️ Not checked: a sign-in and a sent message (they need the owner's own account). 🔧 The owner opens a conversation that has a
 song or a GIF and looks at its info panel. Way back: revert the merge of #395 and «Redeploy»; nothing was migrated.
+
+## Batch 1 — wave 1 of the board (no migration)
+
+| PR | main at merge | What the owner can now see or do | Migration | Deployed? |
+|---|---|---|---|---|
+| #397 | `d4e3c041` | «إعداداتي» ← «حسابي»: لما حدا يغيّر كلمة مروره وتكون الجديدة بلا حرف إنجليزي أو بلا رقم، بتطلعله جملة عربية بتقول شو الناقص، بدل رسالة «حدث خطأ» العامة | no | ⏳ waiting for the owner's «Redeploy» |
+| #398 | `60765dad` | «إعداداتي» ← «حسابي»: الشخص صار يقدر يشيل مسمّاه الوظيفي لحاله: بيفضّي الخانة وبيحفظ، فبيروح المسمّى (قبل كان يضل زي ما هو) | no | ⏳ waiting for the owner's «Redeploy» |
+
+Deploy: `60765dad` (batch 1: #397 + #398, no migration; a later `main` that adds only documents is the same build) —
+waiting for the owner's «Redeploy» in Coolify. CI was green on both
+PRs before each merge. After it: `/api/health` answers `ok`, a sign-in, one sent message, then the two checks of this batch:
+empty the job title in «إعداداتي» → «حسابي», save, and it stays empty after a reload; change the password to one with no
+digit and read the Arabic sentence.
+⚠️ A too-short new password is stopped by the browser's own bubble before it reaches the server, so the «8 خانات» sentence
+does not show on the site. 🔧 Test the sentence with a password of 8 letters and no digit; the short case is a noted row on
+the board. Way back: revert the merges of #398 and #397 and «Redeploy»; nothing was migrated.
