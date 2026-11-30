@@ -98,12 +98,12 @@ Responses are `Cache-Control: no-store`.
 | 403 | `door.forbidden` | the token lacks the permission, or the person it acts for may no longer add ideas / tasks (their section switches in Workspace). `message` says which. |
 | 404 | `door.not_found` | the switch is off; the id is not a task this token created; or it does not exist (all identical) |
 | 404 | `door.column_not_found` | (section 12) the `columnId` of a move is not a column of the card's board |
-| 422 | `door.actor_not_allowed` | (section 12) `actorUserId` is not a person this token may move a card for (unknown, another company's, stopped, outside the space, above the token's maker: all identical) |
+| 422 | `door.actor_not_allowed` | (section 12) `actorUserId` is not a person this token may move a card for (unknown, another company's, stopped, outside the space: all identical) |
 | 404 | `door.board_not_found` | the `boardId` is not a board of the space this token writes to (another space's or another company's board is the same answer) |
 | 409 | `door.idempotency_conflict` | the same `Idempotency-Key` was already used with a **different** body |
 | 413 | `door.body_too_large` | the body is over 32 KiB |
 | 415 | `door.unsupported_media_type` | `Content-Type` is not `application/json` |
-| 422 | `door.validation_failed` | a bad value, or a field this contract does not declare. `details`: `[{ path, message }]` |
+| 422 | `door.validation_failed` | a bad value, or a field this contract does not declare. `details`: `[{ path, message }]` (one exception, section 12: a move stopped by a project's required fields carries `details`: `{ "missing": [ … ] }`) |
 | 422 | `door.customer_data_rejected` | a field name says customer data (section 2). `details`: `{ "keys": ["customerPhone"] }` |
 | 429 | `door.rate_limited` | over the limits below. Carries `Retry-After` (seconds). |
 | 500 | `door.internal` | our fault; retry with the **same** `Idempotency-Key` |
@@ -294,7 +294,7 @@ All three answer `404`, identical to a card that does not exist, on every route 
 
 **What of a card leaves.** The fields of the task `data` of section 8, with two rules:
 
-- **`description` is `null` for every card the token did not create itself.** A person writes anything there, and «اعمل منها مهمة» writes the chat message, its author and its link there. A token gets back only the description it sent.
+- **`description` is `null` for every card the token did not create itself.** A person writes anything there, and «اعمل منها مهمة» writes the chat message, its author and its link there. A token gets back the description of its own cards only. ⚠️ That is the description as it is **now**: if a person edits it inside Workspace, the token that created the card reads the edit (as v1 always did). 🔧 Nobody else's token does.
 - ⚠️ **The title does leave**, and a card made from a chat message is titled with the message's first line. 🔧 It is the same title everybody in the space reads on the board; a card that must not be read by the media buyer is made «المعنيين بس», or kept in another space.
 - An archived card is still read by its id and still appears in the changes; only the board list leaves it out.
 
@@ -311,7 +311,7 @@ All three answer `404`, identical to a card that does not exist, on every route 
 
 **`assigneeIds`** — an optional field of the task `data`, present only for a token holding `tasks.read.all` and only in the answers of this section (`GET /api/v1/tasks/{id}`, the board list, the move, the changes; not in `POST /api/v1/tasks` nor `GET /api/v1/tasks`): the opaque Workspace ids of the people who hold the card, the main one first. They are the ids `GET /api/v1/people/stats` returns.
 
-A `cursor` is only ever one this same route returned for this same list; anything else is `422 door.validation_failed`.
+A `cursor` is only ever one this same route returned for this same list; anything else is `422 door.validation_failed`. So is a cursor whose card was archived, made private or deleted between two pages: start the list again.
 
 #### `POST /api/v1/tasks/{id}/move`
 
@@ -322,11 +322,11 @@ A `cursor` is only ever one this same route returned for this same list; anythin
 `columnId` required: a column of the card's own board (else `404 door.column_not_found`). `position` optional: the 0-based place in that column, 0 to 10000 (absent, or past the end: the end). `actorUserId` optional: the Workspace id of the person who moved the card on the sender's side. **No other field is accepted.** `Idempotency-Key` is required, as for every `POST`.
 
 - **Who the move is done as.** `actorUserId` absent: the token's own identity (its 🤖 account, else the person who made it). Present: that person — who must be an active person of the company and reach the token's space; anything else is `422 door.actor_not_allowed` (one answer, whatever the reason). The door **never falls back silently** to another name: a sender that has no Workspace id for a person leaves the field out.
-- **Whether that person may move the card is decided by the app, not by the door.** The request is handed to the app's own move route as that person, and its verdict is the answer: `403 door.forbidden` when they may not (the section switch «يضيف ويعدّل», a partner of the space, an account that still owes its first sign-in steps; `message` names the app's reason key); `404 door.not_found` when the card does not exist for them (a project of a team they are not in); `422 door.validation_failed` when the project's required fields are not filled for a finished card (`details`: `{ "missing": [ … ] }`). In every such case nothing moves.
+- **Whether that person may move the card is decided by the app, not by the door.** The request is handed to the app's own move route as that person, and its verdict is the answer: `403 door.forbidden` when they may not (the section switch «يضيف ويعدّل», a partner of the space, an account that still owes its first sign-in steps; `message` names the app's reason key); `404 door.not_found` when the card does not exist for them (a project of a team they are not in); `422 door.validation_failed` when the project's required fields are not filled for a finished card (`details`: `{ "missing": [ "<the field's label>", … ] }`). In every such case nothing moves.
 - **What it writes** is what a drag writes: one `task.moved` line of «سجل النشاط» under that person (none when the card is already in that column), `finishedAt` set when the card enters a finished column and cleared when it leaves one, the project's automatic rules, the owner's n8n event. Plus one audit row `door.task.moved` per key (the token, the person, the two columns, the request id; never the title).
 - `200` with the task `data` as it is after the move. The same key and body again: the same answer, `Idempotent-Replayed: true`, nothing moved twice.
 - ⚠️ The answer of a move is recorded **after** the move (with its audit row, in one transaction), not in one transaction with it. If that recording fails the sender gets a `5xx` and its retry does the move again: nothing is written when the card is still in that column, but a card somebody dragged elsewhere in between is moved back. 🔧 Retry a `5xx` at once, with the same key; read the card first when the retry is late.
-- ⚠️ A token holding `tasks.move` can move a card in the name of **any** person of its space, whatever «باسم مين» the token itself has. 🔧 Only the owner can make such a token and it holds the scope only while its maker is an owner; the app's rules still judge every move as the person named; every move is in the audit log with the token.
+- ⚠️ A token holding `tasks.move` can move a card in the name of **any** person of its space, whatever «باسم مين» the token itself has. 🔧 Only the owner can make such a token and it holds the scope only while its maker is an owner; the app's rules still judge every move as the person named; every move the door answered `200` for is in the audit log with the token (a move whose answer could not be recorded, the `5xx` above, has its line in «سجل النشاط» and gets its audit row from the retry).
 
 #### `GET /api/v1/tasks/{id}/activity`
 

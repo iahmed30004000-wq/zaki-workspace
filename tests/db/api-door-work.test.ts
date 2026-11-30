@@ -465,6 +465,20 @@ describe("POST /api/v1/tasks/:id/move", () => {
     expect(errorOf(noKey)?.code).toBe("door.idempotency_key_required");
   });
 
+  it("a project's required field stops a finish as it does in the app, and the answer names the field", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    await setFeature(w.org.id, "customFields", true);
+    await db.projectField.create({ data: { orgId: w.org.id, projectId: w.project.id, label: "الميزانية", type: "NUMBER", required: true, position: 1 } });
+    const card = await w.card({ assigneeId: w.buyer.id });
+
+    const res = await move(token, card.id, { columnId: w.done.id, actorUserId: w.buyer.id });
+    expect(res.status, res.text).toBe(422);
+    expect(res.json?.["error"]).toMatchObject({ code: "door.validation_failed", details: { missing: ["الميزانية"] } });
+    expect(await columnOf(card.id)).toBe(w.todo.id);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.moved" } })).toBe(0);
+  });
+
   it("a column of another board is 404; an unknown field and a customer field are 422; nothing moves", async () => {
     const w = await world();
     const { token } = await mintSystem(w);

@@ -34,7 +34,10 @@ async function answerOf<T>(res: Response): Promise<AppAnswer<T>> {
   const key = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(v) ? v : null);
   const reason = res.ok ? null : (key(json?.message) ?? key(json?.error));
   const listed = reason === "fields.required" ? (json?.details as { missing?: unknown } | null | undefined)?.missing : null;
-  const missing = Array.isArray(listed) ? listed.filter((m): m is string => typeof m === "string").slice(0, 50) : null;
+  // the app names each field as { id, label }: the label is what the person reads on the card
+  const missing = Array.isArray(listed)
+    ? listed.flatMap((m) => (m !== null && typeof m === "object" && typeof (m as { label?: unknown }).label === "string" ? [(m as { label: string }).label] : [])).slice(0, 50)
+    : null;
   return { ok: res.ok, status: res.status, reason, missing, json: res.ok ? json : null };
 }
 

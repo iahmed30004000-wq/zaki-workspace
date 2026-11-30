@@ -27,6 +27,8 @@ Keep the Workspace card id (`data.id` of `POST /api/v1/tasks`) on this system's 
 `GET /api/v1/people/stats` (`people[].id`, with the name beside it for the owner to match once in this system's settings). Never match by name automatically.
 A card that already exists in the Workspace is linked by reading it: `GET /api/v1/boards` → `GET /api/v1/boards/{id}/tasks` (`assigneeIds` says who holds each card).
 The `description` of a card this system did not create is always `null`: show the title and link to the card, never expect its text.
+A `422` that names `cursor` while paging a list means the card the cursor pointed at left the list (archived, made private, deleted): start that list again from
+its first page. This is the one `4xx` that is answered by starting over.
 
 ### 3. A move made here
 When a person moves their task between stages here, send ONE request, with the column that stage maps to (the owner maps stages to columns once; the columns of a
