@@ -58,6 +58,15 @@ its builder; neither reviewer had a blocking finding. Neither is deployed yet: s
 | J1 | `PATCH /api/me` can clear a job title. Today an empty one is read as «unchanged» (`jobTitleShape` turns `""` into `undefined`, `updateProfile` skips it), so a person can never remove their own title — only somebody above them can, from People. An absent `jobTitle` must stay «unchanged». No client change: the site and the phone already send an empty string | `profileSchema` plus a profile-only job-title shape beside it in `src/server/validation.ts`; `ProfilePatch` and `updateProfile` in `src/server/services/users.ts`; a test of its own in `tests/` or `tests/db/` | — | merged (#398, `60765dad`) | validation, given back at the merge |
 | K1 | The password rule's error keys `password.min8` / `password.letter` / `password.digit` have no Arabic sentence, so the person's own password change («إعداداتي» → «حسابي», `passwordErrorText` in `src/components/profile-form.tsx`) shows a general error instead of the rule | the three keys in `src/lib/i18n/ar.onboarding.json` (beside `password.wrong_current`; its own lines only), a test of its own in `tests/` | — | merged (#397, `d4e3c041`) | no |
 
+## Wave 2 — a row the owner dictated (2026-11-30)
+
+A row that touches a published contract waits for the owner's own word (the second ⚠️ above). This one had it: his request of
+2026-11-30 for the media buyer's door.
+
+| ID | Title | Owns | Depends on | Status |
+|---|---|---|---|---|
+| W2 | A person's task on the media buyer IS its Workspace card: `/api/v1` reads the cards of the token's space that are open to the whole space (finished ones included), moves a card as the person who moved it (the app's own move route), hands over the card's log and its changes, and the people numbers of «لوحة المالك» (the board's own route). Three system-only scopes for «الميديا باير»; section 12 of `docs/contracts/workspace-door.v1.md`; the other repository's side is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md` | `src/app/api/v1/**` (the five new routes), `src/server/services/api-door-work.ts`, `src/server/door/work-acting.ts`, their lines in `api-door.ts` / `tokens.ts` / `payload.ts` / `systems.ts` / `api-tokens.ts` / `door/messages.ts`, the warning line of `src/components/system-tokens-card.tsx`, the two i18n fragments of the tokens, comments in `acting-as.ts` and `auth.ts`, the contract and the ordered prompt, the generated `docs/CODEMAP.md`, `tests/db/api-door-work.test.ts` and the pins it moved | — | merged (#400, `a0391122`) |
+
 ## Later — not started in wave 1, and why
 
 | ID | Title | Owns | Depends on | Status | Why it waits |
@@ -83,6 +92,22 @@ Noticed, not a row yet (from writing the rows, and from the «noticed, not fixed
 - The profile form trusts `maxLength={60}` on the job-title field, and nothing tells the person that one character is too
   short before they save.
 
+- From #400 (W2) and its two reviewers:
+  - ⚠️ The existing «الميديا باير» token keeps the two scopes it was born with. 🔧 The owner makes a new one on «توكنات الأنظمة»
+    after the deploy and revokes the old one; the media buyer's own session then follows its ordered prompt.
+  - ⚠️ The title of a card reaches the media buyer, and a card made from a chat message is titled with the message's first
+    line (its description never leaves). 🔧 Written in the contract and on the tokens page; a card that must not be read is
+    made «المعنيين بس» or kept in another space.
+  - ⚠️ `GET /api/v1/people/stats` is the company's table, with staff names: a person's cards in every space count, a card of
+    a private space included (as one more in its holder's open count; nothing else of it is told). 🔧 It is what makes the
+    numbers equal «لوحة المالك»; a token that must not learn them is not given that scope. Written in the contract and on
+    the tokens page.
+  - No index serves `TaskActivity` by `createdAt` alone; the changes feed reads through the cards of one space. An additive
+    index is a migration row of its own when the feed grows.
+  - `/api/integrations/api-tokens` still accepts `mcp.*` and `chat.structure` by hand from anybody holding
+    `integrations.manage` (it was so before W2; the three new scopes are refused there).
+  - The comment on `ApiToken.permissions` in `prisma/schema.prisma` still lists four names (a comment; the file is locked).
+
 ## Decisions log
 
 The owner's word for wave 1 (2026-11-30): do the two rows without asking him anything, take the decisions, write them here.
@@ -97,6 +122,18 @@ The owner's word for wave 1 (2026-11-30): do the two rows without asking him any
 | 2026-11-30 | J1 | The comment on `ProfilePatch.jobTitle` sits on the field's own line | `docs/CODEMAP.md` records the line count of `users.ts` and is outside the row: one more line would have forced an edit of a generated file |
 | 2026-11-30 | wave 1 | The reviewers' non-blocking notes were not fixed in the two PRs, except a misleading test title in #398 (`217de0e`, pushed before its merge); the rest are the «noticed» lines above | `AGENTS.md`: review checks against the Definition of Done, anything else is noted and not fixed in the same PR |
 | 2026-11-30 | wave 1 | Nothing was deployed | a merge is not a deploy; «Redeploy» is the owner's word (`DEPLOY.md`) |
+| 2026-11-30 | W2 | Built in the same cloud session as wave 1, on the session's own branch, with TWO reviewer agents (security; correctness and contract) | the owner's request arrived in that session; the change lends a person's identity to a token, so it got a second reader |
+| 2026-11-30 | W2 | The new routes live under `/api/v1` behind three NEW system-only scopes; v1's four permissions and every existing answer are unchanged | the owner asked for `/api/v1`; a published contract never breaks, so nothing a sender already called changed |
+| 2026-11-30 | W2 | A move is the app's own `POST /api/tasks/:id/move` run as the person; the numbers are `GET /api/owner-board` run as the token's maker | «extend, never rebuild»: one rule for who may move a card, one definition of each number |
+| 2026-11-30 | W2 | `actorUserId` that is not a usable person of the space is refused (`422`); the token's own identity is used only when nobody is named | the request said «must be a member; else the token's bot user»: a silent move under another name would write a false line in «سجل النشاط» |
+| 2026-11-30 | W2 | A changes feed (`GET /api/v1/tasks/changes`), not a webhook | a signed outbound webhook needs a stored address and secret (a new table, a migration); the feed needs neither |
+| 2026-11-30 | W2 | Besides the cards the token created itself (readable as v1 always allowed, whatever happens to them later), only cards of the token's space that are open to the whole space («المساحة كلها») are readable, whoever made the token | a card of the owner's private space, or one «المعنيين بس» that somebody else made, must never be visible; silent oversight does not travel through a token |
+| 2026-11-30 | W2 | The description of a card the token did not create is never returned; the title is | the security reviewer showed that «اعمل منها مهمة» writes the chat message there; a card without a title is no card |
+| 2026-11-30 | W2 | The three scopes are held only while the token's maker is of the OWNER rank, read on every request | the security reviewer's finding: a demoted maker's token could move a card in a colleague's name |
+| 2026-11-30 | W2 | The log's actor is returned only to a token holding `tasks.read.all`; a plain `tasks.read` token reads the log of its own cards with no person | the request gave the log to `tasks.read`, and the contract promised those tokens no other person |
+| 2026-11-30 | W2 | `assigneeIds` (opaque ids) was added to the card's answer for `tasks.read.all` | without it the media buyer cannot tell whose card a card is |
+| 2026-11-30 | W2 | Merged on a green CI of its last commit; both reviewers had approved the commit before it (`a76207a`), and the last one (`c054c7a`) is the one defect they found in that look, fixed with its test and not read again; not deployed | the owner's word for this request was «merge when green»; a deploy is his own step |
+| 2026-11-30 | W2 | The row was written on this board after its merge, not before its start as the «Ramp» paragraph asks | the request came straight from the owner into a running session; the board records it rather than gates it |
 
 ## Ramp
 
