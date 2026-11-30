@@ -90,7 +90,7 @@ describe("making a token", () => {
     const { token, id, item } = await mint(w);
     expect(token).toMatch(/^zws_[0-9a-f]{12}\.[A-Za-z0-9_-]{43}$/);
     expect(item).toMatchObject({ system: "mediabuyer", name: "الميديا باير", status: "active", lastUsedAt: null });
-    expect([...(item["permissions"] as string[])].sort()).toEqual(["people.stats.read", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
+    expect([...(item["permissions"] as string[])].sort()).toEqual(["people.stats.read", "tasks.comment", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
     const days = (new Date(item["expiresAt"] as string).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(89.9);
     expect(days).toBeLessThan(90.1);

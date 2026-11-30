@@ -5,12 +5,12 @@ import { AR } from "../src/lib/i18n/dict";
 
 /** W1: the systems that may hold a door token — fixed names, fixed scopes. */
 describe("the systems of «توكنات الأنظمة»", () => {
-  it("«الميديا باير» holds its two v1 scopes plus the three of section 12 (the owner's request of 2026-11-30), and nothing else", () => {
+  it("«الميديا باير» holds its two v1 scopes plus the four of section 12 (the owner's requests of 2026-11-30), and nothing else", () => {
     const mb = doorSystem("mediabuyer");
     expect(mb?.name).toBe("الميديا باير");
-    expect([...(mb?.permissions ?? [])].sort()).toEqual(["people.stats.read", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
+    expect([...(mb?.permissions ?? [])].sort()).toEqual(["people.stats.read", "tasks.comment", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
   });
-  it("the three scopes of section 12 are held by «الميديا باير» alone, are system-only, and have their words on both screens", () => {
+  it("the scopes of section 12 are held by «الميديا باير» alone, are system-only, and have their words on both screens", () => {
     for (const p of DOOR_WORK_PERMISSIONS) {
       expect(isSystemOnlyPermission(p), p).toBe(true);
       expect(DOOR_SYSTEMS.filter((s) => (s.permissions as readonly string[]).includes(p)).map((s) => s.key), p).toEqual(["mediabuyer"]);

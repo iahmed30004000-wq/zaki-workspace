@@ -11,7 +11,7 @@ No secret, no ad token, no private address and no customer value is in this file
 
 | System | What changes | Breaking? |
 |---|---|---|
-| Zaki Workspace | five additions to `/api/v1` behind three new scopes (`tasks.read.all`, `tasks.move`, `people.stats.read`); the system «الميديا باير» of «توكنات الأنظمة» now holds them | no: nothing a v1 token could do changed, no existing token gained a scope |
+| Zaki Workspace | six additions to `/api/v1` behind four new scopes (`tasks.read.all`, `tasks.move`, `tasks.comment`, `people.stats.read`); the system «الميديا باير» of «توكنات الأنظمة» now holds them | no: nothing a v1 token could do changed, no existing token gained a scope |
 | zaki-mediabuyer (here) | the steps below | no: the two calls it makes today keep working with the token it has |
 | OMS, System 7, n8n | nothing | — |
 
@@ -49,6 +49,26 @@ Content-Type: application/json
   not to that person. `422 door.validation_failed` with `details.missing`: the project asks for those fields before a card is finished; show them to the person.
 - After a `5xx`, retry at once with the same key; if the retry is late, read the card first (`GET /api/v1/tasks/<id>`).
 - The same `Idempotency-Key` for every retry of the same move.
+
+### 3b. A comment made here
+When a person writes a note on their task here, send it as a comment on the card:
+
+```
+POST <workspace>/api/v1/tasks/<card id>/comments
+Authorization: Bearer <token>
+Idempotency-Key: mb:comment:<this system's own comment id>
+Content-Type: application/json
+
+{ "text": "<1 to 2000 characters>", "actorUserId": "<the Workspace user id of the person who wrote it>" }
+```
+- ⚠️ This needs the scope `tasks.comment`, which a token made before it existed does not hold (`403 door.forbidden`). 🔧 The owner makes a new token on «توكنات الأنظمة»
+  and revokes the old one, as in step 1.
+- `actorUserId` only when the person is linked; without it the comment is the token's own identity. The answer is `{ id, taskId, at }`: no text comes back, and no route
+  returns a comment's text. `403`, `404` and `422 door.actor_not_allowed` mean what they mean for a move.
+- **No customer data in the text**: the person's own words about the work, never a customer's name, phone or address.
+- The same `Idempotency-Key` for every retry: a retry never writes a second comment, with one exception: after a `5xx` the comment may already be written and
+  a retry writes it again, so look for the card's `task.commented` line in `GET /api/v1/tasks/<id>/activity` before sending again. A `503 door.busy` is the
+  opposite case: nothing was done, wait `Retry-After` seconds and send it again with the same key.
 
 ### 4. A change made there
 Every minute (or on the schedule this system already has), ask `GET /api/v1/tasks/changes?since=<one minute before the `at` of the last change held>` (URL-encoded) and

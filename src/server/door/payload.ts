@@ -131,6 +131,19 @@ export const moveBodySchema = z
   .strict();
 export type MoveBody = z.infer<typeof moveBodySchema>;
 
+/** How long a comment sent through the door may be: a short note on a card, not a document. */
+export const DOOR_COMMENT_MAX = 2000;
+
+/** `POST /api/v1/tasks/:id/comments` (section 12 of the contract): the text, optionally the person who wrote it. */
+export const commentBodySchema = z
+  .object({
+    text: text().pipe(z.string().trim().min(1).max(DOOR_COMMENT_MAX)),
+    /** The Workspace id of the person who wrote the comment on the sender's side. Absent: the token's own identity. */
+    actorUserId: text().pipe(z.string().min(1).max(64)).optional(),
+  })
+  .strict();
+export type CommentBody = z.infer<typeof commentBodySchema>;
+
 export interface FieldIssue {
   path: string;
   message: string;
@@ -162,7 +175,7 @@ export function parseDoorBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, bo
 /** The sender's `Idempotency-Key`: 8..128 of letters, digits and `. _ : -`. */
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 
-export type IdempotencyType = "idea.create" | "task.create" | "message.create" | "task.move";
+export type IdempotencyType = "idea.create" | "task.create" | "message.create" | "task.move" | "task.comment";
 
 /** The stored key: the COMPANY first (one company's retry can never replace another's), then the sender (the token), the kind, the key. */
 export function storedIdempotencyKey(input: { organizationId: string; tokenId: string; type: IdempotencyType; key: string }): string {

@@ -66,6 +66,10 @@ describe("the permissions", () => {
     expect(permits(["tasks.read.all"], "tasks.write")).toBe(false);
     expect(permits(["tasks.move"], "tasks.read")).toBe(false);
     expect(permits(["tasks.read.all", "tasks.move"], "people.stats.read")).toBe(false);
+    // writing a comment is its own permission: moving does not give it, and it gives nothing else
+    expect(permits(["tasks.move", "tasks.write", "tasks.read.all"], "tasks.comment")).toBe(false);
+    expect(permits(["tasks.comment"], "tasks.read")).toBe(false);
+    expect(permits(["tasks.comment"], "tasks.move")).toBe(false);
     expect(permits(["tasks.write"], "ideas.write")).toBe(false);
     expect(permits(["tasks.read"], "tasks.write")).toBe(false);
   });

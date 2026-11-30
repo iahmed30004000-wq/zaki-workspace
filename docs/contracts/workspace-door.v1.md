@@ -14,7 +14,7 @@
 |---|---|
 | Direction | **into** Workspace only. Workspace's own outbound, signed deliveries (`X-Zaki-Signature`) are a different channel and are not part of this contract. |
 | Who may call | a holder of a **token** that the company's owner (or anybody holding «الربط والأتمتة», `integrations.manage`) made on the «الأتمتة» screen. |
-| What it may do | `POST /api/v1/ideas`, `GET /api/v1/ideas`, `GET /api/v1/boards`, `POST /api/v1/tasks`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`. Nothing else: no reading of the company's own work, no people, no files, no chat. **Section 12 (2026-11-30) adds two things.** For every token holding `tasks.read`: the log and the changes of the tasks it could already read (event names, moments and columns; no person). For a token holding the system-only scopes of that section, and for no other: the cards of its space that are open to the whole space, a move, and the people numbers. No files, no chat, no description of somebody else's card, no price there either. |
+| What it may do | `POST /api/v1/ideas`, `GET /api/v1/ideas`, `GET /api/v1/boards`, `POST /api/v1/tasks`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`. Nothing else: no reading of the company's own work, no people, no files, no chat. **Section 12 (2026-11-30) adds two things.** For every token holding `tasks.read`: the log and the changes of the tasks it could already read (event names, moments and columns; no person). For a token holding the system-only scopes of that section, and for no other: the cards of its space that are open to the whole space, a move, a comment, and the people numbers. No files, no chat, no description of somebody else's card, no price there either. |
 | Where it writes | **one space** — the one chosen when the token was made. The sender never names the space. |
 | Off by default | the company's feature switch `apiDoor` («باب الربط الخارجي») is **off** until the owner turns it on. Off: **every** `/api/v1` route answers `404 door.not_found` (for a valid token too). |
 | Transport | HTTPS only (the production proxy terminates TLS). The token is a bearer secret: anybody who holds it holds the door. |
@@ -48,7 +48,7 @@ Authorization: Bearer <token>
 | `tasks.write` | `POST /api/v1/tasks` (and, implied, reading the tasks this token created) |
 | `ideas.read` | `GET /api/v1/ideas` |
 | `tasks.read` | `GET /api/v1/boards`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}` (and, since section 12, `GET /api/v1/tasks/{id}/activity` and `GET /api/v1/tasks/changes` — for the same cards the token could already read, without any person in the answer) |
-| `tasks.read.all` · `tasks.move` · `people.stats.read` | section 12. **System-only**: given by «توكنات الأنظمة» to «الميديا باير»; the «الأتمتة» screen refuses them (`403`). `tasks.read.all` implies `tasks.read`. |
+| `tasks.read.all` · `tasks.move` · `tasks.comment` · `people.stats.read` | section 12. **System-only**: given by «توكنات الأنظمة» to «الميديا باير»; the «الأتمتة» screen refuses them (`403`). `tasks.read.all` implies `tasks.read`. |
 
   A token with no permission can read nothing and write nothing. A missing permission is `403 door.forbidden`.
 - **A token dies immediately** (`401 door.unauthorized`, the same answer as for an unknown token — the sender learns nothing about why) when:
@@ -98,7 +98,7 @@ Responses are `Cache-Control: no-store`.
 | 403 | `door.forbidden` | the token lacks the permission, or the person it acts for may no longer add ideas / tasks (their section switches in Workspace). `message` says which. |
 | 404 | `door.not_found` | the switch is off; the id is not a task this token created; or it does not exist (all identical) |
 | 404 | `door.column_not_found` | (section 12) the `columnId` of a move is not a column of the card's board |
-| 422 | `door.actor_not_allowed` | (section 12) `actorUserId` is not a person this token may move a card for (unknown, another company's, stopped, outside the space: all identical) |
+| 422 | `door.actor_not_allowed` | (section 12) `actorUserId` is not a person this token may act for (unknown, another company's, stopped, outside the space: all identical) |
 | 404 | `door.board_not_found` | the `boardId` is not a board of the space this token writes to (another space's or another company's board is the same answer) |
 | 409 | `door.idempotency_conflict` | the same `Idempotency-Key` was already used with a **different** body |
 | 413 | `door.body_too_large` | the body is over 32 KiB |
@@ -106,7 +106,8 @@ Responses are `Cache-Control: no-store`.
 | 422 | `door.validation_failed` | a bad value, or a field this contract does not declare. `details`: `[{ path, message }]` (one exception, section 12: a move stopped by a project's required fields carries `details`: `{ "missing": [ … ] }`) |
 | 422 | `door.customer_data_rejected` | a field name says customer data (section 2). `details`: `{ "keys": ["customerPhone"] }` |
 | 429 | `door.rate_limited` | over the limits below. Carries `Retry-After` (seconds). |
-| 500 | `door.internal` | our fault; retry with the **same** `Idempotency-Key` |
+| 500 | `door.internal` | our fault; retry with the **same** `Idempotency-Key` (a move or a comment of section 12 may already be done: see 12.3) |
+| 503 | `door.busy` | (section 12) too many writes of section 12 were waiting; **nothing was done**: retry with the same `Idempotency-Key` after `Retry-After` seconds |
 
 ## 6. Idempotency
 
@@ -116,10 +117,10 @@ Every `POST` **requires** `Idempotency-Key: <8–128 characters: letters, digits
 - The same key with a different body is `409 door.idempotency_conflict`; nothing is created.
 - Two identical requests arriving at the same moment create one thing; both get its answer.
 - A key is remembered for **48 hours**, then forgotten.
-- A failed request (4xx, 5xx) stores nothing: retry it freely, with the same key.
+- A failed request (4xx, 5xx) stores nothing: retry it freely, with the same key. (Section 12's move and comment are the one exception to «stores nothing» for a `5xx` that comes after the work: see 12.3.)
 - **The stored key always starts with the company**: `<organizationId>:<tokenId>:<kind>:<your key>`. One company's retry can never replace another's, and two tokens of one company never share keys. The thing, its audit row and the record of the answer are written in **one transaction**.
 - Use a fresh key per logical operation (a uuid, or `s7:<your own id>`), and the same key for every retry of that operation.
-- The one write that is not a creation, the move of section 12, keeps the same promise in a different order: see 12.3.
+- The two writes of section 12 (a move, a comment) are done by the app's own routes, so they keep the same promise in a different order: see 12.3.
 
 ## 7. Limits
 
@@ -129,6 +130,8 @@ Every `POST` **requires** `Idempotency-Key: <8–128 characters: letters, digits
 | Refused tokens per address | **20 per 10 minutes** → that address gets `429` for the rest of the window (a revoked token still looping counts). A request carrying a live token (well-formed, known, not revoked, not expired) is not refused for this and is not counted: a good sender is never locked out by somebody else behind the same address |
 | Body | 32 KiB |
 | `title` | idea 3–140 characters · task 1–280 |
+| `text` of a comment | 1–2000 characters, after trimming (section 12) |
+| writes of section 12 | at most **3** run at a time; the rest wait up to 15 s, then `503 door.busy` (nothing done) |
 | `description` | idea ≤ 2000 · task ≤ 10 000 |
 | `tags` | ≤ 10, each 1–32 letters / digits / `_` / `-` (Arabic allowed), repeats dropped |
 
@@ -259,6 +262,7 @@ POST /api/v1/ideas   {"title":"Call back","customerPhone":"..."}
 - One audit row per idea / task made through the door (`door.idea.created`, `door.task.created`): the person it acted for, the token, the sender's `externalRef`, the request id. **Never the title or the description.**
 - `door.refused` lines in the server log (the reason, never the token) for refused tokens.
 - One audit row per move made through the door (`door.task.moved`, section 12): the person it was done as, the token, the two columns, the request id. **Never the title.**
+- One audit row per comment written through the door (`door.task.commented`, section 12): the person it was written as, the token, the comment's id, the request id. **Never its text.**
 
 ## 11. Changing this contract
 
@@ -268,17 +272,18 @@ POST /api/v1/ideas   {"title":"Call back","customerPhone":"..."}
 
 The owner's request: a person's task on the media buyer **is** its Workspace card (one id, both ways); the card's log and the people numbers come from Workspace, never from a second copy. The other side — what the media buyer changes, in order — is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md`.
 
-### 12.1 The three scopes
+### 12.1 The four scopes
 
 | Scope | Allows |
 |---|---|
 | `tasks.read.all` | reading **the cards of the token's space that are open to the whole space** (`GET /api/v1/tasks/{id}`, `GET /api/v1/boards/{id}/tasks`), with the ids of the people who hold them, and the name of who did each line of the log. Implies `tasks.read`. |
 | `tasks.move` | `POST /api/v1/tasks/{id}/move` |
+| `tasks.comment` | `POST /api/v1/tasks/{id}/comments` (added the same day, after the first three) |
 | `people.stats.read` | `GET /api/v1/people/stats` |
 
 - **System-only.** They exist on the owner's page «الإعدادات ← توكنات الأنظمة» for the system «الميديا باير» and nowhere else: a token is made on the site, by the owner, never from a server variable. The «الأتمتة» screen answers `403` (`door.err.system_only`) for them.
-- **The OWNER rank's.** They are read on every request against the rank of the person who made the token: if that person is no longer of the OWNER rank, the token keeps working as a plain v1 token and the three scopes answer `403 door.forbidden` until they are an owner again.
-- ⚠️ A token made for «الميديا باير» **before 2026-11-30** keeps the two scopes it was born with (`tasks.write`, `tasks.read`). 🔧 The owner makes a new token on «توكنات الأنظمة» and revokes the old one.
+- **The OWNER rank's.** They are read on every request against the rank of the person who made the token: if that person is no longer of the OWNER rank, the token keeps working as a plain v1 token and these scopes answer `403 door.forbidden` until they are an owner again.
+- ⚠️ **A token keeps the scopes it was born with.** One made for «الميديا باير» before 2026-11-30 holds two (`tasks.write`, `tasks.read`); one made after the first three scopes and before `tasks.comment` holds five, and answers `403 door.forbidden` on the comment route. 🔧 The owner makes a new token on «توكنات الأنظمة» and revokes the old one.
 
 ### 12.2 Which cards a token may see, and what of them
 
@@ -305,6 +310,7 @@ All three answer `404`, identical to a card that does not exist, on every route 
 | `GET /api/v1/tasks/{id}` | `tasks.read` | (v1) now also any card of 12.2 for a token holding `tasks.read.all` |
 | `GET /api/v1/boards/{id}/tasks?limit=&cursor=` | `tasks.read.all` | the cards of one board of the token's space that are not archived (finished ones included), newest first |
 | `POST /api/v1/tasks/{id}/move` | `tasks.move` | move a card to a column of its board |
+| `POST /api/v1/tasks/{id}/comments` | `tasks.comment` | write a short comment on a card |
 | `GET /api/v1/tasks/{id}/activity?limit=&cursor=` | `tasks.read` | the card's «سجل النشاط», newest first |
 | `GET /api/v1/tasks/changes?since=&limit=` | `tasks.read` | what changed on the cards the token may read, oldest first |
 | `GET /api/v1/people/stats?from=&to=` | `people.stats.read` | the people numbers of «لوحة المالك» |
@@ -324,9 +330,31 @@ A `cursor` is only ever one this same route returned for this same list; anythin
 - **Who the move is done as.** `actorUserId` absent: the token's own identity (its 🤖 account, else the person who made it). Present: that person — who must be an active person of the company and reach the token's space; anything else is `422 door.actor_not_allowed` (one answer, whatever the reason). The door **never falls back silently** to another name: a sender that has no Workspace id for a person leaves the field out.
 - **Whether that person may move the card is decided by the app, not by the door.** The request is handed to the app's own move route as that person, and its verdict is the answer: `403 door.forbidden` when they may not (the section switch «يضيف ويعدّل», a partner of the space, an account that still owes its first sign-in steps; `message` names the app's reason key); `404 door.not_found` when the card does not exist for them (a project of a team they are not in); `422 door.validation_failed` when the project's required fields are not filled for a finished card (`details`: `{ "missing": [ "<the field's label>", … ] }`). In every such case nothing moves.
 - **What it writes** is what a drag writes: one `task.moved` line of «سجل النشاط» under that person (none when the card is already in that column), `finishedAt` set when the card enters a finished column and cleared when it leaves one, the project's automatic rules, the owner's n8n event. Plus one audit row `door.task.moved` per key (the token, the person, the two columns, the request id; never the title).
-- `200` with the task `data` as it is after the move. The same key and body again: the same answer, `Idempotent-Replayed: true`, nothing moved twice.
-- ⚠️ The answer of a move is recorded **after** the move (with its audit row, in one transaction), not in one transaction with it. If that recording fails the sender gets a `5xx` and its retry does the move again: nothing is written when the card is still in that column, but a card somebody dragged elsewhere in between is moved back. 🔧 Retry a `5xx` at once, with the same key; read the card first when the retry is late.
+- `200` with the task `data` as it is after the move. The same key and body again: the same answer, `Idempotent-Replayed: true`, nothing moved twice. Two identical requests arriving at the same moment are served one after the other: one move, one answer for both.
+- ⚠️ The answer of a move is recorded **after** the app's route committed the move (with its audit row, in one transaction). If that recording fails the sender gets a `5xx` and its retry does the move again: nothing is written when the card is still in that column, but a card somebody dragged elsewhere in between is moved back. 🔧 Retry a `5xx` at once, with the same key; read the card first when the retry is late.
 - ⚠️ A token holding `tasks.move` can move a card in the name of **any** person of its space, whatever «باسم مين» the token itself has. 🔧 Only the owner can make such a token and it holds the scope only while its maker is an owner; the app's rules still judge every move as the person named; every move the door answered `200` for is in the audit log with the token (a move whose answer could not be recorded, the `5xx` above, has its line in «سجل النشاط» and gets its audit row from the retry).
+
+#### `POST /api/v1/tasks/{id}/comments`
+
+```json
+{ "text": "خلصت تجهيز الحملة", "actorUserId": "cku7…" }
+```
+
+`text` required: 1 to 2000 characters after trimming (a short note, not a document). `actorUserId` optional, exactly as for a move. **No other field is accepted.** `Idempotency-Key` is required.
+
+- **Which cards:** a card the token may read (12.2) — its own, or one of its space that is open to the whole space. Anything else is `404 door.not_found` and nothing is written.
+- **Who it is written as, and who decides:** the same two rules as the move. `actorUserId` absent: the token's own identity (its 🤖 account, else its maker). Present: that person, or `422 door.actor_not_allowed`; never a silent fallback. The request is then handed to the app's own comment route as that person: `403 door.forbidden` when they may not write on the card (the section switch «يضيف ويعدّل», a partner of the space, an account that still owes its first sign-in steps), `404` when the card does not exist for them.
+- **What it writes** is what a comment written in the app writes: the comment under that person's name, one `task.commented` line of «سجل النشاط», the notice to the card's people, the owner's n8n event. Plus one audit row `door.task.commented` per key (the token, the person, the comment's id; never its text).
+- `201`:
+
+```json
+{ "data": { "id": "ckm1…", "taskId": "ckt1…", "at": "2026-11-30T10:00:00.000Z" } }
+```
+
+  **The answer carries no text**, and no route of the door returns a comment's text: the log and the changes say that a comment was written, when and (for a token that may see people) by whom.
+- The same key and body again: the same answer, `Idempotent-Replayed: true`, **one** comment. Two identical requests at the same moment: one comment, one answer for both. The same key with another text: `409`.
+- ⚠️ As for a move, the answer is recorded after the app's route committed the comment. If that recording fails the sender gets a `5xx` with the comment written, and a retry writes it **again**. 🔧 It is the one case where a duplicate is possible, and it needs a failure of the database between two writes. A sender that cannot accept it looks for its `task.commented` line in the card's log before retrying a `5xx`. (A burst of requests is **not** such a case: they wait their turn, at most 3 at a time, and a request that cannot get a turn within 15 s is answered `503 door.busy` before anything was done.)
+- **`text` is free text the SENDER is responsible for**, like the four free-text fields of section 2: the door checks its shape, never its meaning. ⚠️ A customer's name or number typed into a comment is stored like any comment. 🔧 Send the person's own words about the work; never a customer's name, phone or address.
 
 #### `GET /api/v1/tasks/{id}/activity`
 

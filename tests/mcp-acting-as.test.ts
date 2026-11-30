@@ -52,12 +52,13 @@ describe("the chat-structure gate lends an identity only after the door", () => 
   });
 });
 
-describe("the v1 work extension lends an identity for two app routes only, to a person the door chose", () => {
+describe("the v1 work extension lends an identity for three app routes only, to a person the door chose", () => {
   const acting = readFileSync(path.join(ROOT, "src/server/door/work-acting.ts"), "utf8");
   const work = readFileSync(path.join(ROOT, "src/server/services/api-door-work.ts"), "utf8");
 
-  it("work-acting.ts runs exactly the app's move route and the owner-board route, and reads no token and no database itself", () => {
-    expect(acting.match(/runAsUser\(/g)).toHaveLength(2);
+  it("work-acting.ts runs exactly the app's move route, its comment route and the owner-board route, and reads no token and no database itself", () => {
+    expect(acting.match(/runAsUser\(/g)).toHaveLength(3);
+    expect(acting).toContain("runAsUser(personId, async () => answerOf(await (commentsRoute.POST");
     expect(acting).toContain("runAsUser(personId, async () => answerOf(await (moveRoute.POST");
     expect(acting).toContain("runAsUser(makerId, async () => answerOf(await (ownerBoardRoute.GET");
     expect(acting).not.toMatch(/from "@\/server\/db"/);
@@ -75,6 +76,12 @@ describe("the v1 work extension lends an identity for two app routes only, to a 
     expect(work.indexOf("const moverId = await resolveMover(who, input.actorUserId);")).toBeGreaterThan(-1);
     expect(work.indexOf("const moverId = await resolveMover(who, input.actorUserId);")).toBeLessThan(moveAt);
     expect(work.match(/moveCardAs\(/g)).toHaveLength(1);
+    // a comment: after the card was read through the door's rule and the writer resolved, exactly like a move
+    const commentAt = work.indexOf("await commentCardAs(writerId,");
+    expect(commentAt).toBeGreaterThan(-1);
+    expect(work.indexOf("const writerId = await resolveMover(who, input.actorUserId);")).toBeGreaterThan(-1);
+    expect(work.indexOf("const writerId = await resolveMover(who, input.actorUserId);")).toBeLessThan(commentAt);
+    expect(work.match(/commentCardAs\(/g)).toHaveLength(1);
     expect(work).toContain("await ownerBoardAs(who.makerId, window)");
     expect(work.match(/ownerBoardAs\(/g)).toHaveLength(1);
   });
@@ -83,6 +90,7 @@ describe("the v1 work extension lends an identity for two app routes only, to a 
     const routes: [string, string, string][] = [
       ["src/app/api/v1/boards/[id]/tasks/route.ts", '"tasks.read.all"', "doorBoardTasks("],
       ["src/app/api/v1/tasks/[id]/move/route.ts", '"tasks.move"', "doorMoveTask("],
+      ["src/app/api/v1/tasks/[id]/comments/route.ts", '"tasks.comment"', "doorCommentTask("],
       ["src/app/api/v1/tasks/[id]/activity/route.ts", '"tasks.read"', "doorTaskActivity("],
       ["src/app/api/v1/tasks/changes/route.ts", '"tasks.read"', "doorTaskChanges("],
       ["src/app/api/v1/people/stats/route.ts", '"people.stats.read"', "doorPeopleStats("],

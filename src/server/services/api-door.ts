@@ -16,6 +16,7 @@ import { bearerOf, isSystemOnlyPermission, parseToken, permits, tokenMatches, ty
 import { DoorError, safeErrorFacts } from "@/server/door/http";
 import { usableAgent } from "@/server/door/acting-agent";
 import { failureLimiter, tokenLimiter } from "@/server/door/limits";
+import { appRouteWrites, GateBusyError, sameKeyWrites } from "@/server/door/write-gate";
 import {
   IDEMPOTENCY_KEY,
   IDEMPOTENCY_TTL_MS,
@@ -35,9 +36,9 @@ import {
  * space, the token answers 401 like any unknown token. All of it is read from the database on EVERY request.
  * A token with «باسم مين» (`actsAsId`) keeps all of that about its maker, and everything it DOES is done and judged as that 🤖
  * account (src/server/door/acting-agent.ts), which must still be usable in the space.
- * ONE exception, section 12 of the contract (src/server/services/api-door-work.ts): a token holding `tasks.move` may name the PERSON a
- * move is done as, and the move is then judged as that person, not as the token's identity. The three scopes of that section are held
- * only while the token's maker is of the OWNER rank (they are cut from the token on every request otherwise).
+ * ONE exception, section 12 of the contract (src/server/services/api-door-work.ts): a token holding `tasks.move` or `tasks.comment` may name
+ * the PERSON a move or a comment is done as, and it is then judged as that person, not as the token's identity. The four scopes of that
+ * section are held only while the token's maker is of the OWNER rank (they are cut from the token on every request otherwise).
  */
 
 export interface DoorPrincipal {
@@ -249,12 +250,16 @@ async function idempotently(
 }
 
 /**
- * The same promise for a write that runs ITS OWN transactions (the app's move route): the answer of a key is found before anything
- * is done and stored after it. The write must be safe to repeat by itself, because two identical requests that arrive together
- * may both run it (a card moved to the column it is already in writes nothing); the unique index then lets one answer be kept and
- * both senders get it. A different body under the same key is 409, as everywhere.
- * `sealed` (the audit row) is written in ONE transaction with the record: a key has its answer and its audit row, or neither, and the
- * twin that loses the unique index leaves no second audit row.
+ * The same promise for a write that runs ITS OWN transactions (the app's move route, the app's comment route).
+ *  - The calls with the same key run one after the other in this process (`sameKeyWrites`): the second finds the first one's record and
+ *    answers from it, so the work is done once. The unique index on the key stays the last word (a second container would lose it, and its
+ *    sender is answered from the winner's record).
+ *  - At most three of these writes run at a time (`appRouteWrites`); a write that cannot get a place within 15 s is answered 503
+ *    `door.busy` and was never started. No database connection is held while the app's route runs.
+ *  - `sealed` (the audit row) and the record of the answer are written in ONE short transaction after the work: a key has both, or neither.
+ *  - A different body under the same key is 409, as everywhere.
+ * ⚠️ The work is committed by the app's route BEFORE the record is written: if writing the record fails, the sender gets a 5xx with the
+ * work done, and its retry does the work again (a move repeats harmlessly; a comment is written twice). 🔧 Said in the contract.
  */
 export async function replayable(
   who: DoorPrincipal,
@@ -275,33 +280,43 @@ export async function replayable(
     if (found.requestHash !== hash) throw new DoorError(409, "door.idempotency_conflict", "This Idempotency-Key was already used with a different request body.");
     return { status: found.responseStatus, body: found.responseBody, replayed: true };
   };
-  const before = await answerOf();
-  if (before) return before;
-  const made = await run();
-  try {
-    await db.$transaction(async (tx) => {
-      await made.sealed?.(tx);
-      await tx.idempotencyRecord.create({
-        data: {
-          organizationId: who.orgId,
-          tokenId: who.tokenId,
-          key,
-          requestHash: hash,
-          responseStatus: made.status,
-          responseBody: made.body,
-          resourceType: made.resourceType,
-          resourceId: made.resourceId,
-          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
-        },
+  return sameKeyWrites.run(key, async () => {
+    const before = await answerOf();
+    if (before) return before;
+    let made: Made & { sealed?: (tx: Tx) => Promise<void> };
+    try {
+      made = await appRouteWrites.run(run);
+    } catch (err) {
+      if (err instanceof GateBusyError) {
+        throw new DoorError(503, "door.busy", "The door is busy with other writes: nothing was done, retry in a moment with the same Idempotency-Key.", undefined, { "retry-after": "2" });
+      }
+      throw err;
+    }
+    try {
+      await db.$transaction(async (tx) => {
+        await made.sealed?.(tx);
+        await tx.idempotencyRecord.create({
+          data: {
+            organizationId: who.orgId,
+            tokenId: who.tokenId,
+            key,
+            requestHash: hash,
+            responseStatus: made.status,
+            responseBody: made.body,
+            resourceType: made.resourceType,
+            resourceId: made.resourceId,
+            expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
+          },
+        });
       });
-    });
-  } catch (err) {
-    if (!isUniqueViolation(err, "key")) throw err;
-    // the same request arrived twice at once: both did the same harmless thing, both get the answer that was kept
-    const kept = await answerOf();
-    if (kept) return kept;
-  }
-  return { status: made.status, body: made.body, replayed: false };
+    } catch (err) {
+      if (!isUniqueViolation(err, "key")) throw err;
+      // another container did the same request first: the audit row rolled back with the record, and both senders get the kept answer
+      const kept = await answerOf();
+      if (kept) return kept;
+    }
+    return { status: made.status, body: made.body, replayed: false };
+  });
 }
 
 // ---------- ideas ----------

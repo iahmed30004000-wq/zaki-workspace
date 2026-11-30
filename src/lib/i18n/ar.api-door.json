@@ -29,6 +29,7 @@
   "door.perm.tasks.write": "إنشاء مهام",
   "door.perm.tasks.read.all": "قراءة كل بطاقات المساحة المفتوحة للكل وسجل نشاطها",
   "door.perm.tasks.move": "نقل البطاقات باسم الشخص اللي نقلها",
+  "door.perm.tasks.comment": "كتابة تعليق على البطاقة باسم الشخص اللي كتبه",
   "door.perm.people.stats.read": "أرقام الأشخاص من لوحة المالك",
   "door.perm.chat.structure": "ترتيب الدردشة (مجموعات المواضيع)",
   "door.perm.mcp.tasks": "الموصل: المهام (قراءة وإنشاء ونقل وتعليق وتعديل)",

@@ -1,5 +1,6 @@
 import { runAsUser } from "@/server/acting-as";
 import * as moveRoute from "@/app/api/tasks/[id]/move/route";
+import * as commentsRoute from "@/app/api/tasks/[id]/comments/route";
 import * as ownerBoardRoute from "@/app/api/owner-board/route";
 import type { Overview } from "@/server/services/owner-board";
 
@@ -10,6 +11,8 @@ import type { Overview } from "@/server/services/owner-board";
  *   moveCardAs     `POST /api/tasks/:id/move` as the person who moved the card. The app's route is the judge: the space, the team,
  *                  «المعنيين بس», «يضيف ويعدّل», the column of the board, the required fields of a finished task. It writes the
  *                  `task.moved` line of «سجل النشاط» under that person and sets or clears `completedAt` exactly as a drag in the app.
+ *   commentCardAs  `POST /api/tasks/:id/comments` as the person who wrote the comment: the same judge, the same `task.commented` line of
+ *                  «سجل النشاط», the same notice to the card's people.
  *   ownerBoardAs   `GET /api/owner-board` as the person who MADE the token: the numbers of «لوحة المالك» are computed by the board's
  *                  own code, for exactly the people that person may read, or not at all (404).
  *
@@ -48,6 +51,15 @@ export async function moveCardAs(personId: string, taskId: string, input: { colu
     body: JSON.stringify({ columnId: input.columnId, ...(input.index !== undefined ? { index: input.index } : {}) }),
   });
   return runAsUser(personId, async () => answerOf(await (moveRoute.POST as Handler)(req, { params: { id: taskId } })));
+}
+
+export async function commentCardAs(personId: string, taskId: string, text: string): Promise<AppAnswer<{ comment: { id: string; createdAt: string } }>> {
+  const req = new Request(`http://door.internal/api/tasks/${encodeURIComponent(taskId)}/comments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ body: text }),
+  });
+  return runAsUser(personId, async () => answerOf(await (commentsRoute.POST as Handler)(req, { params: { id: taskId } })));
 }
 
 export async function ownerBoardAs(makerId: string, window: { from?: string; to?: string }): Promise<AppAnswer<{ overview: Overview }>> {
