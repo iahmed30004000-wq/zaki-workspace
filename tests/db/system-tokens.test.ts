@@ -11,7 +11,7 @@ import { failureLimiter } from "@/server/door/limits";
 import { call, db, loginAs, logout, makeProject, makeTeam, makeWorkspace, uid } from "./helpers";
 
 /**
- * W1 (system tokens): «الإعدادات ← توكنات الأنظمة». The owner makes ONE token per consuming system («الميديا باير»: tasks.write + tasks.read), with an
+ * W1 (system tokens): «الإعدادات ← توكنات الأنظمة». The owner makes ONE token per consuming system («الميديا باير»: tasks.write + tasks.read, and since 2026-11-30 the three scopes of section 12, tests/db/api-door-work.test.ts), with an
  * expiry; it is shown once, kept only as a hash, listed with its last use, revoked in one click. It is the door's own token (`ApiToken`): the door
  * itself does not change. Against a real PostgreSQL, through the real route handlers.
  *
@@ -90,7 +90,7 @@ describe("making a token", () => {
     const { token, id, item } = await mint(w);
     expect(token).toMatch(/^zws_[0-9a-f]{12}\.[A-Za-z0-9_-]{43}$/);
     expect(item).toMatchObject({ system: "mediabuyer", name: "الميديا باير", status: "active", lastUsedAt: null });
-    expect([...(item["permissions"] as string[])].sort()).toEqual(["tasks.read", "tasks.write"]);
+    expect([...(item["permissions"] as string[])].sort()).toEqual(["people.stats.read", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
     const days = (new Date(item["expiresAt"] as string).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(89.9);
     expect(days).toBeLessThan(90.1);

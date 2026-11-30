@@ -58,6 +58,14 @@ describe("the permissions", () => {
     expect(permits(["tasks.write"], "tasks.read")).toBe(true);
     expect(permits(["ideas.read"], "ideas.write")).toBe(false);
     expect(permits(["ideas.write"], "tasks.read")).toBe(false);
+    // section 12: reading every open card of the space includes the token's own; nothing else is implied, in either direction
+    expect(permits(["tasks.read.all"], "tasks.read")).toBe(true);
+    expect(permits(["tasks.read"], "tasks.read.all")).toBe(false);
+    expect(permits(["tasks.write"], "tasks.read.all")).toBe(false);
+    expect(permits(["tasks.read.all"], "tasks.move")).toBe(false);
+    expect(permits(["tasks.read.all"], "tasks.write")).toBe(false);
+    expect(permits(["tasks.move"], "tasks.read")).toBe(false);
+    expect(permits(["tasks.read.all", "tasks.move"], "people.stats.read")).toBe(false);
     expect(permits(["tasks.write"], "ideas.write")).toBe(false);
     expect(permits(["tasks.read"], "tasks.write")).toBe(false);
   });

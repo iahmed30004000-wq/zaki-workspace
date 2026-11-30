@@ -95,6 +95,7 @@ export async function authenticateMessages(req: Request, requestId: string): Pro
     tokenName: row.name,
     orgId: row.organizationId,
     issuerId: row.actsAsId ?? row.createdById,
+    makerId: row.createdById,
     workspaceId: row.workspaceId,
     permissions: row.permissions,
     requestId,

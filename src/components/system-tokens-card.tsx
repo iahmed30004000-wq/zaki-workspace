@@ -168,6 +168,7 @@ export function SystemTokensCard() {
               {t("systok.scopes")}: {chosen.permissions.map((p) => t(`systok.perm.${p}`)).join("، ")}
             </p>
           ) : null}
+          {chosen?.permissions.includes("tasks.move") ? <p className="text-xs leading-5 text-warn">{t("systok.move_warn")}</p> : null}
           {expiry === "never" ? <p className="text-xs text-warn">{t("door.new.never_warn")}</p> : null}
           <Button type="submit" size="sm" disabled={create.isPending || !chosen || !spaceId}>
             {t("systok.create")}

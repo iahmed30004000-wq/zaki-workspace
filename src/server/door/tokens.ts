@@ -28,19 +28,33 @@ export const DOOR_MCP_PERMISSIONS = ["mcp.tasks", "mcp.chat"] as const;
  * Held only by the system «ميوز» of «توكنات الأنظمة»; it reads no message and writes none.
  */
 export const DOOR_STRUCTURE_PERMISSIONS = ["chat.structure"] as const;
+/**
+ * «الميديا باير» (docs/contracts/workspace-door.v1.md, section 12): a person's task there IS its Workspace card, so the system needs more than its own cards.
+ *   `tasks.read.all`     the cards of the token's space that are open to the whole space (never a private one, never another space) and who holds them
+ *   `tasks.move`         `POST /api/v1/tasks/:id/move`, judged by the app's own move route in the name of the person who moved it
+ *   `people.stats.read`  `GET /api/v1/people/stats`: the numbers of «لوحة المالك», counts only
+ * SYSTEM-ONLY: they are given by «توكنات الأنظمة» (the owner's page) and refused on «الأتمتة» (src/server/services/api-tokens.ts). v1's own four never grow.
+ */
+export const DOOR_WORK_PERMISSIONS = ["tasks.read.all", "tasks.move", "people.stats.read"] as const;
 /** Everything a token can hold: what the management route accepts and what a stored token is read against. */
-export const ALL_DOOR_PERMISSIONS = [...DOOR_PERMISSIONS, ...DOOR_MESSAGE_PERMISSIONS, ...DOOR_MCP_PERMISSIONS, ...DOOR_STRUCTURE_PERMISSIONS] as const;
+export const ALL_DOOR_PERMISSIONS = [...DOOR_PERMISSIONS, ...DOOR_MESSAGE_PERMISSIONS, ...DOOR_MCP_PERMISSIONS, ...DOOR_STRUCTURE_PERMISSIONS, ...DOOR_WORK_PERMISSIONS] as const;
 export type DoorPermission = (typeof ALL_DOOR_PERMISSIONS)[number];
 
 export function isDoorPermission(value: unknown): value is DoorPermission {
   return typeof value === "string" && (ALL_DOOR_PERMISSIONS as readonly string[]).includes(value);
 }
 
+/** A scope only a system of «توكنات الأنظمة» may hold (the owner's page): never picked by hand on «الأتمتة». */
+export function isSystemOnlyPermission(value: string): boolean {
+  return (DOOR_WORK_PERMISSIONS as readonly string[]).includes(value);
+}
+
 /** What a token holding `permissions` may do: a write permission also lets it read what it sent in (never anything else). */
 export function permits(permissions: readonly string[], needed: DoorPermission): boolean {
   if (permissions.includes(needed)) return true;
   if (needed === "ideas.read") return permissions.includes("ideas.write");
-  if (needed === "tasks.read") return permissions.includes("tasks.write");
+  // reading every open card of the space includes reading the token's own
+  if (needed === "tasks.read") return permissions.includes("tasks.write") || permissions.includes("tasks.read.all");
   return false;
 }
 
