@@ -24,6 +24,7 @@ export function ListHeader({
   menu,
   lead,
   searching,
+  panel = true,
 }: {
   query: string;
   onQuery: (value: string) => void;
@@ -40,6 +41,8 @@ export function ListHeader({
   lead?: React.ReactNode;
   /** the computer's search: while `open`, the «☰» is a way back; the field says when it is entered */
   searching?: { open: boolean; onEnter: () => void; onLeave: () => void };
+  /** false: the list draws the search's own whole page (the computer's), so the little overlay stays away */
+  panel?: boolean;
 }) {
   return (
     <div data-list-header="" className="relative shrink-0">
@@ -144,7 +147,7 @@ export function ListHeader({
         ) : null}
         {menu}
       </div>
-      <ListSearchPanel query={query} onPick={() => onQuery("")} />
+      {panel ? <ListSearchPanel query={query} onPick={() => onQuery("")} /> : null}
     </div>
   );
 }
