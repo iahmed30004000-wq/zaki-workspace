@@ -1,8 +1,8 @@
 # DEPLOY LOG — what is merged and waiting for the owner's deploy
 
 The orchestrator keeps this file on `main` and tells the owner, in Arabic, what is waiting; the owner deploys. One table row
-per merged PR, newest at the bottom; one «Deploy:» line per merged batch, with the commit of `main` and its image tag. Only
-the orchestrator edits this file (so it never conflicts).
+per merged PR, newest at the bottom; one «Deploy:» line per merged batch, with the commit of `main` to deploy. Only the
+orchestrator edits this file (so it never conflicts).
 
 ⚠️ A merge is not a deploy. Seen on 2026-11-30: Coolify builds this app from Git (`main`, HEAD) on the server and only on a
 manual «Redeploy»; the webhook secrets of `image.yml` are not set, so the published image (`:main`, `sha-<7 characters>`) is
