@@ -52,11 +52,14 @@ the board. Way back: revert the merges of #398 and #397 and «Redeploy»; nothin
 Deploy: `a0391122` (batch 2: #400, no migration; batch 1 — #397 + #398 — is inside it if it was not deployed yet; a later `main`
 that adds only documents is the same build) — waiting for the owner's «Redeploy» in Coolify. CI was green on the PR's last
 commit before the merge. After it: `/api/health` answers `ok`, a sign-in, one sent message, then on «الإعدادات ← توكنات
-الأنظمة» pick «الميديا باير»: five scopes and the ⚠️ line under them.
-⚠️ Nothing changes for the media buyer until it holds a NEW token: the one it has keeps its two scopes. 🔧 The owner makes a
+الأنظمة» (under «لوحة التحكم ← إعدادات الشركة» when the panel's switch is on) pick «الميديا باير»: five scopes and the ⚠️ line
+under them.
+⚠️ Nothing the media buyer does today changes, and it gains nothing of the above, until it holds a NEW token: the one it has
+keeps its two scopes. 🔧 The owner makes a
 new token there (same space), pastes it into the media buyer's settings and revokes the old one; the media buyer's session
 then follows `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md`.
-⚠️ The new token lets that system move a card in the name of any person of its space and read the titles of the space's open
-cards. 🔧 The app's own rules judge every move, private cards and other spaces stay invisible, every move is in the audit
-log, and revoking the token stops it at once. Way back: revoke the token; or revert the merge of #400 and «Redeploy» —
+⚠️ The new token lets that system move a card in the name of any person of its space, read the titles of the space's cards
+that are open to the whole space (and who holds them), and read the people numbers of the whole company. 🔧 The app's own
+rules judge every move; a card of another space or one «المعنيين بس» that the system did not create itself stays invisible;
+every move the door answered is in the audit log with the token; and revoking the token stops it at once. Way back: revoke the token; or revert the merge of #400 and «Redeploy» —
 nothing was migrated.

@@ -65,7 +65,7 @@ A row that touches a published contract waits for the owner's own word (the seco
 
 | ID | Title | Owns | Depends on | Status |
 |---|---|---|---|---|
-| W2 | A person's task on the media buyer IS its Workspace card: `/api/v1` reads the open cards of the token's space, moves a card as the person who moved it (the app's own move route), hands over the card's log and its changes, and the people numbers of «لوحة المالك» (the board's own route). Three system-only scopes for «الميديا باير»; section 12 of `docs/contracts/workspace-door.v1.md`; the other repository's side is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md` | `src/app/api/v1/**` (the five new routes), `src/server/services/api-door-work.ts`, `src/server/door/work-acting.ts`, their lines in `api-door.ts` / `tokens.ts` / `payload.ts` / `systems.ts` / `api-tokens.ts`, the two i18n fragments of the tokens, the contract, `tests/db/api-door-work.test.ts` and the pins it moved | — | merged (#400, `a0391122`) |
+| W2 | A person's task on the media buyer IS its Workspace card: `/api/v1` reads the cards of the token's space that are open to the whole space (finished ones included), moves a card as the person who moved it (the app's own move route), hands over the card's log and its changes, and the people numbers of «لوحة المالك» (the board's own route). Three system-only scopes for «الميديا باير»; section 12 of `docs/contracts/workspace-door.v1.md`; the other repository's side is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md` | `src/app/api/v1/**` (the five new routes), `src/server/services/api-door-work.ts`, `src/server/door/work-acting.ts`, their lines in `api-door.ts` / `tokens.ts` / `payload.ts` / `systems.ts` / `api-tokens.ts` / `door/messages.ts`, the warning line of `src/components/system-tokens-card.tsx`, the two i18n fragments of the tokens, comments in `acting-as.ts` and `auth.ts`, the contract and the ordered prompt, the generated `docs/CODEMAP.md`, `tests/db/api-door-work.test.ts` and the pins it moved | — | merged (#400, `a0391122`) |
 
 ## Later — not started in wave 1, and why
 
@@ -98,6 +98,10 @@ Noticed, not a row yet (from writing the rows, and from the «noticed, not fixed
   - ⚠️ The title of a card reaches the media buyer, and a card made from a chat message is titled with the message's first
     line (its description never leaves). 🔧 Written in the contract and on the tokens page; a card that must not be read is
     made «المعنيين بس» or kept in another space.
+  - ⚠️ `GET /api/v1/people/stats` is the company's table, with staff names: a person's cards in every space count, a card of
+    a private space included (as one more in its holder's open count; nothing else of it is told). 🔧 It is what makes the
+    numbers equal «لوحة المالك»; a token that must not learn them is not given that scope. Written in the contract and on
+    the tokens page.
   - No index serves `TaskActivity` by `createdAt` alone; the changes feed reads through the cards of one space. An additive
     index is a migration row of its own when the feed grows.
   - `/api/integrations/api-tokens` still accepts `mcp.*` and `chat.structure` by hand from anybody holding
@@ -123,12 +127,13 @@ The owner's word for wave 1 (2026-11-30): do the two rows without asking him any
 | 2026-11-30 | W2 | A move is the app's own `POST /api/tasks/:id/move` run as the person; the numbers are `GET /api/owner-board` run as the token's maker | «extend, never rebuild»: one rule for who may move a card, one definition of each number |
 | 2026-11-30 | W2 | `actorUserId` that is not a usable person of the space is refused (`422`); the token's own identity is used only when nobody is named | the request said «must be a member; else the token's bot user»: a silent move under another name would write a false line in «سجل النشاط» |
 | 2026-11-30 | W2 | A changes feed (`GET /api/v1/tasks/changes`), not a webhook | a signed outbound webhook needs a stored address and secret (a new table, a migration); the feed needs neither |
-| 2026-11-30 | W2 | Only cards of the token's space with visibility «الكل» are readable, whoever made the token | the owner's private space and «المعنيين بس» must never be visible; silent oversight does not travel through a token |
+| 2026-11-30 | W2 | Besides the cards the token created itself (readable as v1 always allowed, whatever happens to them later), only cards of the token's space that are open to the whole space («المساحة كلها») are readable, whoever made the token | a card of the owner's private space, or one «المعنيين بس» that somebody else made, must never be visible; silent oversight does not travel through a token |
 | 2026-11-30 | W2 | The description of a card the token did not create is never returned; the title is | the security reviewer showed that «اعمل منها مهمة» writes the chat message there; a card without a title is no card |
 | 2026-11-30 | W2 | The three scopes are held only while the token's maker is of the OWNER rank, read on every request | the security reviewer's finding: a demoted maker's token could move a card in a colleague's name |
 | 2026-11-30 | W2 | The log's actor is returned only to a token holding `tasks.read.all`; a plain `tasks.read` token reads the log of its own cards with no person | the request gave the log to `tasks.read`, and the contract promised those tokens no other person |
 | 2026-11-30 | W2 | `assigneeIds` (opaque ids) was added to the card's answer for `tasks.read.all` | without it the media buyer cannot tell whose card a card is |
-| 2026-11-30 | W2 | Merged on a green CI of its last commit after both reviewers approved; not deployed | the owner's word for this request was «merge when green»; a deploy is his own step |
+| 2026-11-30 | W2 | Merged on a green CI of its last commit; both reviewers had approved the commit before it (`a76207a`), and the last one (`c054c7a`) is the one defect they found in that look, fixed with its test and not read again; not deployed | the owner's word for this request was «merge when green»; a deploy is his own step |
+| 2026-11-30 | W2 | The row was written on this board after its merge, not before its start as the «Ramp» paragraph asks | the request came straight from the owner into a running session; the board records it rather than gates it |
 
 ## Ramp
 
