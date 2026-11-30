@@ -63,3 +63,22 @@ that are open to the whole space (and who holds them), and read the people numbe
 rules judge every move; a card of another space or one «المعنيين بس» that the system did not create itself stays invisible;
 every move the door answered is in the audit log with the token; and revoking the token stops it at once. Way back: revoke the token; or revert the merge of #400 and «Redeploy» —
 nothing was migrated.
+
+## Batch 3 — a comment through the door (no migration)
+
+| PR | main at merge | What the owner can now see or do | Migration | Deployed? |
+|---|---|---|---|---|
+| #402 | `c7a9b81d` | «الإعدادات ← توكنات الأنظمة»: مفتاح «الميديا باير» الجديد صار فيه صلاحية سادسة: يكتب تعليق قصير على البطاقة باسم الشخص اللي كتبه (وبيطلع التعليق على البطاقة باسمه، وإشعاره بيوصل لأصحابها متل أي تعليق). وطلبات الكتابة من الباب (نقل وتعليق) صارت بتنتظر دورها بدل ما تجمّد التطبيق إذا انبعتت كتير مع بعض | no | ⏳ waiting for the owner's «Redeploy» |
+
+Deploy: `c7a9b81d` (batch 3: #402, no migration; batches 1 and 2 — #397, #398, #400 — are inside it if they were not deployed yet; a later `main`
+that adds only documents is the same build) — waiting for the owner's «Redeploy» in Coolify. Checked from outside right after the merge:
+`POST /api/v1/tasks/x/comments` with no token still answered `404` (the route is not on the live app yet; a deployed one answers `401`),
+`/api/health` answered `ok`. CI was green on the PR's last commit before the merge. After the «Redeploy»: `/api/health` answers `ok`, that same
+call answers `401`, a sign-in, one sent message, then on «الإعدادات ← توكنات الأنظمة» (under «لوحة التحكم ← إعدادات الشركة» when the
+panel's switch is on) pick «الميديا باير»: six scopes and the ⚠️ line under them.
+⚠️ A token made before this batch does not hold the new scope: the comment route answers `403` to it. 🔧 The owner makes ONE new token there
+(same space) that holds all six, pastes it into the media buyer's settings and revokes the old one; the media buyer's session then follows
+step 3b of `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md`.
+⚠️ The new token lets that system write a comment on a card in the name of any person of its space (the app's own rules judge each one; a card of
+another space, or one «المعنيين بس» that the system did not create, stays invisible). 🔧 Every comment is in the audit log with the token (never its
+text), and revoking the token stops it at once. Way back: revoke the token; or revert the merge of #402 and «Redeploy»: nothing was migrated.
