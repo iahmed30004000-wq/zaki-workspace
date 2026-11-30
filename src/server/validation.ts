@@ -82,9 +82,22 @@ export const registerSchema = z
       : { mode: "create" as const, email: v.email, name: v.name, password: v.password, jobTitle: v.jobTitle, orgName: v.orgName! },
   );
 
+/**
+ * The person's OWN job title (`PATCH /api/me`). Not `jobTitleShape`: at registration an empty field means
+ * «nothing given», but on the profile it is how a person REMOVES their title. So here:
+ * absent = unchanged (`undefined`), empty or only spaces = remove it (`null`), anything else = the same
+ * 2 to 60 characters as everywhere.
+ */
+const ownJobTitleShape = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(z.string().min(2, "jobTitle.min2").max(60, "jobTitle.max60").nullable())
+  .optional();
+
 export const profileSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
-  jobTitle: jobTitleShape,
+  jobTitle: ownJobTitleShape,
   bio: z.string().trim().max(500, "bio.max500").nullable().optional(),
   locale: z.literal("ar").optional(),
 });

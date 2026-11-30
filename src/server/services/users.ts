@@ -15,7 +15,7 @@ import { taskParticipantFilter } from "@/server/services/team-scope";
 
 export interface ProfilePatch {
   name?: string;
-  jobTitle?: string;
+  jobTitle?: string | null; // `null` removes the title; absent leaves it as it is
   bio?: string | null;
   locale?: string;
 }
