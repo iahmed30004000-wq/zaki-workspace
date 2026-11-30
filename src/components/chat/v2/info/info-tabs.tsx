@@ -4,7 +4,7 @@ import React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText, Film, Headphones, Image as ImageIcon, Link2, Pin, Play, Ticket, Users } from "lucide-react";
+import { CheckCircle2, FileText, Film, Headphones, Image as ImageIcon, ImagePlay, Link2, Music, Pin, Play, Ticket, Users } from "lucide-react";
 import type { ConversationHeaderDto } from "@/server/chat/dto";
 import type { LinkItemDto, MediaItemDto, MediaPageDto, WorkTaskDto, WorkTicketDto } from "@/server/chat/media";
 import { Avatar } from "@/components/ui/avatar";
@@ -39,7 +39,7 @@ const whenOf = (at: string): string => (dayDiff(at) === 0 ? fmtTime(at) : fmtSho
 const NO_MESSAGES: never[] = [];
 
 /**
- * C3d + S5.4 — THE INFO PANEL'S TABS «الوسائط · الملفات · الروابط · الصوتيات · الأعضاء · الشغل · المثبّتة».
+ * C3d + S5.4 — THE INFO PANEL'S TABS «الوسائط · الملفات · الروابط · الموسيقى · الصوتيات · الصور المتحركة · الأعضاء · الشغل · المثبّتة».
  *
  * S5.4: the first four are ALWAYS drawn and each says in its own words when there is nothing (a count of zero asks the server for nothing and says it at once; a
  * count that is not known yet says «عم نحمّل…», never «empty» from a guess); «الأعضاء» is drawn for a topic or a group; the old «الشغل» and «المثبّتة» are drawn only
@@ -213,7 +213,7 @@ export function InfoTabs({ header, people = null, initialTab, phone = false, onC
   );
 }
 
-const TAB_ICONS = { media: ImageIcon, files: FileText, links: Link2, voice: Headphones, members: Users } as const;
+const TAB_ICONS = { media: ImageIcon, files: FileText, links: Link2, music: Music, voice: Headphones, gifs: ImagePlay, members: Users } as const;
 
 function TabButton({ tab, selected, onSelect, phone = false }: { tab: InfoTab; selected: boolean; onSelect: () => void; /** a pill of the phone's row: its number is in the page's bar, not here */ phone?: boolean }) {
   return (
@@ -239,7 +239,7 @@ function TabButton({ tab, selected, onSelect, phone = false }: { tab: InfoTab; s
 }
 
 /** What a tab says when there is nothing in it: the tab's own icon and sentence. */
-function Empty({ tab, children }: { tab: "media" | "files" | "links" | "voice" | "members"; children?: React.ReactNode }) {
+function Empty({ tab, children }: { tab: PagedTab | "members"; children?: React.ReactNode }) {
   return (
     <div data-info-empty={tab} className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-fg-muted">
       {React.createElement(TAB_ICONS[tab], { "aria-hidden": true, className: "size-8" })}
@@ -249,7 +249,7 @@ function Empty({ tab, children }: { tab: "media" | "files" | "links" | "voice" |
   );
 }
 
-// ───────────────────────────── the four paged tabs ─────────────────────────────
+// ───────────────────────────── the paged tabs ─────────────────────────────
 
 /** `count` is what the counts door said for this tab (null: not known yet). Zero asks for nothing and says «empty» at once. */
 function PagedPanel({ header, tab, jump, count, phone, desk }: { header: ConversationHeaderDto; tab: PagedTab; jump: (messageId: string) => void; count: number | null; phone: boolean; desk: boolean }) {
@@ -285,8 +285,13 @@ function PagedPanel({ header, tab, jump, count, phone, desk }: { header: Convers
         <Empty tab={tab} />
       ) : tab === "media" ? (
         <MediaGrid header={header} items={items} />
+      ) : tab === "gifs" ? (
+        // «GIF»: the same grid and the same viewer, fed by the list of GIFs alone (the server chose them by what the file IS)
+        <MediaGrid header={header} items={items} />
       ) : tab === "files" ? (
         <FileRows items={items} jump={jump} />
+      ) : tab === "music" ? (
+        <MusicRows items={items} jump={jump} />
       ) : tab === "voice" ? (
         phone ? <PhoneVoiceRows items={items} jump={jump} /> : <VoiceRows items={items} jump={jump} />
       ) : phone ? (
@@ -434,6 +439,36 @@ function VoiceRows({ items, jump }: { items: MediaItemDto[]; jump: (messageId: s
               <ShowButton messageId={item.messageId} jump={jump} />
             </span>
             {src ? <audio controls preload="none" src={src} aria-label={ct("chatinfo.voice.player", { name: item.attachment.name })} className="h-10 w-full" /> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** «الموسيقى»: every sound that is not a recorded voice note, under its own name (a song has one; a voice note does not), played where it is listed. */
+function MusicRows({ items, jump }: { items: MediaItemDto[]; jump: (messageId: string) => void }) {
+  return (
+    <ul data-info-music="" className="divide-y divide-border">
+      {items.map((item) => {
+        const src = safeMediaUrl(item.attachment.url);
+        const length = durationLabel(item.attachment.durationMs);
+        return (
+          <li key={item.id} data-info-music-row={item.id} className="flex flex-col gap-1 py-2">
+            <span className="flex items-center gap-3 px-2">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
+                <Music className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <bdi className="block truncate text-sm font-semibold">{item.attachment.name}</bdi>
+                <span className="block truncate text-xs text-fg-muted">
+                  {length ? <>{length} · </> : null}
+                  {fmtSize(item.attachment.size)} · <bdi>{item.authorName}</bdi> · {whenOf(item.at)}
+                </span>
+              </span>
+              <ShowButton messageId={item.messageId} jump={jump} />
+            </span>
+            {src ? <audio controls preload="none" src={src} aria-label={ct("chatinfo.music.player", { name: item.attachment.name })} className="h-10 w-full" /> : null}
           </li>
         );
       })}

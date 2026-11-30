@@ -23,7 +23,10 @@ import { canReadTicket } from "@/server/services/tickets";
  *    the videos together (what the viewer steps through). `LINK` (S5.4) is EVERY web address found in the words of a message that is not deleted and not a system
  *    line, newest first, one row per page (`linksOfBody`); a card's title and picture are added only from an OK preview of THAT address while the link-preview
  *    switches are on (the same two switches that decide whether the card is drawn at all). The address itself is the message's own text, so it is listed either way.
- *  - counts: one number per kind, by the same rule (the tabs are always drawn; the number is what they show).
+ *    `GIF` (a picture whose sniffed type is a GIF), `MUSIC` (a sound that is not a recorded voice note) and `VOICE` (a recorded voice note) are filters of the same
+ *    rows by what the file IS; they add no column and no list of their own.
+ *  - counts: one number per kind, by the same rule (the tabs are always drawn; the number is what they show), and `parts`: how many of the pictures are GIFs and
+ *    how many of the sounds are music.
  *  - work: the tasks and tickets made from a message of THIS conversation (a message that was deleted since leaves no row here, as it leaves no chip on the
  *    screen). A task by P0.2's rule (`taskVisibleWhere`: a private task is not even counted for a person it does not concern), a ticket by the ticket door's own
  *    reader rule (`canReadTicket`); a guest learns of neither (as on the message chips).
@@ -35,7 +38,7 @@ export const WORK_MAX = 50;
 /** How many ticket rows are read before the reader rule is applied (the rule is a verdict per row, so the read is wider than what is shown). */
 const TICKETS_READ = 400;
 
-export const MEDIA_KINDS = ["IMAGE", "VIDEO", "FILE", "AUDIO", "LINK", "MEDIA"] as const;
+export const MEDIA_KINDS = ["IMAGE", "VIDEO", "FILE", "AUDIO", "LINK", "MEDIA", "GIF", "MUSIC", "VOICE"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 /** `kind` + `before` + `limit` for a page; `counts=1` alone for the numbers. One of the two is required. */
@@ -85,7 +88,11 @@ export interface MediaPageDto {
   next: string | null;
 }
 
-export type MediaCountsDto = { counts: { IMAGE: number; VIDEO: number; FILE: number; AUDIO: number; LINK: number } };
+/**
+ * `counts`: one number per kind, as ever. `parts` (the computer's «GIF» and «الموسيقى» tabs): how many of those pictures are GIFs and how many of those sounds are
+ * NOT a recorded voice note. They are parts of `IMAGE` and `AUDIO`, never added on top; an older page that reads only `counts` is untouched.
+ */
+export type MediaCountsDto = { counts: { IMAGE: number; VIDEO: number; FILE: number; AUDIO: number; LINK: number }; parts?: { GIF: number; MUSIC: number } };
 
 const CAPTION_MAX = 1000;
 
@@ -100,28 +107,50 @@ async function readable(ctx: OrgAccessContext, conversationId: string): Promise<
 /** The messages whose attachments may be listed: of this conversation, not deleted, not a system line, and not hidden by this person for themselves (S5.7, «حذف عندي»). */
 const listable = (orgId: string, conversationId: string, userId: string): Prisma.ChatMessageWhereInput => ({ orgId, conversationId, deletedAt: null, kind: { not: "SYSTEM" }, ...notHiddenFor(userId) });
 
-const KINDS_OF: Record<Exclude<MediaKind, "LINK">, string[]> = { IMAGE: ["IMAGE"], VIDEO: ["VIDEO"], FILE: ["FILE"], AUDIO: ["AUDIO"], MEDIA: ["IMAGE", "VIDEO"] };
+/** The stored purpose of a recorded voice note (`src/server/chat/attachments.ts` writes the attachment's kind from it). */
+const VOICE_PURPOSE = "VOICE";
+/** The sniffed type of a GIF (the server's own, never the client's claim). */
+const GIF_MIME = "image/gif";
+
+/**
+ * What each list holds, as a filter on the attachment and its file. `GIF`, `MUSIC` and `VOICE` need no column of their own: a GIF is a picture whose sniffed type
+ * is a GIF, a recorded voice note is a sound whose file was uploaded as one (purpose VOICE), and every other sound (a song, a recording somebody attached) is music.
+ */
+const FILTER_OF: Record<Exclude<MediaKind, "LINK">, { kinds: string[]; file?: Prisma.StoredFileWhereInput }> = {
+  IMAGE: { kinds: ["IMAGE"] },
+  VIDEO: { kinds: ["VIDEO"] },
+  FILE: { kinds: ["FILE"] },
+  AUDIO: { kinds: ["AUDIO"] },
+  MEDIA: { kinds: ["IMAGE", "VIDEO"] },
+  GIF: { kinds: ["IMAGE"], file: { mimeType: GIF_MIME } },
+  MUSIC: { kinds: ["AUDIO"], file: { purpose: { not: VOICE_PURPOSE } } },
+  VOICE: { kinds: ["AUDIO"], file: { purpose: VOICE_PURPOSE } },
+};
 
 export async function listConversationMedia(ctx: OrgAccessContext, conversationId: string, query: MediaQuery): Promise<MediaPageDto | MediaCountsDto> {
   await readable(ctx, conversationId);
   const messages = listable(ctx.orgId, conversationId, ctx.userId);
 
   if (query.counts === "1" && query.kind === undefined) {
-    const [groups, links] = await Promise.all([
+    // the same rule as the lists (`FILTER_OF`), so a tab's number is what its list holds
+    const part = (kind: "GIF" | "MUSIC") => db.messageAttachment.count({ where: { kind: { in: FILTER_OF[kind].kinds }, message: messages, file: { orgId: ctx.orgId, deletedAt: null, ...FILTER_OF[kind].file } } });
+    const [groups, links, gifs, music] = await Promise.all([
       db.messageAttachment.groupBy({ by: ["kind"], where: { message: messages, file: { orgId: ctx.orgId, deletedAt: null } }, _count: { _all: true } }),
       linkCount(ctx.orgId, conversationId, ctx.userId),
+      part("GIF"),
+      part("MUSIC"),
     ]);
     const counts = { IMAGE: 0, VIDEO: 0, FILE: 0, AUDIO: 0, LINK: links };
     for (const g of groups) if (g.kind === "IMAGE" || g.kind === "VIDEO" || g.kind === "FILE" || g.kind === "AUDIO") counts[g.kind] = g._count._all;
-    return { counts };
+    return { counts, parts: { GIF: gifs, MUSIC: music } };
   }
 
   const kind = query.kind as MediaKind;
   const limit = Math.min(Math.max(query.limit ?? MEDIA_PAGE_DEFAULT, 1), MEDIA_PAGE_MAX);
-  return kind === "LINK" ? listLinks(ctx, conversationId, query.before, limit) : listAttachments(ctx, conversationId, KINDS_OF[kind], query.before, limit);
+  return kind === "LINK" ? listLinks(ctx, conversationId, query.before, limit) : listAttachments(ctx, conversationId, FILTER_OF[kind], query.before, limit);
 }
 
-async function listAttachments(ctx: OrgAccessContext, conversationId: string, kinds: string[], before: string | undefined, limit: number): Promise<MediaPageDto> {
+async function listAttachments(ctx: OrgAccessContext, conversationId: string, filter: { kinds: string[]; file?: Prisma.StoredFileWhereInput }, before: string | undefined, limit: number): Promise<MediaPageDto> {
   const messages = listable(ctx.orgId, conversationId, ctx.userId);
   // the cursor is the attachment's `(message time, id)`: two pictures of the same instant (an album) are ordered by id, so a page can end between them
   let cursor: Prisma.MessageAttachmentWhereInput | null = null;
@@ -131,7 +160,7 @@ async function listAttachments(ctx: OrgAccessContext, conversationId: string, ki
     cursor = { OR: [{ message: { createdAt: { lt: anchor.message.createdAt } } }, { message: { createdAt: anchor.message.createdAt }, id: { lt: anchor.id } }] };
   }
   const rows = await db.messageAttachment.findMany({
-    where: { kind: { in: kinds }, message: messages, file: { orgId: ctx.orgId, deletedAt: null }, ...(cursor ? { AND: [cursor] } : {}) },
+    where: { kind: { in: filter.kinds }, message: messages, file: { orgId: ctx.orgId, deletedAt: null, ...filter.file }, ...(cursor ? { AND: [cursor] } : {}) },
     orderBy: [{ message: { createdAt: "desc" } }, { id: "desc" }],
     take: limit + 1,
     select: {

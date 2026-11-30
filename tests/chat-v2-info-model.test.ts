@@ -146,7 +146,7 @@ describe("C3d — which tabs exist", () => {
     const tabs = tabsOf({ counts: { ...noCounts, IMAGE: 2, VIDEO: 1, AUDIO: 3 }, work: { tasks: 1, tickets: 2 }, pinned: 4, members: null });
     expect(tabs.map((t) => [t.id, t.count])).toEqual([["media", 3], ["files", 0], ["links", 0], ["voice", 3], ["work", 3], ["pinned", 4]]);
     expect(tabs.map((t) => t.labelKey)).toEqual(["chatinfo.tab.media", "chatinfo.tab.files", "chatinfo.tab.links", "chatinfo.tab.voice", "chatinfo.tab.work", "chatinfo.tab.pinned"]);
-    expect(INFO_TAB_ORDER).toEqual(["media", "files", "links", "voice", "groups", "members", "work", "pinned"]);
+    expect(INFO_TAB_ORDER).toEqual(["media", "files", "links", "music", "voice", "gifs", "groups", "members", "work", "pinned"]);
     for (const id of INFO_TAB_ORDER) expect(AR[tabLabelKey(id)], id).toBeTruthy();
   });
 
@@ -174,7 +174,7 @@ describe("C3d — which tabs exist", () => {
   it("the addresses: the page of a tab (with a cursor), the counts, the work — and only an ordinary web address is opened from a link row", () => {
     expect(isPagedTab("media") && isPagedTab("files") && isPagedTab("links") && isPagedTab("voice")).toBe(true);
     expect(isPagedTab("work") || isPagedTab("pinned")).toBe(false);
-    expect(TAB_KIND).toEqual({ media: "MEDIA", files: "FILE", links: "LINK", voice: "AUDIO" });
+    expect(TAB_KIND).toEqual({ media: "MEDIA", files: "FILE", links: "LINK", music: "MUSIC", voice: "VOICE", gifs: "GIF" });
     expect(mediaPageUrl("c 1", "MEDIA")).toBe("/api/chat/conversations/c%201/media?kind=MEDIA");
     expect(mediaPageUrl("c1", "FILE", "a/b")).toBe("/api/chat/conversations/c1/media?kind=FILE&before=a%2Fb");
     expect(mediaCountsUrl("c1")).toBe("/api/chat/conversations/c1/media?counts=1");

@@ -10,15 +10,22 @@ import { TG_MOTION } from "@/lib/chat/v2/phone/motion";
  * stay and are drawn only when they have something. The counts come from `GET …/media?counts=1` (one request), the work from `GET …/media/work`, the pinned from
  * the header the cache already holds, the members from the people the existing detail door gave.
  */
-export type InfoTabId = "media" | "files" | "links" | "voice" | "groups" | "members" | "work" | "pinned";
+export type InfoTabId = "media" | "files" | "links" | "music" | "voice" | "gifs" | "groups" | "members" | "work" | "pinned";
 
-export const INFO_TAB_ORDER: readonly InfoTabId[] = ["media", "files", "links", "voice", "groups", "members", "work", "pinned"];
+/**
+ * «الموسيقى» and «GIF» (the computer's reference): two more lists of the same media route, drawn ONLY when they hold something (a conversation with no song has no
+ * music tab). They are parts of what the route already counted: a GIF is one of the pictures (it stays among «الوسائط» too, where the viewer steps through it), and
+ * the music is every sound that is not a recorded voice note — so «الصوتيات» is the voice notes alone once the route says how many sounds are music.
+ */
+export const INFO_TAB_ORDER: readonly InfoTabId[] = ["media", "files", "links", "music", "voice", "gifs", "groups", "members", "work", "pinned"];
 
 const LABELS: Record<InfoTabId, string> = {
   media: "chatinfo.tab.media",
   files: "chatinfo.tab.files",
   links: "chatinfo.tab.links",
+  music: "chatinfo.tab.music",
   voice: "chatinfo.tab.voice",
+  gifs: "chatinfo.tab.gifs",
   groups: "chatinfo.tab.groups",
   members: "chatprof.tab.members",
   work: "chatinfo.tab.work",
@@ -32,16 +39,22 @@ const ALWAYS: readonly InfoTabId[] = ["media", "files", "links", "voice"];
 export const tabLabelKey = (id: InfoTabId): string => LABELS[id];
 
 /** The dictionary key of a tab's empty sentence (the four content tabs and the members). */
-export const emptyKeyOf = (id: "media" | "files" | "links" | "voice" | "members"): string => `chatprof.empty.${id}`;
+export const emptyKeyOf = (id: "media" | "files" | "links" | "music" | "voice" | "gifs" | "members"): string => `chatprof.empty.${id}`;
 
 /** What the media route is asked for by a tab (the work and the pinned tabs have no page of the media route). */
-export const TAB_KIND = { media: "MEDIA", files: "FILE", links: "LINK", voice: "AUDIO" } as const satisfies Partial<Record<InfoTabId, string>>;
+export const TAB_KIND = { media: "MEDIA", files: "FILE", links: "LINK", music: "MUSIC", voice: "VOICE", gifs: "GIF" } as const satisfies Partial<Record<InfoTabId, string>>;
 export type PagedTab = keyof typeof TAB_KIND;
 export const isPagedTab = (id: InfoTabId): id is PagedTab => id in TAB_KIND;
 
+/** The route's numbers as the tabs read them: the five kinds, plus how many of the pictures are GIFs and how many of the sounds are music (left out: none known). */
+export type TabCounts = MediaCountsDto["counts"] & { GIF?: number; MUSIC?: number };
+
+/** One object for the tabs out of the route's answer (`parts` is absent from an older server: then there is no GIF and no music tab, as before). */
+export const tabCountsOf = (dto: MediaCountsDto): TabCounts => ({ ...dto.counts, ...(dto.parts ? { GIF: dto.parts.GIF, MUSIC: dto.parts.MUSIC } : {}) });
+
 export interface InfoTabFacts {
   /** the media route's counts, or null while they are not known (a tab is never drawn from a guess) */
-  counts: MediaCountsDto["counts"] | null;
+  counts: TabCounts | null;
   /** the work tab's rows (tasks and tickets this person may see), or null while not known */
   work: { tasks: number; tickets: number } | null;
   /** the pinned messages of the header */
@@ -62,11 +75,15 @@ export interface InfoTab {
 /** The tabs of the panel in the order above: the always-drawn ones, the members where there are people, the work and the pinned only with data. */
 export function tabsOf(facts: InfoTabFacts): InfoTab[] {
   const counts = facts.counts;
+  // the music is a PART of the sounds: what is left of them is the recorded voice notes (never below zero, whatever an answer says)
+  const music = Math.max(0, Math.min(counts?.MUSIC ?? 0, counts?.AUDIO ?? 0));
   const numbers: Record<InfoTabId, number> = {
     media: counts ? counts.IMAGE + counts.VIDEO : 0,
     files: counts?.FILE ?? 0,
     links: counts?.LINK ?? 0,
-    voice: counts?.AUDIO ?? 0,
+    music,
+    voice: (counts?.AUDIO ?? 0) - music,
+    gifs: Math.max(0, counts?.GIF ?? 0),
     groups: facts.common ?? 0,
     members: facts.members ?? 0,
     work: facts.work ? facts.work.tasks + facts.work.tickets : 0,
