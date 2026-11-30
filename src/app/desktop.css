@@ -1474,24 +1474,24 @@
     border-radius: 15px;
     box-shadow: 0 1px 2px rgb(114 114 114 / 0.25);
   }
-  /* on the writer's side the corners that touch a neighbour are 6 (mine stands at the inline end, the others at the start) */
-  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
+  /* on the writer's side the corners that touch a neighbour are 6 (mine stand at the right, the others at the left, as in the reference 5.6) */
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
     border-start-end-radius: 6px;
   }
-  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
     border-end-end-radius: 6px;
   }
-  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-first]) {
     border-start-start-radius: 6px;
   }
-  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare]):not([data-run-last]) {
     border-end-start-radius: 6px;
   }
   /* the last of a run has our own tail, 9 by 18, in the bubble's colour (a message that mentions me keeps its see-through tint and a small corner) */
-  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
     border-end-end-radius: 0;
   }
-  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me]) {
     border-end-start-radius: 0;
   }
   [data-chat-shell="desktop"] [data-message-row] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
@@ -1502,15 +1502,15 @@
     height: 18px;
     pointer-events: none;
   }
-  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
+  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
     left: -9px;
-    background: rgb(var(--bubble-out));
+    background: rgb(var(--bubble-in));
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M9 0V18H0C5.5 14.5 9 8 9 0Z'/%3E%3C/svg%3E") no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M9 0V18H0C5.5 14.5 9 8 9 0Z'/%3E%3C/svg%3E") no-repeat;
   }
-  [data-chat-shell="desktop"] [data-message-row="other"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
+  [data-chat-shell="desktop"] [data-message-row="mine"] article[data-message-id]:not([data-round-note], [data-tg-bare])[data-run-last]:not([data-mentions-me])::after {
     right: -9px;
-    background: rgb(var(--bubble-in));
+    background: rgb(var(--bubble-out));
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M0 0V18H9C3.5 14.5 0 8 0 0Z'/%3E%3C/svg%3E") no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 18'%3E%3Cpath d='M0 0V18H9C3.5 14.5 0 8 0 0Z'/%3E%3C/svg%3E") no-repeat;
   }
@@ -1917,6 +1917,59 @@
     [data-chat-shell="desktop"] :is([data-dk-selection], [data-select-check]) {
       animation: none;
     }
+  }
+}
+
+/* ═════════ the sides of the conversation, and the box to write in, as in the reference (5.6, 5.7) ═════════ */
+@media (min-width: 768px) {
+  /* mine at the right, the others at the left: the whole line is mirrored, so the bubble, its writer's picture, its buttons and the picking circle change sides together. The words keep reading right to left (each bubble says so itself) */
+  [data-chat-shell="desktop"] [data-message-row] {
+    direction: ltr;
+  }
+  [data-chat-shell="desktop"] [data-message-row] [data-readers] > :not(button) {
+    direction: rtl;
+  }
+  [data-chat-shell="desktop"] [data-pending-message] article {
+    border-end-start-radius: 6px;
+    border-end-end-radius: 17px;
+  }
+
+  /* one capsule for the whole line, as the reference photographed it: the round button inside it at the right, the paperclip at the far left */
+  [data-chat-shell="desktop"] [data-composer-row] {
+    flex-direction: row-reverse;
+    gap: 0;
+    padding: 4px;
+    border-radius: 24px;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 1px 8px 1px rgb(0 0 0 / 0.12);
+  }
+  [data-chat-shell="desktop"] [data-composer-row] > [data-composer-pill] {
+    padding-block: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-chat-shell="desktop"] [data-composer-row] > button[data-composer-face] {
+    width: 40px;
+    height: 40px;
+    box-shadow: none;
+  }
+  /* the little word over the microphone stays over it */
+  [data-chat-shell="desktop"] [data-composer-row] > [data-mic-tip] {
+    left: auto;
+    right: 0;
+  }
+  /* the line of a reply or an edit is the capsule's upper part */
+  [data-chat-shell="desktop"] [data-composer-surface] > :is([data-reply-bar], [data-edit-bar]):has(+ [data-composer-row]) {
+    margin-bottom: -0.5rem;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    background: rgb(var(--surface-1));
+    box-shadow: 0 -1px 8px -1px rgb(0 0 0 / 0.1);
+  }
+  [data-chat-shell="desktop"] [data-composer-surface] > :is([data-reply-bar], [data-edit-bar]) + [data-composer-row] {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    box-shadow: 0 5px 8px -2px rgb(0 0 0 / 0.12);
   }
 }
 
