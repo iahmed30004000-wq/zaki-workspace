@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  * the module itself, `currentUser` (which reads it), and the route of /mcp (which sets it, after the token passed the door).
  */
 const ROOT = path.resolve(__dirname, "..");
-const ALLOWED = new Set(["src/server/acting-as.ts", "src/server/auth.ts", "src/app/mcp/route.ts", "src/server/door/structure-auth.ts"]);
+const ALLOWED = new Set(["src/server/acting-as.ts", "src/server/auth.ts", "src/app/mcp/route.ts", "src/server/door/structure-auth.ts", "src/server/door/work-acting.ts"]);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -49,5 +49,51 @@ describe("the chat-structure gate lends an identity only after the door", () => 
     expect(gate).toContain("runAsUser(who.issuerId");
     // a bad token is refused: there is no fallback to the cookie after it
     expect(gate).toMatch(/header === null/);
+  });
+});
+
+describe("the v1 work extension lends an identity for two app routes only, to a person the door chose", () => {
+  const acting = readFileSync(path.join(ROOT, "src/server/door/work-acting.ts"), "utf8");
+  const work = readFileSync(path.join(ROOT, "src/server/services/api-door-work.ts"), "utf8");
+
+  it("work-acting.ts runs exactly the app's move route and the owner-board route, and reads no token and no database itself", () => {
+    expect(acting.match(/runAsUser\(/g)).toHaveLength(2);
+    expect(acting).toContain("runAsUser(personId, async () => answerOf(await (moveRoute.POST");
+    expect(acting).toContain("runAsUser(makerId, async () => answerOf(await (ownerBoardRoute.GET");
+    expect(acting).not.toMatch(/from "@\/server\/db"/);
+    expect(acting).not.toContain("authorization");
+  });
+
+  it("only the door's work service calls it: a move after the card was read and the mover resolved, the numbers as the token's MAKER", () => {
+    const callers = walk(path.join(ROOT, "src"))
+      .filter((f) => /door\/work-acting/.test(readFileSync(f, "utf8")))
+      .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"));
+    expect(callers).toEqual(["src/server/services/api-door-work.ts"]);
+    const moveAt = work.indexOf("await moveCardAs(moverId,");
+    expect(moveAt).toBeGreaterThan(-1);
+    expect(work.indexOf("await readableWhere(who)] }, select: { id: true, boardId: true, columnId: true } })")).toBeLessThan(moveAt);
+    expect(work.indexOf("const moverId = await resolveMover(who, input.actorUserId);")).toBeGreaterThan(-1);
+    expect(work.indexOf("const moverId = await resolveMover(who, input.actorUserId);")).toBeLessThan(moveAt);
+    expect(work.match(/moveCardAs\(/g)).toHaveLength(1);
+    expect(work).toContain("await ownerBoardAs(who.makerId, window)");
+    expect(work.match(/ownerBoardAs\(/g)).toHaveLength(1);
+  });
+
+  it("every route of the extension passes the door (with its scope) before it touches the service", () => {
+    const routes: [string, string, string][] = [
+      ["src/app/api/v1/boards/[id]/tasks/route.ts", '"tasks.read.all"', "doorBoardTasks("],
+      ["src/app/api/v1/tasks/[id]/move/route.ts", '"tasks.move"', "doorMoveTask("],
+      ["src/app/api/v1/tasks/[id]/activity/route.ts", '"tasks.read"', "doorTaskActivity("],
+      ["src/app/api/v1/tasks/changes/route.ts", '"tasks.read"', "doorTaskChanges("],
+      ["src/app/api/v1/people/stats/route.ts", '"people.stats.read"', "doorPeopleStats("],
+      ["src/app/api/v1/tasks/[id]/route.ts", '"tasks.read"', "doorReadTask("],
+    ];
+    for (const [file, scope, service] of routes) {
+      const text = readFileSync(path.join(ROOT, file), "utf8");
+      const gate = text.indexOf(`authenticateDoor(req, requestId, ${scope})`);
+      expect(gate, file).toBeGreaterThan(-1);
+      expect(text.lastIndexOf(service), file).toBeGreaterThan(gate);
+      expect(text, file).not.toContain("acting-as");
+    }
   });
 });

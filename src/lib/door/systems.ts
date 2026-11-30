@@ -4,7 +4,10 @@ import type { DoorPermission } from "@/server/door/tokens";
  * The systems that may hold a token of the door (W1, «الإعدادات ← توكنات الأنظمة»). Each system has a fixed name and fixed scopes: the owner picks the
  * system, never the scopes, so a token made here can never be wider than what its system's contract needs.
  *
- * «الميديا باير» (contract `workspace-mediabuyer.v1`, repository zaki-mediabuyer): creates a person's open task and reads its status. Nothing else.
+ * «الميديا باير» (contract `workspace-mediabuyer.v1`, repository zaki-mediabuyer): a person's task there IS its Workspace card. It creates the card, reads the open
+ * cards of its space and their log, moves a card in the name of the person who moved it, and reads the people numbers of «لوحة المالك»
+ * (docs/contracts/workspace-door.v1.md, section 12). No message, no price, no private card.
+ * ⚠️ A token made BEFORE 2026-11-30 keeps the two scopes it was born with. 🔧 The owner makes a new one on «توكنات الأنظمة» and revokes the old.
  */
 export interface DoorSystem {
   key: string;
@@ -14,7 +17,7 @@ export interface DoorSystem {
 }
 
 export const DOOR_SYSTEMS: readonly DoorSystem[] = [
-  { key: "mediabuyer", name: "الميديا باير", permissions: ["tasks.write", "tasks.read"] },
+  { key: "mediabuyer", name: "الميديا باير", permissions: ["tasks.write", "tasks.read", "tasks.read.all", "tasks.move", "people.stats.read"] },
   // the MCP server (docs/contracts/mcp.md): Claude logs the scheduled operations as tasks, comments and chat messages, in the name of whoever made the token
   { key: "claude-mcp", name: "Claude (MCP)", permissions: ["mcp.tasks", "mcp.chat"] },
   // «ميوز»: builds the structure of the chat (groups of topics) by the API alone; reads and writes no message (docs/contracts/chat-groups.md)

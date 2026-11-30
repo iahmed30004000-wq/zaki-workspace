@@ -10,6 +10,7 @@ import {
   requestHash,
   stableStringify,
   storedIdempotencyKey,
+  moveBodySchema,
   taskBodySchema,
 } from "@/server/door/payload";
 
@@ -94,6 +95,25 @@ describe("the task body", () => {
 
   it("refuses customer data by key name here too", () => {
     expect(parseDoorBody(taskBodySchema, { title: "t", boardId: "b1", customerName: "x" })).toMatchObject({ ok: false, code: "door.customer_data_rejected" });
+  });
+});
+
+describe("the move body (section 12)", () => {
+  it("needs a column; the place and the person who moved are optional", () => {
+    expect(parseDoorBody(moveBodySchema, { columnId: "c1" }).ok).toBe(true);
+    expect(parseDoorBody(moveBodySchema, { columnId: "c1", position: 0, actorUserId: "u1" })).toMatchObject({ ok: true, data: { columnId: "c1", position: 0, actorUserId: "u1" } });
+    for (const body of [{}, { position: 0 }, { columnId: "" }, { columnId: "c1", position: -1 }, { columnId: "c1", position: 1.5 }, { columnId: "c1", position: 10_001 }, { columnId: "c1", actorUserId: "" }, { columnId: "c".repeat(65) }]) {
+      expect(parseDoorBody(moveBodySchema, body).ok, JSON.stringify(body)).toBe(false);
+    }
+  });
+
+  it("is strict: it cannot assign, rename, retitle or name a space; a NUL and a customer field are refused", () => {
+    for (const extra of [{ assigneeId: "u1" }, { title: "x" }, { workspaceId: "w1" }, { boardId: "b1" }, { index: 0 }, { completedAt: "2026-11-30" }]) {
+      expect(parseDoorBody(moveBodySchema, { columnId: "c1", ...extra }).ok, JSON.stringify(extra)).toBe(false);
+    }
+    expect(parseDoorBody(moveBodySchema, { columnId: `c${String.fromCharCode(0)}1` }).ok).toBe(false);
+    expect(parseDoorBody(moveBodySchema, { columnId: "c1", actorUserId: `u${String.fromCharCode(0)}` }).ok).toBe(false);
+    expect(parseDoorBody(moveBodySchema, { columnId: "c1", actorName: "x" })).toMatchObject({ ok: false, code: "door.customer_data_rejected" });
   });
 });
 

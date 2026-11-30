@@ -4,7 +4,7 @@ import { ForbiddenError, NotFoundError } from "@/server/auth";
 import { assertCan, type Actor } from "@/server/policy/actor";
 import { accessibleWorkspaceIds } from "@/server/services/access";
 import { assertFeatureOn, isFeatureOn } from "@/server/services/features";
-import { DOOR_PERMISSIONS, generateToken, isDoorPermission, type DoorPermission } from "@/server/door/tokens";
+import { DOOR_PERMISSIONS, generateToken, isDoorPermission, isSystemOnlyPermission, type DoorPermission } from "@/server/door/tokens";
 import { usableAgent } from "@/server/door/acting-agent";
 
 /**
@@ -119,6 +119,8 @@ export async function createApiToken(actor: Actor, input: CreateApiTokenInput): 
   if (actor.isExternal) throw new ForbiddenError("insufficient_role");
   const permissions = [...new Set(input.permissions)].filter(isDoorPermission);
   if (permissions.length === 0 || permissions.length !== new Set(input.permissions).size) throw new ForbiddenError("door.err.permissions");
+  // a scope of a system (reading everybody's cards, moving in a person's name, the people numbers) is never picked by hand: «توكنات الأنظمة» only, the owner's page
+  if (!input.system && permissions.some(isSystemOnlyPermission)) throw new ForbiddenError("door.err.system_only");
   // the space must be one the maker reaches: the same rule that decides what they open (an ADMIN inherits nothing)
   const reach = await accessibleWorkspaceIds(actor.userId);
   const space = reach.includes(input.workspaceId)

@@ -119,6 +119,18 @@ export const taskBodySchema = z
   .strict();
 export type TaskBody = z.infer<typeof taskBodySchema>;
 
+/** `POST /api/v1/tasks/:id/move` (section 12 of the contract): the column, optionally the place in it, optionally the person who moved it. */
+export const moveBodySchema = z
+  .object({
+    columnId: text().pipe(z.string().min(1).max(64)),
+    /** 0-based place in the destination column; absent: the end. */
+    position: z.number().int().min(0).max(10_000).optional(),
+    /** The Workspace id of the person who moved the card (an opaque id, as `GET /api/v1/people/stats` gives it). Absent: the token's own identity. */
+    actorUserId: text().pipe(z.string().min(1).max(64)).optional(),
+  })
+  .strict();
+export type MoveBody = z.infer<typeof moveBodySchema>;
+
 export interface FieldIssue {
   path: string;
   message: string;
@@ -150,7 +162,7 @@ export function parseDoorBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, bo
 /** The sender's `Idempotency-Key`: 8..128 of letters, digits and `. _ : -`. */
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 
-export type IdempotencyType = "idea.create" | "task.create" | "message.create";
+export type IdempotencyType = "idea.create" | "task.create" | "message.create" | "task.move";
 
 /** The stored key: the COMPANY first (one company's retry can never replace another's), then the sender (the token), the kind, the key. */
 export function storedIdempotencyKey(input: { organizationId: string; tokenId: string; type: IdempotencyType; key: string }): string {
