@@ -508,6 +508,48 @@ describe("POST /api/v1/tasks/:id/move", () => {
 // a comment
 // ---------------------------------------------------------------------------------------------
 
+describe("many door writes at the same moment", () => {
+  // the test database's pool is about nine connections: these bursts are larger than it
+  it("20 comments with different keys at once all succeed, each written once with its record and audit row; the rest of the app is not held up", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const card = await w.card({ assigneeId: w.buyer.id });
+
+    const started = Date.now();
+    const burst = Promise.all(Array.from({ length: 20 }, (_, i) => comment(token, card.id, { text: `تعليق ${i}`, actorUserId: w.buyer.id })));
+    // a plain read by somebody else, in the middle of the burst
+    const bystander = db.organization.findUnique({ where: { id: w.org.id }, select: { id: true } }).then(() => Date.now() - started);
+    const results = await burst;
+
+    expect(results.map((r) => r.status)).toEqual(Array(20).fill(201));
+    expect(await bystander).toBeLessThan(3_000);
+    expect(Date.now() - started).toBeLessThan(15_000);
+    expect(await commentsOf(card.id)).toHaveLength(20);
+    expect(new Set((await commentsOf(card.id)).map((c) => c.body)).size).toBe(20);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.commented" } })).toBe(20);
+    expect(await db.idempotencyRecord.count({ where: { organizationId: w.org.id, key: { contains: ":task.comment:" } } })).toBe(20);
+  });
+
+  it("12 moves of 12 cards at once all succeed, and 12 identical comments under ONE key write one comment", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const cards = await Promise.all(Array.from({ length: 12 }, () => w.card({ assigneeId: w.buyer.id })));
+
+    const moves = await Promise.all(cards.map((c) => move(token, c.id, { columnId: w.done.id, actorUserId: w.buyer.id })));
+    expect(moves.map((r) => r.status)).toEqual(Array(12).fill(200));
+    expect(await db.taskActivity.count({ where: { taskId: { in: cards.map((c) => c.id) }, event: "task.moved" } })).toBe(12);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.moved" } })).toBe(12);
+
+    const key = `mb-comment-${uid()}-burst`;
+    const twins = await Promise.all(Array.from({ length: 12 }, () => comment(token, cards[0]!.id, { text: "مرة وحدة", actorUserId: w.buyer.id }, key)));
+    expect(twins.map((r) => r.status)).toEqual(Array(12).fill(201));
+    expect(new Set(twins.map((r) => (r.json?.["data"] as { id: string }).id)).size).toBe(1);
+    expect(twins.filter((r) => r.headers.get("idempotent-replayed") === "true")).toHaveLength(11);
+    expect(await commentsOf(cards[0]!.id)).toHaveLength(1);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.commented" } })).toBe(1);
+  });
+});
+
 describe("POST /api/v1/tasks/:id/comments", () => {
   const TEXT = "خلصت تجهيز الحملة، ناقص الموافقة على الميزانية";
 

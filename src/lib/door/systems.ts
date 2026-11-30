@@ -6,7 +6,8 @@ import type { DoorPermission } from "@/server/door/tokens";
  *
  * «الميديا باير» (contract `workspace-mediabuyer.v1`, repository zaki-mediabuyer): a person's task there IS its Workspace card. It creates the card, reads the open
  * cards of its space and their log, moves a card in the name of the person who moved it, and reads the people numbers of «لوحة المالك»
- * (docs/contracts/workspace-door.v1.md, section 12). No price, no private card, no comment, and no description of a card it did not create (the title of a card does reach it).
+ * (docs/contracts/workspace-door.v1.md, section 12), and writes a short comment on a card in the name of the person who wrote it. No price, no private card,
+ * no reading of any comment's text, and no description of a card it did not create (the title of a card does reach it).
  * ⚠️ A token keeps the scopes it was born with: one made before a scope was added here does not hold it. 🔧 The owner makes a new one on «توكنات الأنظمة» and revokes the old.
  */
 export interface DoorSystem {

@@ -66,8 +66,9 @@ Content-Type: application/json
 - `actorUserId` only when the person is linked; without it the comment is the token's own identity. The answer is `{ id, taskId, at }`: no text comes back, and no route
   returns a comment's text. `403`, `404` and `422 door.actor_not_allowed` mean what they mean for a move.
 - **No customer data in the text**: the person's own words about the work, never a customer's name, phone or address.
-- The same `Idempotency-Key` for every retry: a retry never writes a second comment. After a `5xx`, look for the card's `task.commented` line in
-  `GET /api/v1/tasks/<id>/activity` before sending again.
+- The same `Idempotency-Key` for every retry: a retry never writes a second comment, with one exception: after a `5xx` the comment may already be written and
+  a retry writes it again, so look for the card's `task.commented` line in `GET /api/v1/tasks/<id>/activity` before sending again. A `503 door.busy` is the
+  opposite case: nothing was done, wait `Retry-After` seconds and send it again with the same key.
 
 ### 4. A change made there
 Every minute (or on the schedule this system already has), ask `GET /api/v1/tasks/changes?since=<one minute before the `at` of the last change held>` (URL-encoded) and
