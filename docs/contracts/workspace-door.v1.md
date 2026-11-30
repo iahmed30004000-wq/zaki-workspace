@@ -5,8 +5,8 @@
 > Inside `data` an *optional* field may be added; removing, renaming or retyping a field, or a new field
 > in the envelope, is `v2` (`/api/v2/...`). This file is the original; copies in other repositories are never edited.
 >
-> Code: `src/app/api/v1/**` · `src/server/services/api-door.ts` · `src/server/door/*` ·
-> tests: `tests/db/api-door.test.ts`, `tests/api-door-*.test.ts`.
+> Code: `src/app/api/v1/**` · `src/server/services/api-door.ts` · `src/server/services/api-door-work.ts` · `src/server/door/*` ·
+> tests: `tests/db/api-door.test.ts`, `tests/db/api-door-work.test.ts`, `tests/api-door-*.test.ts`.
 
 ## 1. What it is, and what it is not
 
@@ -14,7 +14,7 @@
 |---|---|
 | Direction | **into** Workspace only. Workspace's own outbound, signed deliveries (`X-Zaki-Signature`) are a different channel and are not part of this contract. |
 | Who may call | a holder of a **token** that the company's owner (or anybody holding «الربط والأتمتة», `integrations.manage`) made on the «الأتمتة» screen. |
-| What it may do | `POST /api/v1/ideas`, `GET /api/v1/ideas`, `GET /api/v1/boards`, `POST /api/v1/tasks`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`. Nothing else: no reading of the company's own work, no people, no files, no chat. |
+| What it may do | `POST /api/v1/ideas`, `GET /api/v1/ideas`, `GET /api/v1/boards`, `POST /api/v1/tasks`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}`. Nothing else: no reading of the company's own work, no people, no files, no chat. **One addition (2026-11-30), for a token that holds the system-only scopes of section 12 and for no other token:** the open cards of its space, a move, the card's log and the people numbers. No files, no chat, no price there either. |
 | Where it writes | **one space** — the one chosen when the token was made. The sender never names the space. |
 | Off by default | the company's feature switch `apiDoor` («باب الربط الخارجي») is **off** until the owner turns it on. Off: **every** `/api/v1` route answers `404 door.not_found` (for a valid token too). |
 | Transport | HTTPS only (the production proxy terminates TLS). The token is a bearer secret: anybody who holds it holds the door. |
@@ -29,8 +29,8 @@ This follows the repository rule «no customer data crosses a contract».
 - **`title`, `description`, `externalRef` and `tags` are free text the SENDER is responsible for.** The door checks their shape, never their meaning: it does not read them for names or numbers. ⚠️ An `externalRef` of `0791234567` (a phone number is only digits) or a tag made of letters is accepted, and the **spaces-and-`@` rule above does not exclude it**. 🔧 Send opaque references only (an order id, a uuid, a conversation id), never a person's name, phone, address or e-mail in any of these four fields, and review what your system puts there. Nothing in the door can tell a reference from a phone number.
 - **A NUL character (`U+0000`) in any text field is refused** (`422 door.validation_failed`), as is a `dueDate` outside the years 2000 to 2100.
 - **Prices:** the door neither takes nor returns a price, an amount, a reward or a CRM value. A task made through it is a plain task (no reward, no assignee).
-- **What a token can read back is only what that token sent**: its own ideas, its own tasks. Never another token's, a person's, or another company's — those answer `404`, identical to "does not exist".
-- **What the answers never contain:** the author's name or id, the company id, the space id, the token id, any other person. (`source` is the token's own name, chosen by the owner.)
+- **What a token can read back is only what that token sent**: its own ideas, its own tasks. Never another token's, a person's, or another company's — those answer `404`, identical to "does not exist". (A token holding `tasks.read.all` also reads the cards of its space that are open to the whole space: section 12. Nothing changes for a token without it.)
+- **What the answers never contain:** the author's name or id, the company id, the space id, the token id, any other person. (`source` is the token's own name, chosen by the owner.) Staff ids and names appear only in the answers of section 12 and only to a token holding the scope that section names for them; a customer never appears anywhere.
 
 ## 3. Authentication
 
@@ -47,7 +47,8 @@ Authorization: Bearer <token>
 | `ideas.write` | `POST /api/v1/ideas` (and, implied, reading the ideas this token sent) |
 | `tasks.write` | `POST /api/v1/tasks` (and, implied, reading the tasks this token created) |
 | `ideas.read` | `GET /api/v1/ideas` |
-| `tasks.read` | `GET /api/v1/boards`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}` |
+| `tasks.read` | `GET /api/v1/boards`, `GET /api/v1/tasks`, `GET /api/v1/tasks/{id}` (and, since section 12, `GET /api/v1/tasks/{id}/activity` and `GET /api/v1/tasks/changes` — for the same cards the token could already read, without any person in the answer) |
+| `tasks.read.all` · `tasks.move` · `people.stats.read` | section 12. **System-only**: given by «توكنات الأنظمة» to «الميديا باير»; the «الأتمتة» screen refuses them (`403`). `tasks.read.all` implies `tasks.read`. |
 
   A token with no permission can read nothing and write nothing. A missing permission is `403 door.forbidden`.
 - **A token dies immediately** (`401 door.unauthorized`, the same answer as for an unknown token — the sender learns nothing about why) when:
@@ -96,6 +97,8 @@ Responses are `Cache-Control: no-store`.
 | 401 | `door.unauthorized` | no / malformed / unknown / wrong / revoked / expired token, or the person it acts for is no longer allowed. Carries `WWW-Authenticate: Bearer`. |
 | 403 | `door.forbidden` | the token lacks the permission, or the person it acts for may no longer add ideas / tasks (their section switches in Workspace). `message` says which. |
 | 404 | `door.not_found` | the switch is off; the id is not a task this token created; or it does not exist (all identical) |
+| 404 | `door.column_not_found` | (section 12) the `columnId` of a move is not a column of the card's board |
+| 422 | `door.actor_not_allowed` | (section 12) `actorUserId` is not a person this token may move a card for (unknown, another company's, stopped, outside the space, above the token's maker: all identical) |
 | 404 | `door.board_not_found` | the `boardId` is not a board of the space this token writes to (another space's or another company's board is the same answer) |
 | 409 | `door.idempotency_conflict` | the same `Idempotency-Key` was already used with a **different** body |
 | 413 | `door.body_too_large` | the body is over 32 KiB |
@@ -257,4 +260,97 @@ POST /api/v1/ideas   {"title":"Call back","customerPhone":"..."}
 
 ## 11. Changing this contract
 
-`v1` is frozen. A new optional field inside `data` is allowed and a sender must ignore fields it does not know. Anything else — removing, renaming or retyping a field, a new field at the envelope level, a new required request field — is `v2`.
+`v1` is frozen: nothing above changes meaning. Section 12 is an addition behind NEW scopes that no existing token holds; a sender that does not hold them sees exactly the v1 it always saw. A new optional field inside `data` is allowed and a sender must ignore fields it does not know. Anything else — removing, renaming or retyping a field, a new field at the envelope level, a new required request field — is `v2`.
+
+## 12. The work extension — «الميديا باير» (2026-11-30)
+
+The owner's request: a person's task on the media buyer **is** its Workspace card (one id, both ways); the card's log and the people numbers come from Workspace, never from a second copy.
+
+### 12.1 The three scopes
+
+| Scope | Allows |
+|---|---|
+| `tasks.read.all` | reading **the cards of the token's space that are open to the whole space** (`GET /api/v1/tasks/{id}`, `GET /api/v1/boards/{id}/tasks`), with the ids of the people who hold them, and the name of who did each line of the log. Implies `tasks.read`. |
+| `tasks.move` | `POST /api/v1/tasks/{id}/move` |
+| `people.stats.read` | `GET /api/v1/people/stats` |
+
+- **System-only.** They exist on the owner's page «الإعدادات ← توكنات الأنظمة» for the system «الميديا باير» and nowhere else: a token is made on the site, by the owner, never from a server variable. The «الأتمتة» screen answers `403 door.err.system_only` for them.
+- ⚠️ A token made for «الميديا باير» **before 2026-11-30** keeps the two scopes it was born with (`tasks.write`, `tasks.read`). 🔧 The owner makes a new token on «توكنات الأنظمة» and revokes the old one.
+
+### 12.2 Which cards a token may see
+
+Its own (as always), and with `tasks.read.all`: a card of **the token's space** whose visibility is «الكل» (`SPACE`) and that the token's identity sees by the app's own rule (a team's project only when it is in the team).
+
+Never, whoever made the token and whatever they can read in the app:
+
+- a card of **another space** — the owner's private space included;
+- a card «المعنيين بس» (`PARTICIPANTS`);
+- another company's card.
+
+All three are `404 door.not_found`, identical to a card that does not exist, on every route of this section. Silent oversight does not travel through a token.
+
+### 12.3 Endpoints
+
+| Method and path | Scope | What |
+|---|---|---|
+| `GET /api/v1/tasks/{id}` | `tasks.read` | (v1) now also any card of 12.2 for a token holding `tasks.read.all`; the answer then carries `assigneeIds` |
+| `GET /api/v1/boards/{id}/tasks?limit=&cursor=` | `tasks.read.all` | the open (not archived) cards of one board of the token's space, newest first |
+| `POST /api/v1/tasks/{id}/move` | `tasks.move` | move a card to a column of its board |
+| `GET /api/v1/tasks/{id}/activity?limit=&cursor=` | `tasks.read` | the card's «سجل النشاط», newest first |
+| `GET /api/v1/tasks/changes?since=&limit=` | `tasks.read` | what changed on the cards the token may read, oldest first |
+| `GET /api/v1/people/stats?from=&to=` | `people.stats.read` | the people numbers of «لوحة المالك» |
+
+**`assigneeIds`** (an optional field of the task `data`, present only for a token holding `tasks.read.all`): the opaque Workspace ids of the people who hold the card, the main one first. They are the ids `GET /api/v1/people/stats` returns.
+
+#### `POST /api/v1/tasks/{id}/move`
+
+```json
+{ "columnId": "ckc2…", "position": 0, "actorUserId": "cku7…" }
+```
+
+`columnId` required: a column of the card's own board (else `404 door.column_not_found`). `position` optional: the 0-based place in that column (absent: the end). `actorUserId` optional: the Workspace id of the person who moved the card on the sender's side. **No other field is accepted.** `Idempotency-Key` is required, as for every `POST`.
+
+- **Who the move is done as.** `actorUserId` absent: the token's own identity (its 🤖 account, else the person who made it). Present: that person — who must be an active person of the company, reach the token's space and not be of a higher rank than the token's maker; anything else is `422 door.actor_not_allowed` (one answer, whatever the reason). The door **never falls back silently** to another name.
+- **Who may move a card is decided by the app, not by the door.** The request is handed to the app's own move route as that person: the space, the team, «المعنيين بس», the section switch «يضيف ويعدّل», the required fields of a finished task. A person who could not drag the card in the app gets `403 door.forbidden` (the `message` names the app's reason key), and nothing moves.
+- **What it writes** is what a drag writes: one `task.moved` line of «سجل النشاط» under that person (none when the card is already in that column), `finishedAt` set when the card enters a finished column and cleared when it leaves one, the project's automatic rules, the owner's n8n event. Plus one audit row `door.task.moved` (the token, the person, the two columns, the request id; never the title).
+- `200` with the task `data` as it is after the move. The same key and body again: the same answer, `Idempotent-Replayed: true`, nothing moved twice. (The answer of a move is recorded after the move, not in one transaction with it; a move is harmless to repeat, because a card already in the column writes nothing.)
+- ⚠️ A token holding `tasks.move` can move a card in the name of any person of its space. 🔧 Only the owner can make such a token, the app's rules still judge every move as that person, and every move is in the audit log with the token.
+
+#### `GET /api/v1/tasks/{id}/activity`
+
+```json
+{ "data": [ { "id": "cka1…", "taskId": "ckt1…", "event": "task.moved", "at": "2026-11-30T10:00:00.000Z",
+              "actor": { "id": "cku7…", "name": "…" },
+              "from": { "id": "ckc1…", "name": "To do" }, "to": { "id": "ckc2…", "name": "Done" } } ],
+  "nextCursor": null }
+```
+
+`event` is the name the app records (`task.moved`, `task.created`, `task.updated`, `assigned`, `commented`, …). `from` / `to` are set for `task.moved` only. `actor` is who did it — **only for a token holding `tasks.read.all`; `null` for any other token**. The text of a comment, the old and new values of an edit and every other detail of a line never leave Workspace.
+
+#### `GET /api/v1/tasks/changes`
+
+The same lines for **every** card the token may read, oldest first, each with `task`: the card as it is **now**. This is how a move made inside Workspace reaches the sender (there is no outbound webhook in this version).
+
+- First call: `?since=<ISO instant with an offset>`. `since` is **inclusive**.
+- A full page returns `nextCursor`; pass it back as `?cursor=` (without `since`) until it is `null`.
+- Then keep the `at` of the last change you hold and ask again with `?since=` that instant, **dropping the ids you already have** (delivery is at least once; `id` is unique). Asking with an overlap of a minute costs nothing and covers a line that was committed late.
+- A card that stops being readable (made «المعنيين بس», moved to another space, deleted) stops appearing; its past lines are not sent.
+
+#### `GET /api/v1/people/stats`
+
+```json
+{ "data": { "window": { "from": "2026-11-17", "to": "2026-11-30", "timeZone": "Asia/Damascus" },
+            "people": [ { "id": "cku7…", "name": "…", "completed": 12, "open": 4, "overdue": 1,
+                          "completedOnTimePercent": 83, "link": "https://…/owner/people/cku7…" } ] } }
+```
+
+`from` and `to` are two days of the company's calendar (`YYYY-MM-DD`), together, at most 92 days apart; neither: the last 14 days. A `to` after today is cut at today (`window` says what was used).
+
+- **The numbers are the owner board's, computed by the board's own code** as the person who made the token, with the board's definitions: `completed` — finished in the window and credited to the person; `open` — not finished and not archived, now; `overdue` — open and past the due day, now; `completedOnTimePercent` — finished on or before the due day ÷ finished that had a due day, `null` (never `0`) when none had one.
+- The people are the ones that person reads on the board (the owner: everybody). A maker with no people table, or the feature «لوحة المالك» switched off, is `404 door.not_found`.
+- `link` is the person's page of «لوحة المالك»; it opens only for somebody who may read it, after signing in.
+- Counts only: no task title, no message, no price, no customer.
+- ⚠️ The numbers are the company's, as the board counts them: a person's cards in **every** space count, the ones this token could never read included (a card of a private space is one more in its holder's `open`, and nothing else of it is told). 🔧 That is what makes them equal to «لوحة المالك»; a token that must not learn them is simply not given `people.stats.read`.
+
+The other side of this section — what the media buyer changes, in order — is `docs/restructure/ordered-prompts/zaki-mediabuyer-W2.md`.
+
