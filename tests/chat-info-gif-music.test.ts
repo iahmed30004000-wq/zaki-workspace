@@ -165,4 +165,15 @@ describe("the computer's stylesheet", () => {
     const before = css.slice(0, at);
     expect(before.slice(before.lastIndexOf("@media")).startsWith("@media (min-width: 768px)")).toBe(true);
   });
+
+  it("a GIF that plays by itself is drawn in the grid: the fade-in waits for «loaded», which that picture never says", () => {
+    // (a checkout on Windows may hold the sheet with CRLF line ends)
+    const sheet = css.replace(/\r\n/g, "\n");
+    // the grid hides every picture until it is marked loaded …
+    const hidden = sheet.indexOf("[data-info-desk] [data-info-media-grid] img {\n    opacity: 0;");
+    expect(hidden).toBeGreaterThan(0);
+    // … and `GifThumb`'s moving picture carries `data-gif` and no load mark, so a later, more specific rule shows it
+    const shown = sheet.indexOf("[data-info-desk] [data-info-media-grid] img[data-gif] {\n    opacity: 1;");
+    expect(shown).toBeGreaterThan(hidden);
+  });
 });
