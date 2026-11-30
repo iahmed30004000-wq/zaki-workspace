@@ -4,8 +4,8 @@ import { appUrl } from "@/server/env";
 import { accessibleWorkspaceIds } from "@/server/services/access";
 import { loadWorkScope, taskVisibleWhere, userSeesProject } from "@/server/services/team-scope";
 import { DoorError } from "@/server/door/http";
-import type { MoveBody } from "@/server/door/payload";
-import { moveCardAs, ownerBoardAs } from "@/server/door/work-acting";
+import type { CommentBody, MoveBody } from "@/server/door/payload";
+import { commentCardAs, moveCardAs, ownerBoardAs } from "@/server/door/work-acting";
 import { replayable, taskOut, TASK_SELECT, type DoorPrincipal, type DoorTask, type DoorTaskRow, type DoorWrite } from "@/server/services/api-door";
 
 /**
@@ -78,7 +78,7 @@ export async function doorBoardTasks(who: DoorPrincipal, boardId: string, opts: 
 
 // ---------- the move ----------
 
-const ACTOR_REFUSED = () => new DoorError(422, "door.actor_not_allowed", "actorUserId is not a person this token may move a card for.");
+const ACTOR_REFUSED = () => new DoorError(422, "door.actor_not_allowed", "actorUserId is not a person this token may act for.");
 
 /**
  * Who the move is done as. Nobody named: the token's own identity (its 🤖 account, else its maker). Somebody named: an ACTIVE person of
@@ -138,6 +138,59 @@ export async function doorMoveTask(who: DoorPrincipal, clientKey: string, taskId
             target: task.id,
             workspaceId: who.workspaceId,
             meta: { tokenId: who.tokenId, via: "api-door", from: task.columnId, to: column.id, named: moverId !== who.issuerId, requestId: who.requestId },
+          },
+        });
+      },
+    };
+  });
+}
+
+// ---------- a comment ----------
+
+export interface DoorComment {
+  id: string;
+  taskId: string;
+  at: string;
+}
+
+/**
+ * `POST /api/v1/tasks/:id/comments`. The card must be one the token may read (404 otherwise); then the app's own comment route runs as
+ * the writer (`resolveMover`: the person named, else the token's identity) and is the only judge, exactly as for a move. It writes the
+ * comment, the `task.commented` line of «سجل النشاط» and the notice to the card's people. One audit row says which token did it and
+ * for whom: never the text. The answer carries no text either.
+ */
+export async function doorCommentTask(who: DoorPrincipal, clientKey: string, taskId: string, input: CommentBody): Promise<DoorWrite> {
+  return replayable(who, "task.comment", clientKey, { taskId, ...input }, async () => {
+    // task-visibility: `readableWhere` is the door's rule: the token's own cards, or the SPACE-visible cards of its space through `taskVisibleWhere`
+    const task = await db.task.findFirst({ where: { AND: [{ id: taskId }, await readableWhere(who)] }, select: { id: true } });
+    if (!task) throw NOT_FOUND();
+    const writerId = await resolveMover(who, input.actorUserId);
+
+    const made = await commentCardAs(writerId, task.id, input.text);
+    if (!made.ok || !made.json) {
+      const why = made.reason ? ` (${made.reason})` : "";
+      if (made.status === 401) throw ACTOR_REFUSED();
+      if (made.status === 403) throw new DoorError(403, "door.forbidden", `The person the comment is written for may not write on this card${why}.`);
+      if (made.status === 404) throw NOT_FOUND();
+      if (made.status === 422) throw new DoorError(422, "door.validation_failed", `The comment was not accepted${why}.`);
+      throw new DoorError(500, "door.internal", "Something went wrong on our side.");
+    }
+    const comment = made.json.comment;
+    const out: DoorComment = { id: comment.id, taskId: task.id, at: new Date(comment.createdAt).toISOString() };
+    return {
+      status: 201,
+      body: { data: out } as unknown as Prisma.InputJsonObject,
+      resourceType: "task",
+      resourceId: task.id,
+      sealed: async (tx) => {
+        await tx.auditLog.create({
+          data: {
+            action: "door.task.commented",
+            actorId: writerId,
+            orgId: who.orgId,
+            target: task.id,
+            workspaceId: who.workspaceId,
+            meta: { tokenId: who.tokenId, via: "api-door", commentId: comment.id, named: writerId !== who.issuerId, requestId: who.requestId },
           },
         });
       },

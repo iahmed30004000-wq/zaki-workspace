@@ -82,10 +82,10 @@ const messagesIn = (topicId: string) => db.chatMessage.findMany({ where: { conve
 // ---------------------------------------------------------------------------------------------
 
 describe("the permission and the switches", () => {
-  it("messages.write is the one permission of v2: v1's four stay as they were, and the whole list is this one (the last three are the system-only scopes of v1's section 12)", () => {
+  it("messages.write is the one permission of v2: v1's four stay as they were, and the whole list is this one (the last four are the system-only scopes of v1's section 12)", () => {
     expect([...DOOR_PERMISSIONS]).toEqual(["ideas.read", "ideas.write", "tasks.read", "tasks.write"]);
     expect([...DOOR_MESSAGE_PERMISSIONS]).toEqual(["messages.write"]);
-    expect([...ALL_DOOR_PERMISSIONS]).toEqual(["ideas.read", "ideas.write", "tasks.read", "tasks.write", "messages.write", "mcp.tasks", "mcp.chat", "chat.structure", "tasks.read.all", "tasks.move", "people.stats.read"]);
+    expect([...ALL_DOOR_PERMISSIONS]).toEqual(["ideas.read", "ideas.write", "tasks.read", "tasks.write", "messages.write", "mcp.tasks", "mcp.chat", "chat.structure", "tasks.read.all", "tasks.move", "people.stats.read", "tasks.comment"]);
   });
 
   it("a token without messages.write is 403; with it, 201 with the one answer shape and nothing of the author or the space", async () => {

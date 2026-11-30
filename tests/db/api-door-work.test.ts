@@ -6,6 +6,8 @@ import * as tasksRoute from "@/app/api/v1/tasks/route";
 import * as taskRoute from "@/app/api/v1/tasks/[id]/route";
 import * as boardTasksRoute from "@/app/api/v1/boards/[id]/tasks/route";
 import * as moveRoute from "@/app/api/v1/tasks/[id]/move/route";
+import * as commentRoute from "@/app/api/v1/tasks/[id]/comments/route";
+import * as appCommentsRoute from "@/app/api/tasks/[id]/comments/route";
 import * as activityRoute from "@/app/api/v1/tasks/[id]/activity/route";
 import * as changesRoute from "@/app/api/v1/tasks/changes/route";
 import * as statsRoute from "@/app/api/v1/people/stats/route";
@@ -94,6 +96,10 @@ const stats = (token: string, query = "") => call(statsRoute.GET, { url: `${DOOR
 const move = (token: string, id: string, body: unknown, key: string | null = `mb-move-${uid()}-abc`) =>
   call(moveRoute.POST, { url: `${DOOR}/tasks/${id}/move`, method: "POST", params: { id }, body, headers: { ...bearer(token), ...(key ? { "idempotency-key": key } : {}) } });
 
+const comment = (token: string, id: string, body: unknown, key: string | null = `mb-comment-${uid()}-abc`) =>
+  call(commentRoute.POST, { url: `${DOOR}/tasks/${id}/comments`, method: "POST", params: { id }, body, headers: { ...bearer(token), ...(key ? { "idempotency-key": key } : {}) } });
+const commentsOf = (taskId: string) => db.taskComment.findMany({ where: { taskId }, orderBy: { createdAt: "asc" } });
+
 const errorOf = (res: { json: Record<string, unknown> | null }) => res.json?.["error"] as { code: string; message: string } | undefined;
 const dataOf = <T,>(res: { json: Record<string, unknown> | null }) => res.json?.["data"] as T;
 type TaskData = { id: string; status: string; description: string | null; column: { id: string; name: string }; finishedAt: string | null; assigneeIds?: string[] };
@@ -118,11 +124,11 @@ describe("the three scopes are the system's, never picked by hand", () => {
   it("a token of «الميديا باير» made on «توكنات الأنظمة» holds them; «الأتمتة» refuses each of them, for the owner too", async () => {
     const w = await world();
     const mb = await mintSystem(w);
-    expect([...mb.permissions].sort()).toEqual(["people.stats.read", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
+    expect([...mb.permissions].sort()).toEqual(["people.stats.read", "tasks.comment", "tasks.move", "tasks.read", "tasks.read.all", "tasks.write"]);
 
     for (const who of [w.owner, w.admin]) {
       await loginAs(who.id);
-      for (const scope of ["tasks.read.all", "tasks.move", "people.stats.read"]) {
+      for (const scope of ["tasks.read.all", "tasks.move", "people.stats.read", "tasks.comment"]) {
         const r = await call(tokensRoute.POST, { url: "http://localhost/api/integrations/api-tokens", body: { name: "by hand", permissions: ["tasks.read", scope], workspaceId: w.space.id, expiresInDays: null } });
         expect(r.status, `${who.name} ${scope}`).toBe(403);
         expect(r.json?.["message"], scope).toBe("door.err.system_only");
@@ -495,6 +501,172 @@ describe("POST /api/v1/tasks/:id/move", () => {
     expect(customer.status).toBe(422);
     expect(errorOf(customer)?.code).toBe("door.customer_data_rejected");
     expect(await columnOf(card.id)).toBe(w.todo.id);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// a comment
+// ---------------------------------------------------------------------------------------------
+
+describe("POST /api/v1/tasks/:id/comments", () => {
+  const TEXT = "خلصت تجهيز الحملة، ناقص الموافقة على الميزانية";
+
+  it("a comment through v1 is the person's comment: on the card, in its log, in the app, in the audit trail; the answer carries no text", async () => {
+    const w = await world();
+    const { token, id: tokenId } = await mintSystem(w);
+    const card = await w.card({ assigneeId: w.buyer.id });
+    const since = new Date(Date.now() - 1_000).toISOString();
+
+    const res = await comment(token, card.id, { text: `  ${TEXT}  `, actorUserId: w.buyer.id });
+    expect(res.status, res.text).toBe(201);
+    const data = dataOf<{ id: string; taskId: string; at: string }>(res);
+    expect(Object.keys(data).sort()).toEqual(["at", "id", "taskId"]);
+    expect(data.taskId).toBe(card.id);
+    expect(res.text).not.toContain("الحملة");
+
+    // the database: one comment, by the media buyer, trimmed; one `task.commented` line under them
+    const rows = await commentsOf(card.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: data.id, authorId: w.buyer.id, body: TEXT });
+    const lines = await db.taskActivity.findMany({ where: { taskId: card.id, event: "task.commented" } });
+    expect(lines.map((l) => l.actorId)).toEqual([w.buyer.id]);
+
+    // the app: the owner opens the card's comments and reads it under the right name
+    await loginAs(w.owner.id);
+    const shown = await call(appCommentsRoute.GET, { url: `http://localhost/api/tasks/${card.id}/comments`, method: "GET", params: { id: card.id } });
+    logout();
+    expect((shown.json?.["comments"] as { body: string; author: { id: string; name: string } }[])[0]).toMatchObject({ body: TEXT, author: { id: w.buyer.id, name: "ميديا باير" } });
+
+    // the audit trail: the token, the person, the comment's id: never its text
+    const audit = await db.auditLog.findMany({ where: { orgId: w.org.id, action: "door.task.commented" } });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ actorId: w.buyer.id, target: card.id, meta: { tokenId, via: "api-door", commentId: data.id, named: true } });
+    expect(JSON.stringify(audit[0])).not.toContain("الحملة");
+
+    // and the door's own log and changes say THAT a comment was written, by whom, never what
+    const log = await activity(token, card.id);
+    expect(dataOf<ActivityData[]>(log)[0]).toMatchObject({ event: "task.commented", actor: { id: w.buyer.id }, from: null, to: null });
+    const feed = await changes(token, `?since=${encodeURIComponent(since)}`);
+    expect(dataOf<ActivityData[]>(feed).map((r) => r.event)).toEqual(["task.commented"]);
+    for (const answer of [log, feed]) expect(answer.text).not.toContain("الحملة");
+  });
+
+  it("nobody named: the comment is the token's own identity: its 🤖 account when it has one, else its maker", async () => {
+    const w = await world();
+    const bot = await makeUser({ orgId: w.org.id, role: "MEMBER", name: "ميوز 🤖" });
+    await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: bot.id } }, data: { agent: true } });
+    await db.workspaceMember.create({ data: { workspaceId: w.space.id, userId: bot.id, role: "MEMBER" } });
+    const asBot = await mintSystem(w, { actsAsId: bot.id });
+    const asOwner = await mintSystem(w);
+    const card = await w.card();
+
+    expect((await comment(asBot.token, card.id, { text: "من البوت" })).status).toBe(201);
+    expect((await comment(asOwner.token, card.id, { text: "من صاحب المفتاح" })).status).toBe(201);
+    expect((await comment(asBot.token, card.id, { text: "باسم الشخص", actorUserId: w.buyer.id })).status).toBe(201);
+    expect((await commentsOf(card.id)).map((c) => c.authorId)).toEqual([bot.id, w.owner.id, w.buyer.id]);
+    const audit = await db.auditLog.findMany({ where: { orgId: w.org.id, action: "door.task.commented" }, orderBy: { createdAt: "asc" } });
+    expect(audit.map((a) => (a.meta as { named: boolean }).named)).toEqual([false, false, true]);
+  });
+
+  it("REFUSED for a card the token may not read: the private space, «المعنيين بس», another company; nothing is written anywhere", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const hidden = await w.secretCard();
+    const closed = await w.card({ assigneeId: w.buyer.id });
+    await db.task.update({ where: { id: closed.id }, data: { visibility: "PARTICIPANTS" } });
+    const other = await world();
+    const foreign = await other.card();
+
+    for (const [why, id, actorUserId] of [["private space", hidden.id, w.owner.id], ["participants only", closed.id, w.buyer.id], ["another company", foreign.id, undefined], ["no such card", "no-such-card", undefined]] as const) {
+      const res = await comment(token, id, { text: TEXT, ...(actorUserId ? { actorUserId } : {}) });
+      expect(res.status, why).toBe(404);
+      expect(errorOf(res)?.code, why).toBe("door.not_found");
+    }
+    expect(await db.taskComment.count({ where: { taskId: { in: [hidden.id, closed.id, foreign.id] } } })).toBe(0);
+    expect(await db.taskActivity.count({ where: { taskId: { in: [hidden.id, closed.id, foreign.id] }, event: "task.commented" } })).toBe(0);
+    expect(await db.auditLog.count({ where: { action: "door.task.commented", orgId: { in: [w.org.id, other.org.id] } } })).toBe(0);
+  });
+
+  it("a token WITHOUT tasks.comment is refused (403): a plain v1 token, and a system token born before the scope existed", async () => {
+    const w = await world();
+    const card = await w.card();
+    const plain = await mintPlain(w);
+    const older = await mintSystem(w);
+    await db.apiToken.update({ where: { id: older.id }, data: { permissions: ["tasks.write", "tasks.read", "tasks.read.all", "tasks.move", "people.stats.read"] } });
+
+    for (const token of [plain, older.token]) {
+      const res = await comment(token, card.id, { text: TEXT });
+      expect(res.status).toBe(403);
+      expect(errorOf(res)?.code).toBe("door.forbidden");
+    }
+    expect(await commentsOf(card.id)).toHaveLength(0);
+    // what the older token was born with still works
+    expect((await move(older.token, card.id, { columnId: w.done.id })).status).toBe(200);
+  });
+
+  it("a name the token may not use is 422; a person who may not write on the card is the app's 403; nothing is written", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const card = await w.card();
+
+    for (const actorUserId of ["no-such-person", w.outsider.id]) {
+      const res = await comment(token, card.id, { text: TEXT, actorUserId });
+      expect(res.status, actorUserId).toBe(422);
+      expect(errorOf(res)?.code).toBe("door.actor_not_allowed");
+    }
+    const guest = await comment(token, card.id, { text: TEXT, actorUserId: w.guest.id });
+    expect(guest.status).toBe(403);
+    expect(errorOf(guest)?.code).toBe("door.forbidden");
+    expect(await commentsOf(card.id)).toHaveLength(0);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.commented" } })).toBe(0);
+  });
+
+  it("the same Idempotency-Key writes ONE comment: sent again, and sent twice at the same moment; a different text under it is 409; no key is 400", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const card = await w.card();
+    const key = `mb-comment-${uid()}-same`;
+
+    const first = await comment(token, card.id, { text: TEXT, actorUserId: w.buyer.id }, key);
+    const again = await comment(token, card.id, { actorUserId: w.buyer.id, text: TEXT }, key);
+    expect(first.status).toBe(201);
+    expect(again.status).toBe(201);
+    expect(again.headers.get("idempotent-replayed")).toBe("true");
+    expect(again.json).toEqual(first.json);
+    expect(await commentsOf(card.id)).toHaveLength(1);
+
+    const twinKey = `mb-comment-${uid()}-twin`;
+    const twins = await Promise.all([1, 2, 3].map(() => comment(token, card.id, { text: "مرة وحدة بس", actorUserId: w.buyer.id }, twinKey)));
+    expect(twins.map((t) => t.status)).toEqual([201, 201, 201]);
+    expect(new Set(twins.map((t) => (t.json?.["data"] as { id: string }).id)).size).toBe(1);
+    expect(twins.filter((t) => t.headers.get("idempotent-replayed") === "true")).toHaveLength(2);
+    expect((await commentsOf(card.id)).map((c) => c.body)).toEqual([TEXT, "مرة وحدة بس"]);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.commented" } })).toBe(2);
+
+    const other = await comment(token, card.id, { text: "نص تاني", actorUserId: w.buyer.id }, key);
+    expect(other.status).toBe(409);
+    expect(errorOf(other)?.code).toBe("door.idempotency_conflict");
+    const noKey = await comment(token, card.id, { text: TEXT }, null);
+    expect(noKey.status).toBe(400);
+    expect(errorOf(noKey)?.code).toBe("door.idempotency_key_required");
+    expect(await commentsOf(card.id)).toHaveLength(2);
+  });
+
+  it("the text is short and the body is strict: empty, too long, an unknown field and a customer field are 422", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const card = await w.card();
+
+    for (const body of [{}, { text: "" }, { text: "   " }, { text: "ن".repeat(2001) }, { text: TEXT, body: "x" }, { text: TEXT, visibility: "PRIVATE" }, { text: 5 }]) {
+      const res = await comment(token, card.id, body);
+      expect(res.status, JSON.stringify(body).slice(0, 40)).toBe(422);
+      expect(errorOf(res)?.code).toBe("door.validation_failed");
+    }
+    const customer = await comment(token, card.id, { text: TEXT, customerPhone: "x" });
+    expect(customer.status).toBe(422);
+    expect(errorOf(customer)?.code).toBe("door.customer_data_rejected");
+    expect((await comment(token, card.id, { text: "ن".repeat(2000) })).status).toBe(201);
+    expect(await commentsOf(card.id)).toHaveLength(1);
   });
 });
 

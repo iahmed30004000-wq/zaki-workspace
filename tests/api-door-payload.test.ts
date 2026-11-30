@@ -11,6 +11,8 @@ import {
   stableStringify,
   storedIdempotencyKey,
   moveBodySchema,
+  commentBodySchema,
+  DOOR_COMMENT_MAX,
   taskBodySchema,
 } from "@/server/door/payload";
 
@@ -114,6 +116,24 @@ describe("the move body (section 12)", () => {
     expect(parseDoorBody(moveBodySchema, { columnId: `c${String.fromCharCode(0)}1` }).ok).toBe(false);
     expect(parseDoorBody(moveBodySchema, { columnId: "c1", actorUserId: `u${String.fromCharCode(0)}` }).ok).toBe(false);
     expect(parseDoorBody(moveBodySchema, { columnId: "c1", actorName: "x" })).toMatchObject({ ok: false, code: "door.customer_data_rejected" });
+  });
+});
+
+describe("the comment body (section 12)", () => {
+  it("needs a text of 1 to 2000 characters (trimmed); the person who wrote it is optional", () => {
+    expect(parseDoorBody(commentBodySchema, { text: " تم " })).toMatchObject({ ok: true, data: { text: "تم" } });
+    expect(parseDoorBody(commentBodySchema, { text: "x".repeat(DOOR_COMMENT_MAX), actorUserId: "u1" }).ok).toBe(true);
+    for (const body of [{}, { text: "" }, { text: "  " }, { text: "x".repeat(DOOR_COMMENT_MAX + 1) }, { text: 1 }, { text: "x", actorUserId: "" }, { actorUserId: "u1" }]) {
+      expect(parseDoorBody(commentBodySchema, body).ok, JSON.stringify(body).slice(0, 40)).toBe(false);
+    }
+  });
+
+  it("is strict: no other field, no NUL, no customer field", () => {
+    for (const extra of [{ body: "x" }, { mentions: ["u1"] }, { visibility: "PRIVATE" }, { taskId: "t1" }]) {
+      expect(parseDoorBody(commentBodySchema, { text: "x", ...extra }).ok, JSON.stringify(extra)).toBe(false);
+    }
+    expect(parseDoorBody(commentBodySchema, { text: `x${String.fromCharCode(0)}` }).ok).toBe(false);
+    expect(parseDoorBody(commentBodySchema, { text: "x", authorName: "y" })).toMatchObject({ ok: false, code: "door.customer_data_rejected" });
   });
 });
 

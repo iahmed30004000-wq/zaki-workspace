@@ -249,12 +249,13 @@ async function idempotently(
 }
 
 /**
- * The same promise for a write that runs ITS OWN transactions (the app's move route): the answer of a key is found before anything
- * is done and stored after it. The write must be safe to repeat by itself, because two identical requests that arrive together
- * may both run it (a card moved to the column it is already in writes nothing); the unique index then lets one answer be kept and
- * both senders get it. A different body under the same key is 409, as everywhere.
- * `sealed` (the audit row) is written in ONE transaction with the record: a key has its answer and its audit row, or neither, and the
- * twin that loses the unique index leaves no second audit row.
+ * The same promise for a write that runs ITS OWN transactions (the app's move route, the app's comment route). The key is LOCKED for
+ * the length of the call (an advisory lock inside one transaction), so two identical requests that arrive together run one after the
+ * other: the first does the work, the second waits and is answered from the first one's record. The work happens once.
+ * `sealed` (the audit row) and the record of the answer are written in that transaction: a key has both, or neither.
+ * A different body under the same key is 409, as everywhere.
+ * ⚠️ The work itself is committed by the app's route BEFORE the record: if writing the record fails, the sender gets a 5xx with the work
+ * done, and its retry does the work again (a move repeats harmlessly; a comment is written twice). 🔧 Said in the contract.
  */
 export async function replayable(
   who: DoorPrincipal,
@@ -265,21 +266,17 @@ export async function replayable(
 ): Promise<DoorWrite> {
   const key = storedIdempotencyKey({ organizationId: who.orgId, tokenId: who.tokenId, type, key: clientKey });
   const hash = requestHash(type, body);
-  const answerOf = async (): Promise<DoorWrite | null> => {
-    const found = await db.idempotencyRecord.findUnique({ where: { key } });
-    if (!found) return null;
-    if (found.expiresAt <= new Date()) {
-      await db.idempotencyRecord.deleteMany({ where: { id: found.id, expiresAt: { lte: new Date() } } });
-      return null;
-    }
-    if (found.requestHash !== hash) throw new DoorError(409, "door.idempotency_conflict", "This Idempotency-Key was already used with a different request body.");
-    return { status: found.responseStatus, body: found.responseBody, replayed: true };
-  };
-  const before = await answerOf();
-  if (before) return before;
-  const made = await run();
-  try {
-    await db.$transaction(async (tx) => {
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`door:${key}`}))`;
+      const found = await tx.idempotencyRecord.findUnique({ where: { key } });
+      if (found && found.expiresAt > new Date()) {
+        if (found.requestHash !== hash) throw new DoorError(409, "door.idempotency_conflict", "This Idempotency-Key was already used with a different request body.");
+        return { status: found.responseStatus, body: found.responseBody, replayed: true };
+      }
+      // an old answer (past its 48 hours): the key is free again
+      if (found) await tx.idempotencyRecord.deleteMany({ where: { id: found.id } });
+      const made = await run();
       await made.sealed?.(tx);
       await tx.idempotencyRecord.create({
         data: {
@@ -294,14 +291,11 @@ export async function replayable(
           expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
         },
       });
-    });
-  } catch (err) {
-    if (!isUniqueViolation(err, "key")) throw err;
-    // the same request arrived twice at once: both did the same harmless thing, both get the answer that was kept
-    const kept = await answerOf();
-    if (kept) return kept;
-  }
-  return { status: made.status, body: made.body, replayed: false };
+      return { status: made.status, body: made.body, replayed: false };
+    },
+    // the app's route runs inside the lock, on its own connections: give it room, and do not queue for a connection for ever
+    { timeout: 20_000, maxWait: 5_000 },
+  );
 }
 
 // ---------- ideas ----------
