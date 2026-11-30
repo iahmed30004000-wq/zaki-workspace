@@ -26,6 +26,7 @@ Until then every new call below answers `403 door.forbidden`: treat that as «no
 Keep the Workspace card id (`data.id` of `POST /api/v1/tasks`) on this system's task, and keep, per person, their **Workspace user id**. The ids come from
 `GET /api/v1/people/stats` (`people[].id`, with the name beside it for the owner to match once in this system's settings). Never match by name automatically.
 A card that already exists in the Workspace is linked by reading it: `GET /api/v1/boards` → `GET /api/v1/boards/{id}/tasks` (`assigneeIds` says who holds each card).
+The `description` of a card this system did not create is always `null`: show the title and link to the card, never expect its text.
 
 ### 3. A move made here
 When a person moves their task between stages here, send ONE request, with the column that stage maps to (the owner maps stages to columns once; the columns of a
@@ -42,13 +43,17 @@ Content-Type: application/json
 - Send `actorUserId` only when the person is linked (step 2). Without it the move is recorded under the token's own identity.
 - `403 door.forbidden`: the Workspace's own rules say that person may not move that card. Show it to the person and put the task back; do not retry and do not resend
   without `actorUserId` to get around it.
-- `422 door.actor_not_allowed`: the link of step 2 is wrong or the person is no longer in the space. `404`: the card or the column is not visible to this token.
+- `422 door.actor_not_allowed`: the link of step 2 is wrong or the person is no longer in the space. `404`: the card or the column is not visible to this token, or
+  not to that person. `422 door.validation_failed` with `details.missing`: the project asks for those fields before a card is finished; show them to the person.
+- After a `5xx`, retry at once with the same key; if the retry is late, read the card first (`GET /api/v1/tasks/<id>`).
 - The same `Idempotency-Key` for every retry of the same move.
 
-### 4. A move made there
-Every minute (or on the schedule this system already has), ask `GET /api/v1/tasks/changes?since=<the `at` of the last change held>` and follow `nextCursor` until it is
-`null`. For each line whose `event` is `task.moved`, set the task here to the stage of `task.column` (the card as it is now) — and drop a line whose `id` was already
-applied (`since` is inclusive, delivery is at least once). A move this system made itself comes back here too: applying it again changes nothing.
+### 4. A change made there
+Every minute (or on the schedule this system already has), ask `GET /api/v1/tasks/changes?since=<one minute before the `at` of the last change held>` (URL-encoded) and
+follow `nextCursor` until it is `null`. **For every line, whatever its `event`,** set the task here to the stage of `task.column` and to `task.status` — `task` is the card
+as it is now. Do not filter on `task.moved`: a card is also finished or reopened with the tick box (`task.completed`, `task.reopened`). Drop a line whose `id` was already
+applied (`since` is inclusive and the one-minute overlap is deliberate: delivery is at least once). A move this system made itself comes back here too: applying it again
+changes nothing.
 
 ### 5. The log and the numbers are read, never stored
 - The task's history screen reads `GET /api/v1/tasks/{id}/activity` (event, who, when, from/to column) when it is opened. Do not copy it into a table here.

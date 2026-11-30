@@ -11,8 +11,11 @@ import * as changesRoute from "@/app/api/v1/tasks/changes/route";
 import * as statsRoute from "@/app/api/v1/people/stats/route";
 import * as appMoveRoute from "@/app/api/tasks/[id]/move/route";
 import * as appTaskRoute from "@/app/api/tasks/[id]/route";
+import * as appCompleteRoute from "@/app/api/tasks/[id]/complete/route";
 import * as ownerBoardRoute from "@/app/api/owner-board/route";
 import { withFeature, type FeatureKey } from "@/lib/features";
+import { dayKeyOf } from "@/lib/owner-board";
+import { orgTimeZone } from "@/server/services/org-day";
 import { failureLimiter } from "@/server/door/limits";
 import type { Overview } from "@/server/services/owner-board";
 import { call, db, loginAs, logout, makeOrg, makeProject, makeTask, makeTeam, makeUser, makeWorkspace, uid } from "./helpers";
@@ -93,7 +96,7 @@ const move = (token: string, id: string, body: unknown, key: string | null = `mb
 
 const errorOf = (res: { json: Record<string, unknown> | null }) => res.json?.["error"] as { code: string; message: string } | undefined;
 const dataOf = <T,>(res: { json: Record<string, unknown> | null }) => res.json?.["data"] as T;
-type TaskData = { id: string; status: string; column: { id: string; name: string }; finishedAt: string | null; assigneeIds?: string[] };
+type TaskData = { id: string; status: string; description: string | null; column: { id: string; name: string }; finishedAt: string | null; assigneeIds?: string[] };
 type ActivityData = { id: string; taskId: string; event: string; at: string; actor: { id: string; name: string } | null; from: { id: string; name: string | null } | null; to: { id: string; name: string | null } | null };
 
 const movesOf = (taskId: string) => db.taskActivity.findMany({ where: { taskId, event: "task.moved" }, orderBy: { createdAt: "asc" } });
@@ -176,6 +179,34 @@ describe("tasks.read.all: the open cards of the token's space", () => {
     );
   });
 
+  it("the DESCRIPTION of a card the token did not write never leaves (it can hold a chat message); the token's own description does", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    // what «اعمل منها مهمة» writes: the message, its author and its link, on a card open to the whole space
+    const fromChat = await w.card({ assigneeId: w.buyer.id, title: "اتصل بالزبون" });
+    await db.task.update({ where: { id: fromChat.id }, data: { description: "نص رسالة من الدردشة فيه اسم ورقم\n\nمن رسالة Member بالدردشة: /chat/c1?m=m1" } });
+    const made = await call(tasksRoute.POST, { url: `${DOOR}/tasks`, method: "POST", body: { title: "من الميديا باير", description: "وصف كتبه النظام نفسه", boardId: w.board.id }, headers: { ...bearer(token), "idempotency-key": `k-${uid()}-abcdefgh` } });
+    const ownId = dataOf<TaskData>(made).id;
+    const since = new Date(Date.now() - 60_000).toISOString();
+    expect((await appMove(w.member.id, fromChat.id, w.done.id)).status).toBe(200);
+
+    const answers = [
+      await getTask(token, fromChat.id),
+      await boardTasks(token, w.board.id),
+      await changes(token, `?since=${encodeURIComponent(since)}`),
+      await move(token, fromChat.id, { columnId: w.todo.id, actorUserId: w.buyer.id }),
+    ];
+    for (const res of answers) {
+      expect(res.status, res.text).toBe(200);
+      expect(res.text).not.toContain("نص رسالة من الدردشة");
+      expect(res.text).not.toContain("/chat/c1");
+    }
+    expect(dataOf<TaskData>(answers[0]!)).toMatchObject({ id: fromChat.id, description: null });
+    // its own card: the description it sent comes back, on the same routes
+    expect(dataOf<TaskData>(await getTask(token, ownId)).description).toBe("وصف كتبه النظام نفسه");
+    expect(dataOf<TaskData[]>(answers[1]!).find((t) => t.id === ownId)?.description).toBe("وصف كتبه النظام نفسه");
+  });
+
   it("the board list pages with limit and cursor", async () => {
     const w = await world();
     const { token } = await mintSystem(w);
@@ -189,6 +220,14 @@ describe("tasks.read.all: the open cards of the token's space", () => {
     seen.push(...dataOf<TaskData[]>(next).map((t) => t.id));
     expect(next.json?.["nextCursor"]).toBeNull();
     expect([...seen].sort()).toEqual([...ids].sort());
+
+    // a cursor is a card of this list or nothing: a card of the private space, or no card at all, is the same 422
+    const hidden = await w.secretCard();
+    for (const cursor of [hidden.id, "no-such-card"]) {
+      const bad = await boardTasks(token, w.board.id, `?cursor=${cursor}`);
+      expect(bad.status, cursor).toBe(422);
+      expect(errorOf(bad)?.code, cursor).toBe("door.validation_failed");
+    }
   });
 
   it("a card of the PRIVATE space is never visible: by id, by its board, in its log, to a move, in the changes; though the owner made the token", async () => {
@@ -329,7 +368,7 @@ describe("POST /api/v1/tasks/:id/move", () => {
     expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.moved" } })).toBe(0);
   });
 
-  it("a token never acts ABOVE its maker: once the maker is an admin, naming the owner is refused", async () => {
+  it("the three scopes are the OWNER rank's: a maker who is demoted keeps the token WITHOUT them (no move in a colleague's name, no people, no numbers)", async () => {
     const w = await world();
     const partner = await makeUser({ orgId: w.org.id, role: "OWNER", name: "شريك" });
     await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: partner.id } }, data: { primaryOwner: false } });
@@ -338,17 +377,48 @@ describe("POST /api/v1/tasks/:id/move", () => {
     expect(made.status, made.text).toBe(201);
     logout();
     const token = made.json!["token"] as string;
-    const card = await w.card();
-    // the partner is made an admin who still manages integrations and is in the space: the token lives, but it is an admin's now
-    await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: partner.id } }, data: { role: "ADMIN", capabilities: ["integrations.manage"] } });
-    await db.workspaceMember.create({ data: { workspaceId: w.space.id, userId: partner.id, role: "ADMIN" } });
+    const card = await w.card({ assigneeId: w.buyer.id });
+    expect((await getTask(token, card.id)).status).toBe(200);
 
-    const above = await move(token, card.id, { columnId: w.done.id, actorUserId: w.owner.id });
-    expect(above.status, above.text).toBe(422);
-    expect(errorOf(above)?.code).toBe("door.actor_not_allowed");
+    // the partner becomes a member who still manages integrations and is in the space: the token lives, as a plain v1 token
+    for (const role of ["ADMIN", "MEMBER"] as const) {
+      await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: partner.id } }, data: { role, capabilities: ["integrations.manage"] } });
+      await db.workspaceMember.upsert({ where: { workspaceId_userId: { workspaceId: w.space.id, userId: partner.id } }, create: { workspaceId: w.space.id, userId: partner.id, role: "ADMIN" }, update: {} });
+
+      for (const actorUserId of [w.owner.id, w.admin.id, w.buyer.id, undefined]) {
+        const res = await move(token, card.id, { columnId: w.done.id, ...(actorUserId ? { actorUserId } : {}) });
+        expect(res.status, `${role} ${actorUserId}`).toBe(403);
+        expect(errorOf(res)?.code).toBe("door.forbidden");
+      }
+      expect((await getTask(token, card.id)).status, role).toBe(404);
+      expect((await boardTasks(token, w.board.id)).status, role).toBe(403);
+      expect((await stats(token)).status, role).toBe(403);
+      // what v1 always gave it still works
+      const own = await call(tasksRoute.POST, { url: `${DOOR}/tasks`, method: "POST", body: { title: "من النظام", boardId: w.board.id }, headers: { ...bearer(token), "idempotency-key": `k-${uid()}-abcdefgh` } });
+      expect(own.status, role).toBe(201);
+      expect(Object.keys(dataOf<Record<string, unknown>>(await getTask(token, dataOf<TaskData>(own).id)))).not.toContain("assigneeIds");
+    }
     expect(await columnOf(card.id)).toBe(w.todo.id);
-    // somebody of its own rank or below is still fine
+    expect(await movesOf(card.id)).toHaveLength(0);
+
+    // an owner again: the scopes are back, nothing had to be re-made
+    await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: partner.id } }, data: { role: "OWNER" } });
     expect((await move(token, card.id, { columnId: w.done.id, actorUserId: w.buyer.id })).status).toBe(200);
+  });
+
+  it("«باسم مين»: a token that acts as a 🤖 account moves as it when nobody is named, and as the person when one is", async () => {
+    const w = await world();
+    const bot = await makeUser({ orgId: w.org.id, role: "MEMBER", name: "ميوز 🤖" });
+    await db.organizationMember.update({ where: { organizationId_userId: { organizationId: w.org.id, userId: bot.id } }, data: { agent: true } });
+    await db.workspaceMember.create({ data: { workspaceId: w.space.id, userId: bot.id, role: "MEMBER" } });
+    const { token } = await mintSystem(w, { actsAsId: bot.id });
+    const card = await w.card({ assigneeId: w.buyer.id });
+
+    expect((await move(token, card.id, { columnId: w.done.id })).status).toBe(200);
+    expect((await move(token, card.id, { columnId: w.todo.id, actorUserId: w.buyer.id })).status).toBe(200);
+    expect((await movesOf(card.id)).map((m) => m.actorId)).toEqual([bot.id, w.buyer.id]);
+    const audit = await db.auditLog.findMany({ where: { orgId: w.org.id, action: "door.task.moved" }, orderBy: { createdAt: "asc" } });
+    expect(audit.map((a) => [a.actorId, (a.meta as { named: boolean }).named])).toEqual([[bot.id, false], [w.buyer.id, true]]);
   });
 
   it("the rules for who may move a card stay the app's: a partner of the space who cannot drag it cannot be moved for either", async () => {
@@ -384,6 +454,7 @@ describe("POST /api/v1/tasks/:id/move", () => {
     expect(again.json).toEqual(first.json);
     expect(await columnOf(card.id)).toBe(w.todo.id);
     expect((await movesOf(card.id)).map((m) => m.actorId)).toEqual([w.buyer.id, w.member.id]);
+    expect(await db.auditLog.count({ where: { orgId: w.org.id, action: "door.task.moved", target: card.id } })).toBe(1);
 
     const other = await move(token, card.id, { columnId: w.todo.id, actorUserId: w.buyer.id }, key);
     expect(other.status).toBe(409);
@@ -422,13 +493,13 @@ describe("GET /api/v1/tasks/:id/activity and /tasks/changes", () => {
     const w = await world();
     const { token } = await mintSystem(w);
     const card = await w.card();
-    await db.taskActivity.create({ data: { taskId: card.id, actorId: w.member.id, event: "commented", meta: { excerpt: "نص تعليق سري" }, createdAt: new Date(Date.now() - 5_000) } });
+    await db.taskActivity.create({ data: { taskId: card.id, actorId: w.member.id, event: "task.commented", meta: { excerpt: "نص تعليق سري" }, createdAt: new Date(Date.now() - 5_000) } });
     expect((await appMove(w.member.id, card.id, w.done.id)).status).toBe(200);
 
     const res = await activity(token, card.id);
     expect(res.status, res.text).toBe(200);
     const rows = dataOf<ActivityData[]>(res);
-    expect(rows.map((r) => r.event)).toEqual(["task.moved", "commented"]);
+    expect(rows.map((r) => r.event)).toEqual(["task.moved", "task.commented"]);
     expect(rows[0]).toMatchObject({ taskId: card.id, actor: { id: w.member.id, name: "Member" }, from: { id: w.todo.id, name: "todo" }, to: { id: w.done.id, name: "done" } });
     expect(new Date(rows[0]!.at).getTime()).toBeGreaterThan(Date.now() - 60_000);
     expect(rows[1]).toMatchObject({ actor: { id: w.member.id, name: "Member" }, from: null, to: null });
@@ -440,8 +511,34 @@ describe("GET /api/v1/tasks/:id/activity and /tasks/changes", () => {
     const page = await activity(token, card.id, "?limit=1");
     expect(dataOf<ActivityData[]>(page)).toHaveLength(1);
     const rest = await activity(token, card.id, `?limit=1&cursor=${page.json?.["nextCursor"] as string}`);
-    expect(dataOf<ActivityData[]>(rest).map((r) => r.event)).toEqual(["commented"]);
+    expect(dataOf<ActivityData[]>(rest).map((r) => r.event)).toEqual(["task.commented"]);
     expect(rest.json?.["nextCursor"]).toBeNull();
+
+    // a cursor is a line of this card's log or nothing: a line of another card's log is 422
+    const other = await w.card();
+    const foreign = await db.taskActivity.create({ data: { taskId: other.id, actorId: w.member.id, event: "task.updated" } });
+    expect((await activity(token, card.id, `?cursor=${foreign.id}`)).status).toBe(422);
+  });
+
+  it("finishing a card with the TICK BOX inside Workspace reaches the sender too: the line says where the card went, and the card is done", async () => {
+    const w = await world();
+    const { token } = await mintSystem(w);
+    const card = await w.card({ assigneeId: w.buyer.id });
+    const since = new Date(Date.now() - 1_000).toISOString();
+    const tick = async (complete: boolean) => {
+      await loginAs(w.buyer.id);
+      const r = await call(appCompleteRoute.POST, { url: `http://localhost/api/tasks/${card.id}/complete`, method: "POST", params: { id: card.id }, body: { complete } });
+      logout();
+      expect(r.status, r.text).toBe(200);
+    };
+    await tick(true);
+    const done = dataOf<(ActivityData & { task: TaskData })[]>(await changes(token, `?since=${encodeURIComponent(since)}`));
+    expect(done).toHaveLength(1);
+    expect(done[0]).toMatchObject({ event: "task.completed", actor: { id: w.buyer.id }, from: null, to: { id: w.done.id, name: "done" }, task: { id: card.id, status: "done", column: { id: w.done.id } } });
+
+    await tick(false);
+    const log = dataOf<ActivityData[]>(await activity(token, card.id));
+    expect(log.map((r) => [r.event, r.to?.name])).toEqual([["task.reopened", "todo"], ["task.completed", "done"]]);
   });
 
   it("a token that may not see people (plain tasks.read) reads the log of ITS OWN card with no person in it", async () => {
@@ -503,7 +600,7 @@ describe("GET /api/v1/tasks/:id/activity and /tasks/changes", () => {
   it("the changes ask for exactly one of since and cursor, and a made-up cursor is 422", async () => {
     const w = await world();
     const { token } = await mintSystem(w);
-    for (const q of ["", "?since=yesterday", `?since=${encodeURIComponent(new Date().toISOString())}&cursor=x`, "?cursor=not-a-cursor", "?since=2026-11-30"]) {
+    for (const q of ["", "?since=yesterday", `?since=${encodeURIComponent(new Date().toISOString())}&cursor=x`, "?cursor=not-a-cursor", "?since=2026-11-30", `?since=${encodeURIComponent("0000-01-01T00:00:00+14:00")}`, `?since=${encodeURIComponent("9999-12-31T23:59:59Z")}`]) {
       const r = await changes(token, q);
       expect(r.status, q).toBe(422);
       expect(errorOf(r)?.code, q).toBe("door.validation_failed");
@@ -517,7 +614,8 @@ describe("GET /api/v1/tasks/:id/activity and /tasks/changes", () => {
 
 describe("GET /api/v1/people/stats", () => {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000);
-  const key = (d: Date) => d.toISOString().slice(0, 10);
+  /** A day of the COMPANY's calendar (the board counts in the company's zone: between 21:00 and 24:00 UTC it is already tomorrow in Damascus). */
+  const key = async (orgId: string, d: Date) => dayKeyOf(d, await orgTimeZone(orgId));
 
   async function seeded() {
     const w = await world();
@@ -538,8 +636,8 @@ describe("GET /api/v1/people/stats", () => {
   it("GATE: equals «لوحة المالك» for the same window, person by person, with the link to the person's page", async () => {
     const w = await seeded();
     const { token } = await mintSystem(w);
-    const from = key(day(-10));
-    const to = key(day(0));
+    const from = await key(w.org.id, day(-10));
+    const to = await key(w.org.id, day(0));
 
     const res = await stats(token, `?from=${from}&to=${to}`);
     expect(res.status, res.text).toBe(200);
@@ -588,6 +686,18 @@ describe("GET /api/v1/people/stats", () => {
       expect(bad.status, q).toBe(422);
       expect(errorOf(bad)?.code, q).toBe("door.validation_failed");
     }
+  });
+
+  it("the numbers are the token's own company's or nothing: a maker whose first company is another one gets 404, never that company's people", async () => {
+    const w = await seeded();
+    const { token } = await mintSystem(w);
+    const elsewhere = await makeOrg();
+    await makeUser({ orgId: elsewhere.id, role: "MEMBER", name: "موظف شركة تانية" });
+    await db.organizationMember.create({ data: { organizationId: elsewhere.id, userId: w.owner.id, role: "OWNER", primaryOwner: true, createdAt: new Date("2020-01-01T00:00:00Z") } });
+
+    const res = await stats(token);
+    expect(res.status, res.text).toBe(404);
+    expect(res.text).not.toContain("موظف شركة تانية");
   });
 
   it("a token WITHOUT people.stats.read is refused (403); with «لوحة المالك» switched off it is 404", async () => {

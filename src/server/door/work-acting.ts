@@ -24,13 +24,18 @@ export interface AppAnswer<T> {
   status: number;
   /** The app's reason key (`section.edit_denied`, `task.not_found`, `fields.required` ...): a key, never free text. */
   reason: string | null;
+  /** `fields.required` only: the project's required fields that are still empty (their labels, as the app's own screen names them). */
+  missing: string[] | null;
   json: T | null;
 }
 
 async function answerOf<T>(res: Response): Promise<AppAnswer<T>> {
-  const json = (await res.json().catch(() => null)) as (T & { error?: unknown; message?: unknown }) | null;
+  const json = (await res.json().catch(() => null)) as (T & { error?: unknown; message?: unknown; details?: unknown }) | null;
   const key = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(v) ? v : null);
-  return { ok: res.ok, status: res.status, reason: res.ok ? null : (key(json?.message) ?? key(json?.error)), json: res.ok ? json : null };
+  const reason = res.ok ? null : (key(json?.message) ?? key(json?.error));
+  const listed = reason === "fields.required" ? (json?.details as { missing?: unknown } | null | undefined)?.missing : null;
+  const missing = Array.isArray(listed) ? listed.filter((m): m is string => typeof m === "string").slice(0, 50) : null;
+  return { ok: res.ok, status: res.status, reason, missing, json: res.ok ? json : null };
 }
 
 export async function moveCardAs(personId: string, taskId: string, input: { columnId: string; index?: number }): Promise<AppAnswer<{ task: { id: string } }>> {

@@ -58,7 +58,7 @@ export interface CurrentUser {
  * outlives the render, so a session revoked a moment later is refused by the very next request.
  */
 export const currentUser: () => Promise<CurrentUser | null> = perRequest(async () => {
-  // a machine caller that passed its own gate acts for ONE person for the length of one call (src/server/acting-as.ts: only the MCP route sets it)
+  // a machine caller that passed its own gate acts for ONE person for the length of one call (src/server/acting-as.ts; the callers are listed in tests/mcp-acting-as.test.ts)
   const acting = actingUserId();
   const session = acting ? { userId: acting, tv: -1, sid: null as string | null } : await getSessionUser();
   if (!session) return null;

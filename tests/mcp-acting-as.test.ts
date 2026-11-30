@@ -66,7 +66,7 @@ describe("the v1 work extension lends an identity for two app routes only, to a 
 
   it("only the door's work service calls it: a move after the card was read and the mover resolved, the numbers as the token's MAKER", () => {
     const callers = walk(path.join(ROOT, "src"))
-      .filter((f) => /door\/work-acting/.test(readFileSync(f, "utf8")))
+      .filter((f) => /from "@\/server\/door\/work-acting"/.test(readFileSync(f, "utf8")))
       .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"));
     expect(callers).toEqual(["src/server/services/api-door-work.ts"]);
     const moveAt = work.indexOf("await moveCardAs(moverId,");

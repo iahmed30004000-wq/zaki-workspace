@@ -1,5 +1,5 @@
 import { parseDueInput } from "@/lib/due-day";
-import { Prisma, type OrgRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import { clientIp } from "@/server/rate-limit";
 import { log } from "@/server/log";
@@ -12,7 +12,7 @@ import { createTaskInTx } from "@/server/services/tasks";
 import { userSeesProject } from "@/server/services/team-scope";
 import { orgTimeZone } from "@/server/services/org-day";
 import { dispatchEvent } from "@/server/services/n8n";
-import { bearerOf, parseToken, permits, tokenMatches, type DoorPermission } from "@/server/door/tokens";
+import { bearerOf, isSystemOnlyPermission, parseToken, permits, tokenMatches, type DoorPermission } from "@/server/door/tokens";
 import { DoorError, safeErrorFacts } from "@/server/door/http";
 import { usableAgent } from "@/server/door/acting-agent";
 import { failureLimiter, tokenLimiter } from "@/server/door/limits";
@@ -35,6 +35,9 @@ import {
  * space, the token answers 401 like any unknown token. All of it is read from the database on EVERY request.
  * A token with «باسم مين» (`actsAsId`) keeps all of that about its maker, and everything it DOES is done and judged as that 🤖
  * account (src/server/door/acting-agent.ts), which must still be usable in the space.
+ * ONE exception, section 12 of the contract (src/server/services/api-door-work.ts): a token holding `tasks.move` may name the PERSON a
+ * move is done as, and the move is then judged as that person, not as the token's identity. The three scopes of that section are held
+ * only while the token's maker is of the OWNER rank (they are cut from the token on every request otherwise).
  */
 
 export interface DoorPrincipal {
@@ -43,9 +46,8 @@ export interface DoorPrincipal {
   orgId: string;
   /** Who the token acts as: the 🤖 account it names, else the person who made it. */
   issuerId: string;
-  /** The person who made the token (the OWNER, for a token of «توكنات الأنظمة») and their rank now: what section 12 judges a named person and the people numbers by. */
+  /** The person who made the token (the OWNER, for a token of «توكنات الأنظمة»): whose «لوحة المالك» the people numbers of section 12 are. */
   makerId: string;
-  makerRole: OrgRole;
   /** The one space it writes to. */
   workspaceId: string;
   permissions: string[];
@@ -129,8 +131,11 @@ export async function authenticateDoor(req: Request, requestId: string, needed: 
   }
   tokenLimiter.hit(`t:${row.id}`);
 
+  // the scopes of a system (section 12) are the OWNER's to hold: a maker who is no longer of that rank keeps the token, without them
+  const permissions = issuer.role === "OWNER" ? row.permissions : row.permissions.filter((p) => !isSystemOnlyPermission(p));
+
   // `null`: the caller (the MCP server) checks the scope of each tool itself
-  if (needed !== null && !permits(row.permissions, needed)) {
+  if (needed !== null && !permits(permissions, needed)) {
     throw new DoorError(403, "door.forbidden", `This token does not hold the permission ${needed}.`);
   }
 
@@ -147,9 +152,8 @@ export async function authenticateDoor(req: Request, requestId: string, needed: 
     orgId: row.organizationId,
     issuerId: row.actsAsId ?? row.createdById,
     makerId: row.createdById,
-    makerRole: issuer.role,
     workspaceId: row.workspaceId,
-    permissions: row.permissions,
+    permissions,
     requestId,
   };
 }
@@ -249,8 +253,16 @@ async function idempotently(
  * is done and stored after it. The write must be safe to repeat by itself, because two identical requests that arrive together
  * may both run it (a card moved to the column it is already in writes nothing); the unique index then lets one answer be kept and
  * both senders get it. A different body under the same key is 409, as everywhere.
+ * `sealed` (the audit row) is written in ONE transaction with the record: a key has its answer and its audit row, or neither, and the
+ * twin that loses the unique index leaves no second audit row.
  */
-export async function replayable(who: DoorPrincipal, type: IdempotencyType, clientKey: string, body: unknown, run: () => Promise<Made>): Promise<DoorWrite> {
+export async function replayable(
+  who: DoorPrincipal,
+  type: IdempotencyType,
+  clientKey: string,
+  body: unknown,
+  run: () => Promise<Made & { sealed?: (tx: Tx) => Promise<void> }>,
+): Promise<DoorWrite> {
   const key = storedIdempotencyKey({ organizationId: who.orgId, tokenId: who.tokenId, type, key: clientKey });
   const hash = requestHash(type, body);
   const answerOf = async (): Promise<DoorWrite | null> => {
@@ -267,18 +279,21 @@ export async function replayable(who: DoorPrincipal, type: IdempotencyType, clie
   if (before) return before;
   const made = await run();
   try {
-    await db.idempotencyRecord.create({
-      data: {
-        organizationId: who.orgId,
-        tokenId: who.tokenId,
-        key,
-        requestHash: hash,
-        responseStatus: made.status,
-        responseBody: made.body,
-        resourceType: made.resourceType,
-        resourceId: made.resourceId,
-        expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
-      },
+    await db.$transaction(async (tx) => {
+      await made.sealed?.(tx);
+      await tx.idempotencyRecord.create({
+        data: {
+          organizationId: who.orgId,
+          tokenId: who.tokenId,
+          key,
+          requestHash: hash,
+          responseStatus: made.status,
+          responseBody: made.body,
+          resourceType: made.resourceType,
+          resourceId: made.resourceId,
+          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
+        },
+      });
     });
   } catch (err) {
     if (!isUniqueViolation(err, "key")) throw err;
@@ -395,6 +410,7 @@ export const TASK_SELECT = {
   createdAt: true,
   updatedAt: true,
   column: { select: { id: true, name: true, done: true } },
+  apiTokenId: true,
   assigneeId: true,
   coAssignees: { select: { userId: true }, orderBy: { createdAt: "asc" } },
 } satisfies Prisma.TaskSelect;
