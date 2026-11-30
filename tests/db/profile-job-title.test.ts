@@ -42,7 +42,7 @@ describe("PATCH /api/me — my own job title", () => {
     expect(await titleOf(t.member.id)).toBeNull();
   });
 
-  it("an absent title stays as it is (the theme, the name and the bio are saved without it)", async () => {
+  it("an absent title stays as it is (a save that carries only a name, only a bio, or nothing)", async () => {
     const t = await makeTeam();
     await db.user.update({ where: { id: t.member.id }, data: { jobTitle: "مصمّم" } });
     await loginAs(t.member.id);
