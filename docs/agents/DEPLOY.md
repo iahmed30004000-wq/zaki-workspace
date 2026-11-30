@@ -31,10 +31,11 @@ song or a GIF and looks at its info panel. Way back: revert the merge of #395 an
 
 | PR | main at merge | What the owner can now see or do | Migration | Deployed? |
 |---|---|---|---|---|
-| #397 | `d4e3c041` | «إعداداتي» ← «حسابي»: لما حدا يغيّر كلمة مروره وتكون الجديدة بلا حرف إنجليزي أو بلا رقم، بتطلعله جملة عربية بتقول شو الناقص، بدل «حدث خطأ» العامة | no | ⏳ waiting for the owner's «Redeploy» |
+| #397 | `d4e3c041` | «إعداداتي» ← «حسابي»: لما حدا يغيّر كلمة مروره وتكون الجديدة بلا حرف إنجليزي أو بلا رقم، بتطلعله جملة عربية بتقول شو الناقص، بدل رسالة «حدث خطأ» العامة | no | ⏳ waiting for the owner's «Redeploy» |
 | #398 | `60765dad` | «إعداداتي» ← «حسابي»: الشخص صار يقدر يشيل مسمّاه الوظيفي لحاله: بيفضّي الخانة وبيحفظ، فبيروح المسمّى (قبل كان يضل زي ما هو) | no | ⏳ waiting for the owner's «Redeploy» |
 
-Deploy: `60765dad` (batch 1: #397 + #398, no migration) — waiting for the owner's «Redeploy» in Coolify. CI was green on both
+Deploy: `60765dad` (batch 1: #397 + #398, no migration; a later `main` that adds only documents is the same build) —
+waiting for the owner's «Redeploy» in Coolify. CI was green on both
 PRs before each merge. After it: `/api/health` answers `ok`, a sign-in, one sent message, then the two checks of this batch:
 empty the job title in «إعداداتي» → «حسابي», save, and it stays empty after a reload; change the password to one with no
 digit and read the Arabic sentence.

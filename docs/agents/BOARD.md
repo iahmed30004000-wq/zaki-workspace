@@ -55,7 +55,7 @@ its builder; neither reviewer had a blocking finding. Neither is deployed yet: s
 
 | ID | Title | Owns | Depends on | Status | Lock |
 |---|---|---|---|---|---|
-| J1 | `PATCH /api/me` can clear a job title. Today an empty one is read as «unchanged» (`jobTitleShape` turns `""` into `undefined`, `updateProfile` skips it), so a person can never remove their own title — only somebody above them can, from People. An absent `jobTitle` must stay «unchanged». No client change: the site and the phone already send an empty string | `profileSchema` plus a profile-only job-title shape beside it in `src/server/validation.ts`; `ProfilePatch` and `updateProfile` in `src/server/services/users.ts`; a test of its own in `tests/` or `tests/db/` | — | merged (#398, `60765dad`) | validation (as the Locks table says) |
+| J1 | `PATCH /api/me` can clear a job title. Today an empty one is read as «unchanged» (`jobTitleShape` turns `""` into `undefined`, `updateProfile` skips it), so a person can never remove their own title — only somebody above them can, from People. An absent `jobTitle` must stay «unchanged». No client change: the site and the phone already send an empty string | `profileSchema` plus a profile-only job-title shape beside it in `src/server/validation.ts`; `ProfilePatch` and `updateProfile` in `src/server/services/users.ts`; a test of its own in `tests/` or `tests/db/` | — | merged (#398, `60765dad`) | validation, given back at the merge |
 | K1 | The password rule's error keys `password.min8` / `password.letter` / `password.digit` have no Arabic sentence, so the person's own password change («إعداداتي» → «حسابي», `passwordErrorText` in `src/components/profile-form.tsx`) shows a general error instead of the rule | the three keys in `src/lib/i18n/ar.onboarding.json` (beside `password.wrong_current`; its own lines only), a test of its own in `tests/` | — | merged (#397, `d4e3c041`) | no |
 
 ## Later — not started in wave 1, and why
@@ -78,8 +78,10 @@ Noticed, not a row yet (from writing the rows, and from the «noticed, not fixed
   with an empty title while somebody above gave them one removes it on their next save (before, the empty field was ignored;
   a stale non-empty title and the bio were always overwritten this way). 🔧 A row that makes both clients send only the
   fields that changed.
-- The People screen accepts a job title of 1 to 80 characters, the profile 2 to 60: a person given a 1-character or a
-  61+ title cannot save their profile until they change or empty the field. One rule for both is a row.
+- ⚠️ The People screen accepts a job title of 1 to 80 characters, the profile 2 to 60: a person given a 1-character or a
+  61+ title cannot save their profile until they change or empty the field. 🔧 A row that gives both one rule.
+- The profile form trusts `maxLength={60}` on the job-title field, and nothing tells the person that one character is too
+  short before they save.
 
 ## Decisions log
 
@@ -87,13 +89,13 @@ The owner's word for wave 1 (2026-11-30): do the two rows without asking him any
 
 | Date | Row | Decision | Why |
 |---|---|---|---|
-| 2026-11-30 | wave 1 | One cloud session built both rows, each on its own branch and PR (`agents/k1-password-rule-arabic`, `agents/j1-clear-job-title`), and edited this board and `DEPLOY.md` as the orchestrator | the owner's instruction for this wave; the rows share no file, and each PR still got a reviewer agent that was not its builder |
+| 2026-11-30 | wave 1 | Unlike rules 1 and 6 above (one row = one cloud session of its own), one cloud session built both rows, each on its own branch and PR (`agents/k1-password-rule-arabic`, `agents/j1-clear-job-title`), and edited this board and `DEPLOY.md` as the orchestrator | the owner's instruction for this wave; the rows share no file, and each PR still got a reviewer agent that was not its builder |
 | 2026-11-30 | wave 1 | Order of the merge queue: K1 (#397) first, then J1 (#398) after it took the new `main` and its CI ran again | K1 was green and reviewed first; a PR is merged only while it holds the latest `main` |
 | 2026-11-30 | K1 | The three sentences repeat the onboarding's `onboarding.err_min8` / `_letter` / `_digit` word for word, and the test pins that | the same rule must read the same in both places; they are also the phone's sentences |
 | 2026-11-30 | J1 | An empty or spaces-only job title on `PATCH /api/me` removes it (NULL); an absent one is «unchanged»; `null` is still refused (422) as before | both clients send an empty string; a second spelling of «remove» is a wider contract than the row asked for |
 | 2026-11-30 | J1 | The profile got a shape of its own (`ownJobTitleShape`); `jobTitleShape` and `registerSchema` are untouched, and a test pins that registration still reads an empty title as «nothing given» | the lock on `validation.ts` said so |
 | 2026-11-30 | J1 | The comment on `ProfilePatch.jobTitle` sits on the field's own line | `docs/CODEMAP.md` records the line count of `users.ts` and is outside the row: one more line would have forced an edit of a generated file |
-| 2026-11-30 | wave 1 | The reviewers' non-blocking notes were not fixed in the two PRs; they are the «noticed» lines above | `AGENTS.md`: review checks against the Definition of Done, anything else is noted and not fixed in the same PR |
+| 2026-11-30 | wave 1 | The reviewers' non-blocking notes were not fixed in the two PRs, except a misleading test title in #398 (`217de0e`, pushed before its merge); the rest are the «noticed» lines above | `AGENTS.md`: review checks against the Definition of Done, anything else is noted and not fixed in the same PR |
 | 2026-11-30 | wave 1 | Nothing was deployed | a merge is not a deploy; «Redeploy» is the owner's word (`DEPLOY.md`) |
 
 ## Ramp
