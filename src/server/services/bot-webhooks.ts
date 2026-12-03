@@ -6,6 +6,7 @@ import { callLocal, targetOf } from "@/server/ai/local-transport";
 import { parseLocalBaseUrl } from "@/server/ai/local-host";
 import { isFeatureOn } from "@/server/services/features";
 import { webhookSecretOf } from "@/server/services/bots";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * «بوت فاذر» — the webhook of a bot (docs/contracts/bots.md): the messages that ADDRESS a bot are sent to its address, signed.
@@ -54,7 +55,8 @@ async function deliver(input: BotMessageInput): Promise<void> {
   for (const bot of bots) {
     const memberIds = new Set(conv.members.map((m) => m.userId));
     const inside = conv.kind === "TOPIC" ? (conv.restricted ? memberIds.has(bot.userId) : conv.spaceId === bot.workspaceId) : memberIds.has(bot.userId);
-    if (!inside) continue;
+    // a private space is heard only by a bot that is IN it: belonging to it by name is not enough
+    if (!inside || !(await maySeeSpace(bot.userId, conv.spaceId))) continue;
     const { mentioned, command } = addressedTo(input.body, bot.username);
     // a private chat with the bot is addressed to it whatever is written
     const hearsAll = !bot.privacyMode && conv.kind === "TOPIC" && conv.restricted && memberIds.has(bot.userId);

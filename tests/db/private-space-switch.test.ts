@@ -226,7 +226,7 @@ describe("adding a person to a private space is the primary owner's alone", () =
     const spaceId = await ensureDepartmentSpace(w.orgId, { id: dept.id, name: dept.name, emoji: null });
     await db.workspace.update({ where: { id: spaceId }, data: { isPrivate: true } });
     await db.workspaceMember.upsert({ where: { workspaceId_userId: { workspaceId: spaceId, userId: w.people.member.id } }, create: { workspaceId: spaceId, userId: w.people.member.id }, update: { role: "MEMBER" } });
-    await alignDepartmentSpace(w.orgId, dept.id);
+    await alignDepartmentSpace(w.orgId, dept.id, w.people.primary.id);
     const promoted = await db.auditLog.findMany({ where: { orgId: w.orgId, workspaceId: spaceId, action: "workspace.private_members_changed" } });
     expect(promoted.map((l) => l.meta)).toEqual([{ promoted: [w.people.member.id] }]);
   });

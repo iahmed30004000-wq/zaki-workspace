@@ -10,7 +10,7 @@ import { assertFeatureOn } from "@/server/services/features";
 import { setAvatar } from "@/server/services/avatars";
 import { isOfSpace } from "@/server/chat/space-people";
 import { BOT_ABOUT_MAX, BOT_DESCRIPTION_MAX, BOT_NAME_MAX, isBotUsername, normalizeBotUsername, type BotCommandDef } from "@/lib/chat/botfather";
-import { logPrivateMembers, maySeeSpace, privateSpacesNotTheirsToFill, sealedSpaceIds } from "@/server/policy/private-space";
+import { logPrivateMembers, maySeeSpace, privateSpacesNotTheirsToFill, sealedSpaceIds, signInIsNotTheirs } from "@/server/policy/private-space";
 
 /**
  * «بوت فاذر» — the bots of a company (docs/contracts/bots.md).
@@ -92,6 +92,11 @@ async function botOf(ctx: OrgAccessContext, handle: string) {
   const bot = await db.bot.findFirst({ where: { orgId: ctx.orgId, username, deletedAt: null }, select: { ...BOT_SELECT, userId: true, webhookSecretCipher: true } });
   if (!bot || !(await maySeeSpace(ctx.userId, bot.workspaceId))) throw new NotFoundError("bots.not_found");
   return bot;
+}
+
+/** «مساحة خاصة»: a bot that is in a private space reads it with its token and at its address, so both are the primary owner's alone. */
+async function assertBotSignInIsTheirs(actorId: string, botUserId: string): Promise<void> {
+  if (await signInIsNotTheirs(actorId, botUserId)) throw new ForbiddenError("accounts.private_member_owner_only");
 }
 
 /** A fresh token for the bot: its issuer is the bot's own account, so the door posts AS the bot. The whole token is returned ONCE. */
@@ -182,6 +187,7 @@ export async function rotateBotToken(ctx: OrgAccessContext, handle: string): Pro
   await assertMaker(ctx);
   await assertFeatureOn(ctx.orgId, "botFather");
   const bot = await botOf(ctx, handle);
+  await assertBotSignInIsTheirs(ctx.userId, bot.userId);
   const token = await db.$transaction(async (tx) => {
     await revokeLive(tx, bot.userId, ctx.userId, ctx.orgId, bot.id);
     return mintToken(tx, { id: bot.id, orgId: ctx.orgId, userId: bot.userId, workspaceId: bot.workspaceId, name: bot.name }, ctx.userId);
@@ -302,6 +308,7 @@ export async function setBotWebhook(ctx: OrgAccessContext, handle: string, addre
     await db.bot.update({ where: { id: bot.id }, data: { webhookUrl: null } });
     return { bot: await toDto(await db.bot.findUniqueOrThrow({ where: { id: bot.id }, select: BOT_SELECT })), webhookSecret: null };
   }
+  await assertBotSignInIsTheirs(ctx.userId, bot.userId);
   const judged = judgeWebhookUrl(text);
   if (!judged.ok) throw new ValidationError([{ path: "webhookUrl", message: "bots.webhook_invalid" }]);
   const secret = generateSharedSecret();

@@ -91,7 +91,7 @@ export async function createDepartment(ctx: OrgAccessContext, input: z.infer<typ
     select: { id: true, name: true },
   });
   // its own space from the first day, with its people (and its lead as the space's ADMIN)
-  await syncDepartmentSpace(ctx.orgId, dept.id, { add: [...validMembers, ...(input.leadId ? [input.leadId] : [])] });
+  await syncDepartmentSpace(ctx.orgId, dept.id, { add: [...validMembers, ...(input.leadId ? [input.leadId] : [])] }, ctx.userId);
   return dept;
 }
 
@@ -212,7 +212,7 @@ export async function updateDepartment(ctx: OrgAccessContext, id: string, input:
     },
   });
   // the space carries the department's name and mark, and its lead
-  await alignDepartmentSpace(ctx.orgId, d.id);
+  await alignDepartmentSpace(ctx.orgId, d.id, ctx.userId);
 }
 
 export async function deleteDepartment(ctx: OrgAccessContext, id: string): Promise<void> {
@@ -231,7 +231,10 @@ export async function setMembers(ctx: OrgAccessContext, id: string, input: z.inf
   if (!d) throw new NotFoundError("dept.not_found");
   const add = await assertOrgUsers(ctx.orgId, input.addUserIds ?? []);
   const remove = input.removeUserIds ?? [];
+  // only somebody who really was in the department leaves its space with it
+  let left: string[] = [];
   await db.$transaction(async (tx) => {
+    left = (await tx.departmentMember.findMany({ where: { departmentId: id, userId: { in: remove } }, select: { userId: true } })).map((r) => r.userId);
     for (const userId of add) {
       await tx.departmentMember.upsert({
         where: { departmentId_userId: { departmentId: id, userId } },
@@ -246,7 +249,7 @@ export async function setMembers(ctx: OrgAccessContext, id: string, input: z.inf
     }
   });
   // who is in the department is who is in its space
-  await syncDepartmentSpace(ctx.orgId, id, { add, remove });
+  await syncDepartmentSpace(ctx.orgId, id, { add, remove: left }, ctx.userId);
 }
 
 // ───────────────────────────── W1.6: a ticket and its task ─────────────────────────────

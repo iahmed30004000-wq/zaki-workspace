@@ -17,7 +17,7 @@ import { isStale, type OfferSnapshot, type ProductSnapshot } from "@/lib/oms/sna
 import { foldForSearch } from "@/lib/search/arabic";
 import { searchFaq } from "@/lib/cards/copy-text";
 import { createInstantTicket } from "@/server/services/tickets";
-import { openSpaceWhere } from "@/server/policy/private-space";
+import { openSpaceWhere, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «المنتجات» — the company's product sheets (Q1.1): ONE door for the PRODUCT cards of the knowledge space.
@@ -483,6 +483,12 @@ export async function saveKnowledgeSettings(actor: Actor, input: z.infer<typeof 
     const space = await db.workspace.findFirst({ where: { id: input.spaceId, organizationId: actor.orgId, archivedAt: null, AND: [openSpaceWhere(actor.userId)] }, select: { id: true } });
     if (!space) refuse("spaceId", "knowledge.e.space");
   }
+  // «مساحة خاصة»: the sheets of a private space are moved only by somebody who may see it
+  const sealed = input.spaceId === undefined ? [] : await sealedSpaceIds(actor.userId, actor.orgId);
+  if (sealed.length) {
+    const current = (await settingsOfOrg(actor.orgId)).spaceId;
+    if (current && current !== input.spaceId && sealed.includes(current)) refuse("spaceId", "privspace.move_denied");
+  }
   for (const key of ["editorIds", "approverIds"] as const) {
     const list = input[key];
     if (!list || list.length === 0) continue;
@@ -506,7 +512,7 @@ export async function saveKnowledgeSettings(actor: Actor, input: z.infer<typeof 
     const next: Record<string, unknown> = { ...(isObj(org?.settings) ? org.settings : {}) };
     if (input.spaceId !== undefined) {
       // the sheets move with the space: changing it never leaves them where nobody looks
-      if (input.spaceId && input.spaceId !== next["knowledgeSpaceId"]) await tx.card.updateMany({ where: { orgId: actor.orgId, kind: { in: [...KNOWLEDGE_KINDS] } }, data: { workspaceId: input.spaceId } });
+      if (input.spaceId && input.spaceId !== next["knowledgeSpaceId"]) await tx.card.updateMany({ where: { orgId: actor.orgId, kind: { in: [...KNOWLEDGE_KINDS] }, ...(sealed.length ? { workspaceId: { notIn: sealed } } : {}) }, data: { workspaceId: input.spaceId } });
       next["knowledgeSpaceId"] = input.spaceId;
     }
     if (input.editorIds !== undefined) next["knowledgeEditorIds"] = [...new Set(input.editorIds)];

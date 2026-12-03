@@ -15,7 +15,7 @@ import { createTask, type ActorContext } from "@/server/services/tasks";
 import { bodyToText } from "@/server/mail-task/body";
 import { createMailSource, mailErrorKey, mailErrorName, type InboxMail, type MailAccount, type MailBoxInfo, type MailSource } from "@/server/mail-task/source";
 import { MAIL_LIMITS, buildDescription, normalizeAddress, parseAllowList, messageKey, senderAllowed, titleFromSubject, validFolder, validHost, cleanLine } from "@/lib/mail-to-task";
-import { openSpaceWhere } from "@/server/policy/private-space";
+import { isPrivateSpace, maySeeSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «بريد يصير مهمة» — the company's mailbox is read by the app and each new mail becomes ONE task.
@@ -111,6 +111,18 @@ const PUBLIC_COLUMNS = {
   createdCount: true,
   skippedCount: true,
 } as const;
+
+/**
+ * «مساحة خاصة»: may the mailbox write into this space in this person's name? Always for a space that is not private; for a
+ * private one only while the person who saved the card is ACTIVE and may see it (its member, or the primary owner). The
+ * tasks are made as the primary owner, so without this a mailbox somebody else pointed there would keep writing into it.
+ */
+async function saverMayWrite(orgId: string, workspaceId: string, saverId: string | null): Promise<boolean> {
+  if (!(await isPrivateSpace(workspaceId))) return true;
+  if (!saverId) return false;
+  const active = await db.organizationMember.count({ where: { organizationId: orgId, userId: saverId, status: "ACTIVE" } });
+  return active > 0 && (await maySeeSpace(saverId, workspaceId));
+}
 
 /** The password as plain text, for the connection ONLY. Null: none saved, or it can no longer be read (the owner types it again). */
 async function readPassword(orgId: string): Promise<string | null> {
@@ -211,6 +223,7 @@ async function assertDestination(actor: Actor, c: MailTaskConfig): Promise<void>
     select: { id: true },
   });
   if (!project) refuse("projectId", "mail.err.project_missing");
+  if (!(await maySeeSpace(actor.userId, c.workspaceId))) refuse("workspaceId", "mail.err.private_space");
   const board = await db.board.findFirst({ where: { projectId: c.projectId, archived: false }, select: { columns: { select: { id: true }, take: 1 } } });
   if (!board || board.columns.length === 0) refuse("projectId", "mail.err.no_board");
   if (c.assigneeId) {
@@ -231,7 +244,9 @@ export async function saveMailTaskConfig(actor: Actor, input: MailTaskInput): Pr
   const config = cleanInput(input);
   const password = cleanPassword(input.password);
   await assertDestination(actor, config);
-  const existing = await db.mailInbox.findUnique({ where: { orgId: actor.orgId }, select: { host: true, port: true, secure: true, username: true, folder: true } });
+  const existing = await db.mailInbox.findUnique({ where: { orgId: actor.orgId }, select: { host: true, port: true, secure: true, username: true, folder: true, workspaceId: true } });
+  // a mailbox that writes into a private space is not turned elsewhere by somebody who cannot see that space: its mail would leave it
+  if (existing && !(await maySeeSpace(actor.userId, existing.workspaceId))) refuse("workspaceId", "mail.err.private_space");
   if (!existing && password === null) refuse("password", "mail.err.password_required");
   // another server, account or folder is another mailbox: the next run starts over by noting where it ends
   const sameBox =
@@ -394,9 +409,14 @@ async function afterTask(row: InboxRow, actor: ActorContext, task: { id: string;
  * Idempotent: the Message-ID table and the stored UID mean a mail is turned into a task once, however often this is called.
  */
 export async function pollMailbox(orgId: string, now: Date = new Date()): Promise<PollResult> {
-  const row = await db.mailInbox.findUnique({ where: { orgId }, select: { ...PUBLIC_COLUMNS, orgId: true } });
+  const row = await db.mailInbox.findUnique({ where: { orgId }, select: { ...PUBLIC_COLUMNS, orgId: true, updatedById: true } });
   if (!row || row.disabledAt) return IDLE;
   if (!(await isFeatureOn(orgId, "emailToTask"))) return IDLE;
+  // asked again at every run, with the person who saved the card: the mailbox is not even opened, so the mail waits; nothing is counted towards «تعطّل»
+  if (!(await saverMayWrite(orgId, row.workspaceId, row.updatedById))) {
+    await db.mailInbox.update({ where: { orgId }, data: { lastErrorKey: "mail.err.private_space" } });
+    return { ...IDLE, status: "failed", errorKey: "mail.err.private_space" };
+  }
 
   const password = await readPassword(orgId);
   if (password === null) return recordFailure(orgId, "mail.err.password_unreadable", "NoPassword", now);

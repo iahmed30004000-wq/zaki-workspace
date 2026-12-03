@@ -7,7 +7,7 @@ import { decryptSecrets } from "@/server/crypto";
 import { runDueJobs } from "@/server/jobs/run";
 import { setMailSourceFactoryForTests, MailSourceError, type InboxMail, type MailAccount, type MailBoxInfo, type MailSource } from "@/server/mail-task/source";
 import { pollMailbox, runMailToTask } from "@/server/services/mail-to-task";
-import { call, db, loginAs, makeProject, makeTeam, makeWorkspace } from "./helpers";
+import { call, db, loginAs, makeProject, makeTeam, makeUser, makeWorkspace } from "./helpers";
 
 /**
  * «بريد يصير مهمة»: the company mailbox becomes tasks. Against a real PostgreSQL and a FAKE mailbox (the `MailSource` interface).
@@ -602,5 +602,70 @@ describe("failure", () => {
     expect((await inboxOf(w)).lastUid).toBe(1);
     expect((await put(body(w, { password: undefined, username: "other@example.com" }))).status).toBe(200);
     expect((await inboxOf(w)).lastUid).toBeNull();
+  });
+});
+
+describe("a mailbox and a private space («مساحة خاصة»)", () => {
+  async function withPartner() {
+    const w = await world();
+    const partner = await makeUser({ orgId: w.org.id, role: "OWNER", name: "Partner" });
+    await db.organizationMember.updateMany({ where: { organizationId: w.org.id, userId: partner.id }, data: { primaryOwner: false } });
+    const open = await makeWorkspace(w.org.id, [{ userId: w.member.id }]);
+    const openPlace = await makeProject(open.id);
+    const flip = (on: boolean) => db.workspace.update({ where: { id: w.ws.id }, data: { isPrivate: on } });
+    return { ...w, partner, open, openPlace, flip };
+  }
+  const mail = (n: number) => box.add({ messageId: `<p${n}@x>`, subject: `رسالة ${n}`, from: "a@x.com" });
+
+  it("ON: an owner who cannot see it cannot point the mailbox into it; the primary owner can; OFF a partner can as before", async () => {
+    const w = await withPartner();
+    await w.flip(true);
+    await loginAs(w.partner.id);
+    const refused = await put(body(w));
+    expect(refused.status).toBe(422);
+    expect(JSON.stringify(refused.json)).toContain("mail.err.private_space");
+    expect(await db.mailInbox.count({ where: { orgId: w.org.id } })).toBe(0);
+    await loginAs(w.owner.id);
+    expect((await put(body(w))).status).toBe(200);
+    await w.flip(false);
+    await loginAs(w.partner.id);
+    expect((await put(body(w))).status).toBe(200);
+  });
+
+  it("ON: a mailbox a partner pointed there before the switch stops writing, waits, and goes on when the switch is off", async () => {
+    const w = await withPartner();
+    await loginAs(w.partner.id);
+    expect((await put(body(w))).status).toBe(200);
+    await tick();
+    await w.flip(true);
+    mail(1);
+    for (let i = 0; i < 6; i++) await tick();
+    expect(await tasksOf(w)).toHaveLength(0);
+    expect(await inboxOf(w)).toMatchObject({ lastErrorKey: "mail.err.private_space", disabledAt: null });
+    await w.flip(false);
+    await tick();
+    expect(await tasksOf(w)).toHaveLength(1);
+    expect((await inboxOf(w)).lastErrorKey).toBeNull();
+  });
+
+  it("ON: the primary owner's own mailbox keeps writing into it", async () => {
+    const w = await withPartner();
+    await started(w);
+    await w.flip(true);
+    mail(2);
+    await tick();
+    expect(await tasksOf(w)).toHaveLength(1);
+  });
+
+  it("ON: an owner who cannot see it cannot turn its mailbox elsewhere (its mail would leave the space); OFF as before", async () => {
+    const w = await withPartner();
+    await started(w);
+    await w.flip(true);
+    const elsewhere = () => put(body(w, { password: undefined, workspaceId: w.open.id, projectId: w.openPlace.project.id }));
+    await loginAs(w.partner.id);
+    expect((await elsewhere()).status).toBe(422);
+    expect((await inboxOf(w)).workspaceId).toBe(w.ws.id);
+    await w.flip(false);
+    expect((await elsewhere()).status).toBe(200);
   });
 });

@@ -380,11 +380,12 @@ export async function addKeyResult(ctx: { orgId: string; userId: string }, goalI
   });
   await syncProgress(goalId);
   await audit("okr.key_result_added", { actorId: ctx.userId, orgId: ctx.orgId, target: id });
-  return oneDto(goalId, id);
+  return oneDto(ctx, goalId, id);
 }
 
-async function oneDto(goalId: string, id: string): Promise<KeyResultDto> {
-  const dto = (await keyResultsOf([goalId])).get(goalId)?.find((k) => k.id === id);
+/** One key result as the person asking may read it: nothing of a private space closed to them is named or counted. */
+async function oneDto(viewer: { userId: string; orgId: string }, goalId: string, id: string): Promise<KeyResultDto> {
+  const dto = (await keyResultsOf([goalId], viewer)).get(goalId)?.find((k) => k.id === id);
   if (!dto) throw new NotFoundError("okr.not_found");
   return dto;
 }
@@ -424,7 +425,7 @@ export async function updateKeyResult(ctx: { orgId: string; userId: string }, id
   });
   await syncProgress(row.goalId);
   await audit("okr.key_result_updated", { actorId: ctx.userId, orgId: ctx.orgId, target: id });
-  return oneDto(row.goalId, id);
+  return oneDto(ctx, row.goalId, id);
 }
 
 export async function removeKeyResult(ctx: { orgId: string; userId: string }, id: string): Promise<void> {
@@ -463,7 +464,7 @@ export async function checkIn(ctx: { orgId: string; userId: string }, id: string
   });
   const progress = await syncProgress(row.goalId);
   await audit("okr.checked_in", { actorId: ctx.userId, orgId: ctx.orgId, target: id });
-  return { keyResult: await oneDto(row.goalId, id), progress };
+  return { keyResult: await oneDto(ctx, row.goalId, id), progress };
 }
 
 /** The history of a key result, newest first. Reads only: the owner of the company reads in silence. */

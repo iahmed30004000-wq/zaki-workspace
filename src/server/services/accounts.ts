@@ -19,7 +19,7 @@ import { CREATABLE_ROLES } from "@/server/policy/rank";
 import { canManageWorkspaceMembers } from "@/server/services/access";
 import { canManageDepartments } from "@/server/services/departments";
 import { activeMember } from "@/server/services/active-people";
-import { logPrivateMembers, openSpaceWhere, privateSpacesNotTheirsToFill, sealedSpaceIds } from "@/server/policy/private-space";
+import { logPrivateMembers, openSpaceWhere, privateSpacesNotTheirsToFill, sealedSpaceIds, signInIsNotTheirs } from "@/server/policy/private-space";
 import { assertFeatureOn } from "@/server/services/features";
 import { appliedMeta, roleTemplatesOf, templateLists, templateProblem, type RoleTemplate } from "@/lib/permission-templates";
 import { assignedTo } from "@/server/services/tasks";
@@ -582,6 +582,7 @@ export async function updateAccount(
   try {
     status = await db.$transaction(async (tx) => {
       const locked = await lockMembership(tx, target);
+      if (passwordHash || user.username !== undefined || user.email !== undefined) await assertSignInIsTheirs(tx, actor, userId);
       if (managerId && managerId !== target.managerId) {
         // one manager change per organization at a time, and the chain is judged again under the lock
         await lockManagerChain(tx, actor.orgId);
@@ -721,6 +722,8 @@ async function reactivateAccount(actor: Actor, target: Target): Promise<string> 
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
   await db.$transaction(async (tx) => {
+    // it hands out a new temporary password: for somebody who is in a private space, the primary owner's alone
+    await assertSignInIsTheirs(tx, actor, target.userId);
     await flipStatus(tx, actor, target, "reactivate", "ACTIVE");
     await endSessions(tx, target.userId, { passwordHash, mustChangePassword: true });
     await addPersonToHq(actor.orgId, target.userId, target.role, tx);
@@ -998,6 +1001,11 @@ async function handOverResponsibilities(tx: Prisma.TransactionClient, actor: Act
 
 // ---------- password reset / log out everywhere ----------
 
+/** «مساحة خاصة»: what hands over the sign-in of somebody who is in a private space is the primary owner's alone (403). */
+async function assertSignInIsTheirs(tx: Prisma.TransactionClient, actor: Pick<Actor, "userId">, personId: string): Promise<void> {
+  if (await signInIsNotTheirs(actor.userId, personId, tx)) throw new ForbiddenError("accounts.private_member_owner_only");
+}
+
 /** A new temporary password (returned once), which must be changed; every session ends. */
 export async function resetAccountPassword(actor: Actor, userId: string): Promise<{ temporaryPassword: string }> {
   const target = await administrableTarget(actor, userId);
@@ -1006,6 +1014,7 @@ export async function resetAccountPassword(actor: Actor, userId: string): Promis
   const passwordHash = await hashPassword(temporaryPassword);
   await db.$transaction(async (tx) => {
     await lockMembership(tx, target);
+    await assertSignInIsTheirs(tx, actor, target.userId);
     await endSessions(tx, target.userId, { passwordHash, mustChangePassword: true });
   });
   await audit("org.member_password_reset", { actorId: actor.userId, orgId: actor.orgId, target: target.userId });

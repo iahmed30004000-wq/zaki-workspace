@@ -20,12 +20,12 @@ import {
   isCompanyStaff,
   loadCallFacts,
 } from "@/server/policy/call";
-import { closeRoom, dropFromRoom, muteInRoom, passFor, peopleInRoom, requireCallsServer, roomOf } from "./livekit";
+import { ASSISTANT_IDENTITY, closeRoom, dropFromRoom, muteInRoom, passFor, peopleInRoom, requireCallsServer, roomOf } from "./livekit";
 import { pushTo } from "./push";
 import { assistantState } from "./assistant-agent";
 import { queueMinutes } from "./transcripts";
 import { ct } from "@/lib/chat/text";
-import { openSpaceWhere } from "@/server/policy/private-space";
+import { audienceOfSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * CALLS — voice and video on the company's own calls server (the owner's decision, 2026-10-25): the call of a
@@ -501,6 +501,40 @@ export async function removeFromCall(ctx: OrgAccessContext, callId: string, user
     update: { removedAt: now, removedById: ctx.userId },
   });
   await dropFromRoom(callId, userId);
+}
+
+/**
+ * «مساحة خاصة» was just turned on: whoever is not of the space is taken out of its calls that are running, the same way a
+ * host takes somebody out (out of the room now, no new pass for that call). ⚠️ A pass the browser fetched in the last two
+ * minutes is still good at the calls server itself.
+ */
+export async function dropOutsidersFromLiveCalls(orgId: string, spaceId: string, byUserId: string): Promise<number> {
+  const live = await db.call.findMany({
+    where: { orgId, endedAt: null, OR: [{ spaceId }, { conversation: { spaceId } }] },
+    select: { id: true, people: { where: { removedAt: null }, select: { userId: true } } },
+  });
+  let taken = 0;
+  for (const call of live) {
+    const inRoom = (await peopleInRoom(call.id)) ?? [];
+    const there = [...new Set([...call.people.map((p) => p.userId), ...inRoom.map((p) => p.identity)])].filter((id) => id !== ASSISTANT_IDENTITY);
+    const stay = new Set(await audienceOfSpace(spaceId, there));
+    const out = there.filter((id) => !stay.has(id));
+    if (out.length === 0) continue;
+    const accounts = new Set((await db.user.findMany({ where: { id: { in: out } }, select: { id: true } })).map((u) => u.id));
+    const now = new Date();
+    for (const userId of out) {
+      if (accounts.has(userId)) {
+        await db.callPerson.upsert({
+          where: { callId_userId: { callId: call.id, userId } },
+          create: { callId: call.id, userId, removedAt: now, removedById: byUserId },
+          update: { removedAt: now, removedById: byUserId },
+        });
+      }
+      await dropFromRoom(call.id, userId);
+      taken++;
+    }
+  }
+  return taken;
 }
 
 async function privateCallRow(callId: string): Promise<(CallRow & { isDm: boolean }) | null> {

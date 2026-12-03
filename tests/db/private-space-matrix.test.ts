@@ -233,6 +233,7 @@ const SURFACES: Surface[] = [
   { name: "a document", off: SEES_THE_SPACE, sees: (w, who) => tried(async () => !!(await readDocument(await actorOf(w, who), w.doc.id)).id) },
   { name: "a goal", off: SEES_THE_SPACE, sees: (w, who) => tried(async () => !!(await goalAccess(ctxOf(w, who), w.goal.id)).goal) },
   { name: "an idea the space shared with the company, in «الشركة»", off: "1 1 1 1 1 1 1 0", sees: (w, who) => tried(async () => has(await listIdeas(w.orgId, { viewerId: w.people[who].id, place: { spaceId: w.hq.id, isHq: true }, external: who === "guest" }), w.idea.id)) },
+  { name: "an idea the space shared with the company, found by the search box in «الشركة»", off: "1 1 1 1 1 1 1 0", sees: (w, who) => tried(async () => { await signIn(w, who); return inSpace(w.hq.id, async () => { const r = await call(searchRoute.GET, { url: `http://localhost/api/search?q=${encodeURIComponent(WORD)}` }); return ok(r) && has(r.json?.["ideas"], w.idea.id); }); }) },
   { name: "an approval request", off: SEES_THE_SPACE, sees: (w, who) => tried(async () => !!(await getApproval(await actorOf(w, who), w.approval.id)).id) },
   { name: "a meeting of the space", off: SEES_THE_SPACE, sees: async (w, who) => { const loaded = await loadCallFacts(w.people[who].id, w.meeting.id); return canJoinCall(loaded!.facts, loaded!.org); } },
   { name: "the owner's open reward totals", off: OWNERS, sees: async (w, who) => (await openRewardTotals({ orgId: w.orgId, userId: w.people[who].id })).some((r) => r.minor >= 700) },

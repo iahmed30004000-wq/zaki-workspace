@@ -1,6 +1,8 @@
 import { db } from "@/server/db";
 import { ForbiddenError, NotFoundError, type OrgAccessContext } from "@/server/auth";
+import { dropOutsidersFromLiveCalls } from "@/server/calls/calls";
 import { forgetTypingFacts } from "@/server/chat/typing-gate";
+import { log } from "@/server/log";
 import { isPrimaryOwnerOf } from "@/server/policy/private-space";
 import type { Prisma } from "@prisma/client";
 
@@ -55,6 +57,10 @@ export async function setSpacePrivacy(
   if (changed) {
     const people = await db.organizationMember.findMany({ where: { organizationId: ctx.orgId, status: "ACTIVE" }, select: { userId: true } });
     for (const p of people) forgetTypingFacts(p.userId); // «يكتب الآن» forgets what it remembered
+    // and whoever is not of it leaves the calls running in it (the switch is already saved: a failure here never undoes it)
+    if (isPrivate) {
+      await dropOutsidersFromLiveCalls(ctx.orgId, workspaceId, ctx.userId).catch((err: unknown) => log.error("privacy.calls_not_cleared", { workspaceId, message: err instanceof Error ? err.message : String(err) }));
+    }
   }
   return { id: workspaceId, isPrivate, changed };
 }

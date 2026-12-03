@@ -116,6 +116,20 @@ export async function privateSpacesNotTheirsToFill(
   return rows.map((r) => r.id);
 }
 
+/**
+ * SIGNING IN AS SOMEBODY is a way into every private space they are in. So for a person who is in one (a `WorkspaceMember`
+ * row), whatever hands over their sign-in (a new password, username or e-mail, a bot's token or address) is that company's
+ * primary owner's alone. True: this actor may NOT do it to this person.
+ */
+export async function signInIsNotTheirs(
+  actorId: string,
+  personId: string,
+  client: Pick<Prisma.TransactionClient, "workspace" | "workspaceMember"> = db,
+): Promise<boolean> {
+  const held = await client.workspaceMember.findMany({ where: { userId: personId, workspace: { isPrivate: true } }, select: { workspaceId: true } });
+  return (await privateSpacesNotTheirsToFill(actorId, held.map((r) => r.workspaceId), client)).length > 0;
+}
+
 /** The activity line of a change to WHO is in a private space (ids only; a space that is not private writes none). */
 export const PRIVATE_MEMBERS_ACTION = "workspace.private_members_changed";
 
