@@ -209,7 +209,7 @@ export async function sendMessage(access: AssistantAccess, body: unknown, now: D
   const completion = await provider.complete({ system: SYSTEM_PROMPT, messages, tools: [{ name: PROPOSE_TOOL.name, description: PROPOSE_TOOL.description, inputSchema: PROPOSE_TOOL.inputSchema as unknown as Record<string, unknown> }], maxTokens });
 
   // 5. what is kept
-  const prepared = await prepareProposals(orgId, built.refs, completion.toolCalls);
+  const prepared = await prepareProposals(orgId, userId, built.refs, completion.toolCalls);
   const sent = describeSent(view);
   const reply = completion.text || (prepared.items.length > 0 ? AR["assistant.reply_proposals"] ?? "" : AR["assistant.reply_empty"] ?? "");
   const title = capText(question.replace(/\s+/g, " "), 60);
@@ -225,8 +225,8 @@ export async function sendMessage(access: AssistantAccess, body: unknown, now: D
   await recordUsage({ orgId, userId }, day, completion.usage);
 
   const proposalRows = await db.aiProposal.findMany({ where: { messageId: saved.answerRow.id }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: PROPOSAL_ROW });
-  const restorer = await restorerFor(orgId, built.refs, [saved.answerRow.content]);
-  const proposals = await proposalViews(orgId, proposalRows, built.refs);
+  const restorer = await restorerFor(orgId, userId, built.refs, [saved.answerRow.content]);
+  const proposals = await proposalViews(orgId, userId, proposalRows, built.refs);
   const report: MaskReport = { masked: redacted.masked, names: hidden.count, titles: built.masked, total: redacted.count + hidden.count + built.masked };
   return {
     conversationId: saved.convId,
@@ -253,7 +253,7 @@ export async function listConversations(access: AssistantAccess, limit = 30): Pr
   const rows = await db.aiConversation.findMany({ where: { orgId: access.orgId, userId: access.userId }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: limit, select: { id: true, title: true, updatedAt: true, refs: true } });
   const out: ConversationItem[] = [];
   for (const r of rows) {
-    const { restore } = await restorerFor(access.orgId, refsOf(r.refs), [r.title]);
+    const { restore } = await restorerFor(access.orgId, access.userId, refsOf(r.refs), [r.title]);
     out.push({ id: r.id, title: restore(r.title), updatedAt: r.updatedAt.toISOString() });
   }
   return out;
@@ -275,8 +275,8 @@ export async function getConversation(access: AssistantAccess, id: string, now: 
     db.aiProposal.findMany({ where: { conversationId: id }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { ...PROPOSAL_ROW, messageId: true } }),
   ]);
   const table = refsOf(row.refs);
-  const restorer = await restorerFor(access.orgId, table, [row.title, ...messages.map((m) => m.content)]);
-  const views = await proposalViews(access.orgId, proposalRows, table);
+  const restorer = await restorerFor(access.orgId, access.userId, table, [row.title, ...messages.map((m) => m.content)]);
+  const views = await proposalViews(access.orgId, access.userId, proposalRows, table);
   const byMessage = new Map<string, ProposalView[]>();
   proposalRows.forEach((p, i) => {
     const list = byMessage.get(p.messageId) ?? [];

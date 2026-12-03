@@ -86,6 +86,7 @@ export async function createTeam(
   assertManager(ctx);
   const name = input.name.trim();
   return db.$transaction(async (tx) => {
+    // private-space: a row lock on the space the caller passed the guard for
     await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${workspaceId} FOR UPDATE`;
     const taken = await tx.team.findFirst({ where: { workspaceId, name: { equals: name, mode: "insensitive" } }, select: { id: true } });
     if (taken) throw new TeamConflictError("teams.name_taken");
@@ -118,6 +119,7 @@ export async function updateTeam(
   assertManager(ctx);
   await teamOf(teamId, workspaceId);
   await db.$transaction(async (tx) => {
+    // private-space: a row lock on the space the caller passed the guard for
     await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${workspaceId} FOR UPDATE`;
     const name = input.name?.trim();
     if (name) {
@@ -151,6 +153,7 @@ export async function deleteTeam(ctx: Pick<OrgAccessContext, "userId" | "orgId" 
   await teamOf(teamId, workspaceId);
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Team" WHERE "id" = ${teamId} FOR UPDATE`;
+    // private-space: a count inside the team of the space the caller passed the guard for
     const [projects, topics] = await Promise.all([tx.project.count({ where: { teamId } }), tx.conversation.count({ where: { teamId } })]);
     if (projects + topics > 0) throw new TeamConflictError("teams.not_empty");
     await tx.team.delete({ where: { id: teamId } });

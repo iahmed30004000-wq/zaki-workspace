@@ -11,6 +11,7 @@ import { WorkspaceTeamsPanel } from "@/components/space-settings/teams-panel";
 import { ChatTab } from "@/components/space-settings/chat-tab";
 import { WorkTab } from "@/components/space-settings/work-tab";
 import { DangerTab } from "@/components/space-settings/danger-tab";
+import { PrivateSpaceLabel, SpacePrivacySwitch } from "@/components/space-privacy-switch";
 
 export const metadata = { title: getServerT().t("spset.title") };
 
@@ -35,7 +36,17 @@ export default async function SpaceSettingsPage({ params, searchParams }: { para
 
   let panel: React.ReactNode;
   if (tab === "general") {
-    panel = <GeneralTab spaceId={s.id} name={s.name} description={s.description} emoji={s.emoji} layout={s.layout} department={s.department} />;
+    panel = (
+      <div className="space-y-5">
+        <GeneralTab spaceId={s.id} name={s.name} description={s.description} emoji={s.emoji} layout={s.layout} department={s.department} />
+        {/* «مساحة خاصة»: drawn for the primary owner only (the server sends the field to nobody else) */}
+        {s.privacy ? (
+          <section className="rounded-xl border border-border bg-surface-1 p-4">
+            <SpacePrivacySwitch spaceId={s.id} name={s.name} on={s.privacy.on} />
+          </section>
+        ) : null}
+      </div>
+    );
   } else if (tab === "people") {
     panel = (
       <div className="space-y-2">
@@ -63,6 +74,7 @@ export default async function SpaceSettingsPage({ params, searchParams }: { para
             {s.emoji ? <span aria-hidden="true">{s.emoji} </span> : null}
             <bdi>{s.name}</bdi>
           </span>
+          {s.isPrivate ? <PrivateSpaceLabel className="ms-2 align-middle" /> : null}
         </h1>
         <p className="text-sm text-fg-muted">{t("spset.hint")}</p>
       </header>

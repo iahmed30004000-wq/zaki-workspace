@@ -566,6 +566,7 @@ export async function moveCard(actor: Actor, cardId: string, input: MoveCardInpu
 export async function postableTopics(actor: Actor, spaceId: string): Promise<Array<{ id: string; title: string; emoji: string | null }>> {
   const scope = await cardScope(actor, spaceId);
   assertWrite(scope);
+  // private-space: after the space's door (cardScope: accessibleWorkspaceIds)
   const topics = await db.conversation.findMany({
     where: { orgId: actor.orgId, spaceId, kind: "TOPIC", archivedAt: null, closedAt: null },
     orderBy: [{ position: "asc" }, { id: "asc" }],

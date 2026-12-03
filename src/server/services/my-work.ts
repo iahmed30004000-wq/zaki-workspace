@@ -130,6 +130,7 @@ export async function getMyWork(userId: string, now: Date = new Date(), opts: { 
 
   // group the accessible workspaces by organization (every query stays org-scoped)
   const [workspaces, wsRows] = await Promise.all([
+    // private-space: the ids of the person's own work scope
     db.workspace.findMany({
       where: { id: { in: scopeSpaceIds(accessible) } },
       select: { id: true, organizationId: true },
@@ -278,6 +279,7 @@ export async function getWorkTasks(userId: string, params: MyTasksParams, opts: 
 
   const [workspaces, wsRows, orgs] = await Promise.all([
     // the person's ACTIVE spaces: an archived space is off every list
+    // private-space: the ids of the person's own work scope
     db.workspace.findMany({
       where: { id: { in: accessible }, archivedAt: null },
       select: { id: true, name: true, kind: true, organizationId: true },

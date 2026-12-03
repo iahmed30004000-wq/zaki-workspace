@@ -3,6 +3,7 @@ import { db } from "@/server/db";
 import type { Actor } from "@/server/policy/actor";
 import { actorCan, actorCanWork } from "@/server/policy/actor";
 import { ideaPlaceWhere } from "@/server/services/ideas";
+import { openInSpaceWhere } from "@/server/policy/private-space";
 import { placeWhere, type SpacePlace } from "@/server/services/space-place";
 import { projectVisibleWhere, type WorkScope } from "@/server/services/team-scope";
 import type { ArabicSearch } from "@/lib/search/arabic";
@@ -145,7 +146,8 @@ export async function searchWork(args: {
             order: Prisma.sql`"updatedAt" DESC`,
           },
           take: TAKE,
-          load: (ids) => db.idea.findMany({ where: { id: { in: ids }, orgId: actor.orgId, AND: [ideaPlaceWhere(place)] }, select: { id: true, title: true, status: true } }),
+          // «الشركة» gathers the shared ideas of every space: never one of a private space closed to the person asking
+          load: (ids) => db.idea.findMany({ where: { id: { in: ids }, orgId: actor.orgId, AND: [ideaPlaceWhere(place), openInSpaceWhere(actor.userId)] }, select: { id: true, title: true, status: true } }),
         }),
 
     // the tickets page needs the directory too (D-W3 pending): offer nothing the page would refuse

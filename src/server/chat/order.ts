@@ -4,6 +4,7 @@ import { parse } from "@/server/validation";
 import { canReadConversation, isActiveOf, isOwnerOf, loadOrgFacts } from "@/server/policy/conversation";
 import { dmPlaceWhere } from "@/server/chat/dm";
 import { ORDER_MAX, cleanOrder, orderSchema, scopeSchema } from "@/lib/chat/order";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * The person's OWN order of the chat list. It lives in `UserChatOrder` (one row per person, company and list)
@@ -52,13 +53,14 @@ async function candidatesOf(ctx: OrgAccessContext, scope: string, ids: string[])
 
   if (scope.startsWith("space:")) {
     const spaceId = scope.slice("space:".length);
-    const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId }, select: { id: true } });
+    const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true } });
     if (!space) throw new NotFoundError("chat.e.not_found");
     // the OWNER needs no row (he reads every space silently); everybody else must be in the space
     if (!isOwnerOf(org) /* oversight-ok: the OWNER rank is a space ADMIN of every space */) {
       const member = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: spaceId, userId: ctx.userId } }, select: { id: true } });
       if (!member) throw new NotFoundError("chat.e.not_found");
     }
+    // private-space: after the space's door a few lines above (openSpaceWhere), and each id is judged by canReadConversation
     const rows = await db.conversation.findMany({ where: { id: { in: ids }, orgId: ctx.orgId, kind: "TOPIC", spaceId }, select: { id: true } });
     return rows.map((r) => r.id);
   }

@@ -10,6 +10,7 @@ import type { DmSummaryDto, GroupSummaryDto, HomeDto, SpaceSummaryDto, TopicSumm
 import { previewOf } from "@/server/chat/redact";
 import { systemSentenceOfBody } from "@/lib/chat/system-sentence";
 import { loadOrders } from "@/server/chat/order";
+import { openSpaceWhere } from "@/server/policy/private-space";
 import { applySavedOrder, dmScope, spaceScope } from "@/lib/chat/order";
 
 /**
@@ -93,8 +94,8 @@ export async function chatHome(ctx: OrgAccessContext, opts: { spaceId?: string |
     where: {
       organizationId: ctx.orgId,
       ...(isOwner ? {} : { id: { in: [...mySpaceIds] } }),
-      // inside the space the person is in (the route passes it): that space alone, like a separate site
-      ...(opts.spaceId !== undefined ? { AND: [{ id: opts.spaceId ?? "" }] } : {}),
+      // inside the space the person is in (the route passes it): that space alone, like a separate site; never a private space that is closed to them
+      AND: [openSpaceWhere(ctx.userId), ...(opts.spaceId !== undefined ? [{ id: opts.spaceId ?? "" }] : [])],
     },
     select: {
       id: true,

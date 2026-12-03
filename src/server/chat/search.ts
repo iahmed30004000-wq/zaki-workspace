@@ -247,6 +247,7 @@ export async function searchChat(
       },
       take: 20,
       load: (ids) =>
+        // private-space: the space the person is in (currentSpace); each hit is judged by canRead
         db.conversation.findMany({
           where: { orgId: ctx.orgId, kind: "TOPIC", spaceId: space.id, archivedAt: null, id: { in: ids } },
           select: { id: true, title: true, emoji: true },
@@ -261,6 +262,7 @@ export async function searchChat(
           Prisma.sql`"orgId" = ${ctx.orgId}`,
           ...searchableSql,
           notHiddenSql(ctx.userId, "ChatMessage"),
+          // private-space: a coarse pool of ids inside the current space; each hit is judged by canRead
           Prisma.sql`"conversationId" IN (SELECT "id" FROM "Conversation" WHERE "orgId" = ${ctx.orgId} AND ${placeSql})`,
         ],
         order: Prisma.sql`"createdAt" DESC`,
@@ -308,6 +310,7 @@ export async function searchChat(
   }
   // the messages whose pictures carry the words: the same place, and the same reading check per conversation as for any message
   const seen = new Set(messages.map((m) => m.id));
+  // private-space: a coarse pool of ids inside the current space; each hit is judged by canRead
   for (const pic of await pictureTextHits(ctx.orgId, search, Prisma.sql`m."conversationId" IN (SELECT "id" FROM "Conversation" WHERE "orgId" = ${ctx.orgId} AND ${placeSql}) AND ${notHiddenSql(ctx.userId)}`, { conversation: { orgId: ctx.orgId, ...here }, ...notHiddenFor(ctx.userId) }, 60)) {
     for (const link of pic.file.chatLinks) {
       if (messages.length >= caps.messages) break;
@@ -409,6 +412,7 @@ async function privateChatHits(ctx: OrgAccessContext, place: { id: string; isHq:
       search,
       rank: true,
       where: [
+        // private-space: only the private chats the caller has a row in, in the space they are in
         Prisma.sql`"id" IN (SELECT other."userId" FROM "ConversationMember" mine JOIN "Conversation" c ON c."id" = mine."conversationId" JOIN "ConversationMember" other ON other."conversationId" = c."id" WHERE mine."userId" = ${ctx.userId} AND other."userId" <> ${ctx.userId} AND c."orgId" = ${ctx.orgId} AND c."kind" = 'DM' AND ${placeSql})`,
       ],
       order: Prisma.sql`"name" ASC`,
@@ -441,6 +445,7 @@ async function openPrivateChats(ctx: OrgAccessContext, placeId: string, peerIds:
 /** The spaces the person can open whose name carries the words. */
 async function spaceHits(orgId: string, spaceIds: readonly string[], q: string): Promise<ChatHitDto[]> {
   if (spaceIds.length === 0) return [];
+  // private-space: the ids of the caller's own work scope (loadWorkScope)
   const rows = await db.workspace.findMany({ where: { organizationId: orgId, id: { in: [...spaceIds] } }, orderBy: { name: "asc" }, select: { id: true, name: true, emoji: true } });
   return rows.filter((w) => foldedIncludes(w.name, q)).slice(0, CHATS_MAX).map((w) => ({ id: w.id, kind: "SPACE" as const, title: w.name, emoji: w.emoji, context: null }));
 }

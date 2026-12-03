@@ -1,6 +1,7 @@
 import { db } from "@/server/db";
 import { isSpaceManager } from "@/server/workspace-role";
 import { userSeesProject } from "./team-scope";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * THE QUESTIONS A RULE ASKS ABOUT PEOPLE AND PLACES («القواعد التلقائية») — one place, asked twice: when a rule is SAVED
@@ -34,7 +35,7 @@ export async function stillManages(orgId: string, workspaceId: string, userId: s
   const om = await db.organizationMember.findFirst({ where: { organizationId: orgId, userId, status: "ACTIVE" }, select: { role: true } });
   if (!om || om.role === "GUEST") return false;
   const row = om.role === "OWNER" ? null : await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { role: true } });
-  return isSpaceManager(om.role, row?.role);
+  return isSpaceManager(om.role, row?.role) && (await maySeeSpace(userId, workspaceId));
 }
 
 /** The topic, when a rule may post into it (null otherwise). */

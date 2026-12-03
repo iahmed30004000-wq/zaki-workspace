@@ -26,6 +26,7 @@ import { onTaskCompleted } from "./recurrence-spawn";
 import { assertRequiredFilled } from "./custom-fields";
 import { afterTaskEvents, type TaskRuleEvent } from "./task-rules-hook";
 import { queueSync } from "@/server/services/search-embed-index";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 export interface ActorContext {
   userId: string;
@@ -208,7 +209,7 @@ async function lockTask(tx: Tx, taskId: string): Promise<void> {
   await tx.$queryRaw`SELECT 1 FROM "Task" WHERE "id" = ${taskId} FOR UPDATE`;
 }
 
-async function assertTaskScope(taskId: string, orgId: string, tx: Tx): Promise<ScopedTask> {
+async function assertTaskScope(taskId: string, orgId: string, actorId: string, tx: Tx): Promise<ScopedTask> {
   // task-visibility: every route that gets here passed requireTaskAccess / requireTeamWork(…, task) first
   const task = await tx.task.findFirst({
     where: { id: taskId, orgId },
@@ -234,6 +235,8 @@ async function assertTaskScope(taskId: string, orgId: string, tx: Tx): Promise<S
     },
   });
   if (!task) throw new NotFoundError("task.not_found");
+  // the last door for a caller that has no route guard of its own (a proposal, a job): a private space closed to the actor
+  if (!(await maySeeSpace(actorId, task.workspaceId, tx))) throw new NotFoundError("task.not_found");
   return task;
 }
 
@@ -287,6 +290,8 @@ export async function createTaskInTx(tx: Tx, actor: ActorContext, input: CreateT
     select: { id: true, workspaceId: true, teamId: true },
   });
   if (!chain) throw new NotFoundError("project.not_found");
+  // a private space takes tasks only from its own people and the primary owner (every way a task is born comes here)
+  if (!(await maySeeSpace(actor.userId, chain.workspaceId, tx))) throw new NotFoundError("project.not_found");
   // a project of a team takes tasks only from that team and the space's managers (the route, an idea
   // converted to a task, a quick add: every caller comes through here)
   if (chain.teamId && !(await userSeesProject(actor.userId, chain))) throw new NotFoundError("project.not_found");
@@ -412,7 +417,7 @@ export async function moveTask(
   const moved = await db.$transaction(async (tx) => {
     // one completion at a time per task: a second move into the done column waits here, then finds it already done
     await lockTask(tx, taskId);
-    const task = await assertTaskScope(taskId, actor.orgId, tx);
+    const task = await assertTaskScope(taskId, actor.orgId, actor.userId, tx);
     const column = await tx.boardColumn.findFirst({
       where: { id: input.columnId, boardId: task.boardId },
     });
@@ -482,7 +487,7 @@ export async function updateTask(
 ): Promise<TaskWithRequest> {
   await assertMemberCan(actor, "tasks.edit", "section.edit_denied", { spaceGuestsPass: true });
   const saved = await db.$transaction(async (tx) => {
-    const before = await assertTaskScope(taskId, actor.orgId, tx);
+    const before = await assertTaskScope(taskId, actor.orgId, actor.userId, tx);
     // «مهمة بمكافأة»: on a reward task the owner alone changes anything but who holds it (assigning keeps its own rank rule,
     // status moves are `moveTask` / `setTaskCompletion`); a day can never be taken off a reward that is still open
     const touchesLocked =
@@ -637,7 +642,7 @@ async function mayChangeVisibility(userId: string, task: { workspaceId: string; 
 
 export async function deleteTask(actor: ActorContext, taskId: string): Promise<void> {
   await assertMemberCan(actor, "tasks.delete", "section.delete_denied", { spaceGuestsPass: true });
-  const task = await assertTaskScope(taskId, actor.orgId, db);
+  const task = await assertTaskScope(taskId, actor.orgId, actor.userId, db);
   // «مهمة بمكافأة»: only the owner deletes it
   await assertRewardEditable(actor, task);
   await db.task.delete({ where: { id: taskId } });
@@ -658,7 +663,7 @@ export async function setTaskCompletion(
   const result = await db.$transaction(async (tx) => {
     // one completion at a time per task: a second click waits here, then finds the task already done and does nothing
     await lockTask(tx, taskId);
-    const task = await assertTaskScope(taskId, actor.orgId, tx);
+    const task = await assertTaskScope(taskId, actor.orgId, actor.userId, tx);
     const target = await tx.boardColumn.findFirst({
       where: { boardId: task.boardId, done: complete },
       orderBy: { position: "asc" },

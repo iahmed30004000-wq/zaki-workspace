@@ -5,6 +5,7 @@ import { purposeOf, type FormPurpose } from "@/lib/approvals/forms";
 import { assertFeatureOn } from "@/server/services/features";
 import { holdsCapability } from "@/server/services/active-people";
 import { canWriteInWorkspace, isSpaceManager } from "@/server/workspace-role";
+import { audienceOfSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «طلبات الموافقة» — WHO MAY DO WHAT, in one place. Every route, page and service of approvals and forms asks here.
@@ -57,8 +58,8 @@ const NOBODY: SpaceViewer = { sees: false, manager: false, owner: false, exists:
 
 /** What this person is in this space, from the database. */
 export async function spaceViewer(who: PersonCtx, workspaceId: string): Promise<SpaceViewer> {
-  const space = await db.workspace.findFirst({ where: { id: workspaceId, organizationId: who.orgId }, select: { archivedAt: true } });
-  if (!space) return NOBODY;
+  const space = await db.workspace.findFirst({ where: { id: workspaceId, organizationId: who.orgId, AND: [openSpaceWhere(who.userId)] }, select: { archivedAt: true } });
+  if (!space) return NOBODY; // a private space closed to them is, for approvals too, a space that does not exist
   const member = await db.organizationMember.findUnique({
     where: { organizationId_userId: { organizationId: who.orgId, userId: who.userId } },
     select: { role: true, status: true },
@@ -129,8 +130,10 @@ export async function eligibleApprovers(orgId: string, workspaceId: string): Pro
     },
     select: { userId: true, role: true, user: { select: { name: true } } },
   });
+  // of the OWNER rank only those the space is open to (a private space: its people and the primary owner)
+  const open = new Set(await audienceOfSpace(workspaceId, members.map((m) => m.userId)));
   return members
-    .filter((m) => canWriteInWorkspace(m.role, wsRoleOf.get(m.userId) ?? null))
+    .filter((m) => open.has(m.userId) && canWriteInWorkspace(m.role, wsRoleOf.get(m.userId) ?? null))
     .map((m) => ({ id: m.userId, name: m.user.name, role: m.role }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }

@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import { effectiveCapabilities } from "@/server/policy/capabilities";
+import { isPrimaryOwnerRow, spaceOpenTo } from "@/server/policy/private-space";
 
 /**
  * The chat policy: pure `can*` functions over a facts object, plus the DB loaders that
@@ -17,7 +18,9 @@ import { effectiveCapabilities } from "@/server/policy/capabilities";
  *  - a GUEST reads the topics of the spaces they are in, never DMs, never HQ;
  *  - a topic of a «مقطع» (`teamId`, a team of its space) is read by that مقطع's people and the space's managers
  *    (its ADMINs, an org ADMIN who is in it) — and by the OWNER, silently, like everything;
- *  - a suspended or offboarded person is nobody: rows they left behind do not count.
+ *  - a suspended or offboarded person is nobody: rows they left behind do not count;
+ *  - a conversation of a PRIVATE space (`Workspace.isPrivate`) is read, written and moderated only by the space's own
+ *    people and the primary owner: neither the OWNER rank nor silent oversight reaches it (`sealedFrom`).
  */
 
 export type ConversationFacts = {
@@ -41,6 +44,8 @@ export type ConversationFacts = {
   mutedUntil: Date | null;
   /** the DM's other person is ACTIVE (DM audience only) */
   dmOtherActive: boolean;
+  /** the conversation's space is PRIVATE (`Workspace.isPrivate`): only its people and the primary owner reach it */
+  spacePrivate?: boolean;
   /** ids of the audience members that have a ConversationMember row (restricted topics / DMs) */
   memberIds: string[];
 };
@@ -55,6 +60,8 @@ export type OrgFacts = {
    * always sets it; a hand-made fact without it is read as "an OWNER holds it", as before this field existed.
    */
   oversight?: boolean;
+  /** the company's primary owner: the one person a private space is open to without a row (absent: not him) */
+  primaryOwner?: boolean;
 };
 
 export const isSpaceAdmin = (role: string | null): boolean => role === "ADMIN";
@@ -74,11 +81,20 @@ export function hasOversight(org: OrgFacts | null): boolean {
 }
 
 /**
+ * Is the conversation closed to this viewer because its space is PRIVATE? Then nothing else matters: not the rank, not
+ * silent oversight, not a row they still have in the conversation. The same rule as `src/server/policy/private-space.ts`.
+ */
+export function sealedFrom(facts: ConversationFacts, org: OrgFacts | null): boolean {
+  return !spaceOpenTo({ isPrivate: facts.spacePrivate }, { isMember: !!facts.viewerSpaceRole, primaryOwner: org?.primaryOwner === true });
+}
+
+/**
  * The viewer's role in the conversation's space. An OWNER-rank person needs no `WorkspaceMember` row: he is a space
- * ADMIN of every space (as `requireWorkspace` already treats him) — with or without oversight.
+ * ADMIN of every space (as `requireWorkspace` already treats him) — with or without oversight. Not of a private space
+ * that is closed to him.
  */
 function spaceRoleOf(facts: ConversationFacts, org: OrgFacts | null): ConversationFacts["viewerSpaceRole"] {
-  return facts.viewerSpaceRole ?? (isOwnerOf(org) ? "ADMIN" : null); // oversight-ok: the rank is a space ADMIN everywhere
+  return facts.viewerSpaceRole ?? (isOwnerOf(org) && !sealedFrom(facts, org) ? "ADMIN" : null); // oversight-ok: the rank is a space ADMIN everywhere
 }
 
 export function isOrgAdminOf(org: OrgFacts | null): boolean {
@@ -96,6 +112,7 @@ export function isOrgOf(facts: ConversationFacts | null, org: OrgFacts | null): 
 /** May the viewer READ the conversation (they exist in the audience, or the OWNER silently)? */
 export function canRead(facts: ConversationFacts | null, org: OrgFacts | null): boolean {
   if (!facts || !isActiveOf(org) || !isOrgOf(facts, org)) return false;
+  if (sealedFrom(facts, org)) return false; // a private space is its own people's (and the primary owner's)
   if (hasOversight(org)) return true; // the silent eye (archive.view) reads everything
   if (facts.kind === "DM") return facts.viewerIsMember && facts.dmOtherActive;
   if (facts.kind === "GROUP") return facts.viewerIsMember && org!.role !== "GUEST";
@@ -131,6 +148,7 @@ export function canModerate(facts: ConversationFacts | null, org: OrgFacts | nul
   if (!facts || !isActiveOf(org) || !isOrgOf(facts, org)) return false;
   // a DM is its two people's: nobody moderates it, the OWNER included (he never writes in it)
   if (facts.kind === "DM") return false;
+  if (sealedFrom(facts, org)) return false;
   if (hasOversight(org)) return true;
   // nobody moderates what they may not read (a restricted topic they are not in, a space they left)
   if (!canRead(facts, org)) return false;
@@ -143,7 +161,7 @@ export function canModerate(facts: ConversationFacts | null, org: OrgFacts | nul
 
 /** May the viewer PIN this message's conversation? Topics: moderators; DMs: either participant. */
 export function canPin(facts: ConversationFacts | null, org: OrgFacts | null): boolean {
-  if (!facts || !isActiveOf(org) || !isOrgOf(facts, org)) return false;
+  if (!facts || !isActiveOf(org) || !isOrgOf(facts, org) || sealedFrom(facts, org)) return false;
   if (facts.kind === "DM") return facts.viewerIsMember && (isOwnerOf(org) || org!.role !== "GUEST"); // oversight-ok: pinning in his own DM
   return canModerate(facts, org);
 }
@@ -193,7 +211,7 @@ export async function loadOrgFacts(userId: string, orgId: string): Promise<OrgFa
   if (!m) return null;
   // oversight is a capability, not a rank: the same rule as `holdsArchiveView` (src/server/chat/archive-access.ts)
   const oversight = m.status === "ACTIVE" && canArchive(m.role) && effectiveCapabilities(m).has("archive.view");
-  return { orgId, role: m.role, status: m.status, oversight };
+  return { orgId, role: m.role, status: m.status, oversight, primaryOwner: isPrimaryOwnerRow(m) };
 }
 
 /**
@@ -214,6 +232,7 @@ export async function loadConversationFacts(userId: string, conversationId: stri
       teamId: true,
       dmKey: true,
       members: { select: { userId: true } },
+      space: { select: { isPrivate: true } },
     },
   });
   if (!conv) return null;
@@ -275,6 +294,7 @@ export async function loadConversationFacts(userId: string, conversationId: stri
     viewerSpaceRole: spaceRow?.role ?? null,
     mutedUntil: spaceRow?.mutedUntil ?? null,
     dmOtherActive,
+    spacePrivate: conv.space?.isPrivate === true,
     memberIds: conv.members.map((m) => m.userId),
   };
 }

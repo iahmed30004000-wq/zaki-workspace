@@ -50,6 +50,7 @@ export async function loadAnalytics(orgId: string, wsIds: string[], now: Date = 
         take: 8,
       }),
       db.idea.count({ where: { orgId, ...ideasWhere } }),
+      // private-space: a count over `wsIds`, the viewer's own spaces
       db.workspace.count({ where: { organizationId: orgId, id: { in: wsIds } } }),
       db.project.count({ where: { workspaceId: { in: wsIds }, workspace: { organizationId: orgId }, ...(teams ? { AND: [projectVisibleWhere(teams)] } : {}) } }),
     ]);

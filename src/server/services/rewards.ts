@@ -10,6 +10,7 @@ import { featureOn } from "@/lib/features";
 import { assertFeatureOn } from "@/server/services/features";
 import { isOrgOwner, rewardsOn } from "@/server/services/reward-guard";
 import { fmtReward, isRewardCurrency, REWARD_REASON_MAX, rewardProblem } from "@/lib/rewards";
+import { maySeeSpace, openSpaceSql } from "@/server/policy/private-space";
 
 /**
  * «مهمة بمكافأة» — set, award, cancel; and «تثبيت» — pin.
@@ -263,6 +264,7 @@ export async function setPinned(ctx: OrgAccessContext, taskId: string, pinned: b
       where: { workspaceId_userId: { workspaceId: task.workspaceId, userId: ctx.userId } },
       select: { role: true },
     });
+    if (!(await maySeeSpace(ctx.userId, task.workspaceId, tx))) throw new NotFoundError("task.not_found");
     if (!canPinTask({ orgRole: ctx.orgRole, spaceRole: wsRow?.role ?? null })) throw new ForbiddenError("pin.denied");
     if (pinned === (task.pinnedAt !== null)) return { id: task.id, pinnedAt: task.pinnedAt };
     const saved = await tx.task.update({
@@ -300,6 +302,7 @@ export async function openRewardTotals(ctx: { orgId: string; userId: string }, o
       AND "archived" = FALSE
       AND "rewardCurrency" IS NOT NULL
       ${opts.workspaceId ? Prisma.sql`AND "workspaceId" = ${opts.workspaceId}` : Prisma.empty}
+      AND ${openSpaceSql(ctx.userId, Prisma.sql`"Task"."workspaceId"`)}
     GROUP BY "rewardCurrency"
     ORDER BY "rewardCurrency" ASC`;
   return rows.map((r) => ({ currency: r.currency, minor: Number(r.minor), count: Number(r.count) }));
@@ -312,7 +315,7 @@ export async function openRewardTotals(ctx: { orgId: string; userId: string }, o
 export async function rewardsVisibleTo(ctx: { orgId: string; orgRole: string; userId: string }, workspaceId: string): Promise<boolean> {
   if (ctx.orgRole === "GUEST") return false;
   if (!(await rewardsOn(ctx.orgId))) return false;
-  if (ctx.orgRole === "OWNER") return true;
+  if (ctx.orgRole === "OWNER") return maySeeSpace(ctx.userId, workspaceId);
   const row = await db.workspaceMember.findUnique({
     where: { workspaceId_userId: { workspaceId, userId: ctx.userId } },
     select: { role: true },

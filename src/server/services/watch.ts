@@ -14,6 +14,7 @@ import { hasOversight, loadConversationFacts, loadOrgFacts } from "@/server/poli
 import { canEndWatch, canHandOverWatch, canSeeWatch, canStartWatch } from "@/server/policy/watch";
 import { canPress, type RemoteState } from "@/lib/watch/sync";
 import { videoTitle } from "@/server/watch/title";
+import { maySeeSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «نتفرّج سوا» — people of a space watch one link together (the owner's ask, 2026-10-26).
@@ -131,6 +132,7 @@ function present(row: SessionRow, peopleCount: number): WatchSessionDto {
 
 /** The ACTIVE staff of a space (the people a session may be started for), the asker left out. */
 export async function watchCandidates(orgId: string, spaceId: string, exceptUserId: string): Promise<{ id: string; name: string }[]> {
+  if (!(await maySeeSpace(exceptUserId, spaceId))) return []; // the asker is the one left out: nobody's names of a private space closed to them
   const rows = await db.workspaceMember.findMany({
     where: {
       workspaceId: spaceId,
@@ -148,7 +150,7 @@ export async function watchCandidates(orgId: string, spaceId: string, exceptUser
 export async function startWatch(ctx: OrgAccessContext, spaceId: string, input: z.infer<typeof startWatchSchema>): Promise<{ id: string; conversationId: string }> {
   await assertMemberCan(ctx, "watch.edit", "section.edit_denied");
   const org = await loadOrgFacts(ctx.userId, ctx.orgId);
-  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId }, select: { id: true } });
+  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true } });
   if (!space) throw new NotFoundError("watch.e.not_found");
   if (!canStartWatch(org, await isOfSpace(ctx.orgId, spaceId, ctx.userId))) throw new ForbiddenError("watch.e.cannot_start");
 
@@ -217,6 +219,7 @@ export async function listWatch(ctx: OrgAccessContext, spaceId: string): Promise
   await assertMemberCan(ctx, "watch.view", "section.view_denied");
   const org = await loadOrgFacts(ctx.userId, ctx.orgId);
   if (!org || org.status !== "ACTIVE" || org.role === "GUEST") return [];
+  if (!(await maySeeSpace(ctx.userId, spaceId))) return [];
   const rows = await db.watchSession.findMany({
     where: {
       orgId: ctx.orgId,

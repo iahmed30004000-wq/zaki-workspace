@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     // a file an edit took off its message is part of the edit history: the holder of silent oversight alone, not even the person who uploaded it
     const claimed = Boolean(att.attachment.messageId);
     const mayRead = att.attachment.replacedAt
-      ? await holdsArchiveView({ orgId: actor.orgId, userId: actor.userId })
+      ? (await holdsArchiveView({ orgId: actor.orgId, userId: actor.userId })) && (!att.attachment.formerMessage || (await canReadConversation(actor.userId, att.attachment.formerMessage.conversationId)))
       : claimed
         ? await canReadConversation(actor.userId, att.attachment.message!.conversationId)
         : att.file.uploaderId === actor.userId;

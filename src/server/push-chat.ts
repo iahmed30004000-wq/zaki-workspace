@@ -3,6 +3,7 @@ import { goHref } from "@/lib/space-link";
 import { db } from "@/server/db";
 import { log } from "@/server/log";
 import { pushTo } from "@/server/calls/push";
+import { audienceOfSpace } from "@/server/policy/private-space";
 
 /**
  * M1a — a chat message's Web Push WITHOUT a bell row. A private chat pushes every message, but the bell keeps ONE row per unread chat (a row per message would
@@ -28,7 +29,7 @@ export function pushChatNote(userIds: readonly string[], note: { title: string; 
       where: { userId: { in: [...userIds] }, status: "ACTIVE" },
       select: { userId: true, organization: { select: { settings: true } } },
     });
-    const on = [...new Set(rows.filter((r) => featureOn(r.organization.settings, "pushEverything")).map((r) => r.userId))];
+    const on = await audienceOfSpace(note.workspaceId, [...new Set(rows.filter((r) => featureOn(r.organization.settings, "pushEverything")).map((r) => r.userId))]);
     if (on.length === 0) return;
     const url = note.workspaceId && !note.linkUrl.startsWith("/go?") ? goHref(note.workspaceId, note.linkUrl) : note.linkUrl;
     await pushTo(on, { kind: "note", title: note.title, body: note.body, url, tag: `chat_message:/chat/${note.conversationId}` });

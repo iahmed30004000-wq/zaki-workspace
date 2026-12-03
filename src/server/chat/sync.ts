@@ -15,6 +15,7 @@ import {
   type ListViewer,
 } from "@/server/chat/list";
 import { dmStatusFor, messageInclude } from "@/server/chat/messages";
+import { sealedSpaceIds } from "@/server/policy/private-space";
 import { presentMessage, type Viewer } from "@/server/chat/redact";
 import { decorateMustRead } from "@/server/services/must-read";
 import { crossViewerOf } from "@/server/chat/cross-reply";
@@ -154,6 +155,7 @@ export async function syncFeed(ctx: OrgAccessContext, opts: { after?: bigint; li
   // are two clocks, so the window starts a few minutes early; the cost of that is a few rows more, never a missing one.
   if (spaceTouches.size) {
     const since = new Date([...spaceTouches.values()].reduce((a, b) => (a < b ? a : b)).getTime() - SPACE_EVENT_SKEW_MS);
+    // private-space: ids only: the whole batch is judged by canRead (loadConversationBatch) before anything is sent
     const touched = await db.conversation.findMany({
       where: { orgId: ctx.orgId, spaceId: { in: [...spaceTouches.keys()] }, createdAt: { gte: since } },
       select: { id: true },
@@ -255,8 +257,10 @@ export async function syncFeed(ctx: OrgAccessContext, opts: { after?: bigint; li
   const heldSpaces = new Set(
     goneSpaces.length && !v.ownerRank ? (await db.workspaceMember.findMany({ where: { userId: mine, workspaceId: { in: goneSpaces } }, select: { workspaceId: true } })).map((r) => r.workspaceId) : [],
   );
+  const sealed = new Set(goneSpaces.length ? await sealedSpaceIds(mine, ctx.orgId) : []);
   const mayLearnGone = (id: string): boolean => {
     const space = eventSpace.get(id);
+    if (space && sealed.has(space)) return false; // a private space closed to them: not even that one of its conversations is gone
     return !space || v.ownerRank || heldSpaces.has(space);
   };
   for (const id of removalCandidates) {

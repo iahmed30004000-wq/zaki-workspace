@@ -15,6 +15,8 @@ export interface RealtimePolicy {
   canReadConversation(userId: string, conversationId: string): Promise<boolean>;
   /** C1.3: which of these people may read the conversation, asked ONCE for all of them (and the conversation's kind, when known). */
   readersOf(conversationId: string, userIds: string[]): Promise<{ readers: Set<string>; kind: "DM" | "GROUP" | "TOPIC" | null }>;
+  /** Of these people, who may hear about a SPACE (an event that names a space and no conversation): everybody, unless it is private. */
+  spaceAudience(spaceId: string, userIds: string[]): Promise<Set<string>>;
 }
 
 type Stubs = Partial<RealtimePolicy>;
@@ -41,6 +43,14 @@ export async function canReadConversation(userId: string, conversationId: string
     throw new Error("not implemented: policy/canReadConversation (SERVICES)");
   }
   return real(userId, conversationId);
+}
+
+/** An event about a space itself (no conversation): a private space's reaches only its people and the primary owner. */
+export async function spaceAudience(spaceId: string, userIds: string[]): Promise<Set<string>> {
+  const stub = stubs.spaceAudience;
+  if (stub) return stub(spaceId, userIds);
+  const { audienceOfSpace } = await import("@/server/policy/private-space");
+  return new Set(await audienceOfSpace(spaceId, userIds));
 }
 
 /**

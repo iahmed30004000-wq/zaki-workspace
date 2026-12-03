@@ -4,7 +4,7 @@ import { log } from "@/server/log";
 import { AR } from "@/lib/i18n/dict";
 import { nextOccurrence } from "@/lib/reminders/recurrence";
 import { pushNotificationInTx } from "@/server/notify";
-import { hqSpaceId } from "@/server/chat/hq";
+import { hqNoticeSpaceId } from "@/server/chat/hq";
 import { resolveTimeZone } from "@/lib/zoned-time";
 import { reminderHref, userCanReadMessage, userCanReadTask } from "@/server/services/reminders";
 
@@ -77,7 +77,7 @@ async function fireOne(id: string, now: Date): Promise<keyof RemindersRun | null
       if (!(await userCanReadMessage(r.userId, r.orgId, r.messageId))) return dismiss();
       const msg = await tx.chatMessage.findUnique({ where: { id: r.messageId }, select: { conversation: { select: { id: true, spaceId: true } } } });
       conversationId = msg?.conversation.id ?? null;
-      workspaceId = msg?.conversation.spaceId ?? (await hqSpaceId(r.orgId));
+      workspaceId = msg?.conversation.spaceId ?? (await hqNoticeSpaceId(r.orgId));
     }
 
     afterCommit.push(

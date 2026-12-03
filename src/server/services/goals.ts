@@ -19,6 +19,7 @@ import {
 	keyResultsOf,
 	type KeyResultDto,
 } from "@/server/services/okr";
+import { openInSpaceWhere } from "@/server/policy/private-space";
 
 export type GoalPeriodT = "WEEKLY" | "MONTHLY" | "QUARTERLY";
 
@@ -126,7 +127,7 @@ export async function listGoals(viewer: { orgId: string; orgRole: string; userId
 	const okr = await isFeatureOn(viewer.orgId, "okr");
 	const rows = await db.goal.findMany({
 		// the goals of the space the person is in (and in «الشركة» the ones from before spaces had their own)
-		where: { orgId: viewer.orgId, ...(okr ? {} : { period: { in: ["WEEKLY", "MONTHLY"] } }), ...(place ? { AND: [placeWhere(place)] } : {}) },
+		where: { orgId: viewer.orgId, ...(okr ? {} : { period: { in: ["WEEKLY", "MONTHLY"] } }), AND: [openInSpaceWhere(viewer.userId ?? ""), ...(place ? [placeWhere(place)] : [])] },
 		orderBy: [{ periodStart: "desc" }, { createdAt: "asc" }],
 		select: {
 			id: true,
@@ -148,7 +149,7 @@ export async function listGoals(viewer: { orgId: string; orgRole: string; userId
 			lightSetAt: true,
 		},
 	});
-	const krs = okr ? await keyResultsOf(rows.map((g) => g.id)) : new Map<string, KeyResultDto[]>();
+	const krs = okr ? await keyResultsOf(rows.map((g) => g.id), viewer.userId ? { userId: viewer.userId, orgId: viewer.orgId } : undefined) : new Map<string, KeyResultDto[]>();
 	// the viewer's rows in the spaces these goals belong to (is the viewer that space's admin?)
 	const spaceRoles = new Map<string, string>();
 	if (viewer.userId) {

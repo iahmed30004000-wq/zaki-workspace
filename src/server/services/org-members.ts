@@ -204,8 +204,10 @@ export async function listOrgMembers(actor: Pick<Actor, "userId" | "orgId" | "ro
       select: { userId: true, role: true, workspace: { select: { id: true, name: true } } },
       orderBy: { workspace: { name: "asc" } },
     }),
+    // private-space: narrowed below to `accessibleWorkspaceIds` of the person asking
     db.workspace.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, kind: true }, orderBy: { name: "asc" } }),
-    actor.isOwner ? Promise.resolve(null) : accessibleWorkspaceIds(actor.userId),
+    // the spaces named are the ones the asker may open: the owner rank every one but a private space it is not in
+    accessibleWorkspaceIds(actor.userId),
   ]);
 
   const openWork = new Map<string, number>();
@@ -215,10 +217,10 @@ export async function listOrgMembers(actor: Pick<Actor, "userId" | "orgId" | "ro
     }
   }
   for (const row of coTasks) openWork.set(row.userId, (openWork.get(row.userId) ?? 0) + 1);
-  const visible = mine === null ? null : new Set(mine);
+  const visible = new Set(mine);
   const spacesOf = new Map<string, RosterMember["workspaces"]>();
   for (const link of links) {
-    if (visible && !visible.has(link.workspace.id)) continue;
+    if (!visible.has(link.workspace.id)) continue;
     const list = spacesOf.get(link.userId) ?? [];
     list.push({ id: link.workspace.id, name: link.workspace.name, role: link.role });
     spacesOf.set(link.userId, list);
@@ -258,7 +260,7 @@ export async function listOrgMembers(actor: Pick<Actor, "userId" | "orgId" | "ro
     actorRole: actor.role,
     actorPrimaryOwner: actor.isPrimaryOwner === true,
     sectionGrid,
-    spaces: (visible ? orgSpaces.filter((s) => visible.has(s.id)) : orgSpaces).map((s) => ({ id: s.id, name: s.name, ...(s.kind === "HQ" ? { hq: true } : {}) })),
+    spaces: orgSpaces.filter((s) => visible.has(s.id)).map((s) => ({ id: s.id, name: s.name, ...(s.kind === "HQ" ? { hq: true } : {}) })),
   };
 }
 

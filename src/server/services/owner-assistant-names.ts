@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import { capText, refsInText, restoreRefs, type RefTable } from "@/server/ai/redact";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «مساعد المالك» — PUTTING THE REAL NAMES BACK, for the owner's eyes only.
@@ -25,8 +26,8 @@ export interface WantedIds {
 
 const list = (ids: Iterable<string> | undefined) => [...new Set(ids ?? [])];
 
-/** The names of these ids inside the company (an id of another company simply has no name here). */
-export async function loadNames(orgId: string, wanted: WantedIds): Promise<NameBook> {
+/** The names of these ids inside the company (an id of another company, or of a private space closed to `viewerId`, simply has no name here). */
+export async function loadNames(orgId: string, viewerId: string, wanted: WantedIds): Promise<NameBook> {
   const users = list(wanted.users);
   const tasks = list(wanted.tasks);
   const spaces = list(wanted.spaces);
@@ -40,9 +41,9 @@ export async function loadNames(orgId: string, wanted: WantedIds): Promise<NameB
         })
       : [],
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
-    tasks.length ? db.task.findMany({ where: { orgId, id: { in: tasks } }, select: { id: true, number: true, title: true } }) : [],
-    spaces.length ? db.workspace.findMany({ where: { organizationId: orgId, id: { in: spaces } }, select: { id: true, name: true } }) : [],
-    projects.length ? db.project.findMany({ where: { workspace: { organizationId: orgId }, id: { in: projects } }, select: { id: true, name: true } }) : [],
+    tasks.length ? db.task.findMany({ where: { orgId, id: { in: tasks }, project: { workspace: openSpaceWhere(viewerId) } }, select: { id: true, number: true, title: true } }) : [],
+    spaces.length ? db.workspace.findMany({ where: { organizationId: orgId, id: { in: spaces }, AND: [openSpaceWhere(viewerId)] }, select: { id: true, name: true } }) : [],
+    projects.length ? db.project.findMany({ where: { workspace: { organizationId: orgId, AND: [openSpaceWhere(viewerId)] }, id: { in: projects } }, select: { id: true, name: true } }) : [],
   ]);
   return {
     users: new Map(userRows.map((r) => [r.userId, r.user.name])),
@@ -60,10 +61,10 @@ export interface Restorer {
 }
 
 /** A function that turns the references in any of `texts` (and in `more`) back into real names, using the conversation's table. */
-export async function restorerFor(orgId: string, table: RefTable, texts: readonly string[], more: WantedIds = {}): Promise<Restorer> {
+export async function restorerFor(orgId: string, viewerId: string, table: RefTable, texts: readonly string[], more: WantedIds = {}): Promise<Restorer> {
   const refs = new Set(texts.flatMap((t) => refsInText(t)));
   const pick = (kind: string) => [...refs].filter((r) => r.startsWith(kind)).map((r) => table[r]).filter((id): id is string => typeof id === "string");
-  const book = await loadNames(orgId, {
+  const book = await loadNames(orgId, viewerId, {
     users: [...pick("U"), ...list(more.users)],
     tasks: [...pick("T"), ...list(more.tasks)],
     spaces: [...pick("S"), ...list(more.spaces)],

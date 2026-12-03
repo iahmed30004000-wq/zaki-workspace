@@ -26,6 +26,10 @@ export interface SpaceSettings {
   layout: string;
   /** A department's space takes its name and description from the department. */
   department: boolean;
+  /** «مساحة خاصة»: here only for a private space. */
+  isPrivate?: true;
+  /** The switch «مساحة خاصة», for the company's PRIMARY owner only (absent for everybody else: it is not drawn). */
+  privacy?: { on: boolean };
   facts: SettingsFacts;
   tabs: SpaceSettingsTab[];
   starters: { title: string; emoji: string; postingPolicy: "ALL" | "ADMINS" }[];
@@ -59,6 +63,8 @@ export async function spaceSettingsFor(actor: Actor, spaceId: string): Promise<S
     emoji: info.emoji,
     layout: entry.layout,
     department: entry.kind === "DEPARTMENT",
+    ...(entry.isPrivate ? { isPrivate: true as const } : {}),
+    ...(actor.isPrimaryOwner ? { privacy: { on: entry.isPrivate === true } } : {}),
     facts,
     tabs: settingsTabsFor(facts),
     starters: SPACE_STARTER_TOPICS.map((topic) => ({ title: topic.title, emoji: topic.emoji, postingPolicy: topic.postingPolicy })),

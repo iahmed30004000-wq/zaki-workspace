@@ -8,6 +8,7 @@ import { orgTimeZone } from "@/server/services/org-day";
 import { loadSections, type BoardSection, type LoadedSections } from "@/server/services/owner-board-sections";
 import { dayKeyOf, onTimeRate, resolveWindow, WindowError, type BoardWindow, type WindowInput } from "@/lib/owner-board";
 import { zonedDayStart } from "@/lib/zoned-time";
+import { maySeeSpace, openSpaceWhere, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «لوحة المالك» — THE NUMBERS. Every figure on the board is computed here, in SQL, with GROUP BY over the company's own rows
@@ -67,22 +68,38 @@ function onlyIds(col: string, ids: Ids): Prisma.Sql {
   return ids ? Prisma.sql`AND ${raw(col)} = ANY(${arr(ids)})` : Prisma.empty;
 }
 
-/** The task rows a scope covers: its spaces, or the projects of the teams it covers. Empty when the whole company. */
+/** The task rows a scope covers: its spaces, or the projects of the teams it covers (everything when the whole company), never a private space closed to the viewer. */
 function taskScope(alias: string, scope: BoardScope): Prisma.Sql {
-  if (!scope.restricted) return Prisma.empty;
+  const closed = scope.sealed?.length ? Prisma.sql`AND NOT (${raw(`${alias}."workspaceId"`)} = ANY(${arr(scope.sealed)}))` : Prisma.empty;
+  if (!scope.restricted) return closed;
   const parts: Prisma.Sql[] = [];
   if (scope.workspaceIds.length) parts.push(Prisma.sql`${raw(`${alias}."workspaceId"`)} = ANY(${arr(scope.workspaceIds)})`);
   if (scope.teamIds.length) parts.push(Prisma.sql`${raw(`${alias}."projectId"`)} IN (SELECT p."id" FROM "Project" p WHERE p."teamId" = ANY(${arr(scope.teamIds)}))`);
-  return parts.length ? Prisma.sql`AND (${Prisma.join(parts, " OR ")})` : Prisma.sql`AND FALSE`;
+  return parts.length ? Prisma.sql`AND (${Prisma.join(parts, " OR ")}) ${closed}` : Prisma.sql`AND FALSE`;
 }
 
-/** The conversations a scope covers (a space's topics, a team's topics). Empty when the whole company. */
+/** The conversations a scope covers (a space's topics, a team's topics; everything when the whole company), never a private space closed to the viewer. */
 function conversationScope(alias: string, scope: BoardScope): Prisma.Sql {
-  if (!scope.restricted) return Prisma.empty;
+  const closed = scope.sealed?.length ? Prisma.sql`AND (${raw(`${alias}."spaceId"`)} IS NULL OR NOT (${raw(`${alias}."spaceId"`)} = ANY(${arr(scope.sealed)})))` : Prisma.empty;
+  if (!scope.restricted) return closed;
   const parts: Prisma.Sql[] = [];
   if (scope.workspaceIds.length) parts.push(Prisma.sql`${raw(`${alias}."spaceId"`)} = ANY(${arr(scope.workspaceIds)})`);
   if (scope.teamIds.length) parts.push(Prisma.sql`${raw(`${alias}."teamId"`)} = ANY(${arr(scope.teamIds)})`);
-  return parts.length ? Prisma.sql`AND (${Prisma.join(parts, " OR ")})` : Prisma.sql`AND FALSE`;
+  return parts.length ? Prisma.sql`AND (${Prisma.join(parts, " OR ")}) ${closed}` : Prisma.sql`AND FALSE`;
+}
+
+/** A message count joins its conversation only when the scope narrows by it. */
+const conversationJoin = (scope: BoardScope): Prisma.Sql =>
+  // private-space: only the JOIN; `conversationScope` narrows it, private spaces included
+  scope.restricted || scope.sealed?.length ? Prisma.sql`JOIN "Conversation" cv ON cv."id" = m."conversationId"` : Prisma.empty;
+
+/**
+ * The scope as this viewer may see it: with the private spaces closed to them left out, and with whatever the caller already
+ * left out (`access.scope.sealed`: an answer that will be read by others than the viewer) kept out.
+ */
+async function forViewer(access: Pick<BoardAccess, "viewerId" | "orgId" | "scope">, scope: BoardScope): Promise<BoardScope> {
+  const sealed = [...new Set([...(access.scope.sealed ?? []), ...(scope.sealed ?? []), ...(await sealedSpaceIds(access.viewerId, access.orgId))])];
+  return sealed.length ? { ...scope, sealed } : scope;
 }
 
 interface Ctx {
@@ -150,7 +167,7 @@ async function loadFacts(c: Ctx, ids: Ids, win: BoardWindow = c.win): Promise<Fa
       UNION ALL
       SELECT m."authorId", m."createdAt", 'msg'
         FROM "ChatMessage" m
-        ${c.scope.restricted ? Prisma.sql`JOIN "Conversation" cv ON cv."id" = m."conversationId"` : Prisma.empty}
+        ${conversationJoin(c.scope)}
         WHERE m."orgId" = ${c.orgId} AND m."createdAt" >= ${ts(win.start)} AND m."createdAt" < ${ts(win.end)}
           AND m."deletedAt" IS NULL AND m."kind" <> 'SYSTEM'
           ${onlyIds('m."authorId"', ids)} ${conversationScope("cv", c.scope)}
@@ -230,7 +247,7 @@ async function loadCompanyTotals(c: Ctx, late: { lt: Date; not: Date }): Promise
       FROM "Task" t WHERE t."orgId" = ${c.orgId} AND t."completedAt" IS NULL AND NOT t."archived" ${taskScope("t", c.scope)}`),
     db.$queryRaw<{ n: number }[]>(Prisma.sql`
       SELECT count(*)::int AS "n" FROM "ChatMessage" m
-      ${c.scope.restricted ? Prisma.sql`JOIN "Conversation" cv ON cv."id" = m."conversationId"` : Prisma.empty}
+      ${conversationJoin(c.scope)}
       WHERE m."orgId" = ${c.orgId} AND m."createdAt" >= ${ts(c.win.start)} AND m."createdAt" < ${ts(c.win.end)}
         AND m."deletedAt" IS NULL AND m."kind" <> 'SYSTEM' ${conversationScope("cv", c.scope)}`),
   ]);
@@ -334,15 +351,15 @@ function windowFor(input: WindowInput, now: Date, tz: string): BoardWindow {
 async function spaceOptions(access: BoardAccess): Promise<SpaceOption[]> {
   if (access.mode === "self") return [];
   if (access.mode === "owner") {
-    const rows = await db.workspace.findMany({ where: { organizationId: access.orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } });
-    return rows;
+    const rows = await db.workspace.findMany({ where: { organizationId: access.orgId, archivedAt: null, AND: [openSpaceWhere(access.viewerId)] }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+    return rows.filter((r) => !access.scope.sealed?.includes(r.id));
   }
   const teamSpaces = access.scope.teamIds.length
     ? await db.team.findMany({ where: { id: { in: access.scope.teamIds } }, select: { workspaceId: true } })
     : [];
   const ids = [...new Set([...access.scope.workspaceIds, ...teamSpaces.map((t) => t.workspaceId)])];
   if (!ids.length) return [];
-  return db.workspace.findMany({ where: { id: { in: ids }, organizationId: access.orgId }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  return db.workspace.findMany({ where: { id: { in: ids }, organizationId: access.orgId, AND: [openSpaceWhere(access.viewerId)] }, orderBy: { name: "asc" }, select: { id: true, name: true } });
 }
 
 /**
@@ -351,8 +368,9 @@ async function spaceOptions(access: BoardAccess): Promise<SpaceOption[]> {
  */
 async function narrowScope(access: BoardAccess, space: string | null | undefined): Promise<BoardScope> {
   if (!space || access.mode === "self") return access.scope;
+  if (!(await maySeeSpace(access.viewerId, space))) throw new NotFoundError("ownerboard.not_found");
   if (access.mode === "owner") {
-    const found = await db.workspace.findFirst({ where: { id: space, organizationId: access.orgId }, select: { id: true } });
+    const found = await db.workspace.findFirst({ where: { id: space, organizationId: access.orgId, AND: [openSpaceWhere(access.viewerId)] }, select: { id: true } });
     if (!found) throw new NotFoundError("ownerboard.not_found");
     return { restricted: true, workspaceIds: [space], teamIds: [] };
   }
@@ -541,7 +559,7 @@ export async function loadOverview(access: BoardAccess, query: BoardQuery, opts:
   const tz = await orgTimeZone(access.orgId);
   const win = windowFor(query, now, tz);
   const space = query.space || null;
-  const scope = await narrowScope(access, space);
+  const scope = await forViewer(access, await narrowScope(access, space));
   const person = query.person || null;
   if (person) {
     assertMayOpenPerson(access, person);
@@ -635,7 +653,7 @@ export async function loadCompanyToday(access: BoardAccess, now: Date = new Date
   if (!access.companyWide) throw new NotFoundError("ownerboard.not_found");
   const tz = await orgTimeZone(access.orgId);
   const win = windowFor({ preset: "today" }, now, tz);
-  const c: Ctx = { orgId: access.orgId, tz, win, scope: access.scope };
+  const c: Ctx = { orgId: access.orgId, tz, win, scope: await forViewer(access, access.scope) };
   const members = (await baseMembers(access, access.scope, null)).filter((m) => m.status === "ACTIVE");
   const today = await loadToday(c, now, null, members);
   return { ...today, staff: members.length, timeZone: tz };
@@ -696,7 +714,7 @@ export async function loadPerson(access: BoardAccess, userId: string, query: Boa
   const own = userId === access.viewerId;
   const everything: BoardScope = { restricted: false, workspaceIds: [], teamIds: [] };
   const space = query.space || null;
-  const scope = space && access.mode !== "self" ? await narrowScope(access, space) : own ? everything : access.scope;
+  const scope = await forViewer(access, space && access.mode !== "self" ? await narrowScope(access, space) : own ? everything : access.scope);
   const c: Ctx = { orgId: access.orgId, tz, win, scope };
 
   const infos = await membersByIds(access.orgId, [userId]);
@@ -771,7 +789,7 @@ export async function loadPerson(access: BoardAccess, userId: string, query: Boa
 
 /** The spaces a person works in (their membership rows), limited for a team lead to the spaces the board covers. */
 async function spacesOfPerson(access: BoardAccess, userId: string, scope: BoardScope): Promise<SpaceOption[]> {
-  const where: Prisma.WorkspaceMemberWhereInput = { userId, workspace: { organizationId: access.orgId, archivedAt: null } };
+  const where: Prisma.WorkspaceMemberWhereInput = { userId, workspace: { organizationId: access.orgId, archivedAt: null, AND: [openSpaceWhere(access.viewerId)] } };
   if (scope.restricted) {
     const teamSpaces = scope.teamIds.length ? await db.team.findMany({ where: { id: { in: scope.teamIds } }, select: { workspaceId: true } }) : [];
     const ids = [...new Set([...scope.workspaceIds, ...teamSpaces.map((t) => t.workspaceId)])];
@@ -786,15 +804,15 @@ async function spacesOfPerson(access: BoardAccess, userId: string, scope: BoardS
 
 /**
  * The board's own per-person numbers (completed, on time, late, steps, messages, open, overdue) for these people over one window, the
- * whole company's data (no space or team limit). «الأداء والتطوير» builds its automatic indicators from THIS function, so the score and
- * the board can never disagree. The caller decides who may read whom: nothing here checks access, and nothing here writes.
- * People who are not (non-guest) members of the company are left out.
+ * whole company's data (no space or team limit) except the private spaces closed to `viewerId`, the person looking. «الأداء والتطوير»
+ * builds its automatic indicators from THIS function, so the score and the board can never disagree. The caller decides who may read
+ * whom: nothing here checks access, and nothing here writes. People who are not (non-guest) members of the company are left out.
  */
-export async function loadPeopleActivity(orgId: string, userIds: readonly string[], win: BoardWindow, tz: string, now: Date = new Date()): Promise<PersonRow[]> {
+export async function loadPeopleActivity(orgId: string, userIds: readonly string[], win: BoardWindow, tz: string, now: Date, viewerId: string): Promise<PersonRow[]> {
   if (userIds.length === 0) return [];
   const members = await membersByIds(orgId, userIds);
-  const c: Ctx = { orgId, tz, win, scope: { restricted: false, workspaceIds: [], teamIds: [] } };
-  const access: BoardAccess = { mode: "owner", orgId, viewerId: "", reach: null, ownPage: false, companyWide: true, scope: c.scope };
+  const c: Ctx = { orgId, tz, win, scope: await forViewer({ viewerId, orgId, scope: { restricted: false, workspaceIds: [], teamIds: [] } }, { restricted: false, workspaceIds: [], teamIds: [] }) };
+  const access: BoardAccess = { mode: "owner", orgId, viewerId, reach: null, ownPage: false, companyWide: true, scope: c.scope };
   const { rows } = await assemble(access, c, userIds, members, now, true);
   return rows;
 }

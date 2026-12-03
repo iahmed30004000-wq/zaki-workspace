@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { OpenCardsDialog } from "@/components/members/open-cards-dialog";
+import { PrivateSpaceLabel } from "@/components/space-privacy-switch";
 import { useState } from "react";
 
 interface MemberRow {
@@ -19,6 +20,10 @@ interface MembersResponse {
   members: MemberRow[];
   /** The server's verdict: may this person add, remove and promote people here? */
   canManage?: boolean;
+  /** Sent for a private space only. */
+  private?: boolean;
+  /** Sent for a private space only: may this person ADD somebody (the primary owner alone)? */
+  canAdd?: boolean;
 }
 interface DirectoryPerson {
   userId: string;
@@ -54,11 +59,12 @@ export function WorkspaceMembersPanel({ workspaceId, onClose }: { workspaceId: s
   // The server says who may manage (the space ADMIN, the owner, an admin who is in it). Everybody else,
   // and a guest (who gets names only), reads the list and sees no controls.
   const canManage = members.data?.canManage === true;
+  const canAdd = canManage && members.data?.canAdd !== false;
 
   const directory = useQuery({
     queryKey: ["ws-directory"],
     queryFn: () => apiGet<{ people: DirectoryPerson[] }>("/api/chat/directory"),
-    enabled: members.isSuccess && canManage,
+    enabled: members.isSuccess && canAdd,
   });
 
   const manage = useMutation({
@@ -79,6 +85,12 @@ export function WorkspaceMembersPanel({ workspaceId, onClose }: { workspaceId: s
 
   return (
     <div className="space-y-3" data-ws-members-panel>
+      {members.data?.private ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs leading-5 text-fg-muted">
+          <PrivateSpaceLabel />
+          {canManage && !canAdd ? t("privspace.add_owner_only") : null}
+        </p>
+      ) : null}
       <ul className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
         {rows.map((m) => (
           <li key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm">
@@ -108,7 +120,7 @@ export function WorkspaceMembersPanel({ workspaceId, onClose }: { workspaceId: s
         {members.isLoading ? <li className="px-3 py-3 text-xs text-muted">…</li> : null}
         {members.isSuccess && rows.length === 0 ? <li className="px-3 py-3 text-xs text-muted">{t("spaces.no_people")}</li> : null}
       </ul>
-      {canManage ? (
+      {canAdd ? (
         <div>
           <p className="mb-1 text-xs font-medium text-fg-muted">{t("ws.addMembers")}</p>
           <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border">

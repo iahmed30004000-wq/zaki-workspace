@@ -26,7 +26,7 @@ export async function SpacesBody({ actor, heading = "h1", settingsLinks = false 
       {cards.length === 0 ? (
         <EmptyState title={t("shell.spaces.empty")} hint={t("spaces.overview.empty_hint")} />
       ) : (
-        <SpacesBoard cards={cards as BoardCard[]} hereId={hereId} manage owner={actor.role === "OWNER"} settingsLinks={settingsLinks} />
+        <SpacesBoard cards={cards as BoardCard[]} hereId={hereId} manage owner={actor.role === "OWNER"} settingsLinks={settingsLinks} privacy={actor.isPrimaryOwner === true} />
       )}
       <ArchivedSpaces rows={archived} />
       <UnplacedPanel spaces={cards.map((c) => ({ id: c.id, name: c.name }))} />

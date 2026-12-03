@@ -13,6 +13,7 @@ import { findCustomerNumbers, maskPhonesIn, normalizePhone } from "@/lib/tickets
 import { problemKind, problemKindsOf } from "@/lib/tickets/problem-kinds";
 import { eventRulesOf } from "@/server/services/problem-settings";
 import { AR } from "@/lib/i18n/dict";
+import { isPrivateSpace } from "@/server/policy/private-space";
 
 /**
  * «🎫 مشكلة» (Q1.5): a ticket made where the message is. Through the EXISTING doors (`createInstantTicket`, `createTicket`); the message keeps what it
@@ -208,6 +209,8 @@ export async function applyAutoTicketRules(
   try {
     if (conversation.kind !== "TOPIC" || conversation.restricted || conversation.teamId || !conversation.spaceId) return;
     if (!(await isFeatureOn(ctx.orgId, "autoTickets"))) return;
+    // «مساحة خاصة»: nothing written in it is carried to a department or a person by a rule; «🎫 مشكلة» by hand stays the writer's own choice
+    if (await isPrivateSpace(conversation.spaceId)) return;
     const org = await db.organization.findUnique({ where: { id: ctx.orgId }, select: { settings: true } });
     const rule = autoRulesOf(org?.settings).find((r) => matchRule(r, { body: message.body, conversationId: message.conversationId, spaceId: conversation.spaceId }));
     if (!rule || ruleMode(rule) !== "auto") return;

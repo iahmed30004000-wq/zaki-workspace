@@ -23,6 +23,7 @@ import { orgTimeZone } from "@/server/services/org-day";
 import { providerReady, resolveProvider, runsOnOwnServer } from "@/server/services/assistant-provider";
 import { assertWithinQuota, getSettings, recordUsage, usageSummary } from "@/server/services/owner-assistant-settings";
 import { dayKeyOf } from "@/lib/owner-board";
+import { openConversationWhere, privateSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «@المساعد» في الدردشة والتوبكس — the owner's assistant as a mentionable participant. ONE answer per mention, in the same conversation.
@@ -232,7 +233,7 @@ async function inOwnAssistantChat(orgId: string, conversationId: string, authorI
  */
 async function keepProposals(input: { orgId: string; userId: string; refs: Record<string, string>; text: string; calls: readonly { name: string; input: unknown }[]; now: Date }): Promise<string[]> {
   if (input.calls.length === 0) return [];
-  const prepared = await prepareProposals(input.orgId, input.refs, input.calls);
+  const prepared = await prepareProposals(input.orgId, input.userId, input.refs, input.calls);
   if (prepared.items.length === 0) return [];
   return db.$transaction(async (tx) => {
     const conv = await tx.aiConversation.create({ data: { orgId: input.orgId, userId: input.userId, title: AR["chatai.proposals_title"] ?? "", refs: input.refs, createdAt: input.now, updatedAt: input.now }, select: { id: true } });
@@ -254,10 +255,12 @@ async function topicsDigest(
   orgId: string,
   askerId: string,
   exceptId: string,
-  options: { allowNames: boolean; companyNames: readonly string[]; relax: boolean },
+  options: { allowNames: boolean; companyNames: readonly string[]; relax: boolean; readIn: string | null },
 ): Promise<{ text: string; masked: number } | null> {
+  // a private space's talk rides only into a conversation OF that space (others read the answer), and only for somebody it is open to
+  const closed = (await privateSpaceIds(orgId)).filter((id) => id !== options.readIn);
   const topics = await db.conversation.findMany({
-    where: { orgId, kind: "TOPIC", closedAt: null, dmKey: null, id: { not: exceptId } },
+    where: { orgId, kind: "TOPIC", closedAt: null, dmKey: null, id: { not: exceptId }, AND: [openConversationWhere(askerId), ...(closed.length ? [{ OR: [{ spaceId: null }, { spaceId: { notIn: closed } }] }] : [])] },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: TOPICS_MAX * 2,
     select: { id: true, title: true },
@@ -390,14 +393,14 @@ export async function answerMention(input: { orgId: string; conversationId: stri
 
     // 7b. in the person's OWN conversation with the assistant, their work picture rides along (src/server/services/assistant-work.ts)
     const work = (await inOwnAssistantChat(orgId, conversationId, askerId))
-      ? await loadAssistantWork({ orgId, userId: askerId, role: org.role }, { allowNames, allowTitles: settings.allowTitles, local, now }).catch((err: unknown) => {
+      ? await loadAssistantWork({ orgId, userId: askerId, role: org.role }, { allowNames, allowTitles: settings.allowTitles, local, now, readIn: facts.spaceId }).catch((err: unknown) => {
           // the name of the error only: the picture is simply missing from this answer
           log.warn("chat_assistant.work_failed", { name: err instanceof Error ? err.name : "unknown" });
           return null;
         })
       : null;
     // the OWNER's own conversation also reads what was said lately in the company's open topics (never a DM, never one a guest can reach)
-    const topics = work?.canPropose && !local ? await topicsDigest(orgId, askerId, conversationId, { allowNames, companyNames: people.map((p) => p.user.name), relax: choice.relax === true }).catch(() => null) : null;
+    const topics = work?.canPropose && !local ? await topicsDigest(orgId, askerId, conversationId, { allowNames, companyNames: people.map((p) => p.user.name), relax: choice.relax === true, readIn: facts.spaceId }).catch(() => null) : null;
     const proposing = work?.canPropose === true && (await isFeatureOn(orgId, "assistantProposals"));
     const content = work ? `<work>\n${work.text}\n</work>\n\n${topics ? `<topics>\n${topics.text}\n</topics>\n\n` : ""}${prompt.content}` : prompt.content;
     if (work) log.info("chat_assistant.sizes", { work: work.text.length, topics: topics?.text.length ?? 0, chat: prompt.chars });
@@ -420,7 +423,7 @@ export async function answerMention(input: { orgId: string; conversationId: stri
     let props: string[] = [];
     if (work?.canPropose && Object.keys(work.refs).length > 0) {
       try {
-        text = (await restorerFor(orgId, work.refs, [text])).restore(text);
+        text = (await restorerFor(orgId, askerId, work.refs, [text])).restore(text);
         if (proposing) props = await keepProposals({ orgId, userId: askerId, refs: work.refs, text, calls: completion.toolCalls, now });
       } catch (err) {
         log.warn("chat_assistant.proposals_failed", { name: err instanceof Error ? err.name : "unknown" });

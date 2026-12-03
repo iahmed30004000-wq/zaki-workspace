@@ -19,7 +19,7 @@ export const checkinsSection: BoardSection = {
   enabled: (orgId) => isFeatureOn(orgId, "checkins"),
   async load(ctx: SectionContext) {
     const out = new Map<string, Record<string, number | string | null>>();
-    const summaries = await checkinSummaryFor(ctx.orgId, ctx.userIds, { from: ctx.window.from, to: ctx.window.to });
+    const summaries = await checkinSummaryFor(ctx.orgId, ctx.userIds, { from: ctx.window.from, to: ctx.window.to }, undefined, ctx.scope.sealed);
     for (const [userId, s] of summaries) out.set(userId, { "checkins.answered": s.answered, "checkins.streak": s.streak });
     return out;
   },

@@ -13,6 +13,7 @@ import {
 } from "@/server/services/workspaces";
 import { notifyMembership } from "@/server/notify";
 import { goHref } from "@/lib/space-link";
+import { isPrivateSpace, privateSpacesNotTheirsToFill } from "@/server/policy/private-space";
 
 /**
  * The people of a space: only those IN it whose membership is ACTIVE. The OWNER reads the list
@@ -22,7 +23,13 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return withApi(async () => {
     const ctx = await requireWorkspace(params.id);
     const members = await listWorkspaceMembers(params.id, ctx.userId);
-    return NextResponse.json({ members, canManage: await canManageHere(ctx, params.id) });
+    // a private space only (no key otherwise): whether this person may ADD somebody (the primary owner alone)
+    const closed = await isPrivateSpace(params.id);
+    return NextResponse.json({
+      members,
+      canManage: await canManageHere(ctx, params.id),
+      ...(closed ? { private: true, canAdd: (await privateSpacesNotTheirsToFill(ctx.userId, [params.id])).length === 0 } : {}),
+    });
   });
 }
 

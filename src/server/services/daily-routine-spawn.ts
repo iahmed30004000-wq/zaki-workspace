@@ -10,6 +10,7 @@ import { createTaskInTx, notifyCreatedRequests, type Tx } from "@/server/service
 import { afterTaskEvents } from "@/server/services/task-rules-hook";
 import { zonedParts, zonedWallTime } from "@/lib/zoned-time";
 import type { RoutineStopReason } from "@/lib/daily-routine";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * «روتين يومي» — how a routine's card of one day is born, and what stops a routine. The card is a REAL task made by
@@ -39,7 +40,7 @@ async function holdsASeat(client: Client, orgId: string, workspaceId: string, us
   const member = await client.organizationMember.findFirst({ where: { organizationId: orgId, userId, status: "ACTIVE" }, select: { role: true } });
   if (!member) return "inactive";
   // oversight-ok: not a door: the question is only whether a routine may still run for this person
-  if (member.role === "OWNER" && !ownerNeedsRow) return "in";
+  if (member.role === "OWNER" && !ownerNeedsRow && (await maySeeSpace(userId, workspaceId, client))) return "in";
   const row = await client.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
   return row ? "in" : "outside";
 }

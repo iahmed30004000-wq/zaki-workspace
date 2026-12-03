@@ -94,6 +94,7 @@ async function openOne(cfg: DueConfig, now: Date): Promise<{ opened: boolean; no
 /** Opens today's round of every space whose time has come. */
 export async function openDueRounds(now: Date): Promise<Pick<CheckinsRun, "opened" | "notified">> {
   const run = { opened: 0, notified: 0 };
+  // private-space: a job: a round's people are the space's own rows, and the notice writer drops anybody outside a private space
   const configs = await db.$queryRaw<DueConfig[]>(Prisma.sql`
     SELECT c."workspaceId", w."organizationId" AS "orgId", o."timezone", c."questions", c."timeOfDay", c."weekdays", c."participantsMode", c."participantIds"
     FROM "CheckinConfig" c
@@ -126,6 +127,7 @@ interface ClaimedRound {
 async function nudgeOne(id: string, now: Date): Promise<number | null> {
   const afterCommit: Array<() => void> = [];
   const sent = await db.$transaction(async (tx): Promise<number | null> => {
+    // private-space: a job: claims one round; the notice writer drops anybody outside a private space
     const claimed = await tx.$queryRaw<ClaimedRound[]>(Prisma.sql`
       UPDATE "CheckinRound" r SET "nudgedAt" = ${now}
       FROM "Workspace" w, "Organization" o, "CheckinConfig" c
@@ -154,6 +156,7 @@ async function nudgeOne(id: string, now: Date): Promise<number | null> {
  */
 export async function nudgeDueRounds(now: Date): Promise<Pick<CheckinsRun, "nudged" | "nudges">> {
   const run = { nudged: 0, nudges: 0 };
+  // private-space: a job: ids of the rounds due; nothing is shown
   const due = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
     SELECT r."id" FROM "CheckinRound" r
     JOIN "Workspace" w ON w."id" = r."workspaceId"

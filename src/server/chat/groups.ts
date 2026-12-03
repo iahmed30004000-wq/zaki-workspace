@@ -6,6 +6,7 @@ import { ForbiddenError, NotFoundError, type OrgAccessContext } from "@/server/a
 import { canModerate, isSpaceAdmin, loadOrgFacts } from "@/server/policy/conversation";
 import { emitRealtime } from "@/server/realtime/emit";
 import { assertPeopleOfSpace, createTopic, createTopicSchema, guardTopic } from "@/server/chat/topics";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «مجموعات المواضيع» — Telegram's folder → group → topic. A group is a named, ordered set of the topics of ONE space; a topic is in exactly one group, or in none («عام»).
@@ -72,7 +73,7 @@ async function viewerIn(ctx: OrgAccessContext, spaceId: string): Promise<Viewer>
 }
 
 async function spaceOf(ctx: OrgAccessContext, spaceId: string): Promise<{ id: string }> {
-  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId }, select: { id: true } });
+  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true } });
   if (!space) throw new NotFoundError("chat.e.not_found");
   return space;
 }
@@ -88,6 +89,7 @@ function seen(g: GroupRow, v: Viewer, userId: string): boolean {
 async function loadVisible(ctx: OrgAccessContext, groupId: string): Promise<{ group: GroupRow; viewer: Viewer }> {
   const group = await db.topicGroup.findFirst({ where: { id: groupId, orgId: ctx.orgId }, include: { members: { select: { userId: true } } } });
   if (!group) throw new NotFoundError("chat.e.not_found");
+  await spaceOf(ctx, group.spaceId); // a group of a private space that is closed to the viewer does not exist for them
   const viewer = await viewerIn(ctx, group.spaceId);
   if (!seen(group, viewer, ctx.userId)) throw new NotFoundError("chat.e.not_found");
   return { group, viewer };
@@ -122,6 +124,7 @@ function peopleOf(named: readonly string[] | undefined, actorId: string): string
 
 /** Restricts every topic of the group to exactly these people (the one door of «من يقدر يقرأ»). */
 async function restrictTopics(tx: Prisma.TransactionClient, groupId: string, people: readonly string[]): Promise<void> {
+  // private-space: the topics of a group the caller manages (loadManaged: the space's door first)
   const topics = await tx.conversation.findMany({ where: { groupId }, select: { id: true, orgId: true } });
   const ids = topics.map((t) => t.id);
   if (!ids.length) return;
@@ -141,6 +144,7 @@ export async function listGroups(ctx: OrgAccessContext, spaceId: string): Promis
   if (!inSpace) throw new NotFoundError("chat.e.not_found");
   const rows = await db.topicGroup.findMany({ where: { spaceId }, orderBy: [{ position: "asc" }, { createdAt: "asc" }], include: { members: { select: { userId: true } } } });
   const visible = rows.filter((g) => seen(g, viewer, ctx.userId));
+  // private-space: counts of the groups listed after `spaceOf` (the space's door)
   const counts = await db.conversation.groupBy({ by: ["groupId"], where: { groupId: { in: visible.map((g) => g.id) } }, _count: { _all: true } });
   const countOf = new Map(counts.map((c) => [c.groupId, c._count._all]));
   return visible.map((g) => dto(g, countOf.get(g.id) ?? 0, viewer.manager));
@@ -202,6 +206,7 @@ export async function updateGroup(ctx: OrgAccessContext, groupId: string, input:
     return tx.topicGroup.findUniqueOrThrow({ where: { id: groupId }, include: { members: { select: { userId: true } } } });
   });
   await audit(ctx, "chat.group.update", groupId, group.spaceId, { fields: Object.keys(input) });
+  // private-space: the group the caller manages (loadManaged: the space's door first)
   const topicCount = await db.conversation.count({ where: { groupId } });
   return dto(out, topicCount, true);
 }

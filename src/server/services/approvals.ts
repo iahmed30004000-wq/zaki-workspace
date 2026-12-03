@@ -24,6 +24,7 @@ import {
 import type { ApprovalDetail, AttachmentView, LinkView, ListItem, PersonRef, StepView } from "@/lib/approvals/view";
 import { approvalsGate, ineligible, mayRead, moneyForms, notFound, seesMoney, spaceViewer, type SpaceViewer } from "./approval-access";
 import { namesOf, notifyApproval, postDecisionCard } from "./approval-notify";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «طلبات الموافقة» — ask, decide, send back, resubmit, cancel, read.
@@ -539,7 +540,7 @@ interface ViewerSpaces {
 export async function workSpacesOf(actor: Who): Promise<ViewerSpaces["spaces"]> {
   if (actor.role === "GUEST") return [];
   if (actor.role === "OWNER") {
-    const all = await db.workspace.findMany({ where: { organizationId: actor.orgId }, select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
+    const all = await db.workspace.findMany({ where: { organizationId: actor.orgId, AND: [openSpaceWhere(actor.userId)] }, select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
     return all.map((w) => ({ ...w, manager: true }));
   }
   const rows = await db.workspaceMember.findMany({
@@ -824,6 +825,7 @@ export async function approvalsLinkedTo(actor: Who, kind: "TASK" | "CARD", id: s
     if (mayRead(viewer, actor.userId, r, r.steps.map((s) => s.approverId))) readable.push(r);
     if (readable.length >= LINKED_LIMIT) break;
   }
+  // private-space: the names of the spaces of requests this person was already allowed to read
   const spaces = await db.workspace.findMany({ where: { id: { in: [...new Set(readable.map((r) => r.workspaceId))] } }, select: { id: true, name: true } });
   const items = (await toListItems(readable, actor, new Map(spaces.map((s) => [s.id, s.name] as const)))).map((i) => ({ ...i, amount: null }));
   return { canAsk: viewerHere.sees && !viewerHere.archived, items };

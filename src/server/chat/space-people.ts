@@ -6,13 +6,17 @@ import { isFeatureOn } from "@/server/services/features";
 /**
  * THE PEOPLE OF A SPACE — who you meet inside the space you are in (the owner's decision, 2026-10-25: people and
  * private messages only among colleagues who share the space; a space is like a separate site): the ACTIVE people
- * with a row in it, and the company's OWNER, who is in every space without a row.
+ * with a row in it, and the company's OWNER, who is in every space without a row. A PRIVATE space is the exception:
+ * of the owner rank only the PRIMARY owner is one of its people without a row (src/server/policy/private-space.ts).
  */
 export function spacePeopleWhere(orgId: string, spaceId: string): Prisma.OrganizationMemberWhereInput {
   return {
     organizationId: orgId,
     status: "ACTIVE",
-    OR: [{ role: "OWNER" }, { user: { workspaceLinks: { some: { workspaceId: spaceId } } } }],
+    OR: [
+      { role: "OWNER", OR: [{ primaryOwner: true }, { organization: { workspaces: { some: { id: spaceId, isPrivate: false } } } }] },
+      { user: { workspaceLinks: { some: { workspaceId: spaceId } } } },
+    ],
   };
 }
 

@@ -13,6 +13,7 @@ import {
   logEvent,
   upsertIntegration,
 } from "@/server/services/integrations";
+import { isPrivateSpace } from "@/server/policy/private-space";
 
 /** Events we allow orgs to forward to n8n — the UI shows exactly this list. */
 export const N8N_EVENTS = [
@@ -250,6 +251,12 @@ export async function handleInbound(
     return { ok: false, status: 503, body: { ok: false, error: "n8n.no_owner" } };
   }
 
+  // the company's webhook writes nothing into a private space: it speaks for no member of it
+  if (await isPrivateSpace(parsed.data.workspaceId)) {
+    await logEvent(orgId, { direction: "IN", type: "n8n.inbound", status: "FAILED", detail: "space not open to the webhook" });
+    return { ok: false, status: 400, body: { ok: false, error: "n8n.create_task_failed" } };
+  }
+
   const { createTask } = await import("@/server/services/tasks");
   try {
     const task = await createTask(
@@ -277,7 +284,24 @@ export async function handleInbound(
 }
 
 export async function dispatchEvent(orgId: string, event: N8nEvent, payload: unknown): Promise<void> {
+  // nothing of a private space leaves for an outside automation: it belongs to the company, not to the space's people
+  if (await aboutAPrivateSpace(payload)) return;
   await emitOutbound(orgId, event, payload);
+}
+
+/** Is this event about a task or an idea that lives in a private space? */
+async function aboutAPrivateSpace(payload: unknown): Promise<boolean> {
+  const p = (payload && typeof payload === "object" ? payload : {}) as { taskId?: unknown; ideaId?: unknown };
+  if (typeof p.taskId === "string") {
+    // task-visibility: reads only whether the task's space is private; no field of the task is returned
+    const row = await db.task.findUnique({ where: { id: p.taskId }, select: { project: { select: { workspace: { select: { isPrivate: true } } } } } });
+    return row?.project.workspace.isPrivate === true;
+  }
+  if (typeof p.ideaId === "string") {
+    const row = await db.idea.findUnique({ where: { id: p.ideaId }, select: { workspace: { select: { isPrivate: true } } } });
+    return row?.workspace?.isPrivate === true;
+  }
+  return false;
 }
 
 /** Sends a self-describing test payload through the exact production path. */

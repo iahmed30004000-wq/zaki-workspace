@@ -4,6 +4,7 @@ import { isSpaceManager } from "@/server/workspace-role";
 import { effectiveCapabilities } from "@/server/policy/capabilities";
 import { loadReportIds } from "@/server/services/reporting-line";
 import { assignedOnlyInSpace, heldBy, heldProjects, seesAssignedOnly } from "@/server/policy/assigned-only";
+import { maySeeSpace, openSpaceWhere, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * TEAMS INSIDE A SPACE — the one place that says which projects and tasks a person may see.
@@ -55,6 +56,11 @@ export interface WorkScope {
   oversightSpaces: ReadonlySet<string>;
   /** The companies where the person sees ONLY the tasks they hold, and the projects of those (`assignedTasksOnly`). */
   assignedOnlyOrgs: ReadonlySet<string>;
+  /**
+   * The PRIVATE spaces closed to the person (src/server/policy/private-space.ts). They are in no other set of the scope, and
+   * the participants rule leaves them out too, so a reader that uses that rule alone (a count over the company) skips them.
+   */
+  sealed: ReadonlySet<string>;
 }
 
 /** Everything a person may open, with the teams taken into account. Three queries. */
@@ -69,19 +75,21 @@ export async function loadWorkScope(userId: string): Promise<WorkScope> {
   const teamIds = new Set<string>();
   const managedSpaces = new Set<string>();
   const oversightSpaces = new Set<string>();
-  if (memberships.length === 0) return { full, partial, teamIds, userId, managedSpaces, reportIds: new Map(), spaceOrg: new Map(), oversightSpaces, assignedOnlyOrgs };
+  if (memberships.length === 0) return { full, partial, teamIds, userId, managedSpaces, reportIds: new Map(), spaceOrg: new Map(), oversightSpaces, assignedOnlyOrgs, sealed: new Set() };
 
   const orgRole = new Map(memberships.map((m) => [m.organizationId, m.role]));
   // silent oversight is the capability archive.view, held by an OWNER-rank person only (P0.1: the rank alone is not enough)
   const oversightOrgs = new Set(memberships.filter((m) => m.role === "OWNER" && effectiveCapabilities(m).has("archive.view")).map((m) => m.organizationId));
   const ownedOrgIds = memberships.filter((m) => m.role === "OWNER").map((m) => m.organizationId);
-  const [owned, rows, reportIds] = await Promise.all([
-    ownedOrgIds.length ? db.workspace.findMany({ where: { organizationId: { in: ownedOrgIds } }, select: { id: true, organizationId: true } }) : Promise.resolve([]),
+  const [owned, rows, reportIds, sealed] = await Promise.all([
+    // the owner rank is in every space of the company, except a private one he is not in (the primary owner excepted)
+    ownedOrgIds.length ? db.workspace.findMany({ where: { organizationId: { in: ownedOrgIds }, AND: [openSpaceWhere(userId)] }, select: { id: true, organizationId: true } }) : Promise.resolve([]),
     db.workspaceMember.findMany({
       where: { userId, workspace: { organizationId: { in: [...orgRole.keys()] } } },
       select: { workspaceId: true, role: true, workspace: { select: { organizationId: true } } },
     }),
     Promise.all(memberships.map(async (m) => [m.organizationId, await loadReportIds(userId, m.organizationId)] as const)).then((pairs) => new Map(pairs.filter(([, ids]) => ids.size > 0))),
+    sealedSpaceIds(userId, [...orgRole.keys()]).then((ids) => new Set(ids)),
   ]);
   const spaceOrg = new Map<string, string>();
   for (const w of owned) spaceOrg.set(w.id, w.organizationId);
@@ -115,7 +123,7 @@ export async function loadWorkScope(userId: string): Promise<WorkScope> {
     for (const id of candidates) (withTeams.has(id) ? partial : full).add(id);
     for (const t of teams) if (t.members.length) teamIds.add(t.id);
   }
-  return { full, partial, teamIds, userId, managedSpaces, reportIds, spaceOrg, oversightSpaces, assignedOnlyOrgs };
+  return { full, partial, teamIds, userId, managedSpaces, reportIds, spaceOrg, oversightSpaces, assignedOnlyOrgs, sealed };
 }
 
 /** The people below the person in the company that owns `workspaceId` (empty for a space the person is not in). */
@@ -183,9 +191,11 @@ export function taskParticipantWhere(scope: WorkScope): Prisma.TaskWhereInput {
     const reports = [...ids];
     or.push({ orgId, assigneeId: { in: reports } }, { orgId, coAssignees: { some: { userId: { in: reports } } } });
   }
-  if (!scope.assignedOnlyOrgs.size) return { OR: or };
+  // nothing of a private space closed to the person, whoever they are to the task
+  const open: Prisma.TaskWhereInput[] = scope.sealed.size ? [{ workspaceId: { notIn: [...scope.sealed] } }] : [];
+  if (!scope.assignedOnlyOrgs.size) return open.length ? { AND: [{ OR: or }, ...open] } : { OR: or };
   // where the person is held to their own: whatever let them in above, they must also HOLD the task
-  return { AND: [{ OR: or }, { OR: [{ orgId: { notIn: [...scope.assignedOnlyOrgs] } }, ...heldBy(scope.userId)] }] };
+  return { AND: [{ OR: or }, { OR: [{ orgId: { notIn: [...scope.assignedOnlyOrgs] } }, ...heldBy(scope.userId)] }, ...open] };
 }
 
 /** The participants rule for a caller that has only the person's id (a few queries: use `loadWorkScope` once when several readers share a request). */
@@ -205,6 +215,7 @@ export function canSeeTask(
 
 /** Only the participants half (when the space and team were already checked, as `requireTaskAccess` does). */
 export function canSeeTaskParticipants(scope: WorkScope, task: ParticipantRow): boolean {
+  if (scope.sealed.has(task.workspaceId)) return false;
   const org = scope.spaceOrg.get(task.workspaceId);
   if (org && scope.assignedOnlyOrgs.has(org) && task.assigneeId !== scope.userId && !(task.coAssigneeIds ?? []).includes(scope.userId)) return false;
   return concernsPerson(scope, task);
@@ -214,6 +225,7 @@ type ParticipantRow = { workspaceId: string; visibility: string; creatorId: stri
 
 /** The private-task rule alone («المعنيين بس»): a public task, or one that concerns the person. */
 export function concernsPerson(scope: WorkScope, task: ParticipantRow): boolean {
+  if (scope.sealed.has(task.workspaceId)) return false;
   if (task.visibility !== "PARTICIPANTS") return true;
   const me = scope.userId;
   if (task.creatorId === me || task.assigneeId === me) return true;
@@ -244,12 +256,13 @@ export function taskVisibleSql(scope: WorkScope, alias = "t"): Prisma.Sql {
       OR EXISTS (SELECT 1 FROM "TaskCoAssignee" ch WHERE ch."taskId" = ${a}."id" AND ch."userId" = ${scope.userId})
       OR EXISTS (SELECT 1 FROM "TaskAssignRequest" rq WHERE rq."taskId" = ${a}."id" AND rq."toUserId" = ${scope.userId} AND rq."status" = 'PENDING'))`
     : Prisma.empty;
+  const closed = scope.sealed.size ? Prisma.sql`AND NOT (${a}."workspaceId" = ANY(${[...scope.sealed]}::text[]))` : Prisma.empty;
   return Prisma.sql`((${a}."visibility" = 'SPACE'
     OR ${a}."creatorId" = ${scope.userId}
     OR ${a}."assigneeId" = ${scope.userId}
     OR EXISTS (SELECT 1 FROM "TaskCoAssignee" ca WHERE ca."taskId" = ${a}."id" AND ca."userId" = ${scope.userId})
     OR ${a}."workspaceId" = ANY(${managed}::text[])
-    ${lines.length ? Prisma.join(lines, " ") : Prisma.empty}) ${ownOnly})`;
+    ${lines.length ? Prisma.join(lines, " ") : Prisma.empty}) ${ownOnly} ${closed})`;
 }
 
 /** One project (or anything that hangs off one) against the scope. */
@@ -294,5 +307,6 @@ export async function userSeesProject(userId: string, project: { workspaceId: st
   ]);
   if (!om || om.status !== "ACTIVE") return false;
   if (om.role !== "OWNER" && !row) return false;
+  if (!row && !(await maySeeSpace(userId, project.workspaceId))) return false;
   return seesTeam(userId, project.teamId, isSpaceManager(om.role, row?.role));
 }

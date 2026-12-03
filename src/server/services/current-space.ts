@@ -10,6 +10,7 @@ import { goHref } from "@/lib/space-link";
 import { featureOn } from "@/lib/features";
 import { layoutOf, type SpaceLayout } from "@/lib/cards/shared";
 import { orgSummaryOf } from "@/server/services/features";
+import { openInSpaceWhere, openSpaceWhere } from "@/server/policy/private-space";
 
 export { goHref, safeNext } from "@/lib/space-link";
 
@@ -35,6 +36,8 @@ export interface SpaceEntry {
   layout: SpaceLayout;
   /** The person's own row in the space (none for a space the OWNER sees without being put in it). */
   role: WorkspaceRole | null;
+  /** «مساحة خاصة»: here only for a private space (the list holds it only for somebody it is open to). */
+  isPrivate?: true;
 }
 
 export interface CurrentSpace {
@@ -45,6 +48,8 @@ export interface CurrentSpace {
   layout: SpaceLayout;
   /** OWNER, the space's ADMIN, an org ADMIN in it: sees every «مقطع» and manages the space. */
   manager: boolean;
+  /** «مساحة خاصة»: here only for a private space. */
+  isPrivate?: true;
 }
 
 /** Who is asking: the signed-in person in the company they work in (`requireActor` / `activeOrgCtx`). */
@@ -65,9 +70,9 @@ const spacesFor = perRequest(async (userId: string, orgId: string, role: OrgRole
     db.workspace.findMany({
       where:
         who.role === "OWNER"
-          ? { organizationId: who.orgId, archivedAt: null }
+          ? { organizationId: who.orgId, archivedAt: null, AND: [openSpaceWhere(who.userId)] } // every space, but no private one he is not in (the primary owner: all)
           : { organizationId: who.orgId, archivedAt: null, members: { some: { userId: who.userId } } },
-      select: { id: true, name: true, emoji: true, kind: true, layout: true, systemKey: true },
+      select: { id: true, name: true, emoji: true, kind: true, layout: true, systemKey: true, isPrivate: true },
       // the order the owner put them in by dragging, then by name
       orderBy: [{ position: "asc" }, { name: "asc" }, { id: "asc" }],
     }),
@@ -78,7 +83,7 @@ const spacesFor = perRequest(async (userId: string, orgId: string, role: OrgRole
   ]);
   const roleOf = new Map(rows.map((r) => [r.workspaceId, r.role] as const));
   const hqFirst = [...spaces.filter((s) => s.systemKey === HQ_SYSTEM_KEY), ...spaces.filter((s) => s.systemKey !== HQ_SYSTEM_KEY)];
-  return hqFirst.map((s) => ({ id: s.id, name: s.name, emoji: s.emoji, kind: s.kind, layout: layoutOf(s.layout), role: roleOf.get(s.id) ?? null }));
+  return hqFirst.map((s) => ({ id: s.id, name: s.name, emoji: s.emoji, kind: s.kind, layout: layoutOf(s.layout), role: roleOf.get(s.id) ?? null, ...(s.isPrivate ? { isPrivate: true as const } : {}) }));
 });
 
 /** The spaces of the person's company they may open: «الشركة» first, then by name. */
@@ -98,6 +103,7 @@ export async function resolveCurrentSpace(who: SpaceSubject, wanted: string | nu
     kind: chosen.kind,
     layout: chosen.layout,
     manager: isSpaceManager(who.role, chosen.role),
+    ...(chosen.isPrivate ? { isPrivate: true as const } : {}),
   };
 }
 
@@ -139,7 +145,12 @@ export async function bannerInsteadOfSwitch(who: Pick<SpaceSubject, "orgId">): P
  * personal notice of one must never ring in the other's bell (review B7); a row from before notices carried a
  * company (`organizationId: null`) is still shown, so nothing disappears. With no space at all: everything.
  */
-export function bellWhere(userId: string, spaceId: string | null | undefined, organizationId?: string | null) {
+export function bellWhere(userId: string, spaceId: string | null | undefined, organizationId?: string | null): Prisma.NotificationWhereInput {
+  // a notice of a private space that is closed to the person (taken out of it since) is neither shown nor counted
+  return { AND: [bellPlaceWhere(userId, spaceId, organizationId), openInSpaceWhere(userId)] };
+}
+
+function bellPlaceWhere(userId: string, spaceId: string | null | undefined, organizationId?: string | null): Prisma.NotificationWhereInput {
   // without a company (a caller that has none): what the bell always showed
   if (!organizationId) return spaceId ? { userId, OR: [{ workspaceId: spaceId }, { workspaceId: null }] } : { userId };
   const personal: Prisma.NotificationWhereInput = {

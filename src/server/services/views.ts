@@ -83,6 +83,7 @@ export async function workspaceViewFor(userId: string, wantedId?: string): Promi
   const accessibleIds = scopeSpaceIds(scope);
   if (accessibleIds.length === 0) return { none: true };
 
+  // private-space: the ids of the person's own work scope
   const rows = await db.workspace.findMany({
     where: { id: { in: accessibleIds } },
     select: { id: true, name: true, organizationId: true },

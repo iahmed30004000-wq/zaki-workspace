@@ -16,11 +16,12 @@ import type { BoardSection, SectionContext } from "@/server/services/owner-board
 
 /** The entries a scope covers: the entry's space, or the project of its task when that project belongs to a covered team. */
 function scopeFilter(scope: SectionContext["scope"]): Prisma.TimeEntryWhereInput {
-  if (!scope.restricted) return {};
+  const closed: Prisma.TimeEntryWhereInput = scope.sealed?.length ? { NOT: { workspaceId: { in: [...scope.sealed] } } } : {};
+  if (!scope.restricted) return closed;
   const or: Prisma.TimeEntryWhereInput[] = [];
   if (scope.workspaceIds.length) or.push({ workspaceId: { in: scope.workspaceIds } });
   if (scope.teamIds.length) or.push({ task: { project: { teamId: { in: scope.teamIds } } } });
-  return or.length ? { OR: or } : { id: { in: [] } };
+  return or.length ? { OR: or, ...closed } : { id: { in: [] } };
 }
 
 export const timeTrackedSection: BoardSection = {

@@ -1,5 +1,5 @@
 import type { RealtimeIds, RealtimeKind } from "./emit";
-import { readersOf } from "./policy-gate";
+import { readersOf, spaceAudience } from "./policy-gate";
 import { dropPresence, touchPresence } from "./presence";
 
 /**
@@ -503,6 +503,10 @@ export async function deliverEvent(event: RtEvent): Promise<void> {
   if (conversationId) {
     const verdicts = await readableBy(event.orgId, conversationId, [...new Set(targets.map((r) => r.client.userId))]);
     may = (userId) => verdicts.get(userId) === true;
+  } else if (event.ids.spaceId && target === undefined) {
+    // an event about a space itself: nobody outside a private one hears of it. A lookup that fails delivers to nobody.
+    const open = await spaceAudience(event.ids.spaceId, [...new Set(targets.map((r) => r.client.userId))]).catch(() => new Set<string>());
+    may = (userId) => open.has(userId);
   }
   // `conversation.read` also tells the reader's OWN other tabs and devices that it was them (their badge follows)
   const selfAware = event.kind === "conversation.read" && event.ids.userId !== undefined;
@@ -605,5 +609,15 @@ export async function filterVisible(
       }),
     );
   }
-  return mine.filter((row) => !row.ids.conversationId || verdict.get(row.ids.conversationId) === true);
+  // events about a space itself (no conversation, not aimed at this person): asked once per space
+  const spaces = [...new Set(mine.filter((r) => !r.ids.conversationId && !r.ids.targetUserId).map((r) => r.ids.spaceId).filter((s): s is string => !!s))];
+  const heard = new Map<string, boolean>();
+  for (const spaceId of spaces) {
+    const open = await spaceAudience(spaceId, [userId]).catch(() => new Set<string>());
+    heard.set(spaceId, open.has(userId));
+  }
+  return mine.filter((row) => {
+    if (row.ids.conversationId) return verdict.get(row.ids.conversationId) === true;
+    return !row.ids.spaceId || row.ids.targetUserId === userId || heard.get(row.ids.spaceId) === true;
+  });
 }

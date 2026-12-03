@@ -2,6 +2,7 @@ import { db } from "@/server/db";
 import { ForbiddenError, NotFoundError, type OrgAccessContext } from "@/server/auth";
 import type { SpaceTopicsDto } from "@/server/chat/dto";
 import { templateTopicIdOf, type TemplateTopic } from "@/lib/spaces/templates";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * The topics every space starts with, so its chat is never an empty page (a space is like a separate site: it
@@ -57,6 +58,7 @@ export async function applyTemplateTopics(orgId: string, spaceId: string, creato
   if (!inSpace) throw new ForbiddenError("teams.member_not_in_space");
   const starter = SPACE_STARTER_TOPICS[0];
   // a new topic goes after the ones the space already has (the starters at least), so a template applied to a space with topics never interleaves with them
+  // private-space: the order number of a new topic, after the creator was found in the space
   const top = await db.conversation.aggregate({ where: { spaceId, kind: "TOPIC" }, _max: { position: true } });
   let next = Math.max(SPACE_STARTER_TOPICS.length, (top._max.position ?? -1) + 1);
   const rows = topics.map((t) => {
@@ -100,7 +102,7 @@ export async function ensureStartersForViewer(ctx: OrgAccessContext): Promise<vo
 export async function ensureStartersForSpace(ctx: OrgAccessContext, spaceId: string): Promise<void> {
   const ownerRank = ctx.orgRole === "OWNER"; // oversight-ok: the rank is a space ADMIN of every space; giving a space its starter topics is management, not reading
   const mine = await db.workspace.findFirst({
-    where: { id: spaceId, organizationId: ctx.orgId, ...(ownerRank ? {} : { members: { some: { userId: ctx.userId } } }) },
+    where: { id: spaceId, organizationId: ctx.orgId, ...(ownerRank ? {} : { members: { some: { userId: ctx.userId } } }), AND: [openSpaceWhere(ctx.userId)] },
     select: { id: true },
   });
   if (mine) await ensureStarterTopics(ctx.orgId, mine.id);
@@ -117,7 +119,7 @@ export async function spaceTopics(ctx: OrgAccessContext, spaceId: string): Promi
   if (!org || org.status !== "ACTIVE") throw new NotFoundError("chat.e.not_found");
   const v = listViewerOf(ctx, org);
   const space = await db.workspace.findFirst({
-    where: { id: spaceId, organizationId: ctx.orgId },
+    where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] },
     select: { id: true, name: true, emoji: true, members: { where: { userId: ctx.userId }, select: { role: true } } },
   });
   if (!space || (!v.ownerRank && space.members.length === 0)) throw new NotFoundError("chat.e.not_found");

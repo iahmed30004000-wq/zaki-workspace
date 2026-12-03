@@ -8,6 +8,7 @@ import type { BoardAccess } from "@/server/policy/board";
 import { isFeatureOn } from "@/server/services/features";
 import { orgTimeZone } from "@/server/services/org-day";
 import { loadScope } from "@/server/services/owner-assistant-data";
+import { privateSpaceIds, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «المساعد» يعرف شغلك — the work picture the assistant contact gets with every question asked in a person's OWN conversation.
@@ -42,10 +43,12 @@ export interface AssistantWork {
 
 export async function loadAssistantWork(
   who: { orgId: string; userId: string; role: string },
-  options: { allowNames: boolean; allowTitles: boolean; local: boolean; now?: Date },
+  /** `readIn`: the space of the conversation the answer is written into (others may read it): no OTHER private space is in the picture */
+  options: { allowNames: boolean; allowTitles: boolean; local: boolean; now?: Date; readIn?: string | null },
 ): Promise<AssistantWork | null> {
   if (!(await isFeatureOn(who.orgId, "assistantWorkData"))) return null;
   const now = options.now ?? new Date();
+  const left = (await privateSpaceIds(who.orgId)).filter((id) => id !== options.readIn);
   if (who.role === "OWNER" && (await isFeatureOn(who.orgId, "ownerBoard"))) {
     const access: BoardAccess = {
       mode: "owner",
@@ -54,20 +57,21 @@ export async function loadAssistantWork(
       reach: null,
       ownPage: true,
       companyWide: true,
-      scope: { restricted: false, workspaceIds: [], teamIds: [] },
+      scope: { restricted: false, workspaceIds: [], teamIds: [], sealed: left },
     };
     const raw = await loadScope(access, { preset: "7" }, now);
     const limits = options.local ? LOCAL_CONTEXT_LIMITS : WORK_CONTEXT_LIMITS;
     const built = buildContext(raw, { allowNames: options.allowNames, allowTitles: options.allowTitles, ...limits });
     return { text: JSON.stringify({ scope: "company", ...built.context }), masked: built.masked, refs: built.refs, canPropose: true };
   }
-  return ownWork(who, options, now);
+  return ownWork(who, options, now, [...new Set([...left, ...(await sealedSpaceIds(who.userId, who.orgId))])]);
 }
 
 async function ownWork(
   who: { orgId: string; userId: string },
   options: { allowTitles: boolean; local: boolean },
   now: Date,
+  left: readonly string[],
 ): Promise<AssistantWork> {
   const tz = await orgTimeZone(who.orgId);
   const today = dayOfInstant(now, tz);
@@ -75,7 +79,9 @@ async function ownWork(
   const mine = { OR: [{ assigneeId: who.userId }, { coAssignees: { some: { userId: who.userId } } }] };
   // a reward task is the owner's alone: it is never counted or listed here
   const noReward = { OR: [{ rewardStatus: null }, { rewardStatus: { notIn: ["OPEN", "AWARDED"] } }] };
-  const open = { orgId: who.orgId, completedAt: null, archived: false, AND: [mine, noReward] };
+  // never a card of a private space that is closed to them, or of one the readers of the answer are not in
+  const there = left.length ? { workspaceId: { notIn: [...left] } } : {};
+  const open = { orgId: who.orgId, completedAt: null, archived: false, AND: [mine, noReward], ...there };
   const limit = options.local ? Math.min(WORK_TASKS_MAX, LOCAL_CONTEXT_LIMITS.maxTasks) : WORK_TASKS_MAX;
   const [rows, openTotal, overdue, finished] = await Promise.all([
     // task-visibility: the person's own tasks (assignee, co-assignee or creator) are theirs to see
@@ -90,7 +96,7 @@ async function ownWork(
     // task-visibility: the person's own tasks (assignee, co-assignee or creator) are theirs to see
     db.task.count({ where: { ...open, dueDate: overdueDueFilter(now, tz) } }),
     // task-visibility: the person's own tasks (assignee, co-assignee or creator) are theirs to see
-    db.task.count({ where: { orgId: who.orgId, completedAt: { gte: new Date(now.getTime() - WEEK_MS) }, AND: [mine, noReward] } }),
+    db.task.count({ where: { orgId: who.orgId, completedAt: { gte: new Date(now.getTime() - WEEK_MS) }, AND: [mine, noReward], ...there } }),
   ]);
   let masked = 0;
   const tasks = rows.map((t, i) => {

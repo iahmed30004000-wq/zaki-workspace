@@ -35,6 +35,7 @@ import {
   type Weights,
 } from "@/lib/team-score";
 import { dayKeyOf, resolveWindow, type BoardWindow } from "@/lib/owner-board";
+import { sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «السكور» — a transparent composite per person per period, read from data that already exists. Nothing is stored: every number is
@@ -125,11 +126,11 @@ interface Computed {
   details: Map<string, ScoreDetail>;
 }
 
-const noScope = () => ({ restricted: false, workspaceIds: [] as string[], teamIds: [] as string[] });
+const noScope = (sealed: readonly string[]) => ({ restricted: false, workspaceIds: [] as string[], teamIds: [] as string[], sealed });
 
-async function activity(orgId: string, ids: readonly string[], win: BoardWindow, tz: string, now: Date): Promise<Map<string, PersonRow>> {
+async function activity(orgId: string, viewerId: string, ids: readonly string[], win: BoardWindow, tz: string, now: Date): Promise<Map<string, PersonRow>> {
   if (ids.length === 0) return new Map();
-  return new Map((await loadPeopleActivity(orgId, ids, win, tz, now)).map((r) => [r.userId, r]));
+  return new Map((await loadPeopleActivity(orgId, ids, win, tz, now, viewerId)).map((r) => [r.userId, r]));
 }
 
 const windowOf = (p: Period, now: Date, tz: string): BoardWindow => resolveWindow({ from: p.from, to: p.to }, now, tz);
@@ -143,17 +144,19 @@ async function computeScores(
   ids: readonly string[],
   teamIds: readonly string[],
   period: Period,
-  opts: { now: Date; tz: string; sharedOnly: boolean; sections?: readonly BoardSection[] },
+  opts: { now: Date; tz: string; sharedOnly: boolean; viewerId: string; sections?: readonly BoardSection[] },
 ): Promise<Computed> {
-  const { now, tz, sharedOnly } = opts;
+  const { now, tz, sharedOnly, viewerId } = opts;
+  // a score is counted over what the person LOOKING may see: nothing of a private space closed to them
+  const sealed = await sealedSpaceIds(viewerId, orgId);
   const win = windowOf(period, now, tz);
   const today = dayKeyOf(now, tz);
   const org = await db.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
   const weights = weightsOfSettings(org?.settings);
 
-  const thisPeriod = await activity(orgId, [...new Set([...ids, ...teamIds])], win, tz, now);
-  const previous = await Promise.all(previousPeriods(period, 3).map((p) => activity(orgId, ids, windowOf(p, now, tz), tz, now)));
-  const sections = await loadSections({ orgId, timeZone: tz, window: win, scope: noScope(), userIds: [...ids] }, opts.sections ?? SCORE_SECTIONS);
+  const thisPeriod = await activity(orgId, viewerId, [...new Set([...ids, ...teamIds])], win, tz, now);
+  const previous = await Promise.all(previousPeriods(period, 3).map((p) => activity(orgId, viewerId, ids, windowOf(p, now, tz), tz, now)));
+  const sections = await loadSections({ orgId, timeZone: tz, window: win, scope: noScope(sealed), userIds: [...ids] }, opts.sections ?? SCORE_SECTIONS);
   const reviews = await countedReviewsFor(orgId, ids, period.key, { sharedOnly });
 
   const teamCompleted = teamIds.map((id) => thisPeriod.get(id)?.completed ?? 0);
@@ -232,7 +235,7 @@ export async function loadScoreTable(actor: Actor, opts: { period?: string; kind
   const { period, now, tz } = await resolvePeriod(access, opts.period, opts.kind);
   const team = teamOf(access);
   const ids = team.filter((id) => (access.reach === null ? true : access.reach.has(id)));
-  const { details } = await computeScores(access.orgId, ids, team, period, { now, tz, sharedOnly: false });
+  const { details } = await computeScores(access.orgId, ids, team, period, { now, tz, sharedOnly: false, viewerId: access.viewerId });
   const sort = opts.sort === "score" ? "score" : "name";
   const rows = ids
     .map((id) => {
@@ -262,7 +265,7 @@ export async function loadPersonScore(actor: Actor, userId: string, opts: { peri
   const self = isSelf(access, userId);
   if (!self && !readsAsReviewer(access, userId)) throw new NotFoundError("teamdev.not_found");
   const { period, now, tz } = await resolvePeriod(access, opts.period, opts.kind);
-  const { details } = await computeScores(access.orgId, [userId], teamOf(access), period, { now, tz, sharedOnly: self });
+  const { details } = await computeScores(access.orgId, [userId], teamOf(access), period, { now, tz, sharedOnly: self, viewerId: access.viewerId });
   return details.get(userId) as ScoreDetail;
 }
 

@@ -4,6 +4,7 @@ import type { ArchiveItemDto, ArchivePageDto, ArchiveType } from "@/server/chat/
 import { logChat } from "@/server/chat/moderation";
 import { attachmentView } from "@/server/chat/attachments";
 import { holdsArchiveView } from "./archive-access";
+import { openConversationWhere, openSpaceWhere, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * The archive: the OWNER's record of what happened — deleted messages (with the text that was
@@ -34,7 +35,7 @@ export async function readArchiveFilterOptions(ctx: OrgAccessContext): Promise<A
       select: { user: { select: { id: true, name: true } } },
       orderBy: { user: { name: "asc" } },
     }),
-    db.workspace.findMany({ where: { organizationId: ctx.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.workspace.findMany({ where: { organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const uniquePeople = new Map(members.map(({ user }) => [user.id, user.name]));
   return { people: [...uniquePeople].map(([id, name]) => ({ id, name })), spaces };
@@ -58,6 +59,12 @@ export async function readArchive(
   const wantClosed = !opts.type || opts.type === "closed";
 
   const items: ArchiveItemDto[] = [];
+  // the archive stops at a private space that is closed to the reader: no message, no edit, no closed topic and no act of it
+  const inOpen = { AND: [openConversationWhere(ctx.userId), ...(opts.spaceId ? [{ spaceId: opts.spaceId }] : [])] };
+  const sealed = await sealedSpaceIds(ctx.userId, ctx.orgId);
+  const sealedConversations = sealed.length
+    ? (await db.conversation.findMany({ where: { orgId: ctx.orgId, spaceId: { in: sealed } }, select: { id: true } })).map((c) => c.id) // private-space: the closed ones themselves, to leave their acts out
+    : [];
 
   if (wantDeleted) {
     const rows = await db.chatMessage.findMany({
@@ -65,7 +72,7 @@ export async function readArchive(
         orgId: ctx.orgId,
         deletedAt: { not: null, ...(eventRange ?? {}) },
         ...(opts.personId ? { authorId: opts.personId } : {}),
-        ...(opts.spaceId ? { conversation: { spaceId: opts.spaceId } } : {}),
+        conversation: inOpen,
         ...(cursor ? { OR: cursorWhere(cursor, "deleted", "deletedAt") } : {}),
       },
       orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
@@ -106,7 +113,7 @@ export async function readArchive(
         editedAt: { not: null, ...(eventRange ?? {}) },
         ...(opts.personId ? { authorId: opts.personId } : {}),
         deletedAt: null,
-        ...(opts.spaceId ? { conversation: { spaceId: opts.spaceId } } : {}),
+        conversation: inOpen,
         ...(cursor ? { OR: cursorWhere(cursor, "edited", "editedAt") } : {}),
       },
       orderBy: [{ editedAt: "desc" }, { id: "desc" }],
@@ -147,10 +154,12 @@ export async function readArchive(
         orgId: ctx.orgId,
         action: { startsWith: "chat." },
         ...(opts.spaceId ? { workspaceId: opts.spaceId } : {}),
-        ...((opts.personId || cursor) ? { AND: [
+        AND: [
           ...(opts.personId ? [{ OR: [{ actorId: opts.personId }, { target: opts.personId }] }] : []),
           ...(cursor ? [{ OR: cursorWhere(cursor, "moderation", "createdAt") }] : []),
-        ] } : {}),
+          ...(sealed.length ? [{ OR: [{ workspaceId: null }, { workspaceId: { notIn: sealed } }] }] : []),
+          ...(sealedConversations.length ? [{ OR: [{ conversationId: null }, { conversationId: { notIn: sealedConversations } }] }] : []),
+        ],
         ...(eventRange ? { createdAt: eventRange } : {}),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -161,6 +170,7 @@ export async function readArchive(
     const users = await db.user.findMany({ where: { id: { in: [...new Set([...actorIds, ...targetIds])] } }, select: { id: true, name: true } });
     const nameOf = new Map(users.map((u) => [u.id, u.name]));
     const spaceIds = [...new Set(rows.map((r) => r.workspaceId).filter((v): v is string => !!v))];
+    // private-space: the names of the spaces of rows already narrowed above
     const spaces = await db.workspace.findMany({ where: { id: { in: spaceIds }, organizationId: ctx.orgId }, select: { id: true, name: true } });
     const spaceNameOf = new Map(spaces.map((space) => [space.id, space.name]));
     for (const r of rows.slice(0, limit)) {
@@ -180,12 +190,13 @@ export async function readArchive(
   }
 
   if (wantClosed && !opts.personId) {
+    // private-space: `inOpen` is `openConversationWhere` (and the asked space)
     const rows = await db.conversation.findMany({
       where: {
         orgId: ctx.orgId,
         kind: "TOPIC",
         closedAt: { not: null, ...(eventRange ?? {}) },
-        ...(opts.spaceId ? { spaceId: opts.spaceId } : {}),
+        AND: [inOpen],
         ...(cursor ? { OR: cursorWhere(cursor, "closed", "closedAt") } : {}),
       },
       orderBy: [{ closedAt: "desc" }, { id: "desc" }],

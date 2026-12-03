@@ -12,6 +12,7 @@ import type { DbClient } from "@/server/db";
 import { isSpaceManager } from "@/server/workspace-role";
 import { assertMemberCan, can } from "@/server/policy/actor";
 import { sectionGridOf } from "@/server/policy/section-grid";
+import { maySeeSpace, openInSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * Membership context resolved from the idea's own org (shared by API routes). Only an ACTIVE member
@@ -185,7 +186,8 @@ export async function listIdeas(orgId: string, filters: ListIdeasFilters): Promi
   // The route and the page refuse a guest first; this is the same rule held where the data is, so a
   // new caller that forgets it still hands a partner nothing (every idea names its author).
   if (filters.external === true) throw new ForbiddenError("guest.no_access");
-  const where: Prisma.IdeaWhereInput = { orgId, ...(filters.place ? { AND: [ideaPlaceWhere(filters.place)] } : {}) };
+  // never an idea of a private space closed to the reader, «الشركة»'s list of shared ones included
+  const where: Prisma.IdeaWhereInput = { orgId, AND: [openInSpaceWhere(filters.viewerId), ...(filters.place ? [ideaPlaceWhere(filters.place)] : [])] };
   if (filters.status) where.status = filters.status;
   if (filters.mine) where.creatorId = filters.viewerId;
   const rows = await db.idea.findMany({
@@ -256,6 +258,8 @@ async function assertIdeaScope(ideaId: string, orgId: string, client: DbClient, 
   if (userId && row.workspaceId && !row.sharedAt && !(await accessibleWorkspaceIds(userId)).includes(row.workspaceId)) {
     throw new NotFoundError("idea.not_found");
   }
+  // an idea of a private space stays its own people's, shared or not
+  if (userId && !(await maySeeSpace(userId, row.workspaceId, client))) throw new NotFoundError("idea.not_found");
   return row;
 }
 

@@ -6,6 +6,7 @@ import { audit, ForbiddenError, NotFoundError, ValidationError, type OrgAccessCo
 import { isSpaceManager } from "@/server/workspace-role";
 import { holdersAfter } from "@/lib/tasks/holders-after";
 import * as taskRoute from "@/app/api/tasks/[id]/route";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «نقل أو فكّ المهام المفتوحة»: when a person leaves, their OPEN cards (not archived, not completed, not in a finished column) are listed and handed to somebody else, or
@@ -86,6 +87,8 @@ async function openRows(ctx: OrgAccessContext, from: string, opts: { workspaceId
       ...(opts.workspaceId ? { workspaceId: opts.workspaceId } : {}),
       ...(opts.taskIds ? { id: { in: [...opts.taskIds] } } : {}),
       ...(scope.all ? {} : { workspaceId: { in: [...scope.spaces] } }),
+      // never a card of a private space closed to the caller, whatever they manage
+      project: { workspace: openSpaceWhere(ctx.userId) },
       // the private-task rule and «مهامه بس»: a manager passes the first, only the company's owner and admins the second
       AND: [await taskParticipantFilter(ctx.userId)],
     },

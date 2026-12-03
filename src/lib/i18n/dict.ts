@@ -4,6 +4,7 @@ import policy from "./ar.policy.json";
 import onboarding from "./ar.onboarding.json";
 import members from "./ar.members.json";
 import spaces from "./ar.spaces.json";
+import privateSpace from "./ar.private-space.json";
 import access from "./ar.access.json";
 import theme from "./ar.theme.json";
 import ui from "./ar.ui.json";
@@ -132,6 +133,7 @@ export const AR: Record<string, string> = {
   ...onboarding,
   ...members,
   ...spaces,
+  ...privateSpace,
   ...access,
   ...theme,
   ...ui,

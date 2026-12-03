@@ -4,6 +4,7 @@ import { ForbiddenError, NotFoundError, type OrgAccessContext } from "@/server/a
 import { canModerateTarget, isSpaceAdmin, loadOrgFacts } from "@/server/policy/conversation";
 import { emitRealtime } from "@/server/realtime/emit";
 import { Prisma } from "@prisma/client";
+import { maySeeSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * Moderation of a space: a mute that stops a person posting (the space's admins are never muted),
@@ -39,6 +40,7 @@ export async function emitPersonGone(tx: Prisma.TransactionClient, orgId: string
   ]);
   const named = new Map<string, string | null>(rows.map((r) => [r.conversationId, r.conversation.spaceId]));
   if (spaces.length > 0) {
+    // private-space: ids only, of the spaces the leaving person holds a row in; written so their screens drop them
     const open = await tx.conversation.findMany({
       where: { orgId, kind: "TOPIC", restricted: false, spaceId: { in: spaces.map((s) => s.workspaceId) } },
       select: { id: true, spaceId: true },
@@ -59,7 +61,7 @@ export async function muteInSpace(
   input: z.infer<typeof muteSchema>,
 ): Promise<{ mutedUntil: string | null }> {
   const ws = await db.workspace.findFirst({
-    where: { id: spaceId, organizationId: ctx.orgId },
+    where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] },
     select: { id: true },
   });
   if (!ws) throw new NotFoundError("chat.e.not_found");
@@ -120,6 +122,7 @@ export async function spaceModerationLog(
   spaceId: string,
   opts: { cursor?: string; limit?: number } = {},
 ) {
+  if (!(await maySeeSpace(ctx.userId, spaceId))) throw new NotFoundError("chat.e.not_found");
   const [org, mine] = await Promise.all([
     loadOrgFacts(ctx.userId, ctx.orgId),
     db.workspaceMember.findUnique({

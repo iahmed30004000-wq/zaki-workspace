@@ -1,6 +1,7 @@
 import { db } from "@/server/db";
 import { canArchive, canRead, type ConversationFacts, type OrgFacts } from "@/server/policy/conversation";
 import { effectiveCapabilities } from "@/server/policy/capabilities";
+import { isPrimaryOwnerRow } from "@/server/policy/private-space";
 
 /**
  * WHO may read this conversation, among the people who are connected — in a few queries, however many people are asked about.
@@ -38,6 +39,7 @@ export async function readersAmong(conversationId: string, userIds: readonly str
       teamId: true,
       dmKey: true,
       members: { select: { userId: true } },
+      space: { select: { isPrivate: true } },
     },
   });
   if (!conv) return { readers: new Set(), kind: null };
@@ -70,7 +72,7 @@ export async function readersAmong(conversationId: string, userIds: readonly str
     const m = orgOf.get(userId);
     if (!m) continue;
     // oversight is a capability, not a rank: the same rule as `loadOrgFacts`
-    const org: OrgFacts = { orgId: conv.orgId, role: m.role, status: m.status, oversight: m.status === "ACTIVE" && canArchive(m.role) && effectiveCapabilities(m).has("archive.view") };
+    const org: OrgFacts = { orgId: conv.orgId, role: m.role, status: m.status, oversight: m.status === "ACTIVE" && canArchive(m.role) && effectiveCapabilities(m).has("archive.view"), primaryOwner: isPrimaryOwnerRow(m) };
     const otherId = pair.find((id) => id !== userId);
     const facts: ConversationFacts = {
       kind,
@@ -87,6 +89,7 @@ export async function readersAmong(conversationId: string, userIds: readonly str
       viewerSpaceRole: spaceRole.get(userId) ?? null,
       mutedUntil: null,
       dmOtherActive: selfPair && pair[0] === userId ? activePair.has(userId) && m.role !== "GUEST" : otherId ? activePair.has(otherId) : false,
+      spacePrivate: conv.space?.isPrivate === true,
       memberIds: memberList,
     };
     if (canRead(facts, org)) readers.add(userId);

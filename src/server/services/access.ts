@@ -1,4 +1,5 @@
 import { db } from "@/server/db";
+import { maySeeSpace, openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * Workspace-level isolation — the company's master switch.
@@ -6,7 +7,9 @@ import { db } from "@/server/db";
  * A workspace (space) is visible to the people who are IN it and to the organization OWNER, who
  * sees every workspace of the company. Nobody else inherits anything: an ADMIN sees the spaces
  * they were added to, like everybody else. Only ACTIVE organization members count (a suspended
- * or offboarded person has no access, whatever rows they left behind).
+ * or offboarded person has no access, whatever rows they left behind). A PRIVATE space is the
+ * exception to the owner's rule: of the owner rank only the PRIMARY owner sees it without a row
+ * (src/server/policy/private-space.ts).
  */
 
 /** Organizations where the user is an ACTIVE OWNER (they see every workspace there). */
@@ -31,7 +34,7 @@ export async function accessibleWorkspaceIds(userId: string): Promise<string[]> 
 
   const [everything, assigned] = await Promise.all([
     ownedOrgIds.length
-      ? db.workspace.findMany({ where: { organizationId: { in: ownedOrgIds } }, select: { id: true } })
+      ? db.workspace.findMany({ where: { organizationId: { in: ownedOrgIds }, AND: [openSpaceWhere(userId)] }, select: { id: true } })
       : Promise.resolve([] as { id: string }[]),
     db.workspaceMember.findMany({
       where: { userId, workspace: { organizationId: { in: orgIds } } },
@@ -66,6 +69,7 @@ export async function canManageWorkspaceMembers(
     }),
   ]);
   if (!om || om.status !== "ACTIVE") return false;
+  if (!(await maySeeSpace(userId, workspaceId))) return false; // a private space closed to them is nobody's to manage
   if (om.role === "OWNER") return true;
   // an external partner never manages anybody, whatever an old row of theirs says
   if (om.role === "GUEST") return false;

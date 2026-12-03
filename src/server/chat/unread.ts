@@ -1,4 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import { openSpaceSql } from "@/server/policy/private-space";
 import type { OrgAccessContext } from "@/server/auth";
 import { hqSpaceId } from "@/server/chat/hq";
 import { archivedByMeSql } from "@/server/chat/read-state";
@@ -36,6 +38,7 @@ export async function unreadTotal(ctx: OrgAccessContext, spaceId: string | null 
       AND ${notHiddenSql(ctx.userId)}
       AND c."archivedAt" IS NULL
       AND NOT ${archivedByMeSql(ctx.orgId)}
+      AND ${openSpaceSql(ctx.userId, Prisma.sql`c."spaceId"`)}
       AND (${isGuest} = false OR c.kind = 'TOPIC')
       AND (
         c.kind <> 'TOPIC'
@@ -77,6 +80,7 @@ export async function unreadBySpace(ctx: OrgAccessContext): Promise<Record<strin
       AND ${notHiddenSql(ctx.userId)}
       AND c."archivedAt" IS NULL
       AND NOT ${archivedByMeSql(ctx.orgId)}
+      AND ${openSpaceSql(ctx.userId, Prisma.sql`c."spaceId"`)}
       AND (${isGuest} = false OR c.kind = 'TOPIC')
       AND (
         c.kind <> 'TOPIC'

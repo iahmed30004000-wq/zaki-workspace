@@ -7,6 +7,7 @@ import { DoorError } from "@/server/door/http";
 import type { CommentBody, MoveBody } from "@/server/door/payload";
 import { commentCardAs, moveCardAs, ownerBoardAs } from "@/server/door/work-acting";
 import { replayable, taskOut, TASK_SELECT, type DoorPrincipal, type DoorTask, type DoorTaskRow, type DoorWrite } from "@/server/services/api-door";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «الباب»، section 12 of docs/contracts/workspace-door.v1.md: what «الميديا باير» needs so that a person's task there IS its Workspace
@@ -39,7 +40,8 @@ function cardOut(who: DoorPrincipal, row: DoorTaskRow): DoorTask {
 
 /** The cards this token may read (see the header). Built from the database on every request. */
 async function readableWhere(who: DoorPrincipal): Promise<Prisma.TaskWhereInput> {
-  const own: Prisma.TaskWhereInput = { apiTokenId: who.tokenId };
+  // the token's own cards, never one that lives in a private space closed to the token's person
+  const own: Prisma.TaskWhereInput = { apiTokenId: who.tokenId, project: { workspace: openSpaceWhere(who.issuerId) } };
   if (!seesPeople(who)) return { orgId: who.orgId, ...own };
   const open: Prisma.TaskWhereInput = { workspaceId: who.workspaceId, visibility: "SPACE", AND: [taskVisibleWhere(await loadWorkScope(who.issuerId))] };
   return { orgId: who.orgId, OR: [own, open] };

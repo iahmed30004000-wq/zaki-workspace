@@ -8,6 +8,7 @@ import { assertFeatureOn, isFeatureOn } from "@/server/services/features";
 import { spacesOf, type SpaceSubject } from "@/server/services/current-space";
 import { createTask, DEFAULT_BOARD_COLUMNS } from "@/server/services/tasks";
 import type { RewardRequest } from "@/server/services/rewards";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * «مهمة فورية» (the owner's ask, 2026-10-27: «+ بالمهام ومهمة فورية لشخص محدد مع أولوية»): a task typed in one go —
@@ -170,7 +171,7 @@ async function makeInboxTask(ctx: OrgAccessContext, workspaceId: string, input: 
         db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } }),
         db.organizationMember.findFirst({ where: { organizationId: ctx.orgId, userId, role: "OWNER", status: "ACTIVE" }, select: { id: true } }),
       ]);
-      return Boolean(inSpace || owner);
+      return Boolean(inSpace || (owner && (await maySeeSpace(userId, workspaceId))));
     }),
   );
   if (allowed.some((ok) => !ok)) throw new ForbiddenError("instant.not_in_space");

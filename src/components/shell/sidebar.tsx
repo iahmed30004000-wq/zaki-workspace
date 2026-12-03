@@ -12,6 +12,7 @@ import { PlaceBadge } from "./place-badge";
 import { NavIcon } from "./nav-icons";
 import { AvatarMenu, type AvatarUser } from "./avatar-menu";
 import { SpaceSwitcher, type ShellSpace } from "./space-switcher";
+import { PrivateSpaceLabel } from "@/components/space-privacy-switch";
 import { ariaCurrent } from "./current";
 import { Grip, NavOrderControls, NavOrderToggle, SortableItem, SortableList } from "./nav-sort";
 import { NavOrderButton, SettingsDoor, useSettingsOneDoor } from "./nav-options";
@@ -135,6 +136,7 @@ export function Sidebar({
                   <bdi>{orgName}</bdi>
                 </span>
               ) : null}
+              {space?.isPrivate ? <PrivateSpaceLabel className="mt-1 self-start" /> : null}
             </span>
           )}
         </Link>

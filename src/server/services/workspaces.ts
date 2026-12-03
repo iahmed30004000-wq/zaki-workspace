@@ -7,6 +7,7 @@ import { workspaceRoleOf, type WorkspaceRoleName } from "@/server/workspace-role
 import { emitRealtime } from "@/server/realtime/emit";
 import { forgetTypingFacts } from "@/server/chat/typing-gate";
 import type { SpaceLayout } from "@/lib/cards/shared";
+import { logPrivateMembers, maySeeSpace, privateSpacesNotTheirsToFill } from "@/server/policy/private-space";
 import { applyTemplateTopics, ensureStarterTopics, SPACE_STARTER_TOPICS, spaceTopicIdOf } from "@/server/chat/space-topics";
 import { spaceTemplateOf, templateBoardIdOf, templateColumnIdOf, templateProjectIdOf, type SpaceTemplateKey, type TemplateProject } from "@/lib/spaces/templates";
 
@@ -188,6 +189,7 @@ export async function listWorkspaceMembers(workspaceId: string, viewerId?: strin
   const ws = await db.workspace.findUnique({ where: { id: workspaceId }, select: { organizationId: true } });
   if (!ws) return [];
   const viewer = viewerId ?? (await requireUser()).id;
+  if (!(await maySeeSpace(viewer, workspaceId))) return [];
   const viewerOrg = await db.organizationMember.findUnique({
     where: { organizationId_userId: { organizationId: ws.organizationId, userId: viewer } },
     select: { role: true, status: true },
@@ -264,6 +266,7 @@ export async function changeWorkspaceMembers(
   const demote = unique(changes.demote);
 
   const result = await db.$transaction(async (tx) => {
+    // private-space: a row lock on the space the caller passed the guard for
     await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${workspaceId} FOR UPDATE`;
     const ws = await tx.workspace.findUnique({ where: { id: workspaceId }, select: { organizationId: true, kind: true } });
     if (!ws) throw new NotFoundError("workspace.not_found");
@@ -287,6 +290,10 @@ export async function changeWorkspaceMembers(
     if (ws.kind === "HQ" && add.some((id) => org.get(id)?.spaceOnly)) throw new ForbiddenError("space_only.no_hq");
     if (add.some((id) => !isActive(id)) || promote.some((id) => !isActive(id))) {
       throw new ForbiddenError("spaces.member_not_in_org");
+    }
+    // a PRIVATE space: only the company's primary owner puts a NEW person in it (not its admins, not its members, not a partner)
+    if (add.some((id) => !rowRole.has(id)) && (await privateSpacesNotTheirsToFill(ctx.userId, [workspaceId], tx)).length) {
+      throw new ForbiddenError("spaces.private_add_owner_only");
     }
 
     // What the space would look like afterwards, in the order the changes are applied below.
@@ -361,7 +368,19 @@ export async function changeWorkspaceMembers(
         })),
       });
     }
-    return { added: add.filter((id) => !rowRole.has(id)) };
+    const added = add.filter((id) => !rowRole.has(id));
+    await logPrivateMembers(tx, {
+      actorId: ctx.userId,
+      orgId: ws.organizationId,
+      spaceIds: [workspaceId],
+      change: {
+        added,
+        removed: remove.filter((id) => rowRole.has(id)),
+        promoted: promote.filter((id) => after.get(id) === "ADMIN" && rowRole.get(id) !== "ADMIN"),
+        demoted: demote.filter((id) => rowRole.get(id) === "ADMIN" && after.has(id) && after.get(id) !== "ADMIN"),
+      },
+    });
+    return { added };
   });
   for (const id of [...remove, ...promote, ...demote]) forgetTypingFacts(id); // C1.8: a removal or a role change ends typing at once, not after the 30 s the memory keeps
   return result;
@@ -377,6 +396,7 @@ export async function changeWorkspaceMembers(
 export async function deleteEmptyWorkspace(workspaceId: string): Promise<void> {
   await db.$transaction(async (tx) => {
     // the lock makes a project being created at this very moment either land first (and be seen) or wait
+    // private-space: a row lock on the space the caller passed the guard for
     await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${workspaceId} FOR UPDATE`;
     const ws = await tx.workspace.findUnique({ where: { id: workspaceId }, select: { id: true } });
     if (!ws) throw new NotFoundError("workspace.not_found");
@@ -387,6 +407,7 @@ export async function deleteEmptyWorkspace(workspaceId: string): Promise<void> {
     // go with the space
     const starters = SPACE_STARTER_TOPICS.map((t) => spaceTopicIdOf(workspaceId, t.key));
     const talk = { spaceId: workspaceId, OR: [{ id: { notIn: starters } }, { messages: { some: {} } }] };
+    // private-space: a count inside the space the caller passed the guard for
     if ((await tx.conversation.count({ where: talk })) > 0) throw new SpaceConflictError("spaces.not_empty");
     await tx.conversationMember.deleteMany({ where: { conversationId: { in: starters } } });
     await tx.conversation.deleteMany({ where: { id: { in: starters } } });

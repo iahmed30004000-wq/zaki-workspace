@@ -5,6 +5,7 @@ import { zonedDayStart } from "@/lib/zoned-time";
 import type { BoardAccess } from "@/server/policy/board";
 import { loadOverview, type BoardQuery } from "@/server/services/owner-board";
 import type { RawPerson, RawScope, RawSpace, RawTask } from "@/server/ai/redact";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «مساعد المالك» — WHAT THE MODEL MAY LEARN FROM, as raw material for `buildContext` (src/server/ai/redact.ts).
@@ -59,11 +60,15 @@ export async function loadScope(access: BoardAccess, query: BoardQuery, now: Dat
     archived: false,
     OR: [{ rewardStatus: null }, { rewardStatus: { notIn: ["OPEN", "AWARDED"] } }],
     ...(spaceId ? { workspaceId: spaceId } : {}),
+    // nothing of a private space closed to the person asking is ever read for the model
+    project: { workspace: openSpaceWhere(access.viewerId) },
+    ...(access.scope.sealed?.length ? { NOT: { workspaceId: { in: [...access.scope.sealed] } } } : {}),
   };
   const spaceRows = overview.spaces.filter((s) => !spaceId || s.id === spaceId).slice(0, SPACES_LIMIT);
   const spaceIds = spaceRows.map((s) => s.id);
   const [taskRows, openTotal, perSpace, perSpaceOverdue, projectRows] = await Promise.all([
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `taskWhere` carries `openSpaceWhere` and the sealed ids
     db.task.findMany({
       where: taskWhere,
       select: { id: true, title: true, assigneeId: true, workspaceId: true, projectId: true, priority: true, dueDate: true, coAssignees: { select: { userId: true } } },
@@ -71,10 +76,13 @@ export async function loadScope(access: BoardAccess, query: BoardQuery, now: Dat
       take: TASK_READ_LIMIT,
     }),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `taskWhere` carries `openSpaceWhere` and the sealed ids
     db.task.count({ where: taskWhere }),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `taskWhere` carries `openSpaceWhere` and the sealed ids
     db.task.groupBy({ by: ["workspaceId"], where: { ...taskWhere, workspaceId: { in: spaceIds } }, _count: { _all: true } }),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `taskWhere` carries `openSpaceWhere` and the sealed ids
     db.task.groupBy({ by: ["workspaceId"], where: { ...taskWhere, workspaceId: { in: spaceIds }, dueDate: overdueDueFilter(now, tz) }, _count: { _all: true } }),
     spaceIds.length
       ? db.project.findMany({

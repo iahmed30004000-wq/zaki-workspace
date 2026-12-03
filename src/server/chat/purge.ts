@@ -3,6 +3,7 @@ import { ForbiddenError, NotFoundError, type OrgAccessContext } from "@/server/a
 import { emitRealtime } from "@/server/realtime/emit";
 import { assertFeatureOn } from "@/server/services/features";
 import { touchCrossReplies } from "@/server/chat/cross-reply";
+import { openConversationWhere } from "@/server/policy/private-space";
 
 /**
  * «حذف نهائي» — THE OWNER'S FULL DELETE OF A CONVERSATION (the owner's ask, 2026-10-26: «حذف كامل لاي مساحة او
@@ -17,7 +18,7 @@ export async function purgeConversation(ctx: OrgAccessContext, conversationId: s
   await assertFeatureOn(ctx.orgId, "chatRowMenu");
   if (ctx.orgRole !== "OWNER") throw new ForbiddenError("chat.e.owner_only");
   const conv = await db.conversation.findFirst({
-    where: { id: conversationId, orgId: ctx.orgId },
+    where: { id: conversationId, orgId: ctx.orgId, AND: [openConversationWhere(ctx.userId)] }, // never a conversation of a private space closed to them
     select: { id: true, spaceId: true, systemKey: true },
   });
   if (!conv) throw new NotFoundError("chat.e.not_found");

@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { ForbiddenError, NotFoundError } from "@/server/auth";
 import type { Actor } from "@/server/policy/actor";
 import { SpaceConflictError } from "@/server/services/workspaces";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * DELETING A SPACE WITH ALL ITS WORK (the owner's decision, 2026-10-26: «كلها مع شغلها»). The OWNER only, after typing
@@ -42,7 +43,7 @@ export interface SpaceContents {
 async function spaceOf(actor: Actor, spaceId: string) {
   if (actor.role !== "OWNER") throw new ForbiddenError("spaces.delete_owner_only");
   const space = await db.workspace.findFirst({
-    where: { id: spaceId, organizationId: actor.orgId },
+    where: { id: spaceId, organizationId: actor.orgId, AND: [openSpaceWhere(actor.userId)] },
     select: { id: true, name: true, kind: true, departmentId: true },
   });
   if (!space) throw new NotFoundError("workspace.not_found");
@@ -58,6 +59,7 @@ export async function spaceContents(actor: Actor, spaceId: string): Promise<Spac
     db.project.count({ where: here }),
     // task-visibility: a number for a manager's own decision (delete / confirm); no task is shown
     db.task.count({ where: here }),
+    // private-space: after `spaceOf` (the owner rank AND openSpaceWhere)
     db.conversation.count({ where: { spaceId: space.id } }),
     db.chatMessage.count({ where: { conversation: { spaceId: space.id }, kind: { not: "SYSTEM" } } }),
     db.storedFile.count({ where: { ...here, purpose: "LIBRARY", isLatest: true, deletedAt: null } }),
@@ -89,6 +91,7 @@ export async function deleteSpaceWithWork(actor: Actor, spaceId: string, confirm
   await db.$transaction(
     async (tx) => {
       // nothing is created in the space while it goes
+      // private-space: a row lock on the space that passed `spaceOf`
       await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${space.id} FOR UPDATE`;
       // the work: tasks first (a task holds its board's column), then the projects with their boards
       const projectIds = (await tx.project.findMany({ where: here, select: { id: true } })).map((p) => p.id);

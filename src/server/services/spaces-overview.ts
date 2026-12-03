@@ -25,6 +25,8 @@ export interface SpaceCard {
   overdue: number;
   /** Messages waiting for the viewer in its topics. */
   unread: number;
+  /** «مساحة خاصة»: here only for a private space. */
+  isPrivate?: true;
 }
 
 /** Only the OWNER and the ADMINs get the overview. */
@@ -63,6 +65,7 @@ export async function spacesOverview(actor: Actor, now: Date = new Date()): Prom
     name: s.name,
     emoji: s.emoji,
     kind: s.kind,
+    ...(s.isPrivate ? { isPrivate: true as const } : {}),
     members: m.get(s.id) ?? 0,
     open: figures.get(s.id)?.open ?? 0,
     overdue: figures.get(s.id)?.overdue ?? 0,

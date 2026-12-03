@@ -19,6 +19,7 @@ import { orgTimeZone } from "@/server/services/org-day";
 import { assertWithinQuota, getSettings, recordUsage, usageSummary } from "@/server/services/owner-assistant-settings";
 import { postCallLine } from "./assistant-agent";
 import { retentionDaysOf } from "./transcripts";
+import { isPrivateSpace, maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * «محضر الاجتماع» (S6.2) — AFTER the call, from its written lines (TEXT ONLY; no audio exists anywhere), a summary, the decisions and proposed tasks.
@@ -229,7 +230,9 @@ async function buildOne(row: Pending, now: Date, count: () => void): Promise<Out
     return "empty";
   }
 
-  const owner = await db.organizationMember.findFirst({ where: { organizationId: row.orgId, role: "OWNER", status: "ACTIVE" }, select: { userId: true }, orderBy: { createdAt: "asc" } });
+  // the minutes of a private space's call belong to the primary owner: no partner is handed its words or its cards
+  const closed = await isPrivateSpace(row.spaceId);
+  const owner = await db.organizationMember.findFirst({ where: { organizationId: row.orgId, role: "OWNER", status: "ACTIVE", ...(closed ? { primaryOwner: true } : {}) }, select: { userId: true }, orderBy: { createdAt: "asc" } });
   if (!owner) return giveUpOrWait(row, now, "no_owner");
   const settings = await getSettings(row.orgId);
   const choice = await resolveProvider(row.orgId, settings, "owner");
@@ -283,7 +286,7 @@ async function buildOne(row: Pending, now: Date, count: () => void): Promise<Out
       return { title: put(task.title).slice(0, TASK_TITLE_MAX), ...(who ? { who } : {}) };
     }),
   };
-  const items = await proposedTasks(row, minutes, parsed.tasks, labels);
+  const items = await proposedTasks(row, owner.userId, minutes, parsed.tasks, labels);
 
   // claim the call (a second process that built it meanwhile wins, and this one stops here), then keep the cards and the minutes together
   const claimed = await db.$transaction(async (tx) => {
@@ -337,7 +340,7 @@ async function targetConversation(call: Pick<Pending, "orgId" | "spaceId" | "con
 }
 
 /** The tasks as proposals (real ids, checked against the database exactly as «وافق» will check them again). A task nobody could make is skipped. */
-async function proposedTasks(row: Pending, minutes: Minutes, parsed: readonly MinutesTask[], labels: ReadonlyMap<string, Speaker>): Promise<Proposed[]> {
+async function proposedTasks(row: Pending, ownerId: string, minutes: Minutes, parsed: readonly MinutesTask[], labels: ReadonlyMap<string, Speaker>): Promise<Proposed[]> {
   if (!row.spaceId || minutes.tasks.length === 0) return [];
   const project = await db.project.findFirst({
     where: { workspaceId: row.spaceId, systemKey: null, boards: { some: { archived: false } }, workspace: { organizationId: row.orgId, archivedAt: null } },
@@ -352,7 +355,7 @@ async function proposedTasks(row: Pending, minutes: Minutes, parsed: readonly Mi
     const base = { title: task.title, workspaceId: row.spaceId, projectId: project.id };
     for (const params of assigneeId ? [{ ...base, assigneeId }, base] : [base]) {
       try {
-        items.push({ type: "create_task", params: await checkParams(row.orgId, "create_task", params), reason });
+        items.push({ type: "create_task", params: await checkParams(row.orgId, ownerId, "create_task", params), reason });
         break;
       } catch (err) {
         if (!(err instanceof AssistantError)) throw err;
@@ -391,8 +394,9 @@ export interface MinutesView {
  */
 export async function readMinutes(ctx: OrgAccessContext, callId: string, opts: { withTranscript: boolean }): Promise<MinutesView> {
   await assertFeatureOn(ctx.orgId, "meetingMinutes");
-  const call = await db.call.findUnique({ where: { id: callId }, select: { id: true, orgId: true, title: true, startedById: true, startedAt: true, endedAt: true, minutesState: true, minutes: true } });
+  const call = await db.call.findUnique({ where: { id: callId }, select: { id: true, orgId: true, spaceId: true, title: true, startedById: true, startedAt: true, endedAt: true, minutesState: true, minutes: true } });
   if (!call || call.orgId !== ctx.orgId || !canSeeMinutes({ role: ctx.orgRole, userId: ctx.userId, startedById: call.startedById })) throw new NotFoundError("calls.e.not_found");
+  if (!(await maySeeSpace(ctx.userId, call.spaceId))) throw new NotFoundError("calls.e.not_found"); // a private space's minutes are its own people's
   const org = await db.organization.findUnique({ where: { id: ctx.orgId }, select: { settings: true } });
   const owner = ctx.orgRole === "OWNER";
   const state = call.minutesState === "pending" || call.minutesState === "done" || call.minutesState === "empty" || call.minutesState === "failed" ? call.minutesState : null;
