@@ -3,6 +3,7 @@ import { loadWorkScope, narrowScope, scopeSpaceIds } from "@/server/services/tea
 import { loadAnalytics } from "@/server/services/analytics";
 import { ideaPlaceWhere } from "@/server/services/ideas";
 import { currentSpace } from "@/server/services/current-space";
+import { openInSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «التقارير» of the person (src/components/control-panel/sections/analytics-report.tsx and the phone's GET /api/analytics): the
@@ -13,7 +14,7 @@ export async function analyticsFor(actor: Actor) {
   const here = await currentSpace(actor);
   const teams = narrowScope(await loadWorkScope(actor.userId), here?.id);
   return loadAnalytics(actor.orgId, scopeSpaceIds(teams), undefined, teams, {
-    AND: [ideaPlaceWhere({ spaceId: here?.id ?? null, isHq: here?.kind === "HQ" })],
+    AND: [ideaPlaceWhere({ spaceId: here?.id ?? null, isHq: here?.kind === "HQ" }), openInSpaceWhere(actor.userId)],
   });
 }
 

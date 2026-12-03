@@ -25,6 +25,7 @@ import { pushTo } from "./push";
 import { assistantState } from "./assistant-agent";
 import { queueMinutes } from "./transcripts";
 import { ct } from "@/lib/chat/text";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * CALLS — voice and video on the company's own calls server (the owner's decision, 2026-10-25): the call of a
@@ -339,7 +340,7 @@ export async function startMeeting(ctx: OrgAccessContext, spaceId: string, opts:
   await assertFeatureOn(ctx.orgId, "calls");
   await assertMemberCan(ctx, "calls.edit", "section.edit_denied", { spaceGuestsPass: true });
   const org = await loadOrgFacts(ctx.userId, ctx.orgId);
-  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId }, select: { id: true } });
+  const space = await db.workspace.findFirst({ where: { id: spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true } });
   if (!space) throw new NotFoundError("calls.e.not_found");
   if (!canStartMeeting(org, await isOfSpace(ctx.orgId, spaceId, ctx.userId))) throw new ForbiddenError("calls.e.cannot_start");
   requireCallsServer();

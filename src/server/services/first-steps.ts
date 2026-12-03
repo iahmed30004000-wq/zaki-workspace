@@ -76,6 +76,7 @@ async function check(actor: Who, fact: Fact): Promise<boolean> {
       // would tick the step for somebody who cannot see any, and tell them that one exists.
       const open = await accessibleWorkspaceIds(actor.userId);
       if (open.length === 0) return false;
+      // private-space: a count over `accessibleWorkspaceIds`
       const spaces = await db.workspace.count({ where: { id: { in: open }, organizationId: actor.orgId } });
       return spaces >= 1;
     }

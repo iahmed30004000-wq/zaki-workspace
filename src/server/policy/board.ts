@@ -34,6 +34,11 @@ export interface BoardScope {
   workspaceIds: string[];
   /** Tasks and conversations of these teams count (the projects of a team the person leads, in a space they do not manage). */
   teamIds: string[];
+  /**
+   * The PRIVATE spaces closed to the viewer (`sealedSpaceIds`): nothing of them is in any number, restricted or not.
+   * Filled by the board's own readers for the person looking (absent or empty: nothing is left out).
+   */
+  sealed?: readonly string[];
 }
 
 export interface BoardAccess {

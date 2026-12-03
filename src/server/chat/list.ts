@@ -9,6 +9,7 @@ import { systemSentenceOfBody } from "@/lib/chat/system-sentence";
 import { can as capsCan, effectiveCapabilities, type Capability, type CapabilitySource } from "@/server/policy/capabilities";
 import { sectionGridOf } from "@/server/policy/section-grid";
 import { canRead, hasOversight, loadOrgFacts, type ConversationFacts, type OrgFacts } from "@/server/policy/conversation";
+import { openSpaceSql } from "@/server/policy/private-space";
 import type { ChatListDto, ChatRowDto, ChatRowLastMessageDto, MessageKind } from "@/server/chat/dto";
 import { previewOf } from "@/server/chat/redact";
 import { dmStatusFor } from "@/server/chat/messages";
@@ -154,6 +155,8 @@ export interface ConvRecord {
   spaceRole: "ADMIN" | "MEMBER" | "GUEST" | null;
   spaceMutedUntil: Date | null;
   viewerInTeam: boolean;
+  /** the conversation's space is private (the policy closes it to everybody but its people and the primary owner) */
+  spacePrivate?: boolean;
   // the space the conversation is shown under (a private chat of the old days is «الشركة»'s)
   shownSpaceId: string | null;
   shownSpaceName: string | null;
@@ -205,6 +208,7 @@ function scopeSql(f: ListFilter, userId: string): Prisma.Sql {
   if ("all" in f) return Prisma.empty;
   if ("spaceId" in f) {
     // the person's saved chat (C3a.3) belongs to them, not to a space: it is in the list of every space they are in
+    // private-space: every row of this query is judged by `canRead` (`listable`), which closes a private space
     return Prisma.sql`AND (c."spaceId" = ${f.spaceId} OR c."dmKey" = ${`${userId}|${userId}`} OR (c."spaceId" IS NULL AND c.kind <> 'TOPIC' AND EXISTS (SELECT 1 FROM "Workspace" h WHERE h.id = ${f.spaceId} AND h."systemKey" = 'hq')))`;
   }
   const spaces = f.spaceIds ?? [];
@@ -305,7 +309,7 @@ async function queryConversations(v: ListViewer, f: ListFilter, opts: { stats: b
     SELECT c.id, c."orgId", c.kind, c.title, c.emoji, c."spaceId", c."topicType", c.restricted, c."postingPolicy", c."closedAt", c."archivedAt", c."pinnedAt",
       c."systemKey", c."dmKey", c."teamId", c."groupId", c.position, c."createdAt",
       (cm.id IS NOT NULL) AS "isMember", cm.role AS "groupRole", cm."lastReadAt" AS "lastReadAt", cm."mutedUntil" AS "mutedUntil",
-      wm.role::text AS "spaceRole", wm."mutedUntil" AS "spaceMutedUntil",
+      wm.role::text AS "spaceRole", wm."mutedUntil" AS "spaceMutedUntil", COALESCE(w."isPrivate", false) AS "spacePrivate",
       (c."teamId" IS NOT NULL AND EXISTS (SELECT 1 FROM "TeamMember" tmx WHERE tmx."teamId" = c."teamId" AND tmx."userId" = ${uid})) AS "viewerInTeam",
       w.id AS "shownSpaceId", w.name AS "shownSpaceName",
       po.id AS "peerId", pu.name AS "peerName", pu."avatarUrl" AS "peerAvatar", pom.status::text AS "peerStatus", pom.role::text AS "peerRole",
@@ -333,7 +337,7 @@ async function queryConversations(v: ListViewer, f: ListFilter, opts: { stats: b
     LEFT JOIN "OrganizationMember" pom ON pom."organizationId" = c."orgId" AND pom."userId" = po.id
     LEFT JOIN "ConversationMember" pcm ON pcm."conversationId" = c.id AND pcm."userId" = po.id
     ${statJoin}
-    WHERE c."orgId" = ${v.orgId} ${scopeSql(f, uid)} ${where}
+    WHERE c."orgId" = ${v.orgId} ${scopeSql(f, uid)} ${where} ${opts.visibleOnly ? Prisma.sql`AND ${openSpaceSql(uid, Prisma.sql`c."spaceId"`)}` : Prisma.empty}
   `);
 }
 
@@ -354,6 +358,7 @@ export function factsOfRecord(r: ConvRecord): ConversationFacts {
     viewerSpaceRole: r.spaceRole,
     mutedUntil: r.spaceMutedUntil,
     dmOtherActive: r.peerStatus === "ACTIVE",
+    spacePrivate: r.spacePrivate === true,
     memberIds: [],
   };
 }
@@ -377,7 +382,8 @@ export function listable(r: ConvRecord, v: ListViewer): boolean {
 }
 
 /** The space role the viewer holds (an OWNER-rank person is a space ADMIN of every space without a row). */
-export const spaceRoleHeld = (r: Pick<ConvRecord, "spaceRole">, v: ListViewer): ConvRecord["spaceRole"] => r.spaceRole ?? (v.ownerRank ? "ADMIN" : null);
+export const spaceRoleHeld = (r: Pick<ConvRecord, "spaceRole" | "spacePrivate">, v: ListViewer): ConvRecord["spaceRole"] =>
+  r.spaceRole ?? (v.ownerRank && (r.spacePrivate !== true || v.org.primaryOwner === true) ? "ADMIN" : null);
 
 /** The facts and rows of these conversations for one person, ONE query; `visible` is what the person may see, `all` everything the query found. */
 export async function loadConversationBatch(v: ListViewer, ids: string[]): Promise<{ all: Map<string, ConvRecord>; visible: Map<string, ConvRecord> }> {
@@ -397,7 +403,7 @@ export async function loadConversationBatch(v: ListViewer, ids: string[]): Promi
  * TWO queries: the first person's conversations, then which of those the second one is in.
  */
 export async function sharedConversations(first: ListViewer, second: ListViewer): Promise<ConvRecord[]> {
-  const asMember = (v: ListViewer): ListViewer => ({ ...v, oversight: false, ownerRank: false, org: { ...v.org, oversight: false } });
+  const asMember = (v: ListViewer): ListViewer => ({ ...v, oversight: false, ownerRank: false, org: { ...v.org, oversight: false, primaryOwner: false } });
   const a = asMember(first);
   const b = asMember(second);
   const ids = (await queryConversations(a, { all: true }, { stats: false, visibleOnly: true })).filter((r) => r.kind !== "DM" && !r.archivedAt && listable(r, a)).map((r) => r.id);

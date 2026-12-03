@@ -44,7 +44,7 @@ export function TopBar({
   /** The name of the current place, shown on a computer. */
   title?: string;
   /** The space the person is in: on a phone (no side menu) its name sits beside the mark. */
-  space?: { name: string; emoji: string | null } | null;
+  space?: { name: string; emoji: string | null; isPrivate?: boolean } | null;
   /** What «جديد» offers this person (computed on the server); none, no button. */
   newActions?: readonly NewActionKey[];
 }) {
@@ -61,6 +61,7 @@ export function TopBar({
         </Link>
         {space ? (
           <p className="min-w-0 max-w-[30vw] shrink truncate text-sm font-semibold text-fg max-[379px]:hidden md:hidden">
+            {space.isPrivate ? <span aria-label={t("privspace.label")}>🔒 </span> : null}
             {space.emoji ? <span aria-hidden="true">{space.emoji} </span> : null}
             <bdi>{space.name}</bdi>
           </p>

@@ -33,6 +33,7 @@ import {
   type SweepResult,
   type SweepRow,
 } from "@/lib/work/stale";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * W1.9 «مهام قديمة» — the review list of open tasks nobody touched for N days, for the people who run a space, with bulk actions that go through the
@@ -55,7 +56,7 @@ import {
 export async function managedSpacesOf(actor: Pick<Actor, "userId" | "orgId" | "role">): Promise<StaleOption[]> {
   if (actor.role === "GUEST") return [];
   if (actor.role === "OWNER") {
-    return db.workspace.findMany({ where: { organizationId: actor.orgId, archivedAt: null }, select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
+    return db.workspace.findMany({ where: { organizationId: actor.orgId, archivedAt: null, AND: [openSpaceWhere(actor.userId)] }, select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
   }
   const rows = await db.workspaceMember.findMany({
     where: { userId: actor.userId, workspace: { organizationId: actor.orgId, archivedAt: null } },

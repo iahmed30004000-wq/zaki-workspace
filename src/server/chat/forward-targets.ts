@@ -1,6 +1,7 @@
 import { db } from "@/server/db";
 import type { OrgAccessContext } from "@/server/auth";
 import { loadOrgFacts } from "@/server/policy/conversation";
+import { openConversationWhere, openSpaceWhere } from "@/server/policy/private-space";
 import { isFeatureOn } from "@/server/services/features";
 import { isAssistantChatKey } from "@/lib/chat/assistant-chat";
 import { isBotFatherChatKey } from "@/lib/chat/botfather";
@@ -28,7 +29,7 @@ export async function listForwardTargets(ctx: OrgAccessContext): Promise<Forward
   const mine = new Map(mySpaceRows.map((r) => [r.workspaceId, r]));
   // the OWNER rank is in every space (no row needed); anybody else only in the spaces they hold a row of
   const spaces = await db.workspace.findMany({
-    where: { organizationId: ctx.orgId, ...(org.role === "OWNER" /* oversight-ok: the rank puts the owner in every space; reading in silence is `oversight` */ ? {} : { id: { in: [...mine.keys()] } }) },
+    where: { organizationId: ctx.orgId, ...(org.role === "OWNER" /* oversight-ok: the rank puts the owner in every space; reading in silence is `oversight` */ ? {} : { id: { in: [...mine.keys()] } }), AND: [openSpaceWhere(ctx.userId)] },
     orderBy: [{ kind: "asc" }, { name: "asc" }],
     select: {
       id: true,
@@ -75,7 +76,7 @@ export async function listForwardTargets(ctx: OrgAccessContext): Promise<Forward
   let savedId: string | null = null;
   if (!isGuest) {
     const rows = await db.conversation.findMany({
-      where: { orgId: ctx.orgId, kind: { in: ["DM", "GROUP"] }, members: { some: { userId: ctx.userId } } },
+      where: { orgId: ctx.orgId, kind: { in: ["DM", "GROUP"] }, members: { some: { userId: ctx.userId } }, AND: [openConversationWhere(ctx.userId)] },
       orderBy: { updatedAt: "desc" },
       select: {
         id: true,

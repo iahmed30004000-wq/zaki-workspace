@@ -19,6 +19,7 @@ import { CREATABLE_ROLES } from "@/server/policy/rank";
 import { canManageWorkspaceMembers } from "@/server/services/access";
 import { canManageDepartments } from "@/server/services/departments";
 import { activeMember } from "@/server/services/active-people";
+import { logPrivateMembers, openSpaceWhere, privateSpacesNotTheirsToFill, sealedSpaceIds } from "@/server/policy/private-space";
 import { assertFeatureOn } from "@/server/services/features";
 import { appliedMeta, roleTemplatesOf, templateLists, templateProblem, type RoleTemplate } from "@/lib/permission-templates";
 import { assignedTo } from "@/server/services/tasks";
@@ -303,8 +304,11 @@ async function lockMembership(tx: Prisma.TransactionClient, target: Target): Pro
 async function checkedWorkspaces(actor: Actor, ids: readonly string[]): Promise<string[]> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
-  const found = await db.workspace.count({ where: { id: { in: unique }, organizationId: actor.orgId } });
+  // a private space that is closed to the actor does not exist for them
+  const found = await db.workspace.count({ where: { id: { in: unique }, organizationId: actor.orgId, AND: [openSpaceWhere(actor.userId)] } });
   if (found !== unique.length) throw invalid("workspaceIds", "accounts.workspace_invalid");
+  // and putting somebody in a private one is the primary owner's alone, whatever the actor manages
+  if ((await privateSpacesNotTheirsToFill(actor.userId, unique)).length) throw new ForbiddenError("spaces.private_add_owner_only");
   if (!actor.isOwner) {
     for (const id of unique) {
       if (!(await canManageWorkspaceMembers(actor.userId, id))) throw new ForbiddenError("accounts.workspace_denied");
@@ -445,6 +449,7 @@ export async function createAccount(actor: Actor, input: CreateAccountInput): Pr
         });
       }
       await addPersonToHq(actor.orgId, user.id, role, tx);
+      await logPrivateMembers(tx, { actorId: actor.userId, orgId: actor.orgId, spaceIds: workspaceIds, change: { added: [user.id] } });
       return user.id;
     });
   } catch (err) {
@@ -477,6 +482,7 @@ export async function createAccount(actor: Actor, input: CreateAccountInput): Pr
 /** «محصور بمساحة»: rank «موظف», exactly one space, and that space is not «الشركة». */
 async function assertOneSpaceAccount(role: OrgRole, workspaceIds: readonly string[]): Promise<void> {
   if (role !== "MEMBER") throw invalid("spaceOnly", "accounts.space_only_rank");
+  // private-space: only whether one of the ids already checked above is «الشركة»
   const hq = await db.workspace.count({ where: { id: { in: [...workspaceIds] }, kind: "HQ" } });
   if (workspaceIds.length !== 1 || hq > 0) throw invalid("workspaceIds", "accounts.space_only_one");
 }
@@ -588,7 +594,7 @@ export async function updateAccount(
       }
       if (passwordHash) await endSessions(tx, userId, { ...user, passwordHash, mustChangePassword: true });
       else if (Object.keys(user).length) await tx.user.update({ where: { id: userId }, data: user, select: { id: true } });
-      if (roleChanged) await alignSpaceRoles(tx, actor.orgId, userId, target.role, role);
+      if (roleChanged) await alignSpaceRolesLogged(tx, actor, userId, target.role, role);
       return locked.status;
     });
   } catch (err) {
@@ -642,6 +648,21 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
+/** A rank change that moves the person's standing in a PRIVATE space is a change of its people: it is written to the log. */
+async function alignSpaceRolesLogged(tx: Prisma.TransactionClient, actor: { userId: string; orgId: string }, userId: string, from: OrgRole, to: OrgRole) {
+  const read = () => tx.workspaceMember.findMany({ where: { userId, workspace: { organizationId: actor.orgId } }, select: { workspaceId: true, role: true } });
+  const before = await read();
+  await alignSpaceRoles(tx, actor.orgId, userId, from, to);
+  const after = new Map((await read()).map((r) => [r.workspaceId, r.role] as const));
+  const standing = { GUEST: 0, MEMBER: 1, ADMIN: 2 } as const;
+  for (const row of before) {
+    const now = after.get(row.workspaceId);
+    if (now === row.role) continue;
+    const moved = now === undefined ? "removed" : standing[now] > standing[row.role] ? "promoted" : "demoted";
+    await logPrivateMembers(tx, { actorId: actor.userId, orgId: actor.orgId, spaceIds: [row.workspaceId], change: { [moved]: [userId] } });
+  }
+}
+
 /**
  * Space rows follow a rank change. To or from GUEST: an org guest is a guest in every space anyway.
  * Any other change: the HQ space role follows the rank (ADMIN ↔ space ADMIN, everybody else MEMBER),
@@ -651,6 +672,7 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
 async function alignSpaceRoles(tx: Prisma.TransactionClient, orgId: string, userId: string, from: OrgRole, to: OrgRole) {
   const rows = { userId, workspace: { organizationId: orgId } };
   if (to === "GUEST") {
+    const hq = await tx.workspaceMember.findMany({ where: { ...rows, workspace: { organizationId: orgId, kind: "HQ" } }, select: { workspaceId: true } });
     await tx.workspaceMember.deleteMany({ where: { ...rows, workspace: { organizationId: orgId, kind: "HQ" } } });
     await tx.workspaceMember.updateMany({ where: { ...rows, role: { not: "GUEST" } }, data: { role: "GUEST" } });
   } else if (from === "GUEST") {
@@ -764,6 +786,8 @@ async function offboardAccount(actor: Actor, target: Target, transferToUserId: s
     }
     const handedOver = await handOverResponsibilities(tx, actor, target.userId, transferee);
     const where = { userId: target.userId };
+    const held = await tx.workspaceMember.findMany({ where: { ...where, workspace: { organizationId: actor.orgId } }, select: { workspaceId: true } });
+    await logPrivateMembers(tx, { actorId: actor.userId, orgId: actor.orgId, spaceIds: held.map((r) => r.workspaceId), change: { removed: [target.userId] } });
     const spaces = await tx.workspaceMember.deleteMany({ where: { ...where, workspace: { organizationId: actor.orgId } } });
     // and out of every team of the company's spaces (a team holds only people of its space)
     await tx.teamMember.deleteMany({ where: { ...where, team: { workspace: { organizationId: actor.orgId } } } });
@@ -820,21 +844,28 @@ async function transferWork(
   const to = transferee.userId;
   if (work.tasks.length) {
     // the OWNER sees every space; anybody else must be IN a space to open its tasks - and being
-    // given work never opens one: only a caller who may add people to that space adds the receiver
-    if (transferee.role !== "OWNER") {
-      const spaces = [...new Set(work.tasks.map((t) => t.workspaceId))];
-      const inAlready = await tx.workspaceMember.findMany({ where: { userId: to, workspaceId: { in: spaces } }, select: { workspaceId: true } });
-      const missing = spaces.filter((id) => !inAlready.some((row) => row.workspaceId === id));
+    // given work never opens one: only a caller who may add people to that space adds the receiver.
+    // A PRIVATE space the receiver is not in is closed to him whatever his rank, and only the primary owner may add him.
+    const spaces = [...new Set(work.tasks.map((t) => t.workspaceId))];
+    const closed = new Set(await sealedSpaceIds(to, actor.orgId, tx));
+    const wanted = transferee.role !== "OWNER" ? spaces : spaces.filter((id) => closed.has(id));
+    if (wanted.length) {
+      const inAlready = await tx.workspaceMember.findMany({ where: { userId: to, workspaceId: { in: wanted } }, select: { workspaceId: true } });
+      const missing = wanted.filter((id) => !inAlready.some((row) => row.workspaceId === id));
       if (!actor.isOwner) {
         for (const workspaceId of missing) {
           if (!(await canManageWorkspaceMembers(actor.userId, workspaceId))) throw new ForbiddenError("accounts.transfer_needs_space_access");
         }
+      }
+      if ((await privateSpacesNotTheirsToFill(actor.userId, missing.filter((id) => closed.has(id)), tx)).length) {
+        throw new ForbiddenError("accounts.transfer_needs_space_access");
       }
       if (missing.length) {
         await tx.workspaceMember.createMany({
           data: missing.map((workspaceId) => ({ workspaceId, userId: to, role: "MEMBER" as const })),
           skipDuplicates: true,
         });
+        await logPrivateMembers(tx, { actorId: actor.userId, orgId: actor.orgId, spaceIds: missing, change: { added: [to] } });
       }
     }
     const ids = work.tasks.map((t) => t.id);
@@ -910,7 +941,8 @@ async function handOverResponsibilities(tx: Prisma.TransactionClient, actor: Act
             (row) => row.workspaceId,
           ),
         );
-  const opens = (workspaceId: string) => to !== null && (receiverSpaces === null || receiverSpaces.has(workspaceId));
+  const closed = new Set(to === null ? [] : await sealedSpaceIds(to, orgId, tx));
+  const opens = (workspaceId: string) => to !== null && !closed.has(workspaceId) && (receiverSpaces === null || receiverSpaces.has(workspaceId));
   /** Ids to the receiver (where it can open the space) and ids to vacate. */
   const split = <T extends { id: string }>(rows: T[], spaceOf: (row: T) => string) => ({
     give: rows.filter((r) => opens(spaceOf(r))).map((r) => r.id),

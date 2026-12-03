@@ -9,6 +9,7 @@ import { db } from "@/server/db";
 import { currentSpace } from "@/server/services/current-space";
 import { actorFeatureOn } from "@/server/services/features";
 import { settingsHref } from "@/components/space-settings/tabs";
+import { PrivateSpaceLabel, SpacePrivacySwitch } from "@/components/space-privacy-switch";
 
 export const metadata = { title: getServerT().t("spaces.manage.title") };
 
@@ -40,6 +41,7 @@ export default async function CurrentSpacePage() {
         <h1 className="text-xl font-semibold text-fg">
           {t("spaces.manage.title")}
           <span className="text-sm text-fg-muted"> · {info.name}</span>
+          {space.isPrivate ? <PrivateSpaceLabel className="ms-2 align-middle" /> : null}
         </h1>
         <p className="text-sm text-fg-muted">{t("spaces.manage.hint")}</p>
       </header>
@@ -55,6 +57,14 @@ export default async function CurrentSpacePage() {
           <WorkspaceMembersButton workspaceId={space.id} />
         </CardBody>
       </Card>
+      {/* «مساحة خاصة»: the primary owner only */}
+      {actor.isPrimaryOwner ? (
+        <Card>
+          <CardBody>
+            <SpacePrivacySwitch spaceId={space.id} name={info.name} on={space.isPrivate === true} />
+          </CardBody>
+        </Card>
+      ) : null}
       <Card>
         <CardBody className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-[14rem] flex-1 text-sm text-fg-muted">{t("taskpriv.bulk_hint")}</p>

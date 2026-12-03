@@ -6,6 +6,7 @@ import { db } from "./db";
 import { log } from "./log";
 import { pushTo } from "./calls/push";
 import { mayHearOfTask } from "./policy/assigned-only";
+import { audienceOfSpace } from "./policy/private-space";
 
 /**
  * THE BELL ON THE PHONE AND THE LAPTOP (the owner's first feature after the research, 2026-10-26): every notification
@@ -54,6 +55,35 @@ async function activeRecipients(userIds: readonly string[]): Promise<string[]> {
   return userIds.filter((id) => active.has(id));
 }
 
+/** What the pages a notice links to are about: the space of the thing behind `/<page>/<id>`. */
+const LINKED_SPACE: Record<string, (id: string) => Promise<string | null | undefined>> = {
+  // task-visibility: reads only WHICH SPACE the linked task is in, to decide who may be told; no field of it leaves this module
+  tasks: async (id) => (await db.task.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+  projects: async (id) => (await db.project.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+  boards: async (id) => (await db.board.findUnique({ where: { id }, select: { project: { select: { workspaceId: true } } } }))?.project.workspaceId,
+  chat: async (id) => (await db.conversation.findUnique({ where: { id }, select: { spaceId: true } }))?.spaceId,
+  watch: async (id) => (await db.watchSession.findUnique({ where: { id }, select: { spaceId: true } }))?.spaceId,
+  documents: async (id) => (await db.document.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+  approvals: async (id) => (await db.approvalRequest.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+  cards: async (id) => (await db.card.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+  knowledge: async (id) => (await db.card.findUnique({ where: { id }, select: { workspaceId: true } }))?.workspaceId,
+};
+
+/** The space a notice speaks about: the one it names, else the space of the task it carries, else of the page it opens. */
+async function spaceSpokenOf(input: { workspaceId?: string | null; taskId?: string | null; linkUrl?: string | null }): Promise<string | null> {
+  if (input.workspaceId) return input.workspaceId;
+  if (input.taskId) return (await LINKED_SPACE.tasks!(input.taskId)) ?? null;
+  const [, page, id] = /^\/([a-z]+)\/([^/?#]+)/.exec(input.linkUrl ?? "") ?? [];
+  const read = page && id ? LINKED_SPACE[page] : undefined;
+  return read && id ? ((await read(id)) ?? null) : null;
+}
+
+/** Nobody outside a PRIVATE space is told anything about it (src/server/policy/private-space.ts). */
+async function mayBeTold(userIds: readonly string[], input: { workspaceId?: string | null; taskId?: string | null; linkUrl?: string | null }): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  return audienceOfSpace(await spaceSpokenOf(input), userIds);
+}
+
 /**
  * Generic in-app notification writer (bell UI maps type → localized label).
  *
@@ -75,7 +105,7 @@ export async function pushNotification(input: {
   workspaceId?: string | null;
   organizationId?: string | null;
 }): Promise<void> {
-  if ((await activeRecipients([input.userId])).length === 0) return;
+  if ((await mayBeTold(await activeRecipients([input.userId]), input)).length === 0) return;
   await db.notification.create({
     data: {
       userId: input.userId,
@@ -109,6 +139,8 @@ export async function pushNotificationInTx(
     organizationId: string;
   },
 ): Promise<() => void> {
+  // read on the caller's own transaction (no second connection is taken while it is held)
+  if (input.workspaceId && (await audienceOfSpace(input.workspaceId, [input.userId], tx)).length === 0) return () => {};
   await tx.notification.create({
     data: {
       userId: input.userId,
@@ -144,7 +176,7 @@ export async function pushNotificationToMany(
     organizationId?: string | null;
   },
 ): Promise<void> {
-  const unique = await activeRecipients([...new Set(userIds)]);
+  const unique = await mayBeTold(await activeRecipients([...new Set(userIds)]), input);
   if (unique.length === 0) return;
   const organizationId = input.organizationId ?? (await orgOfSpace(input.workspaceId));
   await db.notification.createMany({

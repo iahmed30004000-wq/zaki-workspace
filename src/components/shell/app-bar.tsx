@@ -55,7 +55,7 @@ export function AppBar({
   user?: AvatarUser;
   rank?: NavRole;
   /** The space the person is in: on a phone its name sits beside the place's. */
-  space?: { name: string; emoji: string | null } | null;
+  space?: { name: string; emoji: string | null; isPrivate?: boolean } | null;
   newActions?: readonly NewActionKey[];
   onOpenDrawer: () => void;
   /** The place's tab strip (`PlaceTabs` with `embedded`), drawn in the bar's row. */
@@ -85,6 +85,7 @@ export function AppBar({
         {title ? <p className="min-w-0 truncate font-sans text-[19px] font-bold leading-tight text-fg md:shrink-0">{title}</p> : null}
         {space ? (
           <p className="min-w-0 max-w-[30vw] shrink truncate text-sm text-fg-muted max-[379px]:hidden md:hidden">
+            {space.isPrivate ? <span aria-label={t("privspace.label")}>🔒 </span> : null}
             {space.emoji ? <span aria-hidden="true">{space.emoji} </span> : null}
             <bdi>{space.name}</bdi>
           </p>

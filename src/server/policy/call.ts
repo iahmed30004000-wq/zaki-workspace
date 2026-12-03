@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import { isOfSpace } from "@/server/chat/space-people";
+import { maySeeSpace } from "@/server/policy/private-space";
 import {
   canModerate,
   canPost,
@@ -45,6 +46,8 @@ export interface CallFacts {
   inSpace: boolean;
   /** the viewer's role in the call's space */
   viewerSpaceRole: "ADMIN" | "MEMBER" | "GUEST" | null;
+  /** the call's space is PRIVATE and closed to the viewer: nothing lets them in (absent: not closed) */
+  sealed?: boolean;
 }
 
 function ofThisOrg(call: CallFacts | null, org: OrgFacts | null): call is CallFacts {
@@ -71,7 +74,7 @@ export function canStartMeeting(org: OrgFacts | null, inSpace: boolean): boolean
 /** May the viewer see this call and get a pass into it? */
 export function canJoinCall(call: CallFacts | null, org: OrgFacts | null): boolean {
   if (!ofThisOrg(call, org)) return false;
-  if (call.endedAt) return false;
+  if (call.endedAt || call.sealed) return false; // a private space's call: a seat, the rank and silent oversight all stop here
   if (hasOversight(org)) return true; // nobody takes the silent eye out, and he may join any call
   if (call.seat?.removed) return false;
   if (call.conversationId) return call.readsConversation || (!!call.seat?.invited && call.inSpace);
@@ -132,7 +135,7 @@ export async function loadCallFacts(userId: string, callId: string): Promise<Loa
     select: { orgId: true, spaceId: true, conversationId: true, startedById: true, endedAt: true },
   });
   if (!call) return null;
-  const [org, seat, spaceRow, inSpace, conv] = await Promise.all([
+  const [org, seat, spaceRow, inSpace, conv, open] = await Promise.all([
     loadOrgFacts(userId, call.orgId),
     db.callPerson.findUnique({ where: { callId_userId: { callId, userId } }, select: { invitedById: true, removedAt: true } }),
     call.spaceId
@@ -141,6 +144,7 @@ export async function loadCallFacts(userId: string, callId: string): Promise<Loa
     // a DM from before spaces had DMs is the company's: its "space" is the company's staff
     call.spaceId ? isOfSpace(call.orgId, call.spaceId, userId) : isCompanyStaff(call.orgId, userId),
     call.conversationId ? loadConversationFacts(userId, call.conversationId) : Promise.resolve(null),
+    maySeeSpace(userId, call.spaceId),
   ]);
   return {
     org,
@@ -151,6 +155,7 @@ export async function loadCallFacts(userId: string, callId: string): Promise<Loa
       moderatesConversation: !!conv && canModerate(conv, org),
       inSpace,
       viewerSpaceRole: spaceRow?.role ?? null,
+      ...(open ? {} : { sealed: true }),
     },
   };
 }

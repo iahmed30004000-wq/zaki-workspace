@@ -5,6 +5,7 @@ import type { Actor } from "@/server/policy/actor";
 import { currentSpace, spacesOf } from "@/server/services/current-space";
 import { mayOverview, spacesOverview } from "@/server/services/spaces-overview";
 import { SpaceConflictError } from "@/server/services/workspaces";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * MANAGING THE SPACES FROM «كل المساحات» (the owner's asks, 2026-10-26): put them in order by dragging, archive one (it
@@ -36,6 +37,7 @@ export async function archivedSpaces(actor: Actor): Promise<{ id: string; name: 
       organizationId: actor.orgId,
       archivedAt: { not: null },
       ...(actor.role === "OWNER" ? {} : { members: { some: { userId: actor.userId } } }),
+      AND: [openSpaceWhere(actor.userId)],
     },
     orderBy: { archivedAt: "desc" },
     select: { id: true, name: true, emoji: true, archivedAt: true },
@@ -51,6 +53,7 @@ export async function setSpaceArchived(actor: Actor, spaceId: string, archived: 
       id: spaceId,
       organizationId: actor.orgId,
       ...(actor.role === "OWNER" ? {} : { members: { some: { userId: actor.userId } } }),
+      AND: [openSpaceWhere(actor.userId)],
     },
     select: { id: true, kind: true },
   });

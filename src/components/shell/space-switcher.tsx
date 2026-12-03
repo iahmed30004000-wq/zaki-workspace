@@ -12,6 +12,7 @@ import { fmtNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { frameDrivenQuery, movesSpaceCounts, useFrameRefresh } from "@/lib/realtime/live-refresh";
 import { useI18n } from "@/lib/i18n";
+import { PrivateSpaceLabel } from "@/components/space-privacy-switch";
 import { WorkspaceCreateModal } from "@/components/create-forms";
 import {
   DropdownMenu,
@@ -38,7 +39,7 @@ export interface OrgsResponse {
      * `waiting` (S5.8, the switch `spaceBadges`): what waits for THIS person's decision in that space (the number of «الطلبات» «بانتظاري», per space). The server leaves the key out
      * while the switch is off, and for a guest; a space the person is not in is not here at all.
      */
-    workspaces: { id: string; name: string; slug: string; holdsProjects?: boolean; emoji?: string | null; unread?: number; overdue?: number; waiting?: number }[];
+    workspaces: { id: string; name: string; slug: string; holdsProjects?: boolean; emoji?: string | null; unread?: number; overdue?: number; waiting?: number; private?: boolean }[];
   }[];
   /**
    * N1.3 — only while the company's switch `navV2` is on, and only when the page asked about is ONE thing (a task, a project, …) of another space of
@@ -52,6 +53,8 @@ export interface ShellSpace {
   id: string;
   name: string;
   emoji: string | null;
+  /** «مساحة خاصة»: the name wears «🔒 خاصة». */
+  isPrivate?: boolean;
 }
 
 /** The cache key the old shell used too: creating a space (create-forms.tsx) refreshes it. */
@@ -107,7 +110,7 @@ export function useCurrentSpace(initial: ShellSpace | null): ShellSpace | null {
   const id = data?.currentSpaceId;
   if (!id) return initial;
   const found = data.organizations.flatMap((o) => o.workspaces).find((w) => w.id === id);
-  return found ? { id: found.id, name: found.name, emoji: found.emoji ?? null } : initial;
+  return found ? { id: found.id, name: found.name, emoji: found.emoji ?? null, ...(found.private ? { isPrivate: true } : {}) } : initial;
 }
 
 /**
@@ -176,6 +179,7 @@ export function SpaceList({ current = null, canOverview = false, isGuest = false
                 <span className="min-w-0 flex-1 truncate">
                   <bdi>{space.name}</bdi>
                 </span>
+                {space.private ? <PrivateSpaceLabel /> : null}
                 {/* S5.8: what waits for the person in ANOTHER space; the one they are in has its number on «الشغل» */}
                 <CountPills name={space.name} unread={space.unread ?? 0} overdue={space.overdue ?? 0} waiting={here ? 0 : (space.waiting ?? 0)} />
                 {here ? <Check aria-hidden="true" className="size-4 shrink-0 text-accent" /> : null}
@@ -237,6 +241,7 @@ export function SpaceDropdown({ current = null, canOverview = false, isGuest = f
         <span className="min-w-0 flex-1 truncate text-start">
           <bdi>{current?.name ?? label}</bdi>
         </span>
+        {current?.isPrivate ? <PrivateSpaceLabel /> : null}
         {open ? null : <CountPills name={label} unread={unread} overdue={overdue} />}
         {!open && waiting > 0 ? (
           <>
@@ -371,6 +376,7 @@ export function SpaceSwitcher({
                     {space.emoji ?? ""}
                   </span>
                   <span className="min-w-0 flex-1 truncate"><bdi>{space.name}</bdi></span>
+                  {space.private ? <PrivateSpaceLabel /> : null}
                   {showCounts ? (
                     <CountPills name={space.name} unread={space.unread ?? 0} overdue={space.overdue ?? 0} />
                   ) : waiting > 0 ? (

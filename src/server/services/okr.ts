@@ -7,6 +7,7 @@ import { accessibleWorkspaceIds } from "@/server/services/access";
 import { assertFeatureOn } from "@/server/services/features";
 import { mySpacesWhere } from "@/server/services/space-place";
 import { KR_MAX, keyResultPercent, linkedValue, objectivePercent } from "@/lib/okr";
+import { maySeeSpace, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «الأهداف والنتائج» — the key results of an objective (src/lib/okr.ts holds the arithmetic).
@@ -144,6 +145,7 @@ export async function assertEligibleOwner(orgId: string, workspaceId: string | n
     select: { status: true, role: true },
   });
   if (!member || member.status !== "ACTIVE" || member.role === "GUEST") refuse("ownerId", "okr.owner_invalid");
+  if (!(await maySeeSpace(userId, workspaceId))) refuse("ownerId", "okr.owner_invalid");
   if (member.role === "OWNER" || !workspaceId) return;
   const row = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } });
   if (!row) refuse("ownerId", "okr.owner_invalid");
@@ -224,9 +226,11 @@ export interface KeyResultDto {
 }
 
 /** The key results of the given objectives, in order, with their live numbers. Reads only. */
-export async function keyResultsOf(goalIds: string[]): Promise<Map<string, KeyResultDto[]>> {
+export async function keyResultsOf(goalIds: string[], viewer?: { userId: string; orgId: string }): Promise<Map<string, KeyResultDto[]>> {
   const out = new Map<string, KeyResultDto[]>();
   if (goalIds.length === 0) return out;
+  // what a key result is linked to in a private space closed to the reader is neither named nor counted for them
+  const sealed = new Set(viewer ? await sealedSpaceIds(viewer.userId, viewer.orgId) : []);
   const rows = await db.keyResult.findMany({
     where: { goalId: { in: goalIds } },
     orderBy: [{ position: "asc" }, { createdAt: "asc" }],
@@ -240,8 +244,8 @@ export async function keyResultsOf(goalIds: string[]): Promise<Map<string, KeyRe
       unit: true,
       position: true,
       linkedProjectId: true,
-      linkedProject: { select: { name: true } },
-      tasks: { select: { task: { select: { completedAt: true } } } },
+      linkedProject: { select: { name: true, workspaceId: true } },
+      tasks: { select: { task: { select: { completedAt: true, workspaceId: true } } } },
       updates: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
   });
@@ -261,14 +265,15 @@ export async function keyResultsOf(goalIds: string[]): Promise<Map<string, KeyRe
     let linked: KeyResultDto["linked"] = null;
     let start = r.startValue;
     let current = r.currentValue;
-    if (r.linkedProjectId && r.linkedProject) {
+    const tasks = r.tasks.filter((x) => !sealed.has(x.task.workspaceId));
+    if (r.linkedProjectId && r.linkedProject && !sealed.has(r.linkedProject.workspaceId)) {
       const done = doneOf.get(r.linkedProjectId) ?? 0;
       linked = { kind: "project", projectId: r.linkedProjectId, projectName: r.linkedProject.name, done, total: totalOf.get(r.linkedProjectId) ?? 0 };
       start = 0;
       current = linkedValue(done);
-    } else if (r.tasks.length > 0) {
-      const done = r.tasks.filter((x) => x.task.completedAt !== null).length;
-      linked = { kind: "tasks", done, total: r.tasks.length };
+    } else if (tasks.length > 0) {
+      const done = tasks.filter((x) => x.task.completedAt !== null).length;
+      linked = { kind: "tasks", done, total: tasks.length };
       start = 0;
       current = linkedValue(done);
     }

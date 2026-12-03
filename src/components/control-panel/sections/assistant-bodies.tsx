@@ -8,6 +8,7 @@ import { assistantAccess, type AssistantAccess } from "@/server/services/owner-a
 import { getConversation, listConversations } from "@/server/services/owner-assistant-chat";
 import { providerReady, relaxApplies } from "@/server/services/assistant-provider";
 import { MODEL_CHOICES, getSettings, usageSummary } from "@/server/services/owner-assistant-settings";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «مساعد المالك» — the bodies of /owner/assistant (the chat) and /owner/assistant/settings (the key, the model, the limits, the local model and the gateway: the
@@ -34,7 +35,7 @@ export async function AssistantBody({ access, searchParams }: { access: Assistan
   const [settings, conversations, spaces, opened] = await Promise.all([
     getSettings(access.orgId),
     listConversations(access),
-    db.workspace.findMany({ where: { organizationId: access.orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.workspace.findMany({ where: { organizationId: access.orgId, archivedAt: null, AND: [openSpaceWhere(access.userId)] }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     wanted ? getConversation(access, wanted).catch((err: unknown) => (err instanceof AssistantError ? null : Promise.reject(err))) : Promise.resolve(null),
   ]);
   const usage = await usageSummary(access.orgId, settings);

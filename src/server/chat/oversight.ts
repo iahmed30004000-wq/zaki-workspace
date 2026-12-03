@@ -5,6 +5,7 @@ import type { OversightConversationDto } from "@/server/chat/dto";
 import { holdsArchiveView } from "./archive-access";
 import { isSelfDmKey, SAVED_TITLE_KEY } from "@/server/chat/dm";
 import { AR } from "@/lib/i18n/dict";
+import { openConversationWhere } from "@/server/policy/private-space";
 
 /**
  * The OWNER's silent eye: every conversation of the company — spaces, topics and private DMs (the
@@ -25,6 +26,8 @@ export async function listOversight(
       orgId: ctx.orgId,
       ...(opts.spaceId ? { spaceId: opts.spaceId } : {}),
       ...(opts.cursor ? { id: { lt: opts.cursor } } : {}),
+      // silent oversight stops at a private space that is closed to the reader: its conversations are not listed, nor counted
+      AND: [openConversationWhere(ctx.userId)],
     },
     select: {
       id: true,
@@ -77,7 +80,7 @@ export async function listOversight(
 export async function assertOversightRead(ctx: OrgAccessContext, conversationId: string): Promise<{ kind: string; spaceId: string | null }> {
   if (!(await holdsArchiveView(ctx))) throw new ForbiddenError("chat.e.oversight_denied");
   const conv = await db.conversation.findFirst({
-    where: { id: conversationId, orgId: ctx.orgId },
+    where: { id: conversationId, orgId: ctx.orgId, AND: [openConversationWhere(ctx.userId)] },
     select: { id: true, kind: true, spaceId: true },
   });
   if (!conv) throw new ForbiddenError("chat.e.not_found");

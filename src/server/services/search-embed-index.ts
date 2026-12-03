@@ -224,6 +224,7 @@ export function clearBackfillStateForTests(): void {
 async function eligibleOf(orgId: string, now: number): Promise<Eligible> {
   const cached = eligibleCache.get(orgId);
   if (cached && now - cached.at < ELIGIBLE_TTL_MS) return cached;
+  // private-space: the index job: what it stores is read back only through canRead / taskVisibleWhere
   const topics = await db.conversation.findMany({
     where: { orgId, kind: "TOPIC", dmKey: null },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
@@ -232,6 +233,7 @@ async function eligibleOf(orgId: string, now: number): Promise<Eligible> {
   });
   const conversations: string[] = [];
   for (const t of topics) if (await topicIndexable(t, t.id, orgId)) conversations.push(t.id);
+  // private-space: the index job: what it stores is read back only through canRead / taskVisibleWhere
   const spaceRows = await db.workspace.findMany({ where: { organizationId: orgId }, orderBy: { createdAt: "desc" }, take: ELIGIBLE_SPACES, select: { id: true } });
   const spaces: string[] = [];
   for (const s of spaceRows) if (!(await spaceHasGuest(s.id, orgId))) spaces.push(s.id);

@@ -80,7 +80,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // the new chat screen takes over the chat page on a computer: no global bar there, its tools live in the rail
       chatBare={navV2 && on.chatLayoutV2}
       orgName={org?.name}
-      space={space ? { id: space.id, name: space.name, emoji: space.emoji } : null}
+      space={space ? { id: space.id, name: space.name, emoji: space.emoji, ...(space.isPrivate ? { isPrivate: true } : {}) } : null}
       canOverview={actor.role === "OWNER" || actor.role === "ADMIN"}
       audience={audienceOf(actor)}
       defaultCollapsed={sidebarCollapsed}

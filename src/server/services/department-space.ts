@@ -1,6 +1,7 @@
 import type { WorkspaceRole } from "@prisma/client";
 import { db } from "@/server/db";
 import { ensureStarterTopics } from "@/server/chat/space-topics";
+import { isPrivateSpace, logPrivateMembers } from "@/server/policy/private-space";
 
 /**
  * EVERY DEPARTMENT HAS ITS SPACE (the owner's decision, 2026-10-25: each space is like a separate site). The data move
@@ -60,8 +61,10 @@ export async function syncDepartmentSpace(
       })
     : [];
   const remove = (change.remove ?? []).filter((id) => id !== dept.leadId);
+  // a private space takes nobody by a department's list: only the primary owner adds a person to it
+  const closed = await isPrivateSpace(spaceId);
   await db.$transaction(async (tx) => {
-    for (const { userId } of eligible) {
+    for (const { userId } of closed ? [] : eligible) {
       const role: WorkspaceRole = userId === dept.leadId ? "ADMIN" : "MEMBER";
       await tx.workspaceMember.upsert({
         where: { workspaceId_userId: { workspaceId: spaceId, userId } },
@@ -70,6 +73,8 @@ export async function syncDepartmentSpace(
       });
     }
     if (remove.length) {
+      const held = await tx.workspaceMember.findMany({ where: { workspaceId: spaceId, userId: { in: remove } }, select: { userId: true } });
+      await logPrivateMembers(tx, { actorId: null, orgId, spaceIds: [spaceId], change: { removed: held.map((r) => r.userId) } });
       await tx.teamMember.deleteMany({ where: { userId: { in: remove }, team: { workspaceId: spaceId } } });
       await tx.workspaceMember.deleteMany({ where: { workspaceId: spaceId, userId: { in: remove } } });
     }
@@ -86,7 +91,11 @@ export async function alignDepartmentSpace(orgId: string, departmentId: string):
   const spaceId = await ensureDepartmentSpace(orgId, dept);
   await db.workspace.update({ where: { id: spaceId }, data: { name: dept.name, emoji: dept.emoji } });
   if (dept.leadId) await syncDepartmentSpace(orgId, dept.id, { add: [dept.leadId] });
-  if (dept.leadId) {
-    await db.workspaceMember.updateMany({ where: { workspaceId: spaceId, userId: dept.leadId }, data: { role: "ADMIN" } });
+  const leadId = dept.leadId;
+  if (leadId) {
+    await db.$transaction(async (tx) => {
+      const raised = await tx.workspaceMember.updateMany({ where: { workspaceId: spaceId, userId: leadId, role: { not: "ADMIN" } }, data: { role: "ADMIN" } });
+      if (raised.count) await logPrivateMembers(tx, { actorId: null, orgId, spaceIds: [spaceId], change: { promoted: [leadId] } });
+    });
   }
 }

@@ -332,7 +332,7 @@ export function attachmentView(att: {
 export async function readAttachment(orgId: string, attachmentId: string) {
   const att = await db.messageAttachment.findFirst({
     where: { id: attachmentId, file: { orgId, deletedAt: null, path: { not: PENDING_PATH } } },
-    include: { file: { select: { id: true, name: true, mimeType: true, size: true, uploaderId: true, path: true, purpose: true } }, message: { select: { id: true, conversationId: true, deletedAt: true } } },
+    include: { file: { select: { id: true, name: true, mimeType: true, size: true, uploaderId: true, path: true, purpose: true } }, message: { select: { id: true, conversationId: true, deletedAt: true } }, formerMessage: { select: { conversationId: true } } },
   });
   if (!att || !att.file) throw new NotFoundError("chat.f.not_found");
   const opened = await openStored(orgId, att.file.id);

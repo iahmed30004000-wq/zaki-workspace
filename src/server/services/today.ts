@@ -120,6 +120,7 @@ export async function getToday(actor: Actor, opts: TodayOptions = {}): Promise<S
   // (their own row in a space says what they are there; the owner has none and may change everything)
   const [spaces, rows] = scopeSpaceIds(scope).length
     ? await Promise.all([
+        // private-space: the ids of the person's own work scope
         db.workspace.findMany({
           where: { id: { in: scopeSpaceIds(scope) }, organizationId: actor.orgId },
           select: { id: true, name: true },
@@ -141,6 +142,7 @@ export async function getToday(actor: Actor, opts: TodayOptions = {}): Promise<S
   const teamBase: { scope: typeof scope; spaceIds: string[]; spaceName: string | null } = await (async () => {
     if (!opts.teamWide || !hasTeam(people)) return { scope, spaceIds, spaceName: opts.spaceId && spaces.length === 1 ? (spaces[0]?.name ?? null) : null };
     const ids = scopeSpaceIds(accessible);
+    // private-space: the ids of the person's own work scope
     const rows = ids.length ? await db.workspace.findMany({ where: { id: { in: ids }, organizationId: actor.orgId }, select: { id: true } }) : [];
     return { scope: accessible, spaceIds: rows.map((r) => r.id), spaceName: null };
   })();

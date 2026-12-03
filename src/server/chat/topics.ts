@@ -33,6 +33,7 @@ import { ASSISTANT_MENTION_ID, ASSISTANT_MENTION_NAME } from "@/lib/chat/convers
 import { lastSeenReader } from "@/server/services/last-seen";
 import { verifiedIdsAmong } from "@/server/chat/space-people";
 import type { Prisma } from "@prisma/client";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /** ---------- create topic ---------- */
 
@@ -113,7 +114,7 @@ export async function createTopic(ctx: OrgAccessContext, input: z.infer<typeof c
     where: { workspaceId_userId: { workspaceId: input.spaceId, userId: ctx.userId } },
     select: { role: true },
   });
-  const ws = await db.workspace.findFirst({ where: { id: input.spaceId, organizationId: ctx.orgId }, select: { id: true } });
+  const ws = await db.workspace.findFirst({ where: { id: input.spaceId, organizationId: ctx.orgId, AND: [openSpaceWhere(ctx.userId)] }, select: { id: true } });
   if (!ws) throw new NotFoundError("chat.e.not_found");
   if (!(org?.role === "OWNER" /* oversight-ok: opening a topic is management by rank, not reading */ || isSpaceAdmin(sm?.role ?? null))) throw new ForbiddenError("chat.e.moderator_only");
   await assertTeamOfSpace(input.spaceId, input.teamId);

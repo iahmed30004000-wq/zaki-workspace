@@ -601,12 +601,14 @@ export async function checkinSummaryFor(
   userIds: readonly string[],
   range: StatsRange,
   now: Date = new Date(),
+  /** the private spaces closed to the person looking: their rounds are not counted */
+  sealed: readonly string[] = [],
 ): Promise<Map<string, PersonCheckinSummary>> {
   const out = new Map<string, PersonCheckinSummary>();
   if (userIds.length === 0 || !(await isFeatureOn(orgId, "checkins"))) return out;
   if (!parseDayKey(range.from) || !parseDayKey(range.to)) throw new ValidationError([{ path: "range", message: "checkins.e.bad_date" }]);
   const rounds = await db.checkinRound.findMany({
-    where: { workspace: { organizationId: orgId }, day: { gte: dayDate(range.from), lte: dayDate(range.to) } },
+    where: { workspace: { organizationId: orgId }, day: { gte: dayDate(range.from), lte: dayDate(range.to) }, ...(sealed.length ? { workspaceId: { notIn: [...sealed] } } : {}) },
     select: { workspaceId: true, day: true, closedAt: true, participantIds: true, answers: { select: { userId: true, excused: true } } },
   });
   const perSpace = new Map<string, StatsRound[]>();

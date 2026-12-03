@@ -25,6 +25,7 @@ import {
   EDIT_WINDOW_DAYS,
   type Group,
 } from "@/lib/time-tracking";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «حساب وقت الشغل» — the time people log on tasks (the owner, 2026-10-30: «حساب وقت الشغل: نعم»).
@@ -569,7 +570,7 @@ export async function timeReport(query: ReportQuery, now: Date = new Date()): Pr
   // spaces are separate sites: only the spaces the person is in (the OWNER: every space of the company)
   const viewer = await viewerOf(actor);
   const spaceRows = await db.workspace.findMany({
-    where: actor.role === "OWNER" ? { organizationId: actor.orgId } : { organizationId: actor.orgId, members: { some: { userId: actor.userId } } },
+    where: actor.role === "OWNER" ? { organizationId: actor.orgId, AND: [openSpaceWhere(actor.userId)] } : { organizationId: actor.orgId, members: { some: { userId: actor.userId } } },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });

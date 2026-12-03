@@ -40,6 +40,7 @@ import {
   type WeekPoint,
   type WeekTotals,
 } from "@/lib/control-panel";
+import { openInSpaceWhere, openSpaceWhere, sealedSpaceIds } from "@/server/policy/private-space";
 
 /**
  * «لوحة التحكم» — THE NUMBERS, for the OWNER alone. It sits on top of «لوحة المالك» (every per-person figure is the board's own, from
@@ -73,6 +74,9 @@ const ts = (d: Date) => Prisma.sql`${d.toISOString().replace("Z", "")}::text::ti
 const local = (col: string, tz: string) => Prisma.sql`((${raw(col)} AT TIME ZONE 'UTC') AT TIME ZONE ${tz}::text)`;
 const arr = (ids: readonly string[]) => Prisma.sql`${[...ids]}::text[]`;
 
+/** `AND` the task is of none of these spaces: the private ones closed to the person looking. */
+const notOfSpaces = (sealed: readonly string[]) => (sealed.length ? Prisma.sql`AND NOT (t."workspaceId" = ANY(${arr(sealed)}))` : Prisma.empty);
+
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 export const SERIES_WEEKS = 8;
@@ -84,7 +88,7 @@ interface Stats {
 }
 
 /** What was finished in [start, end): how many (a task once), how many had a day, how many were on or before it. */
-async function completedStats(orgId: string, tz: string, start: Date, end: Date, spaces: readonly string[] | null): Promise<Stats & { avgDays: number | null }> {
+async function completedStats(orgId: string, tz: string, start: Date, end: Date, spaces: readonly string[] | null, sealed: readonly string[] = []): Promise<Stats & { avgDays: number | null }> {
   // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
   const rows = await db.$queryRaw<{ completed: number; withDue: number; onTime: number; avgDays: number | null }[]>(Prisma.sql`
     SELECT count(*)::int AS "completed",
@@ -93,7 +97,7 @@ async function completedStats(orgId: string, tz: string, start: Date, end: Date,
       avg(GREATEST(extract(epoch FROM (t."completedAt" - t."createdAt")) / 86400.0, 0))::float8 AS "avgDays"
     FROM "Task" t
     WHERE t."orgId" = ${orgId} AND t."completedAt" >= ${ts(start)} AND t."completedAt" < ${ts(end)}
-      ${spaces ? Prisma.sql`AND t."workspaceId" = ANY(${arr(spaces)})` : Prisma.empty}`);
+      ${spaces ? Prisma.sql`AND t."workspaceId" = ANY(${arr(spaces)})` : Prisma.empty} ${notOfSpaces(sealed)}`);
   const r = rows[0];
   return { completed: r?.completed ?? 0, withDue: r?.withDue ?? 0, onTime: r?.onTime ?? 0, avgDays: r?.avgDays ?? null };
 }
@@ -113,23 +117,24 @@ interface Figures {
  * B4 — where the ideas that waited past the line are: per space, counted with `ideaPlaceWhere`, the very filter the «الأفكار» page of that space uses (inside
  * «الشركة» it also reads the company's own and the shared ones), so the number in the sentence is what its link opens. The space with the most, ties by name.
  */
-async function ideasWaitingTop(orgId: string, spaces: readonly { id: string; name: string; kind: string }[], before: Date): Promise<Figures["ideasWaiting"]> {
+async function ideasWaitingTop(orgId: string, viewerId: string, spaces: readonly { id: string; name: string; kind: string }[], before: Date): Promise<Figures["ideasWaiting"]> {
   const counted = await Promise.all(
     spaces.map(async (s) => ({
       id: s.id,
       name: s.name,
-      n: await db.idea.count({ where: { orgId, status: "NEW", createdAt: { lt: before }, AND: [ideaPlaceWhere({ spaceId: s.id, isHq: s.kind === "HQ" })] } }),
+      n: await db.idea.count({ where: { orgId, status: "NEW", createdAt: { lt: before }, AND: [ideaPlaceWhere({ spaceId: s.id, isHq: s.kind === "HQ" }), openInSpaceWhere(viewerId)] } }),
     })),
   );
   return counted.filter((c) => c.n > 0).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ar"))[0] ?? null;
 }
 
-/** The company's open work right now, and the facts the insights are made of. */
-async function loadFigures(orgId: string, todayStart: Date, now: Date, late: { lt: Date; not: Date }): Promise<Figures> {
+/** The company's open work right now, and the facts the insights are made of (never of a private space closed to `viewerId`). */
+async function loadFigures(orgId: string, viewerId: string, todayStart: Date, now: Date, late: { lt: Date; not: Date }): Promise<Figures> {
+  const sealed = await sealedSpaceIds(viewerId, orgId);
   const staleBefore = new Date(now.getTime() - STALE_DAYS * DAY_MS);
   const windowStart = new Date(todayStart.getTime() - (FORECAST_DAYS - 1) * DAY_MS);
   const ideasBefore = new Date(now.getTime() - IDEA_WAIT_DAYS * DAY_MS);
-  const spaces = await db.workspace.findMany({ where: { organizationId: orgId, archivedAt: null }, select: { id: true, name: true, kind: true }, orderBy: [{ name: "asc" }, { id: "asc" }] });
+  const spaces = await db.workspace.findMany({ where: { organizationId: orgId, archivedAt: null, AND: [openSpaceWhere(viewerId)] }, select: { id: true, name: true, kind: true }, orderBy: [{ name: "asc" }, { id: "asc" }] });
   const [open, perSpace, forecast, ideas] = await Promise.all([
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
     db.$queryRaw<{ open: number; overdue: number; unassigned: number; stale: number }[]>(Prisma.sql`
@@ -137,13 +142,13 @@ async function loadFigures(orgId: string, todayStart: Date, now: Date, late: { l
         (count(*) FILTER (WHERE t."dueDate" < ${ts(late.lt)} AND t."dueDate" <> ${ts(late.not)}))::int AS "overdue",
         (count(*) FILTER (WHERE t."assigneeId" IS NULL AND NOT EXISTS (SELECT 1 FROM "TaskCoAssignee" co WHERE co."taskId" = t."id")))::int AS "unassigned",
         (count(*) FILTER (WHERE t."updatedAt" < ${ts(staleBefore)}))::int AS "stale"
-      FROM "Task" t WHERE t."orgId" = ${orgId} AND t."completedAt" IS NULL AND NOT t."archived"`),
+      FROM "Task" t WHERE t."orgId" = ${orgId} AND t."completedAt" IS NULL AND NOT t."archived" ${notOfSpaces(sealed)}`),
     // B4: the per-space late numbers are `spaceFigures` (an owner-level aggregate: no viewer scope; its audience is narrowed in A1.3, policy/board.ts)
     spaceFigures({ orgId, spaceIds: spaces.map((s) => s.id), overdue: late }),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
     db.$queryRaw<{ n: number }[]>(Prisma.sql`
-      SELECT count(*)::int AS "n" FROM "Task" t WHERE t."orgId" = ${orgId} AND t."completedAt" >= ${ts(windowStart)} AND t."completedAt" < ${ts(now)}`),
-    ideasWaitingTop(orgId, spaces, ideasBefore),
+      SELECT count(*)::int AS "n" FROM "Task" t WHERE t."orgId" = ${orgId} AND t."completedAt" >= ${ts(windowStart)} AND t."completedAt" < ${ts(now)} ${notOfSpaces(sealed)}`),
+    ideasWaitingTop(orgId, viewerId, spaces, ideasBefore),
   ]);
   const overdueBySpace = spaces
     .map((s) => ({ id: s.id, name: s.name, n: perSpace.get(s.id)?.overdue ?? 0 }))
@@ -202,14 +207,15 @@ export async function loadPanelHome(access: BoardAccess, now: Date = new Date())
   const win = resolveWindow({ preset: "7" }, now, tz);
   const prevWin = resolveWindow({ from: addDays(win.from, -7), to: addDays(win.from, -1) }, now, tz);
   const ids = await staffIds(orgId);
+  const sealed = await sealedSpaceIds(access.viewerId, orgId);
 
   const [week, strip, thisStats, prevStats, todayStats, figures] = await Promise.all([
-    loadPeopleActivity(orgId, ids, win, tz, now),
+    loadPeopleActivity(orgId, ids, win, tz, now, access.viewerId),
     loadCompanyToday(access, now),
-    completedStats(orgId, tz, win.start, win.end, null),
-    completedStats(orgId, tz, prevWin.start, prevWin.end, null),
-    completedStats(orgId, tz, todayStart, new Date(now.getTime() + 1000), null),
-    loadFigures(orgId, todayStart, now, overdueDueFilter(now, tz)),
+    completedStats(orgId, tz, win.start, win.end, null, sealed),
+    completedStats(orgId, tz, prevWin.start, prevWin.end, null, sealed),
+    completedStats(orgId, tz, todayStart, new Date(now.getTime() + 1000), null, sealed),
+    loadFigures(orgId, access.viewerId, todayStart, now, overdueDueFilter(now, tz)),
   ]);
 
   const people: PersonWeek[] = week
@@ -256,7 +262,7 @@ export interface PanelReports {
 export async function loadPanelReports(access: BoardAccess, query: { space?: string | null } = {}, now: Date = new Date()): Promise<PanelReports> {
   const { orgId } = access;
   const tz = await orgTimeZone(orgId);
-  const spaces = await db.workspace.findMany({ where: { organizationId: orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const spaces = await db.workspace.findMany({ where: { organizationId: orgId, archivedAt: null, AND: [openSpaceWhere(access.viewerId)] }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   const spaceId = query.space || null;
   if (spaceId && !spaces.some((s) => s.id === spaceId)) throw new NotFoundError("cp.not_found");
   const wsIds = spaceId ? [spaceId] : spaces.map((s) => s.id);
@@ -268,17 +274,20 @@ export async function loadPanelReports(access: BoardAccess, query: { space?: str
   const since30 = new Date(now.getTime() - 30 * DAY_MS);
 
   const [data, avg30, created, finished, rowsBySpace] = await Promise.all([
-    loadAnalytics(orgId, wsIds, now, undefined, spaceId ? { workspaceId: spaceId } : {}),
+    loadAnalytics(orgId, wsIds, now, undefined, spaceId ? { workspaceId: spaceId } : { AND: [openInSpaceWhere(access.viewerId)] }),
     completedStats(orgId, tz, since30, now, wsIds),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `wsIds` are the spaces `openSpaceWhere` left a few lines above
     db.$queryRaw<{ ago: number; n: number }[]>(Prisma.sql`
       SELECT floor(extract(epoch FROM (${ts(tomorrow)} - t."createdAt")) / 604800)::int AS "ago", count(*)::int AS "n"
       FROM "Task" t WHERE t."orgId" = ${orgId} AND t."workspaceId" = ANY(${arr(wsIds)}) AND t."createdAt" >= ${ts(seriesFrom)} AND t."createdAt" < ${ts(tomorrow)} GROUP BY 1`),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `wsIds` are the spaces `openSpaceWhere` left a few lines above
     db.$queryRaw<{ ago: number; n: number }[]>(Prisma.sql`
       SELECT floor(extract(epoch FROM (${ts(tomorrow)} - t."completedAt")) / 604800)::int AS "ago", count(*)::int AS "n"
       FROM "Task" t WHERE t."orgId" = ${orgId} AND t."workspaceId" = ANY(${arr(wsIds)}) AND t."completedAt" >= ${ts(seriesFrom)} AND t."completedAt" < ${ts(tomorrow)} GROUP BY 1`),
     // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
+    // private-space: `wsIds` are the spaces `openSpaceWhere` left a few lines above
     // B4: ONE source for the per-space numbers (`spaceFigures`, shared with «كل المساحات» and the overview's insight)
     spaceFigures({ orgId, spaceIds: wsIds, overdue: overdueDueFilter(now, tz), since: since30 }),
   ]);
@@ -441,8 +450,8 @@ export function myBoardAccess(actor: Actor): BoardAccess {
 export async function panelScopeOf(access: BoardAccess): Promise<PanelScope> {
   if (!access.scope.restricted) return { kind: "company" };
   const [spaces, teams] = await Promise.all([
-    access.scope.workspaceIds.length ? db.workspace.findMany({ where: { id: { in: access.scope.workspaceIds }, organizationId: access.orgId }, orderBy: { name: "asc" }, select: { name: true } }) : [],
-    access.scope.teamIds.length ? db.team.findMany({ where: { id: { in: access.scope.teamIds }, workspace: { organizationId: access.orgId } }, orderBy: { name: "asc" }, select: { name: true } }) : [],
+    access.scope.workspaceIds.length ? db.workspace.findMany({ where: { id: { in: access.scope.workspaceIds }, organizationId: access.orgId, AND: [openSpaceWhere(access.viewerId)] }, orderBy: { name: "asc" }, select: { name: true } }) : [],
+    access.scope.teamIds.length ? db.team.findMany({ where: { id: { in: access.scope.teamIds }, workspace: { organizationId: access.orgId, AND: [openSpaceWhere(access.viewerId)] } }, orderBy: { name: "asc" }, select: { name: true } }) : [],
   ]);
   return { kind: "spaces", names: [...spaces.map((s) => s.name), ...teams.map((t) => t.name)] };
 }

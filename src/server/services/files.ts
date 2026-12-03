@@ -200,7 +200,7 @@ export async function assertMayReadFile(ctx: OrgAccessContext, id: string): Prom
       purpose: true,
       uploaderId: true,
       workspaceId: true,
-      chatLinks: { select: { replacedAt: true, message: { select: { conversationId: true, deletedAt: true } } } },
+      chatLinks: { select: { replacedAt: true, message: { select: { conversationId: true, deletedAt: true } }, formerMessage: { select: { conversationId: true } } } },
     },
   });
   if (!f) throw new NotFoundError("files.not_found");
@@ -224,7 +224,12 @@ export async function assertMayReadFile(ctx: OrgAccessContext, id: string): Prom
   // a file an edit took off a message is the edit history's: no longer «not sent yet» for its uploader; the holder of silent oversight opens it
   const replaced = f.chatLinks.some((l) => l.replacedAt);
   if (messages.length === 0 && !replaced && f.uploaderId === ctx.userId) return;
-  if (replaced && (await holdsArchiveView(ctx))) return;
+  if (replaced && (await holdsArchiveView(ctx))) {
+    // …but never out of a private space that is closed to the holder: the conversation it came off decides
+    const from = f.chatLinks.flatMap((l) => (l.replacedAt && l.formerMessage ? [l.formerMessage.conversationId] : []));
+    if (from.length === 0) return;
+    for (const conversationId of new Set(from)) if (await canReadConversation(ctx.userId, conversationId)) return;
+  }
   for (const m of messages) {
     if (m.deletedAt && ctx.orgRole !== "OWNER") continue;
     if (await canReadConversation(ctx.userId, m.conversationId)) return;

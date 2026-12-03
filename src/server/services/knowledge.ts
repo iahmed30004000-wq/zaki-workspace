@@ -17,6 +17,7 @@ import { isStale, type OfferSnapshot, type ProductSnapshot } from "@/lib/oms/sna
 import { foldForSearch } from "@/lib/search/arabic";
 import { searchFaq } from "@/lib/cards/copy-text";
 import { createInstantTicket } from "@/server/services/tickets";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «المنتجات» — the company's product sheets (Q1.1): ONE door for the PRODUCT cards of the knowledge space.
@@ -458,7 +459,7 @@ export async function getKnowledgeSettings(actor: Actor): Promise<KnowledgeSetti
   await assertFeatureOn(actor.orgId, "knowledgeCards");
   const [settings, spaces, members] = await Promise.all([
     settingsOfOrg(actor.orgId),
-    db.workspace.findMany({ where: { organizationId: actor.orgId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.workspace.findMany({ where: { organizationId: actor.orgId, archivedAt: null, AND: [openSpaceWhere(actor.userId)] }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     db.organizationMember.findMany({ where: { organizationId: actor.orgId, status: "ACTIVE", role: { not: "GUEST" } }, select: { user: { select: { id: true, name: true } } } }),
   ]);
   return { ...settings, spaces, people: members.map((m) => m.user) };
@@ -479,7 +480,7 @@ export async function saveKnowledgeSettings(actor: Actor, input: z.infer<typeof 
     throw new ValidationError([{ path, message }]);
   };
   if (input.spaceId) {
-    const space = await db.workspace.findFirst({ where: { id: input.spaceId, organizationId: actor.orgId, archivedAt: null }, select: { id: true } });
+    const space = await db.workspace.findFirst({ where: { id: input.spaceId, organizationId: actor.orgId, archivedAt: null, AND: [openSpaceWhere(actor.userId)] }, select: { id: true } });
     if (!space) refuse("spaceId", "knowledge.e.space");
   }
   for (const key of ["editorIds", "approverIds"] as const) {

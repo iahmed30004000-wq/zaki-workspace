@@ -116,6 +116,7 @@ export async function ruleOptionsOf(project: RuleProject & { id: string }, orgId
   // a project of a team is seen by that team and the space's managers only: a rule never names anybody else
   const people: { id: string; name: string }[] = [];
   for (const r of rows) if (!project.teamId || (await userSeesProject(r.user.id, project))) people.push(r.user);
+  // private-space: the topics of one project's space, after the project's door
   const topics = await db.conversation.findMany({
     where: {
       orgId,

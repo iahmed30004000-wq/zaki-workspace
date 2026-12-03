@@ -8,6 +8,7 @@ import { emitRealtime } from "@/server/realtime/emit";
 import { writeSystemMessage } from "@/server/chat/system";
 import { systemSentenceOfBody } from "@/lib/chat/system-sentence";
 import { isHqSpace, isOfSpace } from "@/server/chat/space-people";
+import { maySeeSpace, openConversationWhere } from "@/server/policy/private-space";
 import { mayAllMeet } from "@/server/policy/space-only";
 
 /**
@@ -65,6 +66,8 @@ export async function openDm(ctx: OrgAccessContext, otherId: string, spaceId: st
   ]);
   if (!me || !other || me.status !== "ACTIVE" || other.status !== "ACTIVE") throw new NotFoundError("chat.e.not_found");
   if (me.role === "GUEST" || other.role === "GUEST") throw new ForbiddenError("chat.guest_forbidden");
+  // a private space that is closed to the asker does not exist for them
+  if (spaceId && !(await maySeeSpace(ctx.userId, spaceId))) throw new NotFoundError("chat.e.not_found");
   // only with somebody of the space you are in (the owner is in every space)
   if (spaceId && !(await isOfSpace(ctx.orgId, spaceId, otherId))) throw new ForbiddenError("chat.dm_not_in_space");
   // «محصور بمساحة»: from either side, and with no space named too
@@ -167,6 +170,7 @@ export async function listDms(ctx: OrgAccessContext, spaceId?: string | null) {
       kind: { in: ["DM", "GROUP"] },
       members: { some: { userId: ctx.userId } },
       ...(await dmPlaceWhere(spaceId)),
+      AND: [openConversationWhere(ctx.userId)],
     },
     include: {
       members: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },

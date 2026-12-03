@@ -17,6 +17,8 @@ const spacesOf = vi.hoisted(() => ({} as Record<string, string[]>));
 vi.mock("@/server/db", () => ({
   db: {
     $executeRaw: vi.fn().mockResolvedValue(0),
+    // an event that names a space and no conversation asks whether the space is private (it is not, here)
+    workspace: { findUnique: vi.fn().mockResolvedValue({ isPrivate: false, organizationId: "org1" }) },
     user: { update: vi.fn().mockResolvedValue({}) },
     conversation: { findUnique: vi.fn().mockResolvedValue({ kind: "TOPIC" }) },
     workspaceMember: {

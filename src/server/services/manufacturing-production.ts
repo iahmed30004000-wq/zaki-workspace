@@ -503,6 +503,7 @@ export async function createOrder(actor: Actor, input: z.infer<typeof createOrde
   const lines = planLines(version.lines, planned);
   const made = await db.$transaction(async (tx) => {
     // the number of the order: one more than the last of this space (the space's row is the lock)
+    // private-space: a row lock on the space the caller already passed the ledger's door for
     await tx.$queryRaw`SELECT "id" FROM "Workspace" WHERE "id" = ${input.spaceId} FOR UPDATE`;
     const last = await tx.productionOrder.aggregate({ where: { workspaceId: input.spaceId }, _max: { seq: true } });
     return tx.productionOrder.create({

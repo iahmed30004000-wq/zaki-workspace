@@ -15,6 +15,7 @@ import { createTask, type ActorContext } from "@/server/services/tasks";
 import { bodyToText } from "@/server/mail-task/body";
 import { createMailSource, mailErrorKey, mailErrorName, type InboxMail, type MailAccount, type MailBoxInfo, type MailSource } from "@/server/mail-task/source";
 import { MAIL_LIMITS, buildDescription, normalizeAddress, parseAllowList, messageKey, senderAllowed, titleFromSubject, validFolder, validHost, cleanLine } from "@/lib/mail-to-task";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «بريد يصير مهمة» — the company's mailbox is read by the app and each new mail becomes ONE task.
@@ -129,7 +130,7 @@ export async function getMailTaskStatus(actor: Actor): Promise<MailTaskStatusDTO
     isFeatureOn(actor.orgId, "emailToTask"),
     db.mailInbox.findUnique({ where: { orgId: actor.orgId }, select: PUBLIC_COLUMNS }),
     db.workspace.findMany({
-      where: { organizationId: actor.orgId, archivedAt: null },
+      where: { organizationId: actor.orgId, archivedAt: null, AND: [openSpaceWhere(actor.userId)] },
       orderBy: { name: "asc" },
       select: { id: true, name: true, projects: { where: { status: { not: "ARCHIVED" } }, orderBy: { name: "asc" }, select: { id: true, name: true } } },
     }),

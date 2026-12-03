@@ -6,7 +6,7 @@ import { zakiToWords } from "@/lib/chat/zaki-emoji";
 import { pushNotification } from "@/server/notify";
 import { isViewing } from "@/server/realtime/viewing";
 import { canReadConversation, type ConversationFacts } from "@/server/policy/conversation";
-import { hqSpaceId } from "@/server/chat/hq";
+import { hqNoticeSpaceId } from "@/server/chat/hq";
 import { notifyOn, notifyTypeOf, PREVIEW_OFF_TEXT, pushBodyFor, readChatPrefs, type ChatPrefs } from "@/lib/chat/prefs";
 import { customerDataHint } from "@/lib/chat/customer-data-hint";
 import { pushChatNote } from "@/server/push-chat";
@@ -73,7 +73,7 @@ export async function notifyMessageToAudience(opts: {
   if (targets.size === 0) return;
   // the space the message is in (a DM from before spaces had them is «الشركة»'s): the bell of that space shows it
   const conv = await db.conversation.findUnique({ where: { id: opts.conversationId }, select: { spaceId: true, orgId: true } });
-  const workspaceId = conv?.spaceId ?? (conv ? await hqSpaceId(conv.orgId) : null);
+  const workspaceId = conv?.spaceId ?? (conv ? await hqNoticeSpaceId(conv.orgId) : null);
   const named = new Set(opts.mentionedIds ?? []);
   const everyone = new Set(opts.allIds ?? []);
   const plain = previewText(opts.preview);
@@ -113,6 +113,7 @@ export async function notifyMessageToAudience(opts: {
       ...(chosen ? { pushBody: pushBodyFor(chosen, type, spoken) } : customerData ? { pushBody: PREVIEW_OFF_TEXT } : {}),
       linkUrl: messageLink(opts.conversationId, opts.messageId),
       workspaceId,
+      organizationId: conv?.orgId ?? null,
     });
   }
 }

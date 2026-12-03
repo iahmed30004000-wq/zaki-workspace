@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import type { Prisma } from "@prisma/client";
+import { isPrivateSpace } from "@/server/policy/private-space";
 
 /**
  * The company space (HQ). Its shape is NOT invented here: it is the shape the data move created
@@ -49,12 +50,26 @@ export async function hqSpaceId(orgId: string, client: Pick<typeof db, "workspac
   return ws?.id ?? null;
 }
 
+/**
+ * Where the notice of a private chat from before spaces had them (no space of its own) is filed: «الشركة», unless that
+ * space is private. Such a chat belongs to its two people, so a private «الشركة» must not swallow their notices: they
+ * become personal ones (null).
+ */
+export async function hqNoticeSpaceId(orgId: string, client: Pick<typeof db, "workspace"> = db): Promise<string | null> {
+  const ws = await client.workspace.findFirst({
+    where: { organizationId: orgId, systemKey: HQ_SYSTEM_KEY },
+    select: { id: true, isPrivate: true },
+  });
+  return ws && !ws.isPrivate ? ws.id : null;
+}
+
 /** The topic ids of the HQ space by key (null where one is missing). */
 export async function hqTopicIds(orgId: string): Promise<Record<string, string | null>> {
   const out: Record<string, string | null> = {};
   for (const t of HQ_TOPICS) out[t.key] = null;
   const spaceId = await hqSpaceId(orgId);
   if (!spaceId) return out;
+  // private-space: the ids of the system topics of «الشركة», to write the company's own lines; nothing is shown from here
   const rows = await db.conversation.findMany({
     where: { spaceId, systemKey: { not: null } },
     select: { id: true, systemKey: true },
@@ -108,6 +123,8 @@ export async function ensureHqSpace(orgId: string, name: string, tx: Prisma.Tran
  */
 export async function addOrgToHq(orgId: string): Promise<void> {
   const spaceId = await ensureHqSpace(orgId, "الشركة");
+  // «مساحة خاصة»: while «الشركة» is private nobody is put in it automatically (only the primary owner adds a person)
+  if (await isPrivateSpace(spaceId)) return;
   const people = await db.organizationMember.findMany({
     where: { organizationId: orgId, status: "ACTIVE", role: { notIn: ["OWNER", "GUEST"] }, spaceOnly: false },
     select: { userId: true, role: true },
@@ -130,6 +147,9 @@ export async function addPersonToHq(orgId: string, userId: string, role: string,
   if (membership?.spaceOnly) return;
   if (!membership || membership.status !== "ACTIVE" || membership.role === "OWNER" /* oversight-ok: HQ membership by rank */ || membership.role === "GUEST") return;
   const spaceId = await ensureHqSpace(orgId, "الشركة", tx);
+  // «مساحة خاصة»: nobody NEW is put in it automatically; whoever the primary owner already put in it keeps their row
+  // private-space: this IS the rule: nobody new is put in a private «الشركة» by itself
+  if ((await tx.workspace.count({ where: { id: spaceId, isPrivate: true, members: { none: { userId } } } })) > 0) return;
   await tx.workspaceMember.upsert({
     where: { workspaceId_userId: { workspaceId: spaceId, userId } },
     create: { workspaceId: spaceId, userId, role: membership.role === "ADMIN" ? "ADMIN" : "MEMBER" },

@@ -13,6 +13,7 @@ import { Prisma } from "@prisma/client";
 import { onboardingStateOf } from "./policy/org-settings";
 import { assignedOnlyInSpace, heldProjects } from "./policy/assigned-only";
 import { isSpaceManager, workspaceRoleOf } from "./workspace-role";
+import { isPrimaryOwnerRow, spaceOpenTo } from "./policy/private-space";
 
 export { clearSessionCookie, setSessionCookie };
 
@@ -265,6 +266,7 @@ export async function requireOrgRole(
  * A workspace (space) is visible to the people IN it, and to the organization OWNER, who sees
  * every one of them. Everybody else — an ADMIN included — needs a WorkspaceMember row, and an
  * ACTIVE organization membership to go with it (a removed employee's leftover row grants nothing).
+ * A PRIVATE space (`isPrivate`) is its members' and the PRIMARY owner's alone.
  *
  * `roles` are the WORKSPACE roles allowed in. An org GUEST is a guest in every workspace whatever
  * their row says; an org ADMIN who is in a workspace outranks a lower row of their own.
@@ -276,13 +278,13 @@ export async function requireWorkspace(
   const user = await requireUser();
   const workspace = await db.workspace.findUnique({
     where: { id: workspaceId },
-    select: { id: true, organizationId: true },
+    select: { id: true, organizationId: true, isPrivate: true },
   });
   if (!workspace) throw new NotFoundError("workspace.not_found");
   const [orgMember, wsMember] = await Promise.all([
     db.organizationMember.findUnique({
       where: { organizationId_userId: { organizationId: workspace.organizationId, userId: user.id } },
-      select: { role: true, status: true },
+      select: { role: true, status: true, primaryOwner: true },
     }),
     db.workspaceMember.findUnique({
       where: { workspaceId_userId: { workspaceId, userId: user.id } },
@@ -290,6 +292,8 @@ export async function requireWorkspace(
     }),
   ]);
   if (!orgMember || orgMember.status !== "ACTIVE") throw new ForbiddenError("not_workspace_member");
+  // a PRIVATE space: its members and the primary owner; the OWNER rank (a partner) is refused like any outsider
+  if (!spaceOpenTo(workspace, { isMember: !!wsMember, primaryOwner: isPrimaryOwnerRow(orgMember) })) throw new ForbiddenError("not_workspace_member");
   const ctx: OrgAccessContext = {
     orgId: workspace.organizationId,
     orgRole: orgMember.role,

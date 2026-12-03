@@ -6,6 +6,7 @@ import { accessibleWorkspaceIds } from "@/server/services/access";
 import { assertFeatureOn, isFeatureOn } from "@/server/services/features";
 import { DOOR_PERMISSIONS, generateToken, isDoorPermission, isSystemOnlyPermission, type DoorPermission } from "@/server/door/tokens";
 import { usableAgent } from "@/server/door/acting-agent";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «الباب»: the owner's screen for the tokens (src/components/api-door-card.tsx, under «الأتمتة»). Whoever holds
@@ -93,7 +94,8 @@ export async function listApiTokens(actor: Actor, opts: { systemsOnly?: boolean 
   manager(actor);
   const reach = await accessibleWorkspaceIds(actor.userId);
   const [rows, spaces, switchOn] = await Promise.all([
-    db.apiToken.findMany({ where: { organizationId: actor.orgId, ...(opts.systemsOnly ? { system: { not: null } } : {}) }, orderBy: { createdAt: "desc" }, take: 200, select: TOKEN_SELECT }),
+    db.apiToken.findMany({ where: { organizationId: actor.orgId, ...(opts.systemsOnly ? { system: { not: null } } : {}), workspace: openSpaceWhere(actor.userId) }, orderBy: { createdAt: "desc" }, take: 200, select: TOKEN_SELECT }),
+    // private-space: `reach` is `accessibleWorkspaceIds`
     db.workspace.findMany({ where: { organizationId: actor.orgId, id: { in: reach } }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     isFeatureOn(actor.orgId, "apiDoor"),
   ]);
@@ -171,7 +173,7 @@ export async function createApiToken(actor: Actor, input: CreateApiTokenInput): 
 /** Revokes one token of the company, for good (a revoked token is never brought back: make a new one). Revoking twice is the same answer. */
 export async function revokeApiToken(actor: Actor, tokenId: string): Promise<ApiTokenDTO> {
   manager(actor);
-  const found = await db.apiToken.findFirst({ where: { id: tokenId, organizationId: actor.orgId }, select: { id: true, workspaceId: true, revokedAt: true } });
+  const found = await db.apiToken.findFirst({ where: { id: tokenId, organizationId: actor.orgId, workspace: openSpaceWhere(actor.userId) }, select: { id: true, workspaceId: true, revokedAt: true } });
   if (!found) throw new NotFoundError("door.err.not_found");
   if (!found.revokedAt) {
     await db.$transaction(async (tx) => {

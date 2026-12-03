@@ -4,6 +4,7 @@ import { goHref } from "@/lib/space-link";
 import { featureOn } from "@/lib/features";
 import { bearerOf, deviceByToken, lineAllowed, touchDevice } from "@/server/devices/devices";
 import { openLine, type DeviceEvent } from "@/server/devices/hub";
+import { openInSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * THE LIVE LINE OF THE ANDROID APP. The app (a paired phone, authenticated by its key: `Authorization: Bearer zk_…`, never a cookie) keeps
@@ -59,7 +60,8 @@ export async function GET(req: Request) {
       if (from > 0) {
         try {
           const rows = await db.notification.findMany({
-            where: { userId: device.userId, createdAt: { gt: new Date(from) } },
+            // never a notice of a private space that is closed to the phone's person (taken out of it since)
+            where: { userId: device.userId, createdAt: { gt: new Date(from) }, AND: [openInSpaceWhere(device.userId)] },
             orderBy: { createdAt: "asc" },
             take: REPLAY_MAX,
             select: { id: true, type: true, title: true, body: true, linkUrl: true, workspaceId: true, organizationId: true, createdAt: true },

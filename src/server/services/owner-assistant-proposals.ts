@@ -14,6 +14,7 @@ import { orgTimeZone } from "@/server/services/org-day";
 import { createTask, updateTask } from "@/server/services/tasks";
 import { setPinned } from "@/server/services/rewards";
 import { restorerFor, taskText, type NameBook } from "@/server/services/owner-assistant-names";
+import { openSpaceWhere } from "@/server/policy/private-space";
 
 /**
  * «مساعد المالك» — PROPOSALS: what the model SUGGESTED, and what happens ONLY when the owner presses «وافق».
@@ -60,10 +61,10 @@ async function isStaff(orgId: string, userId: string): Promise<boolean> {
   return row !== null;
 }
 
-/** An open task of this company that carries no reward (what a proposal may touch). */
-async function touchableTask(orgId: string, taskId: string): Promise<{ id: string; workspaceId: string }> {
+/** An open task of this company that carries no reward (what a proposal may touch), in a space open to `viewerId`. */
+async function touchableTask(orgId: string, viewerId: string, taskId: string): Promise<{ id: string; workspaceId: string }> {
   // task-visibility: an owner-level aggregate (numbers or names the owner board already shows); its audience is narrowed in A1.3 (policy/board.ts)
-  const t = await db.task.findFirst({ where: { id: taskId, orgId }, select: { id: true, workspaceId: true, completedAt: true, archived: true, rewardStatus: true } });
+  const t = await db.task.findFirst({ where: { id: taskId, orgId, project: { workspace: openSpaceWhere(viewerId) } }, select: { id: true, workspaceId: true, completedAt: true, archived: true, rewardStatus: true } });
   if (!t) throw new AssistantError("assistant.exec_task_missing", "not_found");
   // money is never touched by the assistant, whoever approves
   if (t.rewardStatus && REWARD_LOCKED.has(t.rewardStatus)) throw new AssistantError("assistant.exec_reward_task", "forbidden");
@@ -75,14 +76,14 @@ async function touchableTask(orgId: string, taskId: string): Promise<{ id: strin
  * Every id of a proposal, against the database. Used when the proposal is made AND again when it is approved. Returns the
  * board a new task goes to (the first board of the project).
  */
-export async function checkParams(orgId: string, type: ActionType, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function checkParams(orgId: string, viewerId: string, type: ActionType, params: Record<string, unknown>): Promise<Record<string, unknown>> {
   const stored = parseStored(type, params);
   if (!stored) throw new AssistantError("assistant.exec_invalid", "validation.failed");
   switch (type) {
     case "create_task": {
       const p = stored as StoredParams["create_task"];
       const project = await db.project.findFirst({
-        where: { id: p.projectId, workspaceId: p.workspaceId, systemKey: null, workspace: { id: p.workspaceId, organizationId: orgId, archivedAt: null } },
+        where: { id: p.projectId, workspaceId: p.workspaceId, systemKey: null, workspace: { id: p.workspaceId, organizationId: orgId, archivedAt: null, AND: [openSpaceWhere(viewerId)] } },
         select: { boards: { where: { archived: false }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true } } },
       });
       const board = project?.boards[0];
@@ -92,14 +93,14 @@ export async function checkParams(orgId: string, type: ActionType, params: Recor
     }
     case "reassign_task": {
       const p = stored as StoredParams["reassign_task"];
-      await touchableTask(orgId, p.taskId);
+      await touchableTask(orgId, viewerId, p.taskId);
       if (!(await isStaff(orgId, p.assigneeId))) throw new AssistantError("assistant.exec_person_missing", "not_found");
       return { ...p };
     }
     case "set_due_date":
     case "pin_task": {
       const p = stored as StoredParams["set_due_date"] | StoredParams["pin_task"];
-      await touchableTask(orgId, p.taskId);
+      await touchableTask(orgId, viewerId, p.taskId);
       return { ...p };
     }
     case "remind_person": {
@@ -119,7 +120,7 @@ export interface Prepared {
  * The model's tool calls as proposals worth showing, and a counter of what was dropped (and why: the reason is a word, never
  * the model's text). Nothing is written here.
  */
-export async function prepareProposals(orgId: string, table: RefTable, calls: readonly { name: string; input: unknown }[]): Promise<Prepared> {
+export async function prepareProposals(orgId: string, viewerId: string, table: RefTable, calls: readonly { name: string; input: unknown }[]): Promise<Prepared> {
   const dropped: Record<DropReason, number> = { tool: 0, shape: 0, type: 0, params: 0, reference: 0, limit: 0 };
   const items: Proposed[] = [];
   for (const call of calls) {
@@ -133,7 +134,7 @@ export async function prepareProposals(orgId: string, table: RefTable, calls: re
       continue;
     }
     try {
-      const params = await checkParams(orgId, made.proposal.type, made.proposal.params);
+      const params = await checkParams(orgId, viewerId, made.proposal.type, made.proposal.params);
       items.push({ type: made.proposal.type, params, reason: made.proposal.reason });
     } catch (err) {
       if (!(err instanceof AssistantError)) throw err;
@@ -241,10 +242,10 @@ function linesOf(type: string, p: Record<string, unknown>, book: NameBook): Prop
 }
 
 /** Proposals as the owner reads them: the exact parameters in plain Arabic, real names and titles put back (server side). */
-export async function proposalViews(orgId: string, rows: readonly Row[], table: RefTable): Promise<ProposalView[]> {
+export async function proposalViews(orgId: string, viewerId: string, rows: readonly Row[], table: RefTable): Promise<ProposalView[]> {
   if (rows.length === 0) return [];
   const { users, tasks, spaces, projects } = idsOf(rows);
-  const restorer = await restorerFor(orgId, table, rows.flatMap((r) => [r.reasonText, typeof paramsOf(r)["text"] === "string" ? (paramsOf(r)["text"] as string) : ""]), { users, tasks, spaces, projects });
+  const restorer = await restorerFor(orgId, viewerId, table, rows.flatMap((r) => [r.reasonText, typeof paramsOf(r)["text"] === "string" ? (paramsOf(r)["text"] as string) : ""]), { users, tasks, spaces, projects });
   return rows.map((row) => {
     const params = paramsOf(row);
     const lines = linesOf(row.type, params, restorer.book).map((l) => (l.labelKey === "assistant.field.text" ? { ...l, value: restorer.restore(l.value) } : l));
@@ -337,16 +338,16 @@ async function execute(actor: DecideActor, type: ActionType, params: Record<stri
     case "remind_person": {
       const p = params as StoredParams["remind_person"];
       // the owner read this text with the real names in it; those are what the person receives
-      const { restore } = await restorerFor(actor.orgId, table, [p.text]);
+      const { restore } = await restorerFor(actor.orgId, actor.userId, table, [p.text]);
       await pushNotification({ userId: p.userId, type: "owner_note", title: AR["notif.type.owner_note"] ?? "ملاحظة من المالك", body: restore(p.text), organizationId: actor.orgId });
       return { result: { userId: p.userId } };
     }
   }
 }
 
-async function viewOf(actor: { orgId: string }, id: string, table: RefTable): Promise<ProposalView> {
+async function viewOf(actor: { orgId: string; userId: string }, id: string, table: RefTable): Promise<ProposalView> {
   const row = await db.aiProposal.findUniqueOrThrow({ where: { id }, select: ROW_SELECT });
-  const [view] = await proposalViews(actor.orgId, [row], table);
+  const [view] = await proposalViews(actor.orgId, actor.userId, [row], table);
   return view as ProposalView;
 }
 
@@ -368,7 +369,7 @@ export async function approveProposal(actor: DecideActor, id: string, now: Date 
   try {
     if (!isActionType(type)) throw new AssistantError("assistant.exec_invalid", "validation.failed");
     // the data may have changed since the proposal was made: every id is checked again
-    const params = await checkParams(actor.orgId, type, row.paramsJson as Record<string, unknown>);
+    const params = await checkParams(actor.orgId, actor.userId, type, row.paramsJson as Record<string, unknown>);
     const done = await execute(actor, type, params, table);
     await db.$transaction([
       db.aiProposal.update({ where: { id }, data: { resultJson: done.result as Prisma.InputJsonValue } }),

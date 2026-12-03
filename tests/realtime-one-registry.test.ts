@@ -4,6 +4,8 @@ vi.mock("@/server/db", () => ({
   db: {
     // the presence layer records «آخر ظهور» through one raw UPDATE (fire-and-forget)
     $executeRaw: vi.fn().mockResolvedValue(0),
+    // an event that names a space and no conversation asks whether the space is private (it is not, here)
+    workspace: { findUnique: vi.fn().mockResolvedValue({ isPrivate: false, organizationId: "org1" }) },
     user: { update: vi.fn().mockResolvedValue({}) },
     conversation: { findUnique: vi.fn().mockResolvedValue({ kind: "TOPIC" }) },
     organizationMember: { findMany: vi.fn().mockResolvedValue([{ userId: "u1" }]) },

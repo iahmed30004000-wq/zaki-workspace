@@ -1322,6 +1322,9 @@ model Workspace {
   position       Int           @default(0)
   // Archived: off every list, its things kept as they are; the owner and the admins bring it back from «كل المساحات».
   archivedAt     DateTime?
+  // «مساحة خاصة»: seen and entered ONLY by its members and the company's PRIMARY owner; no rank and no capability reaches it
+  // otherwise. Only the primary owner flips it and only he adds a person to it. Decided in ONE place: src/server/policy/private-space.ts.
+  isPrivate      Boolean       @default(false)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 

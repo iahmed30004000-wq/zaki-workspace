@@ -182,6 +182,7 @@ async function assignmentsSection(c: Ctx): Promise<RequestSection> {
   const [people, prefix, spaceNames] = await Promise.all([
     names(found.flatMap((r) => [r.fromUserId, r.toUserId])),
     c.keyPrefix(),
+    // private-space: the names of the spaces of tasks already filtered by taskVisibleWhere
     db.workspace.findMany({ where: { id: { in: [...new Set(found.map((r) => r.task.workspaceId))] } }, select: { id: true, name: true } }),
   ]);
   const spaceName = new Map(spaceNames.map((w) => [w.id, w.name]));

@@ -19,6 +19,7 @@ import { fmtNumber } from "@/lib/format";
 import { goHref } from "@/lib/space-link";
 import { settingsHref } from "@/components/space-settings/tabs";
 import { NewSpaceFromTemplate } from "@/components/space-templates/new-space-from-template";
+import { PrivateSpaceLabel, SpacePrivacySwitch } from "@/components/space-privacy-switch";
 
 export interface BoardCard {
   id: string;
@@ -29,6 +30,8 @@ export interface BoardCard {
   overdue: number;
   unread: number;
   members: number;
+  /** «مساحة خاصة»: here only for a private space. */
+  isPrivate?: boolean;
 }
 
 /**
@@ -36,9 +39,9 @@ export interface BoardCard {
  * in order (it is the order of the switcher too; «الشركة» stays first and does not move), and a «⋯» on each card: edit
  * the name, archive, delete (the OWNER, a standard space; a department's space says where it is deleted). The server
  * decides again (src/server/services/space-manage.ts, space-delete.ts). `settingsLinks` (A2.2: the switch `controlPanelV2` is ON) adds «إعدادات المساحة» to the
- * menu, the way into the space's own settings page.
+ * menu, the way into the space's own settings page. `privacy` (the company's PRIMARY owner only): under each card the switch «مساحة خاصة».
  */
-export function SpacesBoard({ cards, hereId, manage, owner, settingsLinks = false }: { cards: BoardCard[]; hereId: string | null; manage: boolean; owner: boolean; settingsLinks?: boolean }) {
+export function SpacesBoard({ cards, hereId, manage, owner, settingsLinks = false, privacy = false }: { cards: BoardCard[]; hereId: string | null; manage: boolean; owner: boolean; settingsLinks?: boolean; privacy?: boolean }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const router = useRouter();
@@ -79,13 +82,14 @@ export function SpacesBoard({ cards, hereId, manage, owner, settingsLinks = fals
         {hq.map((s) => (
           <li key={s.id} className="relative">
             <SpaceCardView card={s} here={s.id === hereId} />
+            {privacy ? <CardPrivacy card={s} /> : null}
           </li>
         ))}
         {manage ? (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onDragEnd(e)}>
             <SortableContext items={rest.map((c) => c.id)} strategy={rectSortingStrategy}>
               {rest.map((s) => (
-                <SortableCard key={s.id} card={s} here={s.id === hereId} owner={owner} settingsLinks={settingsLinks} />
+                <SortableCard key={s.id} card={s} here={s.id === hereId} owner={owner} settingsLinks={settingsLinks} privacy={privacy} />
               ))}
             </SortableContext>
           </DndContext>
@@ -101,7 +105,16 @@ export function SpacesBoard({ cards, hereId, manage, owner, settingsLinks = fals
   );
 }
 
-function SortableCard({ card, here, owner, settingsLinks }: { card: BoardCard; here: boolean; owner: boolean; settingsLinks: boolean }) {
+/** The switch «مساحة خاصة» under a card, outside the card's link (the primary owner only). */
+function CardPrivacy({ card }: { card: BoardCard }) {
+  return (
+    <div className="mt-1 rounded-xl border border-border bg-surface-1 px-3 py-1">
+      <SpacePrivacySwitch spaceId={card.id} name={card.name} on={card.isPrivate === true} />
+    </div>
+  );
+}
+
+function SortableCard({ card, here, owner, settingsLinks, privacy }: { card: BoardCard; here: boolean; owner: boolean; settingsLinks: boolean; privacy: boolean }) {
   const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   return (
@@ -119,6 +132,7 @@ function SortableCard({ card, here, owner, settingsLinks }: { card: BoardCard; h
         </button>
       </div>
       <SpaceCardView card={card} here={here} />
+      {privacy ? <CardPrivacy card={card} /> : null}
     </li>
   );
 }
@@ -203,6 +217,7 @@ function SpaceCardView({ card, here }: { card: BoardCard; here: boolean }) {
               <bdi>{card.name}</bdi>
             </h2>
           </div>
+          {card.isPrivate ? <PrivateSpaceLabel className="inline-block" /> : null}
           <dl className="grid grid-cols-4 gap-2 text-center">
             <Stat label={t("spaces.overview.open")} value={card.open} />
             <Stat label={t("spaces.overview.overdue")} value={card.overdue} tone={card.overdue > 0 ? "danger" : undefined} />

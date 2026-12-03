@@ -10,6 +10,7 @@ import { canJoinCall, loadCallFacts } from "@/server/policy/call";
 import { assertFeatureOn, isFeatureOn } from "@/server/services/features";
 import { agentSettings, assertOwnerOfOpenCall, inviteAssistant, tellAgentTranscript } from "./assistant-agent";
 import { ASSISTANT_IDENTITY, peopleInRoom } from "./livekit";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * «تسجيل نص الاجتماعات» (S6.2) — THE WRITTEN LINES OF A CALL. TEXT ONLY: the owner decided «لا بس كتابة»; no audio is ever stored, uploaded or kept
@@ -157,8 +158,8 @@ async function announce(orgId: string, callId: string): Promise<void> {
 export async function setRecording(ctx: OrgAccessContext, callId: string, input: { on?: boolean; retentionDays?: number }): Promise<RecordingState> {
   await assertFeatureOn(ctx.orgId, "meetingMinutes");
   if (ctx.orgRole !== "OWNER") throw new NotFoundError("features.off");
-  const call = await db.call.findUnique({ where: { id: callId }, select: { orgId: true } });
-  if (!call || call.orgId !== ctx.orgId) throw new NotFoundError("calls.e.not_found");
+  const call = await db.call.findUnique({ where: { id: callId }, select: { orgId: true, spaceId: true } });
+  if (!call || call.orgId !== ctx.orgId || !(await maySeeSpace(ctx.userId, call.spaceId))) throw new NotFoundError("calls.e.not_found");
 
   if (input.retentionDays !== undefined) {
     const days = input.retentionDays;

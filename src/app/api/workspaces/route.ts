@@ -12,6 +12,7 @@ import { createWorkspace } from "@/server/services/workspaces";
 import { assertFeatureOn } from "@/server/services/features";
 import { SPACE_TEMPLATE_KEYS } from "@/lib/spaces/templates";
 import { accessibleWorkspaceIds } from "@/server/services/access";
+import { openInSpaceWhere } from "@/server/policy/private-space";
 import { unreadBySpace } from "@/server/chat/unread";
 import { currentSpace } from "@/server/services/current-space";
 import { foreignSpaceOf, overdueBySpace } from "@/server/services/nav-order";
@@ -66,10 +67,11 @@ export async function GET(req: Request) {
     });
     const wsIds = await accessibleWorkspaceIds(user.id);
     const workspaces = wsIds.length
+      // private-space: only the ids `accessibleWorkspaceIds` answered
       ? await db.workspace.findMany({
           // archived spaces are off the switcher; the order is the one set on «كل المساحات»
           where: { id: { in: wsIds }, archivedAt: null },
-          select: { id: true, name: true, slug: true, organizationId: true, kind: true, emoji: true, layout: true },
+          select: { id: true, name: true, slug: true, organizationId: true, kind: true, emoji: true, layout: true, isPrivate: true },
           orderBy: [{ position: "asc" }, { name: "asc" }],
         })
       : [];
@@ -79,7 +81,7 @@ export async function GET(req: Request) {
     // …and the notifications of each space that are not read yet
     const bells = await db.notification.groupBy({
       by: ["workspaceId"],
-      where: { userId: user.id, readAt: null, workspaceId: { not: null } },
+      where: { userId: user.id, readAt: null, workspaceId: { not: null }, AND: [openInSpaceWhere(user.id)] },
       _count: { _all: true },
     });
     for (const b of bells) if (b.workspaceId) unread[b.workspaceId] = (unread[b.workspaceId] ?? 0) + b._count._all;
@@ -103,7 +105,7 @@ export async function GET(req: Request) {
           return null;
         })
       : null;
-    type Entry = { id: string; name: string; slug: string; emoji: string | null; holdsProjects: boolean; unread: number; overdue: number; waiting?: number; cards?: true; mfg?: true };
+    type Entry = { id: string; name: string; slug: string; emoji: string | null; holdsProjects: boolean; unread: number; overdue: number; waiting?: number; cards?: true; mfg?: true; private?: true };
     const byOrg = new Map<string, Entry[]>();
     const hqFirst = [...workspaces.filter((w) => w.kind === "HQ"), ...workspaces.filter((w) => w.kind !== "HQ")];
     for (const w of hqFirst) {
@@ -123,6 +125,8 @@ export async function GET(req: Request) {
         ...(opensOnCards(layoutOf(w.layout)) ? { cards: true as const } : {}),
         // a space of «تصنيع»: the phone offers «مخزون التصنيع» there (the ledger decides again who may open it)
         ...(layoutOf(w.layout) === "MANUFACTURING" ? { mfg: true as const } : {}),
+        // «مساحة خاصة» (the key only on such a space; the list holds it only for somebody it is open to)
+        ...(w.isPrivate ? { private: true as const } : {}),
       });
       byOrg.set(w.organizationId, list);
     }

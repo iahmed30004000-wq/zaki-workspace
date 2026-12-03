@@ -81,6 +81,7 @@ export async function getTodayDashboard(actor: Actor, opts: DashboardOptions = {
 
   // only spaces of THIS company, whatever the scope holds
   const ids = scopeSpaceIds(scope);
+  // private-space: the ids of the person's own work scope
   const spaces = ids.length ? await db.workspace.findMany({ where: { id: { in: ids }, organizationId: actor.orgId }, select: { id: true } }) : [];
   if (spaces.length === 0) return null;
   const spaceIds = spaces.map((s) => s.id);
@@ -120,6 +121,7 @@ export async function getTodayDashboard(actor: Actor, opts: DashboardOptions = {
     let teamSpaces = taskSpaces;
     if (opts.teamWide) {
       const wideIds = scopeSpaceIds(accessible);
+      // private-space: the ids of the person's own work scope
       const rows = wideIds.length ? await db.workspace.findMany({ where: { id: { in: wideIds }, organizationId: actor.orgId }, select: { id: true } }) : [];
       teamScope = accessible;
       teamSpaces = actorCanWork(actor, "tasks.view") ? rows.map((r) => r.id) : [];

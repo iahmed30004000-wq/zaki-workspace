@@ -20,6 +20,7 @@ import { assertWithinQuota, getSettings, recordUsage, usageSummary } from "@/ser
 import { resolveProvider, runsOnOwnServer } from "@/server/services/assistant-provider";
 import { ASSISTANT_IDENTITY, assistantPass, callsServer, peopleInRoom, requireCallsServer, roomOf } from "./livekit";
 import { agentSettings, signBody, type AgentSettings } from "./agent-link";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 // the shared secret and the signature live in ./agent-link (voice notes use them too); the old names are still given from here
 export { agentSettings, signBody, verifySignature, SIGNATURE_MAX_AGE_SECONDS, type AgentSettings } from "./agent-link";
@@ -82,8 +83,8 @@ export async function assertOwnerOfOpenCall(ctx: OrgAccessContext, callId: strin
   await assertFeatureOn(ctx.orgId, "assistantInMeetings");
   // the owner only: anybody else gets a plain «not found»
   if (ctx.orgRole !== "OWNER") throw new NotFoundError("features.off");
-  const call = await db.call.findUnique({ where: { id: callId }, select: { orgId: true, endedAt: true } });
-  if (!call || call.orgId !== ctx.orgId) throw new NotFoundError("calls.e.not_found");
+  const call = await db.call.findUnique({ where: { id: callId }, select: { orgId: true, spaceId: true, endedAt: true } });
+  if (!call || call.orgId !== ctx.orgId || !(await maySeeSpace(ctx.userId, call.spaceId))) throw new NotFoundError("calls.e.not_found");
   if (call.endedAt) throw new ForbiddenError("calls.e.ended");
 }
 
@@ -231,7 +232,8 @@ export async function assistantTurn(rawBody: string, now: Date = new Date()): Pr
   // «[صمت]» (or nothing) is silence, whoever spoke: an addressed silence is NOT answered (the old «please repeat» sentence broke into side talk)
   const silent = reply === "" || reply.includes(SILENCE);
   // the cost is the owner's: it is his assistant, his key
-  const owner = await db.organizationMember.findFirst({ where: { organizationId: call.orgId, role: "OWNER", status: "ACTIVE" }, select: { userId: true }, orderBy: { createdAt: "asc" } });
+  // the line of a private space's call carries the primary owner's row (a line needs an author): never a partner's
+  const owner = await db.organizationMember.findFirst({ where: { organizationId: call.orgId, role: "OWNER", status: "ACTIVE" }, select: { userId: true }, orderBy: [{ primaryOwner: "desc" }, { createdAt: "asc" }] });
   if (owner) await recordUsage({ orgId: call.orgId, userId: owner.userId }, dayKeyOf(now, await orgTimeZone(call.orgId)), completion.usage);
   // the same words as a text line of the call's conversation (a meeting by link has none: skipped silently); a failure here never costs the spoken answer
   const posted =

@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { ForbiddenError, NotFoundError } from "@/server/auth";
 import { pushNotification } from "@/server/notify";
 import { assignKindByRank } from "@/server/policy/assign-rank";
+import { maySeeSpace } from "@/server/policy/private-space";
 
 /**
  * GIVING A TASK BY RANK (the owner's decision, 2026-10-30; the pure rule is `policy/assign-rank.ts`).
@@ -52,9 +53,12 @@ export async function judgeAssignment(
   });
   if (!me) throw new ForbiddenError("assign.not_allowed");
 
-  // an external partner is only ever in play inside a space both are members of (the owner needs no row)
+  // an external partner is only ever in play inside a space both are members of (the owner needs no row, except in a PRIVATE
+  // space, where only its people and the primary owner are)
   const inSpace = async (userId: string, role: typeof me.role) =>
-    role === "OWNER" || !!(await client.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } }));
+    role === "OWNER"
+      ? maySeeSpace(userId, workspaceId, client)
+      : !!(await client.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { id: true } }));
   if (me.role === "GUEST" || target.role === "GUEST") {
     const [mine, theirs] = await Promise.all([inSpace(actor.userId, me.role), inSpace(targetId, target.role)]);
     if (!mine || !theirs) throw new ForbiddenError(me.role === "GUEST" ? "assign.guest_cannot_give" : "assign.guest_outside_space");
@@ -65,7 +69,7 @@ export async function judgeAssignment(
   if (kind === "direct") {
     // B4 — each space is its own account (owner's decision, 2026-11-21): a task is handed only to a person OF ITS SPACE, who can open it. The OWNER rank needs
     // no row in any space (as in the quick task); nothing is rewritten for a task already held by somebody outside (this runs only when the holder changes).
-    if (target.role !== "OWNER" && !(await inSpace(targetId, target.role))) throw new ForbiddenError("assign.target_not_in_space");
+    if (!(await inSpace(targetId, target.role))) throw new ForbiddenError("assign.target_not_in_space");
     return "direct";
   }
 
@@ -176,7 +180,7 @@ export async function answerAssignRequest(
 
   const done = await db.$transaction(async (tx) => {
     // task-visibility: every route that gets here passed requireTaskAccess / requireTeamWork(…, task) first
-    const task = await tx.task.findFirst({ where: { id: taskId, orgId: actor.orgId }, select: { id: true, assigneeId: true } });
+    const task = await tx.task.findFirst({ where: { id: taskId, orgId: actor.orgId }, select: { id: true, assigneeId: true, workspaceId: true } });
     if (!task) throw new NotFoundError("task.not_found");
     const all = await tx.taskAssignRequest.findMany({ where: { taskId, orgId: actor.orgId }, orderBy: { createdAt: "desc" } });
     if (all.length === 0) throw new NotFoundError("taskreq.not_found");
@@ -202,6 +206,8 @@ export async function answerAssignRequest(
         select: { status: true },
       });
       if (!target || target.status !== "ACTIVE") throw new ForbiddenError("assignee.not_active");
+      // asked before the space was made private: nobody outside it is handed its task
+      if (!(await maySeeSpace(latest.toUserId, task.workspaceId, tx))) throw new ForbiddenError("assign.target_not_in_space");
     }
 
     // the single winner of two answers at the same moment

@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       byConversation.set(row.conversation.id, group);
     }
     const views: ProposalView[] = [];
-    for (const group of byConversation.values()) views.push(...(await proposalViews(ctx.orgId, group.rows, group.table)));
+    for (const group of byConversation.values()) views.push(...(await proposalViews(ctx.orgId, ctx.userId, group.rows, group.table)));
     const order = new Map(ids.map((id, i) => [id, i]));
     views.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     return NextResponse.json({ proposals: views }, noStore);
