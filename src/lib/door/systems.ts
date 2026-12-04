@@ -15,6 +15,8 @@ export interface DoorSystem {
   /** shown on the page, and kept as the token's name */
   name: string;
   permissions: readonly DoorPermission[];
+  /** The token must act as a 🤖 account (`actsAsId`): nothing this system does is ever written in a person's name, the owner's included. */
+  requiresAgent?: boolean;
 }
 
 export const DOOR_SYSTEMS: readonly DoorSystem[] = [
@@ -23,6 +25,9 @@ export const DOOR_SYSTEMS: readonly DoorSystem[] = [
   { key: "claude-mcp", name: "Claude (MCP)", permissions: ["mcp.tasks", "mcp.chat"] },
   // «ميوز»: builds the structure of the chat (groups of topics) by the API alone; reads and writes no message (docs/contracts/chat-groups.md)
   { key: "muse", name: "ميوز", permissions: ["chat.structure"] },
+  // «مركز القيادة» (docs/contracts/command-door.v1.md): reads task counts per role, and creates a task for a role after the owner approved a decision there.
+  // It always acts as its own 🤖 account «مركز القيادة 🤖» (the house rule: every agent works from its own account, nobody writes in the owner's name).
+  { key: "command", name: "مركز القيادة", permissions: ["command.read", "command.write"], requiresAgent: true },
 ];
 
 export const DEFAULT_SYSTEM_EXPIRY_DAYS = 90;

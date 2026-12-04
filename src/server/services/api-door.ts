@@ -198,7 +198,7 @@ function isUniqueViolation(err: unknown, field: string): boolean {
  * together both try the record; the unique index lets one commit and the other rolls back whole and answers from the winner's
  * record. The same key with a DIFFERENT body is 409, never a silent second answer.
  */
-async function idempotently(
+export async function idempotently(
   who: DoorPrincipal,
   type: IdempotencyType,
   clientKey: string,
@@ -532,7 +532,7 @@ export async function doorListBoards(who: DoorPrincipal): Promise<DoorBoard[]> {
 }
 
 /** A notification of the owner's own n8n after the commit: a failure there never undoes or fails what the sender asked for. */
-async function afterCommit(fn: () => Promise<void>): Promise<void> {
+export async function afterCommit(fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
   } catch (err) {
