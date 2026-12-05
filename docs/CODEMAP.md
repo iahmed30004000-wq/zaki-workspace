@@ -786,7 +786,7 @@ to be added to, and the places a bug can leave the row half-written.
 | `FileText` | 1 | `server/services/image-ocr.ts`: 1 |
 | `Story` | 2 | `server/services/stories.ts`: 2 |
 | `StoryView` | 1 | `server/services/stories.ts`: 1 |
-| `Conversation` | 34 | `server/chat/topics.ts`: 6<br>`server/chat/dm.ts`: 4<br>`server/chat/messages.ts`: 4<br>`server/chat/door-message.ts`: 3<br>+14 more |
+| `Conversation` | 35 | `server/chat/topics.ts`: 6<br>`server/chat/dm.ts`: 5<br>`server/chat/messages.ts`: 4<br>`server/chat/door-message.ts`: 3<br>+14 more |
 | `TopicGroup` | 6 | `server/chat/groups.ts`: 4<br>`server/chat/group-picture.ts`: 2 |
 | `TopicGroupMember` | 3 | `server/chat/groups.ts`: 3 |
 | `ConversationMember` | 27 | `server/chat/topics.ts`: 6<br>`server/chat/dm.ts`: 5<br>`server/chat/groups.ts`: 4<br>`server/chat/read-state.ts`: 3<br>+7 more |
