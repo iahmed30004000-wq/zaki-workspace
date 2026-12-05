@@ -205,7 +205,3 @@ async function placeFor(who: DoorPrincipal, departmentId: string): Promise<{ pro
   const where = await instantBoard(who.workspaceId, inbox);
   return { projectId: where.projectId, boardId: where.boardId, columnId: where.columnId };
 }
-
-async function roleLine(role: string): Promise<string> {
-  return `الدور: ${role}`;
-}

@@ -702,7 +702,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `card-ratings` | 58 | 2 | «التقييم» (the first of the two systems): stars 1 to 5 from the people of the space, one per person per card, changeable. |
 | `card-revisions` | 91 | 2 | «الإصدارات»: the snapshots every saved edit left behind (written by `saveCardEdit`, never changed or removed: the table refuses an UPDATE). |
 | `chat-prefs` | 83 | 2 | C3a.2 — the person's own chat preferences, kept on their account (`User.chatPrefs`, one nullable JSON column; the schema is `src/lib/chat/prefs.ts`). |
-| `command-door` | 212 | 2 | «مركز القيادة» (docs/contracts/command-door.v1.md): the one read door and the one narrow write door of Zaki Command. |
+| `command-door` | 208 | 2 | «مركز القيادة» (docs/contracts/command-door.v1.md): the one read door and the one narrow write door of Zaki Command. |
 | `credentials` | 64 | 2 | Account credentials as pure functions (no database): what a username may look like, the password policy, and the temporary passwords the owner hands to a new or reset account. |
 | `daily-routine-spawn` | 108 | 2 | «روتين يومي» — how a routine's card of one day is born, and what stops a routine. |
 | `gateway-env` | 39 | 2 | «بوابة ثابتة من السيرفر» — the gateway of the owner's assistant, fixed by VARIABLES of the server instead of typed on a screen. |
