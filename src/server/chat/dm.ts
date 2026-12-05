@@ -9,6 +9,7 @@ import { writeSystemMessage } from "@/server/chat/system";
 import { systemSentenceOfBody } from "@/lib/chat/system-sentence";
 import { isHqSpace, isOfSpace } from "@/server/chat/space-people";
 import { mayAllMeet } from "@/server/policy/space-only";
+import { findDmOfPair } from "@/server/chat/dm-twins";
 
 /**
  * DMs. A DM is its two people; nobody else WRITES in it. The OWNER reads it too, silently (decision
@@ -73,37 +74,61 @@ export async function openDm(ctx: OrgAccessContext, otherId: string, spaceId: st
   // «الشركة» keeps the old key (its DMs from before spaces are found); every other space has its own
   const hq = await isHqSpace(spaceId);
   const dmKey = dmKeyOf(ctx.userId, otherId, hq ? null : spaceId);
-  const existing = await db.conversation.findFirst({
-    where: { orgId: ctx.orgId, dmKey },
-    select: { id: true },
-  });
-  if (existing) {
-    // a DM is never left (see leaveConversation), but a row lost before that rule (older data) is put
-    // back for both people, so neither is locked out of their own history and the pair can talk again
-    await db.conversationMember.createMany({
-      data: [{ conversationId: existing.id, userId: ctx.userId }, { conversationId: existing.id, userId: otherId }],
-      skipDuplicates: true,
-    });
-    return { id: existing.id, created: false };
-  }
+  // by the key; else by the pair — an old chat that never got its key is still THE chat of these two (a twin written beside it is what the owner saw twice in his list)
+  const existing =
+    (await db.conversation.findFirst({ where: { orgId: ctx.orgId, dmKey }, select: { id: true } })) ??
+    (await adoptKey(ctx.orgId, ctx.userId, otherId, { spaceId, hq }, dmKey));
+  if (existing) return { id: (await restoreMembers(existing.id, ctx.userId, otherId)), created: false };
 
   // the OLDEST DM of the pair keeps the key when legacy duplicates exist: only claim it if free
-  const created = await db.$transaction(async (tx) => {
-    const c = await tx.conversation.create({
-      data: {
-        orgId: ctx.orgId,
-        kind: "DM",
-        dmKey,
-        spaceId,
-        title: null,
-        members: { create: [{ userId: ctx.userId }, { userId: otherId }] },
-      },
-      select: { id: true },
+  try {
+    const created = await db.$transaction(async (tx) => {
+      const c = await tx.conversation.create({
+        data: {
+          orgId: ctx.orgId,
+          kind: "DM",
+          dmKey,
+          spaceId,
+          title: null,
+          members: { create: [{ userId: ctx.userId }, { userId: otherId }] },
+        },
+        select: { id: true },
+      });
+      await emitRealtime(tx, ctx.orgId, "conversation.changed", { conversationId: c.id, userId: otherId });
+      return c;
     });
-    await emitRealtime(tx, ctx.orgId, "conversation.changed", { conversationId: c.id, userId: otherId });
-    return c;
-  });
-  return { id: created.id, created: true };
+    return { id: created.id, created: true };
+  } catch (err) {
+    // two at once: the other one made it first (the unique key refused ours); read theirs
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const winner = await db.conversation.findFirst({ where: { orgId: ctx.orgId, dmKey }, select: { id: true } });
+      if (winner) return { id: await restoreMembers(winner.id, ctx.userId, otherId), created: false };
+    }
+    throw err;
+  }
+}
+
+/** a DM is never left (see leaveConversation), but a row lost before that rule (older data) is put back for both people, so neither is locked out of their own history */
+async function restoreMembers(conversationId: string, a: string, b: string): Promise<string> {
+  await db.conversationMember.createMany({ data: [{ conversationId, userId: a }, { conversationId, userId: b }], skipDuplicates: true });
+  return conversationId;
+}
+
+/**
+ * The chat of this pair in this place that has no key (or a key of an older shape): it is the one, so it takes the key when the key is free, and is returned.
+ * Nothing is merged or moved: a second old chat of the pair stays where it is (the report of `dm-twins` lists it for the owner).
+ */
+async function adoptKey(orgId: string, a: string, b: string, place: { spaceId: string | null; hq: boolean }, dmKey: string): Promise<{ id: string } | null> {
+  const old = await findDmOfPair(orgId, a, b, place);
+  if (!old) return null;
+  if (old.dmKey === null) {
+    try {
+      await db.conversation.updateMany({ where: { id: old.id, dmKey: null }, data: { dmKey } });
+    } catch (err) {
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+    }
+  }
+  return { id: old.id };
 }
 
 /**
