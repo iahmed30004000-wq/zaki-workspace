@@ -22,13 +22,13 @@ double-tap reaction). 🔧 They are listed in the files and are not changed with
 
 | # | Question | Today | Telegram | Recommendation |
 |---|---|---|---|---|
-| D1 | Phone: tap on a bubble | opens the menu; a long press selects (G3 M-01) | long press opens the menu and starts drag-select | follow Android (the owner's order) — **not built yet, waits for his yes** |
+| D1 | Phone: tap on a bubble | opens the menu; a long press selects (G3 M-01) | long press opens the menu and starts drag-select | **approved, built (425)**; drag-select not built |
 | D2 | Row swipe on the list | three fixed buttons you tap (G1 L-33, G4 GE-22) | one action runs when the swipe passes 0.45 of the row | follow Android; keep the three actions as the swipe presets — built in PR 417 |
 | D3 | Desktop numbers taken from the owner's photographed reference (squircle row avatars, row radius 27, capsule, emoji card 358/27, menu radius 27) | reference | Web K: circles, 16, 382×420 / 20 / 16 | **the owner's snapshot wins on desktop («follow the current snapshots as written»): these rows are listed, NOT changed** — say «غيّرها» to follow Web K on any of them |
 | D4 | Phone dark palette | Telegram Desktop's blue night | Android Dark Blue / Night | switch the phone tokens to Android Night (contrast gate still applies) |
-| D5 | Phone forum strip | 80 px strip of spaces | 64 dp strip of the forum's topics | build Android's (owner confirmed 2026-12-05) — geometry in PR 416, topics model open |
+| D5 | Phone forum strip | 80 px strip of spaces | 64 dp strip of the forum's topics | **settled:** the owner chose the plain list of the real Android app; the strip is gone from the phone (424). The computer keeps its strip, now clickable (426) |
 
-## What was built (status of 2026-12-05; PRs are stacked, none merged)
+## What was built (status of 2026-12-05)
 
 | PR | What | Closes | State |
 |---|---|---|---|
@@ -42,13 +42,22 @@ double-tap reaction). 🔧 They are listed in the files and are not changed with
 | 415 | Phone menu rows 48 / corner 12 / padding 8 / 6 from the side, delete dialog 356, toast 48 / one at a time | G3 M-08/09/12/28, S-26/30/35 | done |
 | 416 | Phone strip as Android's left tabs: 64 wide, 30 picture + name, pill, rows 64 | G1 F-02/03/04/08 | **geometry only** (see below) |
 | 417 | A row swiped past 0.45 of its width archives | G1 L-33, G4 GE-22/23 | done |
+| 418 | Pin limit 5 and a sortable list of the pins | G1 P-01, P-06 | done, merged |
+| 419 | Pull the phone's list down to reveal the archive | G1 H-29, G4 GE-30 | done, merged |
+| 420 | A topic's row as the real Android app draws it | G1 (topics) | done, merged |
+| 421 | Connection quality: a message shows ~120 ms sooner | — | done, merged |
+| 422 | The computer's rail fits a short window without a scroll | owner's report 2026-12-05 | done, merged |
+| 423 | A conversation stands once in a folder's list | owner's report 2026-12-05 | done, merged |
+| 424 | **D5 settled:** the owner chose «شيله، طابق أندرويد الحقيقي»: the phone's topics screen is a plain full-width list, no strip | G1 F-02/03/04/08 | done, merged |
+| 425 | **D1 settled:** on the phone a long press opens the message menu (reactions above, actions below), a tap does nothing | G3 M-01 | open |
+| 426 | A click on a picture of the computer's strip opens its chat | owner's report (video) | open |
+| 427 | A private chat finds the pair's old chat; read-only report of twins | owner's report (photos) | open |
 
 ⚠️ **Not built, and why.** 🔧 each line says what unlocks it.
 
-- **The strip of TOPICS (D5).** The strip still holds the spaces; topics stay rows in the panel beside it. Android's model puts a topic's chat next to the strip, which changes how the phone opens a conversation. 🔧 Needs the real Android screens (they are in the owner's Telegram chat, which this session could not reach) or his «ابنيها».
-- **Tap versus long press on a bubble (D1)** and drag-select. Reverses a behaviour people already use. 🔧 The owner's yes.
+- **Drag-select after a long press (D1).** The long press opens the menu; continuing to drag to extend a selection is not built. 🔧 One PR when the owner asks.
 - **The phone palette (D4).** The night theme's colours are the owner's measured ones and the theme is shared with the desktop, whose snapshot wins (D3). Changing them for the phone alone needs a phone-only token layer. 🔧 The owner decides which snapshot wins on the phone.
-- **Pull-down archive (H-29/GE-30), pin drag-reorder (P-06/GE-40), pin limit 5 (P-01), pinned topics cap (P-09).** Separate, larger changes. 🔧 One PR each when the owner says go; the limit is a number only he can pick.
+- **Pinned topics cap (P-09).** Not built. 🔧 One PR when the owner says go (the pull-down archive, the pin limit of 5 and the sortable pins are built: 418, 419).
 - **Motion timings of the message menu and the toast (M-25/M-30, S-33)** keep the owner's measured values (D6).
 - **Name under a strip tab is 12 px, not 10:** the repo's text floor.
 
