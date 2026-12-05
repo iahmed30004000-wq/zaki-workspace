@@ -1,10 +1,10 @@
 /**
  * S5.1 — THE FIVE MESSAGE TONES (the owner, 2026-11-21: sounds for the chats, «متل تيليغرام»). Invented here and drawn by the browser (WebAudio) from the notes below:
  * no sound file, no download, no licence. Each is a handful of soft notes (sine or triangle, a few overtones), shaped by a low-pass filter and an exponential decay,
- * 150 to 450 ms long and quiet; the person's volume is applied by one master gain in `player.ts`. It is plain data, so the tests pin it without a browser.
+ * 150 ms to about a second long and quiet; the person's volume is applied by one master gain in `player.ts`. It is plain data, so the tests pin it without a browser.
  */
 
-export type ChatToneId = "bubble" | "bell" | "marimba" | "taps" | "chirp";
+export type ChatToneId = "duo" | "bubble" | "bell" | "marimba" | "taps" | "chirp";
 
 /** An overtone of a note: `ratio` times its pitch, at `gain` times its loudness, dying after `decay` times its length (shorter: a brighter start, a softer end). */
 export interface ToneOvertone {
@@ -38,6 +38,16 @@ export interface ChatTone {
 }
 
 export const CHAT_TONES: readonly ChatTone[] = [
+  {
+    // the chime for a message in another chat (Telegram's sounds last about a second: spec 17): two round notes, 390 then 523 Hz, the second left to ring out
+    id: "duo",
+    labelKey: "chatsound.tone.duo",
+    cutoff: 3600,
+    notes: [
+      { hz: 392, at: 0, dur: 0.42, gain: 0.5, wave: "sine", overtones: [{ ratio: 2, gain: 0.14, decay: 0.5 }, { ratio: 3, gain: 0.05, decay: 0.3 }] },
+      { hz: 523, at: 0.26, dur: 0.8, gain: 0.46, wave: "sine", overtones: [{ ratio: 2, gain: 0.14, decay: 0.55 }, { ratio: 3, gain: 0.05, decay: 0.3 }] },
+    ],
+  },
   {
     // a soft two-note «pop», like a messenger's: a note, then a higher one, both short and round
     id: "bubble",
@@ -101,7 +111,7 @@ export const CHAT_TONES: readonly ChatTone[] = [
 ];
 
 /** The tone a person who never chose one hears: the first. */
-export const DEFAULT_CHAT_TONE: ChatToneId = "bubble";
+export const DEFAULT_CHAT_TONE: ChatToneId = "duo";
 
 export function isChatToneId(value: unknown): value is ChatToneId {
   return typeof value === "string" && CHAT_TONES.some((t) => t.id === value);

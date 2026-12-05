@@ -58,8 +58,15 @@ export function soundOfArrival(opts: { mine: boolean; opening: boolean; mentions
   return opts.mentionsMe ? "mention" : "received";
 }
 
+/** Android: the tick of a sent message plays at most once in 100 ms (a burst of sends is one tick, not a rattle). */
+export const SOUND_GAP_MS = 100;
+let lastPopAt = -Infinity;
+
 function pop(url: string): void {
   if (typeof Audio === "undefined") return;
+  const now = Date.now();
+  if (now - lastPopAt < SOUND_GAP_MS) return;
+  lastPopAt = now;
   try {
     const sound = new Audio(url);
     sound.volume = 0.6;

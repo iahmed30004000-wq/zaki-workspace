@@ -60,8 +60,8 @@ export function chimeFresh(createdAt: string, now: number): boolean {
   return Number.isFinite(at) && now - at <= CHIME_FRESH_MS;
 }
 
-/** Two sounds are never played closer than this. */
-export const CHIME_GAP_MS = 600;
+/** Two chimes are never played closer than this (Web K and Web A: one second). */
+export const CHIME_GAP_MS = 1000;
 
 export function chimeThrottled(lastPlayedAt: number | null, now: number): boolean {
   return lastPlayedAt !== null && now - lastPlayedAt < CHIME_GAP_MS;

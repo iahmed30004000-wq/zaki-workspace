@@ -22,7 +22,8 @@ export function arrivalTypeOf(s: { conversationKind: "DM" | "GROUP" | "TOPIC"; m
  * pending bubble of mine (the send makes its own sound, from the composer), it was not there at the opening (`previousNewestId` null) and the windows
  * reached the newest message before AND after (a page of newer messages arriving while the person reads an old place is paging, not an arrival).
  */
-export function arrivalSoundOf(s: { previousNewestId: string | null; messages: readonly MessageDto[]; meId: string | undefined; hadNewer?: boolean; hasNewer?: boolean }): ChatSound | null {
+export function arrivalSoundOf(s: { previousNewestId: string | null; messages: readonly MessageDto[]; meId: string | undefined; hadNewer?: boolean; hasNewer?: boolean; /** my own mute of this conversation: a muted chat that is open makes no sound either (Android) */ muted?: boolean }): ChatSound | null {
+  if (s.muted === true) return null;
   const newest = s.messages.at(-1);
   if (!newest || s.previousNewestId === null || newest.id === s.previousNewestId) return null;
   if (s.hadNewer || s.hasNewer) return null;
