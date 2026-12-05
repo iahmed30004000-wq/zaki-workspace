@@ -14,7 +14,7 @@ import type { GroupRowModel } from "@/lib/chat/v2/groups";
 import { ct, ctCount } from "@/lib/chat/text";
 import { rowChannelWord, rowMarks, rowPinned, rowPreview, rowTimeLabel, unreadText, type RowMark, type RowPreview } from "@/lib/chat/row-preview";
 import { chatHref } from "@/lib/chat/v2/routes";
-import { lineDirection, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
+import { TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
 import { topicColourOf } from "@/lib/chat/v2/topic-icon";
 import { useRowDraft } from "@/lib/chat/v2/use-draft";
 import { useTyping } from "@/lib/realtime/use-realtime";
@@ -159,25 +159,25 @@ function ConnectedTopicRow({ row, userId, selected, menu: given }: { row: ChatRo
   );
 }
 
-/** «مجموعات المواضيع»: a group of topics as one row of the same shape; a tap opens its topics. */
+/** «مجموعات المواضيع»: a group of topics as one row of the same shape as a topic's (the icon first, the bold name over the newest line, the time at the far end); a tap opens its topics. */
 export function TopicGroupRow({ group, onOpen }: { group: GroupRowModel; onOpen: (group: GroupRowModel) => void }) {
   const preview = rowPreview({ kind: "TOPIC", lastMessage: group.last } as ChatRowDto);
   return (
-    <button type="button" data-group-row={group.id ?? "general"} onClick={() => onOpen(group)} aria-label={ct("chatgrp.open_label", { name: group.name })} className={cn(ROW_BOX, "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent")} style={{ height: TOPICS_SIZE.rowPx }}>
-      <span className="flex w-full min-w-0 items-center gap-1.5">
-        <span dir={lineDirection(group.name)} className="flex min-w-0 items-center gap-1.5">
-          <GroupFace emoji={group.emoji} imageUrl={group.imageUrl ?? null} fallback={group.id === null ? "\u{1F5C2}\u{FE0F}" : "\u{1F4C1}"} className="size-5 text-sm" />
-          <span className="min-w-0 truncate text-base font-medium leading-6">
+    <button type="button" dir="rtl" data-group-row={group.id ?? "general"} onClick={() => onOpen(group)} aria-label={ct("chatgrp.open_label", { name: group.name })} className={cn(ROW_BOX, "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent")} style={{ height: TOPICS_SIZE.rowPx }}>
+      <GroupFace emoji={group.emoji} imageUrl={group.imageUrl ?? null} fallback={group.id === null ? "\u{1F5C2}\u{FE0F}" : "\u{1F4C1}"} className="size-7 text-xl" />
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 truncate text-base font-bold leading-6">
             <bdi>{group.name}</bdi>
           </span>
+          {group.restricted ? <Lock className="size-3.5 shrink-0 text-fg-muted" role="img" aria-label={ct("chatgrp.restricted")} /> : null}
+          <TimeText at={group.last?.at} strong={false} />
         </span>
-        {group.restricted ? <Lock className="size-3.5 shrink-0 text-fg-muted" role="img" aria-label={ct("chatgrp.restricted")} /> : null}
-        <TimeText at={group.last?.at} strong={false} />
-      </span>
-      <span className="flex w-full min-w-0 items-center gap-2">
-        <PreviewLine preview={group.last ? preview : { tone: "empty", author: null, text: ctCount("chatui.forum.topics", group.topicCount) }} />
-        {group.mentions > 0 ? <Mention /> : null}
-        {group.unread > 0 ? <UnreadPill count={group.unread} muted={group.muted} /> : null}
+        <span className="flex min-w-0 items-center gap-2">
+          <PreviewLine preview={group.last ? preview : { tone: "empty", author: null, text: ctCount("chatui.forum.topics", group.topicCount) }} />
+          {group.mentions > 0 ? <Mention /> : null}
+          {group.unread > 0 ? <UnreadPill count={group.unread} muted={group.muted} /> : null}
+        </span>
       </span>
     </button>
   );

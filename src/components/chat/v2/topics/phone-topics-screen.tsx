@@ -10,7 +10,6 @@ import { MoveToGroupDialog, NewTopicGroupDialog } from "@/components/chat/v2/lis
 import { GroupTopicsPane, type GroupPick } from "@/components/chat/v2/list/group-topics-pane";
 import { VirtualRows } from "@/components/chat/v2/list/virtual-rows";
 import type { RowMenuContext } from "@/components/chat/v2/row-menu";
-import { TopicStrip } from "@/components/chat/v2/topics/topic-strip";
 import { TopicGroupRow, TopicRow, TopicsSkeleton } from "@/components/chat/v2/topics/topic-row";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -18,14 +17,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { headerQueryOptions } from "@/lib/chat/cache/queries";
 import { useChatList, useChatSpace } from "@/lib/chat/cache/selectors";
 import type { ChatRowDto, ConversationHeaderDto } from "@/lib/chat/cache/types";
-import { forumItems, forumRows, listRows, normalizeQuery, type ListItem } from "@/lib/chat/list-folders";
+import { forumItems, forumRows, normalizeQuery, type ListItem } from "@/lib/chat/list-folders";
 import { ct, ctCount } from "@/lib/chat/text";
 import { groupedForumItems, groupOfRow } from "@/lib/chat/v2/groups";
 import { attachTopicsGestures } from "@/lib/chat/v2/phone/topics-gestures";
 import { buildCollapse, type Collapse } from "@/lib/chat/v2/phone/topics-collapse";
 import { TG_MOTION, TG_TOPICS_EASE, prefersReducedMotion, tgMotionVars } from "@/lib/chat/v2/phone/motion";
-import { navTrail } from "@/lib/chat/v2/phone/nav-trail";
-import { stripNeighbour, stripRows, swapWay, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
+import { TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
 import { usePhoneBack } from "@/lib/chat/v2/phone/use-phone-back";
 import { chatHref } from "@/lib/chat/v2/routes";
 import { fabHiddenAfter } from "@/lib/chat/v2/topic-icon";
@@ -33,15 +31,14 @@ import { useDayKey } from "@/lib/chat/v2/use-day";
 import { useChatOrders } from "@/lib/chat/v2/use-orders";
 import { useGroupActions, useSpaceGroups } from "@/lib/chat/v2/use-space-groups";
 import { useSpaceSections } from "@/lib/chat/v2/use-space-sections";
-import { useWarmSpaces } from "@/lib/chat/v2/use-warm-spaces";
 import { effectOn } from "@/lib/motion/effects";
 import { cn } from "@/lib/utils";
 import "@/components/chat/v2/tg-sheets.css";
 
 /**
- * «شاشة المواضيع» (the owner's addendum of 2026-11-28; only a phone with «تيليجرام على التلفون»): a space opens as Telegram's forum does. The header says
- * the space; at the left a strip of the spaces' pictures (the chat list, folded); beside it the topics of the open one. A tap on another picture, or a finger
- * going sideways over the topics, changes the space; a swipe from the left edge goes back to the list and the movement follows the finger.
+ * «شاشة المواضيع» (only a phone with «تيليجرام على التلفون»): a space opens as Telegram's forum does on Android — the header says the space and the topics are a
+ * plain list of full-width rows under it. There is no strip of spaces beside them (the owner, 2026-12-05: the real app has none): another space is chosen from
+ * the chat list. A swipe from the left edge goes back to the list and the movement follows the finger.
  *
  * It shows what the forum view shows (the same cache, the same server answers, the same doors for what a manager may do): a computer and a company without
  * the switch keep `ForumView`. The space that is open is the address (`/chat/s/<id>`), so both widths agree on it.
@@ -82,10 +79,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
   const list = useChatList("all");
   const orders = useChatOrders(!guest);
 
-  const listed = useMemo(() => listRows(list.rows, { scope: list.scope, spaceId: list.spaceId, folder: "all", orders }), [list.rows, list.scope, list.spaceId, orders]);
-  const strip = useMemo(() => stripRows(listed, spaceId, space ? { id: space.id, name: space.name } : null), [listed, spaceId, space]);
-  const ids = useMemo(() => strip.map((entry) => entry.id), [strip]);
-  const here = strip.find((entry) => entry.id === spaceId);
+  // the space's own row of the chat list: its name before the topics have come, and whether it is muted
+  const here = useMemo(() => list.rows.find((row) => row.kind === "SPACE" && row.id === spaceId), [list.rows, spaceId]);
   const title = space?.name ?? here?.title ?? "";
 
   const [searching, setSearching] = useState(false);
@@ -99,10 +94,10 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
   const [moving, setMoving] = useState<ChatRowDto | null>(null);
   const [fabHidden, setFabHidden] = useState(false);
   const scrolledTo = useRef(0);
-  // another space: what was open belongs to the one before; the new topics come from the side of its picture
-  const [shown, setShown] = useState<{ id: string; way: "next" | "prev" | null }>({ id: spaceId, way: null });
-  if (shown.id !== spaceId) {
-    setShown({ id: spaceId, way: swapWay(ids, shown.id, spaceId) });
+  // another space: what was open belongs to the one before
+  const [shown, setShown] = useState(spaceId);
+  if (shown !== spaceId) {
+    setShown(spaceId);
     setSearching(false);
     setQuery("");
     setCreating(false);
@@ -133,16 +128,6 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
   const waited = useRef(new Set<string>());
   const waiting = isPending && !space;
   if (waiting) waited.current.add(spaceId);
-
-  // the topics of the spaces in the strip are asked for before anyone taps them
-  useWarmSpaces(ids);
-
-  // another space replaces this screen's address, so «back» still goes to where the person came from
-  const goTo = (id: string) => {
-    if (id === spaceId) return;
-    navTrail.replacing();
-    window.history.replaceState(null, "", chatHref.forum(id));
-  };
 
   /* ───────── the collapse: in on arrival, out when the address is the list again ───────── */
   const dragged = useRef(false);
@@ -181,8 +166,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
   }, [leaving, listRef]);
 
   /* ───────── the fingers ───────── */
-  const live = useRef({ ids, spaceId, goTo, go });
-  live.current = { ids, spaceId, goTo, go };
+  const live = useRef({ go });
+  live.current = { go };
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -191,10 +176,6 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
       onBack: () => {
         dragged.current = true;
         live.current.go(chatHref.list);
-      },
-      onSwipe: (way) => {
-        const next = stripNeighbour(live.current.ids, live.current.spaceId, way);
-        if (next) live.current.goTo(next);
       },
     });
   }, [listRef]);
@@ -222,7 +203,7 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
     return undefined;
   };
 
-  /* ───────── one group's topics: in the panel, beside the strip; they come from its side and go back to it ───────── */
+  /* ───────── one group's topics: in the panel; they come from its side and go back to it ───────── */
   const dropGroup = () => {
     setOpen(null);
     setGroupLeaving(false);
@@ -260,13 +241,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
       {...(leaving ? ({ "aria-hidden": true, "data-leaving": "" } as Record<string, unknown>) : {})}
       onScrollCapture={onScrollCapture}
       className={cn("absolute inset-0 z-40 touch-pan-y overflow-hidden text-fg [direction:ltr]", leaving && "pointer-events-none")}
-      style={tgMotionVars(["topicsSwapMs", "topicsSwapShiftPx", "topicsRowsFadeMs"])}
+      style={tgMotionVars(["topicsSwapMs", "topicsRowsFadeMs"])}
     >
-      {/* the strip's ground: it comes in over the list's rows while they fold away */}
-      <div data-topics-ground="" aria-hidden="true" className="absolute bottom-0 start-0 border-e border-border bg-surface" style={{ width: TOPICS_SIZE.stripPx, ...underHeader }}>
-        <div data-topics-pill="" className="absolute inset-y-[7px] rounded-2xl bg-surface-1" style={{ insetInline: TOPICS_SIZE.marginPx }} />
-      </div>
-
       <header data-topics-header="" className="absolute inset-x-0 top-0 flex items-center gap-1 border-b border-border bg-surface-1 px-1 pt-[env(safe-area-inset-top)]" style={headerStyle}>
         <Link href={chatHref.list} scroll={false} prefetch aria-label={ct("chatui.forum.back")} onClick={onLinkClick(chatHref.list)} className={iconButton}>
           <ArrowRight className="size-5" aria-hidden="true" />
@@ -302,8 +278,7 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
           </>
         ) : (
           <>
-            {/* a space's name fades in over the one before it */}
-            <div key={spaceId} data-topics-title="" data-way={shown.way ?? undefined} className="flex min-w-0 flex-1 items-center gap-3">
+            <div key={spaceId} data-topics-title="" className="flex min-w-0 flex-1 items-center gap-3">
               {title ? <Avatar name={title} className="size-[45px] rounded-[13px] text-base text-on-photo" /> : <span className="size-[45px] shrink-0" />}
               <div className="min-w-0 flex-1 text-start">
                 <h2 className="flex min-w-0 items-center gap-1.5 text-[17px] font-medium leading-6">
@@ -361,10 +336,8 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
         ) : null}
       </header>
 
-      <TopicStrip spaces={strip} currentId={spaceId} onPick={goTo} style={underHeader} />
-
-      <div data-topics-panel="" className="absolute bottom-0 end-0 overflow-hidden bg-surface-1" style={{ left: TOPICS_SIZE.stripPx, ...underHeader }}>
-        <div key={spaceId} data-topics-swap={shown.way ?? undefined} className="flex h-full min-h-0 flex-col">
+      <div data-topics-panel="" className="absolute inset-x-0 bottom-0 overflow-hidden bg-surface-1" style={underHeader}>
+        <div key={spaceId} className="flex h-full min-h-0 flex-col">
           {waiting ? (
             <TopicsSkeleton />
           ) : isError && !space ? (

@@ -1,27 +1,24 @@
 import { atStartEdge, commitsBack, swipeIntent } from "@/lib/chat/v2/phone/edge-swipe";
 import { prefersReducedMotion, TG_MOTION } from "@/lib/chat/v2/phone/motion";
 import { buildCollapse, type Collapse } from "@/lib/chat/v2/phone/topics-collapse";
-import { groupSwipe, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
 import { effectOn } from "@/lib/motion/effects";
 
 /**
- * «شاشة المواضيع» — the two sideways fingers of the screen:
- *  - from the LEFT edge, going right: BACK to the chat list. The collapse follows the finger (a live preview of the list), and the release goes back past
- *    half the width (or on a quick flick); sooner than that the topics return.
- *  - anywhere else on the topics: the next or the previous space of the strip, once the finger lifts.
- * The screen's `touch-action` is `pan-y`: the browser keeps the vertical scroll and leaves the sideways movement here. A mouse never swipes.
+ * «شاشة المواضيع» — its one sideways finger: from the LEFT edge, going right, BACK to the chat list. The collapse follows the finger (a live preview of the
+ * list), and the release goes back past half the width (or on a quick flick); sooner than that the topics return. A swipe anywhere else on the topics does
+ * nothing (the real app has no strip of spaces to turn to). The screen's `touch-action` is `pan-y`: the browser keeps the vertical scroll and leaves the
+ * sideways movement here. A mouse never swipes.
  */
 export interface TopicsGestureEnv {
   list: () => HTMLElement | null;
   onBack: () => void;
-  onSwipe: (way: "next" | "prev") => void;
 }
 
 /** A swipe's lift is followed by a click on whatever lies under it: that one is not a tap. */
 const SWALLOW_MS = 400;
 
 export function attachTopicsGestures(root: HTMLElement, env: TopicsGestureEnv): () => void {
-  type Held = { id: number; x: number; y: number; at: number; edge: boolean; dragging: boolean; collapse: Collapse | null };
+  type Held = { id: number; x: number; y: number; at: number; dragging: boolean; collapse: Collapse | null };
   let held: Held | null = null;
   // the way back that ran to its end: it holds the list in place until this screen is gone, and is cleared with it
   let finished: Collapse | null = null;
@@ -34,13 +31,13 @@ export function attachTopicsGestures(root: HTMLElement, env: TopicsGestureEnv): 
     const box = root.getBoundingClientRect();
     const x = event.clientX - box.left;
     const edge = atStartEdge(x, box.width, false);
-    // the strip has its own scroll and its own taps
-    if (!edge && x <= TOPICS_SIZE.stripPx) return;
+    // only the edge is the screen's finger: everywhere else the topics keep their own taps and scroll
+    if (!edge) return;
     if ((event.target as Element).closest?.("header, input, [role=dialog], [data-group-topics]")) return;
-    held = { id: event.pointerId, x, y: event.clientY, at: event.timeStamp, edge, dragging: false, collapse: null };
+    held = { id: event.pointerId, x, y: event.clientY, at: event.timeStamp, dragging: false, collapse: null };
   };
   const move = (event: PointerEvent) => {
-    if (!held || event.pointerId !== held.id || !held.edge) return;
+    if (!held || event.pointerId !== held.id) return;
     const inward = event.clientX - root.getBoundingClientRect().left - held.x;
     if (!held.dragging) {
       const intent = swipeIntent(inward, event.clientY - held.y);
@@ -65,14 +62,6 @@ export function attachTopicsGestures(root: HTMLElement, env: TopicsGestureEnv): 
     held = null;
     const dx = event.clientX - root.getBoundingClientRect().left - from.x;
     const dy = event.clientY - from.y;
-    if (!from.edge) {
-      if (cancelled) return;
-      const way = groupSwipe({ fromX: from.x, dx, dy, minPx: TG_MOTION.topicsSwipePx });
-      if (!way) return;
-      swallowUntil = event.timeStamp + SWALLOW_MS;
-      env.onSwipe(way);
-      return;
-    }
     if (!from.dragging) return;
     swallowUntil = event.timeStamp + SWALLOW_MS;
     const back = !cancelled && commitsBack({ inward: dx, dy, ms: event.timeStamp - from.at, commitPx: TG_MOTION.backCommitShare * root.clientWidth });

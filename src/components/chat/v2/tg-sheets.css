@@ -98,28 +98,15 @@
 }
 /* the browser keeps the vertical scroll; a sideways finger is the screen's */
 [data-topics-screen] [data-chat-rows],
-[data-topics-screen] [data-topics-strip],
 [data-topics-screen] [data-topic-row],
 [data-topics-screen] [data-group-row] {
   touch-action: pan-y;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-fx-off~="transitions"]) [data-topics-bar] {
-    transition: transform var(--tg-topics-bar-ms, 200ms) ease-out;
-  }
-  html:not([data-fx-off~="transitions"]) [data-topics-swap="next"] {
-    animation: zk-topics-next var(--tg-topics-swap-ms, 220ms) ease-out both;
-  }
-  html:not([data-fx-off~="transitions"]) [data-topics-swap="prev"] {
-    animation: zk-topics-prev var(--tg-topics-swap-ms, 220ms) ease-out both;
-  }
-  html:not([data-fx-off~="transitions"]) [data-topics-title][data-way] {
-    animation: zk-topics-fade var(--tg-topics-swap-ms, 220ms) ease-out both;
-  }
   html:not([data-fx-off~="transitions"]) [data-topics-rows][data-fresh] {
     animation: zk-topics-fade var(--tg-topics-rows-fade-ms, 150ms) ease-out both;
   }
-  /* one group's topics come into the panel from its side, the strip standing still, and go back the same way */
+  /* one group's topics come into the panel from its side and go back the same way */
   html:not([data-fx-off~="transitions"]) [data-topics-group="in"] {
     animation: zk-topics-group var(--tg-topics-swap-ms, 220ms) cubic-bezier(0.33, 1, 0.68, 1) both;
   }
@@ -147,26 +134,6 @@
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   html:not([data-fx-off~="transitions"]) [data-message-viewport][data-arrived] [role="log"] {
     animation: zk-topics-fade 150ms ease-out both;
-  }
-}
-@keyframes zk-topics-next {
-  from {
-    opacity: 0;
-    transform: translateX(var(--tg-topics-swap-shift-px, 24px));
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes zk-topics-prev {
-  from {
-    opacity: 0;
-    transform: translateX(calc(-1 * var(--tg-topics-swap-shift-px, 24px)));
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 @keyframes zk-topics-fade {

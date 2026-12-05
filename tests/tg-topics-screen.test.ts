@@ -22,13 +22,14 @@ import { installChatDefaults } from "@/lib/chat/cache/share";
 import type { ChatListDto, ChatRowDto, SpaceTopicsDto } from "@/lib/chat/cache/types";
 import { backTargetFor, createNavTrail } from "@/lib/chat/v2/phone/nav-trail";
 import { TG_MOTION, TG_TOPICS_EASE } from "@/lib/chat/v2/phone/motion";
-import { flyFrom, groupSwipe, lineDirection, stripNeighbour, stripRows, swapWay, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
+import * as topicsModule from "@/lib/chat/v2/phone/topics";
+import { lineDirection, TOPICS_SIZE } from "@/lib/chat/v2/phone/topics";
 import { topicsViewAfter, type TopicsView } from "@/lib/chat/v2/phone/topics-view";
 import { chatRouteOf } from "@/lib/chat/v2/routes";
 import { I18nProvider } from "@/lib/i18n";
 import { AR } from "@/lib/i18n/dict";
 
-/** «شاشة المواضيع» (the owner's addendum of 2026-11-28): the phone's forum, its strip of spaces and its sideways movements. */
+/** «شاشة المواضيع» (the owner's addendum of 2026-11-28): the phone's forum. Since 2026-12-05 it is Android's own: a plain list of rows, no strip of spaces beside it. */
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const Translations = I18nProvider as unknown as FunctionComponent<{ initial: "ar"; children?: ReactNode }>;
@@ -54,8 +55,8 @@ const row = (id: string, over: Partial<ChatRowDto> = {}): ChatRowDto => ({
 const space = (id: string, over: Partial<ChatRowDto> = {}) => row(id, { kind: "SPACE", title: `مساحة ${id}`, topicCount: 3, ...over });
 
 describe("the sizes and the timings of the addendum", () => {
-  it("the strip is 64 wide like Android's left tabs, its pictures 30 with a 12 name, 56 apart; a row is 64, the header's picture 45, the badge 16, the bar 4", () => {
-    expect(TOPICS_SIZE).toMatchObject({ stripPx: 64, marginPx: 7, avatarPx: 30, avatarRadiusPx: 15, labelPx: 12, pitchPx: 56, rowPx: 64, headerAvatarPx: 45, badgePx: 16, barPx: 4 });
+  it("a row is 64 high, the header 56 with a 45 picture, and nothing of a strip is left in the sizes", () => {
+    expect(TOPICS_SIZE).toEqual({ headerPx: 56, headerAvatarPx: 45, rowPx: 64 });
   });
   it("300 ms for the collapse on its curve, 200 for the bar, 220 and 24 px for another space, 150 for the rows", () => {
     expect(TG_MOTION).toMatchObject({ topicsCollapseMs: 300, topicsBarMs: 200, topicsSwapMs: 220, topicsSwapShiftPx: 24, topicsRowsFadeMs: 150 });
@@ -66,36 +67,9 @@ describe("the sizes and the timings of the addendum", () => {
   });
 });
 
-describe("the strip", () => {
-  const list = [space("s2", { unread: 5, muted: true }), row("dm", { kind: "DM" }), space("s1"), space("empty", { topicCount: 0, topicChips: [] }), row("t")];
-  it("holds the spaces that have topics, in the list's order: no private chat, no space without topics", () => {
-    expect(stripRows(list, "s1", null)).toEqual([
-      { id: "s2", title: "مساحة s2", unread: 5, muted: true },
-      { id: "s1", title: "مساحة s1", unread: 0, muted: false },
-    ]);
-  });
-  it("always holds the open space: one without topics, and one the list does not show", () => {
-    expect(stripRows(list, "empty", null).map((s) => s.id)).toEqual(["s2", "s1", "empty"]);
-    expect(stripRows(list, "gone", { id: "gone", name: "المؤرشفة" }).map((s) => s.id)).toEqual(["gone", "s2", "s1"]);
-  });
-  it("the one before and after, and which side another space comes from", () => {
-    const ids = ["a", "b", "c"];
-    expect([stripNeighbour(ids, "b", "next"), stripNeighbour(ids, "b", "prev")]).toEqual(["c", "a"]);
-    expect([stripNeighbour(ids, "c", "next"), stripNeighbour(ids, "a", "prev"), stripNeighbour(ids, "x", "next")]).toEqual([null, null, null]);
-    expect([swapWay(ids, "a", "c"), swapWay(ids, "c", "a")]).toEqual(["next", "prev"]);
-  });
-  it("a picture flies from the list's circle to the strip's square", () => {
-    expect(flyFrom({ left: 320, top: 200, width: 56, height: 56 }, { left: 12, top: 70, width: 56, height: 56 })).toBe("translate(308px, 130px) scale(1, 1)");
-  });
-});
-
-describe("the sideways fingers", () => {
-  const swipe = (fromX: number, dx: number, dy = 0) => groupSwipe({ fromX, dx, dy, minPx: TG_MOTION.topicsSwipePx });
-  it("on the topics: left asks for the next space, right for the previous one", () => {
-    expect([swipe(250, -90), swipe(150, 90)]).toEqual(["next", "prev"]);
-  });
-  it("not a short one, not a diagonal one, and never the one from the left edge (that one goes back)", () => {
-    expect([swipe(250, -40), swipe(250, -90, 80), swipe(10, 200)]).toEqual([null, null, null]);
+describe("no strip of spaces (the owner, 2026-12-05: the real app has none)", () => {
+  it("the pure part keeps no strip: no rows of spaces, no neighbour, no side to come from, no sideways swipe, no flying picture", () => {
+    for (const gone of ["stripRows", "stripNeighbour", "swapWay", "groupSwipe", "flyFrom"]) expect(topicsModule).not.toHaveProperty(gone);
   });
 });
 
@@ -176,13 +150,10 @@ describe("the screen", () => {
     expect(draw(false, "screen")).not.toContain("data-topics-screen");
     expect(draw(false, "screen")).toContain("data-chat-forum");
   });
-  it("a strip of the two spaces (not the private chat), the open one marked and wearing its unread number, the bar beside it", () => {
-    expect(html).toContain('data-strip-item="s1"');
-    expect(html).toContain('data-strip-item="s2"');
-    expect(html).not.toContain('data-strip-item="dm"');
-    expect(html).toMatch(/data-strip-item="s1"[^>]*aria-current="page"/);
-    expect(html).toMatch(/data-strip-badge[^>]*>11</);
-    expect(html).toContain("data-topics-bar");
+  it("the topics are the whole width under the header: no strip of spaces, no ground, no bar beside them", () => {
+    expect(html).toContain("data-topics-panel");
+    for (const mark of ["data-strip-item", "data-topics-strip", "data-topics-ground", "data-topics-pill", "data-topics-bar"]) expect(html).not.toContain(mark);
+    expect(html).toMatch(/data-topics-panel="" class="absolute inset-x-0 bottom-0/);
   });
   it("64 px rows: the topic's emoji or a coloured «#», «المرسل: آخر رسالة», a blue number, a grey one when muted; «عام» keeps a plain «#»", () => {
     expect(html.match(/data-topic-row=""/g)).toHaveLength(3);
@@ -201,7 +172,6 @@ describe("the screen", () => {
   it("grey rows while the topics are on their way: never an empty screen", () => {
     const waiting = draw(true, "screen", seeded({}, false));
     expect(waiting).toContain("data-topics-skeleton");
-    expect(waiting).toContain('data-strip-item="s2"');
     expect(waiting).toContain("<bdi>مساحة s1</bdi>");
   });
 });
@@ -215,7 +185,7 @@ describe("what keeps it to the phone and to the effects choice", () => {
   });
   it("every movement of the stylesheet asks for no less motion and the «transitions» choice; the script asks it too", () => {
     const css = read("src/components/chat/v2/tg-sheets.css");
-    for (const mark of ["[data-topics-bar]", '[data-topics-swap="next"]', '[data-topics-swap="prev"]', "[data-topics-title][data-way]", "[data-topics-rows][data-fresh]"]) {
+    for (const mark of ["[data-topics-rows][data-fresh]"]) {
       expect(css).toContain(`html:not([data-fx-off~="transitions"]) ${mark}`);
     }
     expect(read("src/components/chat/v2/topics/phone-topics-screen.tsx")).toContain('effectOn("transitions")');
@@ -223,7 +193,7 @@ describe("what keeps it to the phone and to the effects choice", () => {
   });
   it("the collapse moves transforms and opacities only", () => {
     const keys = [...read("src/lib/chat/v2/phone/topics-collapse.ts").matchAll(/\{ (\w+):[^{}]*\}, \{ \1:/g)].map((m) => m[1]);
-    expect(keys.length).toBeGreaterThan(3);
+    expect(keys.length).toBeGreaterThan(2);
     for (const key of keys) expect(["transform", "opacity"]).toContain(key);
   });
   it("«جارٍ تحميل المحادثة…» is grey bubbles on the phone, the words left for a screen reader", () => {
@@ -236,7 +206,7 @@ describe("what keeps it to the phone and to the effects choice", () => {
 describe("one group's topics", () => {
   const screen = readFileSync(path.resolve(__dirname, "../src/components/chat/v2/topics/phone-topics-screen.tsx"), "utf8").replace(/\r\n/g, "\n");
 
-  it("open inside the panel, beside the strip, with the screen's own rows, and come and go from its side", () => {
+  it("open inside the panel, with the screen's own rows, and come and go from its side", () => {
     const panel = screen.indexOf('data-topics-panel=""');
     const sheets = screen.indexOf("{/* the sheets read right to left, as everywhere */}");
     const pane = screen.indexOf("<GroupTopicsPane");
@@ -251,20 +221,20 @@ describe("one group's topics", () => {
   });
 });
 
-describe("the strip as Android's left tabs", () => {
+describe("what is gone with the strip", () => {
   const SRC = (p: string) => readFileSync(path.join(__dirname, "..", "src", ...p.split("/")), "utf8");
-  const strip = SRC("components/chat/v2/topics/topic-strip.tsx");
   const screen = SRC("components/chat/v2/topics/phone-topics-screen.tsx");
-  it("each tab is a 30 picture with its name at 12 under it, in the colour the person's avatar has everywhere", () => {
-    expect(strip).toContain("data-strip-label");
-    expect(strip).toContain("fontSize: TOPICS_SIZE.labelPx");
-    expect(strip).toContain("colorKey={space.id}");
-    expect(strip).toContain("rounded-full");
+  it("the screen draws no strip, no ground and no pill, and no longer turns to another space by a sideways swipe", () => {
+    for (const gone of ["TopicStrip", "topic-strip", "data-topics-ground", "data-topics-pill", "stripRows", "stripNeighbour", "swapWay", "goTo"]) expect(screen).not.toContain(gone);
+    const gestures = SRC("lib/chat/v2/phone/topics-gestures.ts");
+    expect(gestures).not.toContain("onSwipe");
+    expect(gestures).not.toContain("groupSwipe");
+    expect(gestures).not.toContain("stripPx");
   });
-  it("the strip stands in a rounded pill 7 from the screen's side, top and bottom", () => {
-    expect(screen).toContain("data-topics-pill");
-    expect(screen).toContain("inset-y-[7px] rounded-2xl");
-    expect(screen).toContain("insetInline: TOPICS_SIZE.marginPx");
+  it("the strip's component and the collapse's flying pictures are gone", () => {
+    expect(() => SRC("components/chat/v2/topics/topic-strip.tsx")).toThrow();
+    const collapse = SRC("lib/chat/v2/phone/topics-collapse.ts");
+    for (const gone of ["data-strip-item", "data-strip-face", "data-topics-ground", "data-topics-bar", "flyFrom"]) expect(collapse).not.toContain(gone);
   });
 });
 
@@ -278,6 +248,15 @@ describe("a topic's row as the real Android app draws it (the owner's reference 
     expect(row).toContain("text-base font-bold leading-6");
     expect(row).toContain('dir="rtl" className={cn(ROW_BOX');
     expect(row).toContain('"ms-auto shrink-0 ps-2 text-xs tabular-nums"');
+  });
+  it("a group's row has the same shape: its picture first, the bold name over the newest line, the time at the far end", () => {
+    const at = row.indexOf("export function TopicGroupRow");
+    const group = row.slice(at, row.indexOf("export function TopicsSkeleton"));
+    expect(group).toContain('type="button" dir="rtl" data-group-row=');
+    expect(group.indexOf("<GroupFace")).toBeLessThan(group.indexOf("<bdi>{group.name}"));
+    expect(group).toContain("text-base font-bold leading-6");
+    expect(group).toContain('className="size-7 text-xl"');
+    expect(group).not.toContain("dir={lineDirection(");
   });
   it("the line under the name starts at the icon's side whichever way its words run", () => {
     expect(row).toContain('<p dir="rtl" data-row-preview');
