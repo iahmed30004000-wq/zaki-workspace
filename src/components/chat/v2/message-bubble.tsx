@@ -26,10 +26,8 @@ import { ARTICLE_KIND } from "@/lib/chat/article";
 import "@/components/chat/v2/phone/tg-messages.css";
 import { flyReaction } from "@/components/chat/v2/phone/message-fx";
 import { useTgPhone, useTgPhoneOn } from "@/components/shell/tg-phone";
-import { selectionStore, useSelectionEnabled } from "@/lib/chat/selection";
 import { ct } from "@/lib/chat/text";
 import type { Rect } from "@/lib/chat/v2/menu/phone-menu";
-import { longPressDoes, opensMenuOnTap } from "@/lib/chat/v2/phone/message-gestures";
 import { withPendingReaction } from "@/lib/chat/v2/phone/reaction-flight";
 import { requestSettle } from "@/lib/chat/v2/phone/removals";
 import { hapticTick } from "@/lib/chat/v2/phone/swipe-reply";
@@ -161,18 +159,15 @@ function MessageBubbleView({ message, conversationId, facts, start, end, mention
   // «تيليجرام على التلفون» (`tgPhone`): `tgLook` is the switch alone (markup the server draws too, paired with `max-md:`), `tg` the switch on a phone (gestures)
   const tgLook = useTgPhoneOn();
   const tg = useTgPhone();
-  const canSelect = useSelectionEnabled();
   const longFired = React.useRef(false);
-  const downSpot = React.useRef<{ x: number; y: number } | null>(null);
   const openedBy = React.useRef<TapPoint | null>(null);
   const longPress = useLongPress(canAct, () => {
     // the click of the finger lifting after a long press is not a tap
     longFired.current = true;
     openedBy.current = null;
-    if (longPressDoes({ phone: tg, canSelect }) === "select") {
-      hapticTick();
-      selectionStore.begin(message.id);
-    } else setSheetOpen(true);
+    // Android: the long press is the menu (the person starts a selection from its «حدّد» row)
+    if (tg) hapticTick();
+    setSheetOpen(true);
   });
   // a bubble that was on screen when the selection began shows its circle growing in (one that scrolls into view later is simply there)
   const [enteredPlain] = React.useState(() => !selecting);
@@ -273,7 +268,6 @@ function MessageBubbleView({ message, conversationId, facts, start, end, mention
               data-message-id={message.id}
               onPointerDown={(e) => {
                 pointer.current = e.pointerType;
-                downSpot.current = { x: e.clientX, y: e.clientY };
                 downAt.current = Date.now();
                 longPress.onPointerDown(e);
               }}
@@ -285,23 +279,6 @@ function MessageBubbleView({ message, conversationId, facts, start, end, mention
                 longPress.onPointerUp();
               }}
               onPointerCancel={longPress.onPointerCancel}
-              {...(tg && menuNode
-                ? {
-                    // «تيليجرام على التلفون»: a TAP opens the menu (at once: a double tap's second half is caught by the menu's own layer)
-                    onClick: (e: React.MouseEvent<HTMLElement>) => {
-                      const from = downSpot.current;
-                      const open = opensMenuOnTap({
-                        inside: e.currentTarget.contains(e.target as Node),
-                        target: e.target,
-                        movedPx: from ? Math.hypot(e.clientX - from.x, e.clientY - from.y) : 0,
-                        hasSelection: window.getSelection()?.isCollapsed === false,
-                      });
-                      if (!open) return;
-                      openedBy.current = { at: Date.now(), x: e.clientX, y: e.clientY };
-                      setSheetOpen(true);
-                    },
-                  }
-                : {})}
               onContextMenu={(e) => {
                 if (sheetOpen || longPress.pressing() || (tg && longFired.current)) e.preventDefault();
                 // the right button on a computer (and the keyboard's menu key) opens the menu where the message is; a finger's long press is the sheet's, and

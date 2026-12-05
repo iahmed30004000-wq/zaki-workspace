@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { menuFor } from "@/components/chat/message/message-menu-registry";
 import { TG_MOTION } from "@/lib/chat/v2/phone/motion";
 import { PHONE_MAIN_IDS, cardRowDelayMs, placeOverlay, sevenReactions, splitPhoneMenu } from "@/lib/chat/v2/menu/phone-menu";
-import { isSecondTap, longPressDoes, opensMenuOnTap } from "@/lib/chat/v2/phone/message-gestures";
+import { isSecondTap } from "@/lib/chat/v2/phone/message-gestures";
 import { MAX_REMOVALS, announceRemoval, isAnnouncedRemoval, removalsOf, settleOffset } from "@/lib/chat/v2/phone/removals";
 import { MAX_DUST_PARTICLES, dustFrame, dustParticles } from "@/lib/chat/v2/phone/dust";
 import { MAX_EFFECT_PIECES, effectPieces, effectWordKeys } from "@/lib/chat/v2/phone/emoji-effect";
@@ -114,26 +114,6 @@ describe("the reaction card fills in about a second", () => {
 });
 
 describe("the gestures of a bubble on the phone", () => {
-  const plain = { closest: () => null };
-  const base = { inside: true, target: plain as unknown as EventTarget, movedPx: 0, hasSelection: false };
-
-  it("a plain tap on the bubble opens the menu", () => {
-    expect(opensMenuOnTap(base)).toBe(true);
-  });
-
-  it("not when the press does its own thing, moved, selected words, or came from outside the bubble's box (a dialog it opened)", () => {
-    expect(opensMenuOnTap({ ...base, target: { closest: () => ({}) } as unknown as EventTarget })).toBe(false);
-    expect(opensMenuOnTap({ ...base, movedPx: 24 })).toBe(false);
-    expect(opensMenuOnTap({ ...base, hasSelection: true })).toBe(false);
-    expect(opensMenuOnTap({ ...base, inside: false })).toBe(false);
-  });
-
-  it("a long press starts the selection where the screen can select, and keeps the menu where it cannot (and on a computer-sized screen)", () => {
-    expect(longPressDoes({ phone: true, canSelect: true })).toBe("select");
-    expect(longPressDoes({ phone: true, canSelect: false })).toBe("menu");
-    expect(longPressDoes({ phone: false, canSelect: true })).toBe("menu");
-  });
-
   it("the second tap of a double tap is the one that comes soon and near the first (the menu never waits for it)", () => {
     const first = { at: 1000, x: 100, y: 200 };
     expect(isSecondTap(first, { at: 1000 + DOUBLE_TAP_MS, x: 110, y: 205 })).toBe(true);
