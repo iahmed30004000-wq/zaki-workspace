@@ -28,6 +28,7 @@ import { ct } from "@/lib/chat/text";
 import { chatHref, chatRouteOf, forumShown, nextForumSpace, selectedConversationId } from "@/lib/chat/v2/routes";
 import { useDayKey } from "@/lib/chat/v2/use-day";
 import { useForumHolds } from "@/lib/chat/v2/use-forum";
+import { stripRowLink } from "@/lib/chat/v2/strip-click";
 import { useChatOrders } from "@/lib/chat/v2/use-orders";
 import { PinsArrangeHost } from "./pins-arrange";
 import { cn } from "@/lib/utils";
@@ -128,6 +129,14 @@ export function ChatListColumn(props: ChatListColumnProps) {
   const rail = sized && isRailWidth(width);
   // the shape is known only in the browser: the first paint is the plain overlay
   const dkStrip = column && shape !== null && !rail && forumId !== null;
+  // a press on a picture of the strip opens that row's chat (its own link is under the sliding words, out of reach of the press)
+  const openFromStrip = (event: React.MouseEvent) => {
+    if (!dkStrip || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = stripRowLink<HTMLAnchorElement>(event.target);
+    if (!link) return;
+    event.preventDefault();
+    link.click();
+  };
   const dkClosing = useClosing(forumId !== null, column, columnRef.current);
   const lastForum = useRef(forumId);
   if (forumId) lastForum.current = forumId;
@@ -157,7 +166,7 @@ export function ChatListColumn(props: ChatListColumnProps) {
       style={sized ? { width } : undefined}
     >
       {/* the list stays where it is (its folder, its search, its scroll) while the forum view is drawn over it; it is out of the tab order meanwhile */}
-      <div ref={under} data-dk-under="" className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : undefined} aria-hidden={forumId && !dkStrip ? true : undefined} {...(forumId && !dkStrip ? ({ inert: "" } as Record<string, string>) : {})}>
+      <div ref={under} data-dk-under="" className="flex min-h-0 flex-1 flex-col" onClickCapture={topics ? openAtOnce : dkStrip ? openFromStrip : undefined} aria-hidden={forumId && !dkStrip ? true : undefined} {...(forumId && !dkStrip ? ({ inert: "" } as Record<string, string>) : {})}>
         <ListScreen {...props} selectedId={dkStrip ? forumId : selectedConversationId(route)} rail={rail} />
       </div>
       {topicsId ? (
