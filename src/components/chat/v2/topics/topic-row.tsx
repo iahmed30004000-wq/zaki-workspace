@@ -30,10 +30,10 @@ const PLAIN_EMOJI = "\u{1F4AC}";
 
 function TopicIcon({ row }: { row: ChatRowDto }) {
   const own = row.emoji && row.emoji !== PLAIN_EMOJI ? row.emoji : null;
-  // the space's «عام» (a starter topic) keeps a plain «#»
+  // Android: a 28 round bubble at the start of the row; the topic's own emoji stands in it, else a «#» on the topic's colour; the space's «عام» keeps a plain grey «#»
   if (own && !row.system) {
     return (
-      <span aria-hidden="true" data-topic-icon={row.id} className="grid size-5 shrink-0 place-items-center text-base leading-none">
+      <span aria-hidden="true" data-topic-icon={row.id} className="grid size-7 shrink-0 place-items-center text-2xl leading-none">
         {own}
       </span>
     );
@@ -42,7 +42,7 @@ function TopicIcon({ row }: { row: ChatRowDto }) {
     <span
       aria-hidden="true"
       data-topic-icon={row.id}
-      className={cn("grid size-5 shrink-0 place-items-center rounded-md text-sm font-bold leading-none", row.system ? "text-fg-muted" : cn("text-on-photo", topicColourOf(row.id)))}
+      className={cn("grid size-7 shrink-0 place-items-center rounded-full text-base font-bold leading-none", row.system ? "text-fg-muted" : cn("text-on-photo", topicColourOf(row.id)))}
     >
       #
     </span>
@@ -61,17 +61,16 @@ function TimeText({ at, strong }: { at: string | undefined; strong: boolean }) {
   const when = whenOf(at);
   if (!when) return null;
   return (
-    <time dir="rtl" className={cn("me-auto shrink-0 pe-2 text-sm tabular-nums", strong ? "text-accent" : "text-fg-muted")}>
+    <time dir="rtl" className={cn("ms-auto shrink-0 ps-2 text-xs tabular-nums", strong ? "text-accent" : "text-fg-muted")}>
       {when}
     </time>
   );
 }
 
 function PreviewLine({ preview }: { preview: RowPreview }) {
-  const way = lineDirection(preview.author ?? preview.text);
   return (
-    // every line hugs the left, beside the strip, whichever way it runs
-    <p dir={way} data-row-preview={preview.tone} className={cn("min-w-0 flex-1 truncate text-base leading-6", way === "rtl" ? "text-end" : "text-start", preview.tone === "typing" ? "text-accent" : "text-fg-muted", preview.tone === "deleted" && "italic")}>
+    // the line starts at the icon's side, whichever way its words run (Android: «المرسل: النص» hugs the picture's side)
+    <p dir="rtl" data-row-preview={preview.tone} className={cn("min-w-0 flex-1 truncate text-[15px] leading-6 text-start", preview.tone === "typing" ? "text-accent" : "text-fg-muted", preview.tone === "deleted" && "italic")}>
       {preview.tone === "draft" ? <span className="text-danger">{ct("chatui.row.draft")} </span> : null}
       {preview.author ? <span className="text-fg">{preview.author}: </span> : null}
       <bdi>{preview.text}</bdi>
@@ -95,7 +94,7 @@ function Mention() {
   );
 }
 
-const ROW_BOX = "relative flex w-full flex-col justify-center gap-0.5 overflow-hidden border-b border-border/60 px-3 text-start text-fg";
+const ROW_BOX = "relative flex w-full items-center gap-3 overflow-hidden border-b border-border/60 ps-3 pe-3 text-start text-fg";
 
 export function TopicRowView({ row, selected, preview, menu }: { row: ChatRowDto; selected: boolean; preview: RowPreview; menu?: React.ReactNode }) {
   const qc = useQueryClient();
@@ -104,11 +103,10 @@ export function TopicRowView({ row, selected, preview, menu }: { row: ChatRowDto
   const marks = rowMarks(row).filter((mark): mark is RowMark => mark.key !== "archived");
   const channel = rowChannelWord(row);
   return (
-    <div data-chat-row="" data-topic-row="" data-row-id={row.id} data-kind={row.kind} data-selected={selected ? "true" : "false"} className={cn(ROW_BOX, selected && "bg-surface-2")} style={{ height: TOPICS_SIZE.rowPx }}>
-      <div className="flex min-w-0 items-center gap-1.5">
-        {/* the icon and the name are one line of the name's own language: an Arabic name's icon stands at its right */}
-        <span dir={lineDirection(row.title)} className="flex min-w-0 items-center gap-1.5">
-          <TopicIcon row={row} />
+    <div data-chat-row="" data-topic-row="" data-row-id={row.id} data-kind={row.kind} data-selected={selected ? "true" : "false"} dir="rtl" className={cn(ROW_BOX, selected && "bg-surface-2")} style={{ height: TOPICS_SIZE.rowPx }}>
+      <TopicIcon row={row} />
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Link
             href={chatHref.conversation(row.id)}
             scroll={false}
@@ -117,22 +115,22 @@ export function TopicRowView({ row, selected, preview, menu }: { row: ChatRowDto
             aria-current={selected ? "page" : undefined}
             // the finger is on it: the messages are asked for before the screen opens
             onPointerDown={() => void prefetchConversation(qc, row.id)}
-            className="min-w-0 truncate text-base font-medium leading-6 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
+            className="min-w-0 truncate text-base font-bold leading-6 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
           >
             <bdi>{row.title}</bdi>
           </Link>
-        </span>
-        {marks.map((mark) => {
-          const Icon = MARK_ICON[mark.key];
-          return <Icon key={mark.key} className="size-3.5 shrink-0 text-fg-muted" aria-label={ct(mark.labelKey)} role="img" />;
-        })}
-        {channel ? <span className="shrink-0 text-xs font-medium text-accent">{channel}</span> : null}
-        <TimeText at={row.lastMessage?.at} strong={false} />
-      </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <PreviewLine preview={preview} />
-        {row.mentionsUnread > 0 ? <Mention /> : null}
-        {unread ? <UnreadPill count={row.unread} muted={row.muted} /> : rowPinned(row) ? <Pin className="size-4 shrink-0 text-fg-muted" aria-label={ct("chath.pinned")} role="img" /> : null}
+          {marks.map((mark) => {
+            const Icon = MARK_ICON[mark.key];
+            return <Icon key={mark.key} className="size-3.5 shrink-0 text-fg-muted" aria-label={ct(mark.labelKey)} role="img" />;
+          })}
+          {channel ? <span className="shrink-0 text-xs font-medium text-accent">{channel}</span> : null}
+          <TimeText at={row.lastMessage?.at} strong={false} />
+        </div>
+        <div className="flex min-w-0 items-center gap-2">
+          <PreviewLine preview={preview} />
+          {row.mentionsUnread > 0 ? <Mention /> : null}
+          {unread ? <UnreadPill count={row.unread} muted={row.muted} /> : rowPinned(row) ? <Pin className="size-4 shrink-0 text-fg-muted" aria-label={ct("chath.pinned")} role="img" /> : null}
+        </div>
       </div>
       {menu}
     </div>
