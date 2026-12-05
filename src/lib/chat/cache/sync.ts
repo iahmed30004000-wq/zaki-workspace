@@ -8,8 +8,9 @@ import type { MessagesPageDto, SyncAnswer } from "@/lib/chat/cache/types";
 /**
  * C1.4 — `scheduleSync`: the live line's frames carry ids only, so the cache asks the feed «what changed?» (`GET /api/chat/sync?after=`).
  *
- *  - Frames are folded for 120 ms into ONE question; there is never more than one question in flight, and a frame that arrives
- *    meanwhile makes the engine ask once more when the answer is in.
+ *  - The FIRST frame after a quiet moment is asked at once (the message shows ~120 ms sooner, as Telegram's does); the frames that follow
+ *    are folded for 120 ms into ONE trailing question, so the rate stays at most one question per 120 ms. There is never more than one
+ *    question in flight, and a frame that arrives meanwhile makes the engine ask once more when the answer is in.
  *  - The answer is applied by the writer (`applySync`), and the engine asks again at once while the answer was full
  *    (`more`, or as many messages as the limit) — a long absence is replayed in a few quick steps.
  *  - `reset`: the writer marks everything stale (the list, the headers and the windows on screen reload); the engine continues
@@ -127,13 +128,35 @@ export class ChatSyncEngine {
     return () => this.listeners.delete(fn);
   }
 
-  /** A frame, a focus, a reconnect: ask in 120 ms (one question for the whole burst). */
+  /** After a question went out at once, the frames of the next 120 ms wait here for ONE trailing question. */
+  private cooling = false;
+  private trailing = false;
+  /** the first question of a burst is about to go out (a frame of the same tick is already answered by it) */
+  private leading = false;
+
+  /** A frame, a focus, a reconnect: the first after a quiet moment asks at once; the rest of its burst is ONE question 120 ms later. */
   schedule(): void {
-    if (this.stopped || this.timer !== null) return;
+    if (this.stopped || this.leading) return;
+    if (this.cooling) {
+      this.trailing = true;
+      return;
+    }
+    this.cooling = true;
+    this.leading = true;
+    this.trailing = false;
     this.timer = this.deps.setTimer(() => {
       this.timer = null;
+      this.leading = false;
       void this.run();
-    }, SYNC_COALESCE_MS);
+      this.timer = this.deps.setTimer(() => {
+        this.timer = null;
+        this.cooling = false;
+        if (this.trailing) {
+          this.trailing = false;
+          this.schedule();
+        }
+      }, SYNC_COALESCE_MS);
+    }, 0);
   }
 
   /** Ask now (after my own send, or to learn the cursor before a list is read). Resolves when the engine is idle again. */
@@ -143,6 +166,9 @@ export class ChatSyncEngine {
       this.deps.clearTimer(this.timer);
       this.timer = null;
     }
+    this.cooling = false;
+    this.trailing = false;
+    this.leading = false;
     return this.run();
   }
 
@@ -163,6 +189,9 @@ export class ChatSyncEngine {
     if (this.timer !== null) this.deps.clearTimer(this.timer);
     if (this.retryTimer !== null) this.deps.clearTimer(this.retryTimer);
     this.timer = null;
+    this.cooling = false;
+    this.trailing = false;
+    this.leading = false;
     this.retryTimer = null;
     this.cursorValue = null;
     this.again = false;
