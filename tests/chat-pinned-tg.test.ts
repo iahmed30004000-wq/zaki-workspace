@@ -42,8 +42,11 @@ describe("the pinned bar", () => {
     expect(textOf(html)).not.toContain("1 من 3");
   });
 
-  it("a single pin is #1 and still has the list; nothing pinned draws nothing", () => {
-    expect(textOf(draw({ tg: true, pins: [pins[2]!] }))).toContain("رسالة مثبّتة #1");
+  it("a single pin carries no number (Telegram: the number only with several) and still has the list; nothing pinned draws nothing", () => {
+    const one = textOf(draw({ tg: true, pins: [pins[2]!] }));
+    expect(one).not.toContain("#1");
+    expect(one).toContain("الرسائل المثبّتة");
+    expect(textOf(draw({ tg: true, pins: [pins[0]!, pins[1]!] }))).toContain("رسالة مثبّتة #2");
     expect(draw({ tg: true, pins: [] })).toBe("");
   });
 });
