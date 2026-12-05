@@ -13,6 +13,12 @@ import { MUTE_PRESETS, mutedUntilOf } from "@/lib/chat/row-preview";
  */
 
 export const ROW_ACTION_PX = 72;
+/** Android: a swipe that passes 0.45 of the row's width RUNS the row's main action (the last button: archive) instead of opening the three */
+export const FULL_SWIPE_SHARE = 0.45;
+
+export function commitsAction(offset: number, width: number): boolean {
+  return width > 0 && offset >= FULL_SWIPE_SHARE * width;
+}
 
 export type RowSwipeActionId = "pin" | "unpin" | "mute" | "unmute" | "archive" | "unarchive";
 export interface RowSwipeAction {
@@ -78,6 +84,8 @@ export interface RowSwipeEnv {
   enabled: () => boolean;
   /** the row's offset toward the start edge; `animate` on the settle (the caller skips it under reduced motion) */
   onOffset: (px: number, animate: boolean) => void;
+  /** the swipe went past `FULL_SWIPE_SHARE` of the row: run the main action. Without it the row never goes further than its buttons */
+  onCommit?: () => void;
   /** the row settled open or closed (only when that changed) */
   onOpenChange: (open: boolean) => void;
 }
@@ -134,7 +142,7 @@ export function attachRowSwipe(box: RowSwipeBox, env: RowSwipeEnv): { detach: ()
         /* a pointer that is already gone */
       }
     }
-    offset = Math.min(Math.max(start.from + delta, 0), env.reveal());
+    offset = Math.min(Math.max(start.from + delta, 0), env.onCommit ? Math.max(env.reveal(), env.width()) : env.reveal());
     env.onOffset(offset, false);
   };
   const end = (event: Touch, cancelled: boolean) => {
@@ -149,6 +157,11 @@ export function attachRowSwipe(box: RowSwipeBox, env: RowSwipeEnv): { detach: ()
       /* the capture is already gone */
     }
     if (cancelled) return settle(open);
+    if (env.onCommit && commitsAction(offset, env.width())) {
+      settle(false);
+      env.onCommit();
+      return;
+    }
     settle(settlesOpen({ offset, reveal: env.reveal(), delta: towardStart(event.clientX, from.x), ms: event.timeStamp - from.at }));
   };
 

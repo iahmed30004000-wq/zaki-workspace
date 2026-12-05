@@ -332,8 +332,10 @@ function SwipeShell({ row, personal, children }: { row: ChatRowDto; personal: bo
   const control = useRef<{ close: () => void } | null>(null);
   const [open, setOpen] = useState(false);
   const reveal = actions.length * ROW_ACTION_PX;
-  const live = useRef({ reveal, setOpen });
-  live.current = { reveal, setOpen };
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const main = actions[actions.length - 1];
+  const live = useRef({ reveal, setOpen, run: () => {} });
+  live.current = { reveal, setOpen, run: () => (main ? void mine.call(rowSwipeChange(main.id)) : undefined) };
   const rtl = () => (typeof document !== "undefined" ? (document.documentElement.dir || "rtl") === "rtl" : true);
   useEffect(() => {
     const box = boxRef.current;
@@ -349,7 +351,10 @@ function SwipeShell({ row, personal, children }: { row: ChatRowDto; personal: bo
       onOffset: (px, animate) => {
         lead.style.transition = animate && !prefersReducedMotion() ? `transform ${SLIDE_MS}ms ease-out` : "none";
         lead.style.transform = px > 0 ? `translateX(${(rtl() ? 1 : -1) * px}px)` : "";
+        // past the three buttons the last one grows to fill what the row uncovers
+        if (actionsRef.current) actionsRef.current.style.width = `${Math.max(live.current.reveal, px)}px`;
       },
+      onCommit: () => live.current.run(),
       onOpenChange: (next) => {
         live.current.setOpen(next);
         if (next) claimOpenRow(closeSelf);
@@ -367,8 +372,8 @@ function SwipeShell({ row, personal, children }: { row: ChatRowDto; personal: bo
   if (actions.length === 0) return <>{children}</>;
   return (
     <div ref={boxRef} data-row-swipe="" data-row-swipe-open={open ? "true" : "false"} className="relative touch-pan-y overflow-hidden">
-      <div data-row-swipe-actions="" aria-label={ct("chatparity.row.actions")} {...(open ? {} : { "aria-hidden": true })} className="absolute inset-y-0 end-0 flex" style={{ width: reveal }}>
-        {actions.map((a) => {
+      <div data-row-swipe-actions="" aria-label={ct("chatparity.row.actions")} {...(open ? {} : { "aria-hidden": true })} ref={actionsRef} className="absolute inset-y-0 end-0 flex" style={{ width: reveal }}>
+        {actions.map((a, at) => {
           const Icon = SWIPE_ICON[a.id];
           return (
             <button
@@ -382,7 +387,7 @@ function SwipeShell({ row, personal, children }: { row: ChatRowDto; personal: bo
                 void mine.call(rowSwipeChange(a.id));
               }}
               style={{ width: ROW_ACTION_PX }}
-              className={cn("flex shrink-0 flex-col items-center justify-center gap-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60", SWIPE_TONE[a.id])}
+              className={cn(at === actions.length - 1 && "grow", "flex shrink-0 flex-col items-center justify-center gap-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60", SWIPE_TONE[a.id])}
             >
               <Icon aria-hidden="true" className="size-5" />
               {ct(a.labelKey)}
