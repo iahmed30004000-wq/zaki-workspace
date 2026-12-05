@@ -124,7 +124,7 @@ export function Rail({
                 const label = t(place.labelKey);
                 return (
                   <li key={place.key} className="flex w-full justify-center">
-                    <Link href={place.href} aria-current={ariaCurrent(active, place.href, pathname)} className={railCellClass(active)}>
+                    <Link href={place.href} title={label} aria-current={ariaCurrent(active, place.href, pathname)} className={railCellClass(active)}>
                       <NavIcon icon={place.icon} className="size-6 shrink-0" />
                       <PlaceBadge count={badges[place.key]} place={place.key} className={RAIL_BADGE_POSITION} />
                       <span className="max-w-full break-words">{label}</span>

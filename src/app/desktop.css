@@ -582,6 +582,70 @@
       white-space: nowrap;
     }
   }
+  /*
+   * A SHORT window (the owner's report of 2026-12-05: the strip had to be scrolled to reach «الإشعارات» and the people). Nothing may need a scroll, so the strip
+   * is drawn in steps as the height shrinks, each one sized so that seven places plus the foot fit INSIDE the height it starts at (tests/rail-short-screen.test.ts adds it up):
+   *   under 740: the foot's cells (the roster, install, settings, the space, the avatar) are 36 high with their words gone, the places 40;
+   *   under 680: the places lose their words too (the name stays for a screen reader and as a tooltip) and every cell is 32;
+   *   under 580: 28, the last resort before the strip scrolls as it always could.
+   */
+  @media (max-height: 739px) {
+    [data-shell="rail"] nav a {
+      min-height: 40px;
+    }
+    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) {
+      height: 36px;
+      min-height: 36px;
+      padding-block: 0;
+      justify-content: center;
+    }
+    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-height: 679px) {
+    [data-shell="rail"] [data-brand-mark] {
+      width: 32px;
+      height: 32px;
+    }
+    [data-shell="rail"] [data-nav-order-toggle],
+    [data-shell="rail"] [data-nav-order-locked] {
+      width: 32px;
+      height: 32px;
+      min-height: 32px;
+    }
+    [data-shell="rail"] nav a {
+      min-height: 32px;
+      justify-content: center;
+      padding-block: 0;
+    }
+    [data-shell="rail"] nav a > span:last-child:not(:first-child):not([class*="absolute"]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) {
+      height: 32px;
+      min-height: 32px;
+    }
+  }
+  @media (max-height: 579px) {
+    [data-shell="rail"] nav a,
+    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button),
+    [data-shell="rail"] [data-nav-order-toggle],
+    [data-shell="rail"] [data-nav-order-locked] {
+      height: 28px;
+      min-height: 28px;
+    }
+  }
 }
 
 /* ═════════ the movements, part 2 («حركات تيليجرام ويب»). Area 0: at «min» (chosen, asked for by the device, or «الانتقالات السلسة» off) every one of them is nothing ═════════ */
