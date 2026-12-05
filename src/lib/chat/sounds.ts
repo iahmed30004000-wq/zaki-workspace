@@ -60,13 +60,21 @@ export function soundOfArrival(opts: { mine: boolean; opening: boolean; mentions
 
 /** Android: the tick of a sent message plays at most once in 100 ms (a burst of sends is one tick, not a rattle). */
 export const SOUND_GAP_MS = 100;
-let lastPopAt = -Infinity;
+const lastPopAt = new Map<string, number>();
+
+/** For the tests: forget when the tick last played. */
+export function resetSoundGap(): void {
+  lastPopAt.clear();
+}
 
 function pop(url: string): void {
   if (typeof Audio === "undefined") return;
-  const now = Date.now();
-  if (now - lastPopAt < SOUND_GAP_MS) return;
-  lastPopAt = now;
+  // only the outgoing tick is rate-limited: an arrival may repeat itself on purpose (a mention is the same pop twice)
+  if (url === CHAT_SOUND_URLS.sent) {
+    const now = Date.now();
+    if (now - (lastPopAt.get(url) ?? -Infinity) < SOUND_GAP_MS) return;
+    lastPopAt.set(url, now);
+  }
   try {
     const sound = new Audio(url);
     sound.volume = 0.6;

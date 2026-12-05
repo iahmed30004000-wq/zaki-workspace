@@ -7,6 +7,7 @@ import {
   CHAT_SOUND_URLS,
   MENTION_REPEAT_GAP_MS,
   playChatSound,
+  resetSoundGap,
   setSoundsEnabled,
   soundOfArrival,
   soundsEnabled,
@@ -74,6 +75,7 @@ describe("playing", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    resetSoundGap();
   });
 
   function fakeAudio() {

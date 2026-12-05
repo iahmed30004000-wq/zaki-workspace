@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { arrivalSoundOf } from "@/lib/chat/v2/pane/arrival-sound";
-import { playChatSound, SOUND_GAP_MS } from "@/lib/chat/sounds";
+import { playChatSound, resetSoundGap, SOUND_GAP_MS } from "@/lib/chat/sounds";
 import { CHAT_TONES, DEFAULT_CHAT_TONE, toneLength } from "@/lib/chat/chime/tones";
 import type { MessageDto } from "@/server/chat/dto";
 
@@ -27,7 +27,7 @@ describe("the tick of a sent message", () => {
   });
 
   describe("plays at most once in 100 ms", () => {
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => { vi.unstubAllGlobals(); resetSoundGap(); });
     it("two sends in a burst make one tick", () => {
       const made: string[] = [];
       vi.stubGlobal("Audio", class { volume = 1; constructor(url: string) { made.push(url); } play() { return Promise.resolve(); } });
