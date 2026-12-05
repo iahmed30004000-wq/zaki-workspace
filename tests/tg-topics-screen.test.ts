@@ -267,3 +267,20 @@ describe("the strip as Android's left tabs", () => {
     expect(screen).toContain("insetInline: TOPICS_SIZE.marginPx");
   });
 });
+
+describe("a topic's row as the real Android app draws it (the owner's reference screens, 2026-12-05)", () => {
+  const SRC2 = (p: string) => readFileSync(path.join(__dirname, "..", "src", ...p.split("/")), "utf8");
+  const row = SRC2("components/chat/v2/topics/topic-row.tsx");
+  it("the 28 round icon stands first, then the bold name over «المرسل: النص», the time at the far end", () => {
+    expect(row).toContain('className="grid size-7 shrink-0 place-items-center text-2xl leading-none"');
+    expect(row).toContain("grid size-7 shrink-0 place-items-center rounded-full");
+    expect(row.indexOf("<TopicIcon row={row} />")).toBeLessThan(row.indexOf("data-row-link"));
+    expect(row).toContain("text-base font-bold leading-6");
+    expect(row).toContain('dir="rtl" className={cn(ROW_BOX');
+    expect(row).toContain('"ms-auto shrink-0 ps-2 text-xs tabular-nums"');
+  });
+  it("the line under the name starts at the icon's side whichever way its words run", () => {
+    expect(row).toContain('<p dir="rtl" data-row-preview');
+    expect(row).toContain("text-[15px] leading-6 text-start");
+  });
+});
