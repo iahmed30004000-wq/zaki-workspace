@@ -1,0 +1,37 @@
+# M3 — The Flutter app (PLAN ONLY, no code yet)
+
+> Decision of the owner (Ahmad, 2026-12-05): the app is **Flutter**, replacing the native Kotlin app of `M2-native-app.md` in the end.
+> The owner-facing plan (Arabic, Word + PDF) is `docs/app/FLUTTER-APP-PLAN.docx` / `.pdf`; this file is the agents' short form.
+> **Nothing is built until the owner says «شيك» on that plan.** The first build PR is F0 only.
+
+## Fixed constraints
+
+- The Kotlin app in `android/` keeps shipping until the owner approves its removal (F7). Mark, never remove.
+- The final app takes over the package `io.zakiai.workspace` and the SAME signing key (a repository secret), so it installs over the old one. Until F7 it ships as a separate id (`io.zakiai.workspace.next`, «زاكي — تجريبي») beside the real app.
+- No server change except a small PR with a test where the phone truly needs one. Authorization stays on the server.
+- The platform pieces of the Kotlin app that cannot be Dart (`StreamService`, `Notifier`, `CallActivity`, `BootReceiver`, `DeclineReceiver`) move into the Flutter app's `android/` host and are driven by a method channel.
+- Colours and Arabic strings are GENERATED from the site's palettes and `ar*.json` (as `scripts/build-android-palettes.mjs` does today); never written by hand. No Telegram asset in the repository; sizes follow `docs/telegram-parity/` (Android numbers) and are pinned by measuring widgets.
+- Calls: the official LiveKit Flutter SDK against the existing calls server (`docs/CALLS-SERVER.md`).
+
+## Stack (proposal)
+
+Flutter stable + Dart · Riverpod · go_router · an HTTP client with an encrypted cookie jar and the `Origin` header the site's guard wants · a local SQLite cache and an outbox keyed by the server's `clientId` idempotency key (a message never arrives twice) · the existing live line (`/api/device/stream`, `/api/rt`) · `local_auth` for the fingerprint lock · crash reports to `POST /api/client-errors`. Built and tested on GitHub (`flutter.yml`, a pinned Flutter version); the session sandbox has no Flutter SDK.
+
+## Phases (each a branch + PR, merged by the owner)
+
+| Phase | Content | Done when |
+|---|---|---|
+| F0 Foundation | `app/` Flutter project, `next`/`prod` flavours, CI, sign-in + onboarding, theme/RTL/fonts, lock, crash reports, platform pieces moved in | builds in CI, signs in on the emulator against a local copy, opens offline |
+| F1a Chat: list and conversation | list, folders, read and send, offline outbox, reply/edit/delete, read marks | list and bubble numbers match the parity files by measurement; an offline send arrives once |
+| F1b Chat: attachments | photos, files, voice, round video, emoji/stickers/GIF, albums | an upload resumes after a lost connection |
+| F1c Chat: menus and groups | long-press menu with reactions, select/forward, pins/archive, spaces/topics/groups/bots, search | every chat feature of the web exists on the phone |
+| F2 Today and tasks | today, my tasks, details, assign (rank rule), reminders | same results as the site for the same person |
+| F3 Projects and boards | projects, boards with drag, cards, goals | drag on the phone = drag on the site |
+| F4 Files and notifications | library, resumable upload, previews, notification centre | a big upload survives a dropped network |
+| F5 Calls | voice/video, ring, between the app and the site | a call connects both ways; quality measured with two devices |
+| F6 The rest | the other 14 sections in the owner's order | no section without a native screen |
+| F7 Switch | the new app takes the real id; the Kotlin app is removed only on the owner's word | the team updates without noticing |
+
+⚠️ Rewriting about 31,500 lines (24 sections) is long. 🔧 Phases land one by one, each useful alone, and the Kotlin app stays live meanwhile.
+⚠️ iPhone needs an Apple developer account and a Mac builder. 🔧 Not in the plan; a separate phase if the owner asks.
+⚠️ Fingerprint, camera, background notifications and calls cannot be proven on an emulator. 🔧 Each PR says «مش مفحوص على جوال حقيقي» until Ahmad checks it.
