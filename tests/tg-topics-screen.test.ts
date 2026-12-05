@@ -54,8 +54,8 @@ const row = (id: string, over: Partial<ChatRowDto> = {}): ChatRowDto => ({
 const space = (id: string, over: Partial<ChatRowDto> = {}) => row(id, { kind: "SPACE", title: `مساحة ${id}`, topicCount: 3, ...over });
 
 describe("the sizes and the timings of the addendum", () => {
-  it("the strip is 80 wide, its pictures 55 with corners of 15, 75 apart; a row is 69, the header's picture 45, the badge 23, the bar 4", () => {
-    expect(TOPICS_SIZE).toMatchObject({ stripPx: 80, avatarPx: 55, avatarRadiusPx: 15, pitchPx: 75, rowPx: 69, headerAvatarPx: 45, badgePx: 23, barPx: 4 });
+  it("the strip is 64 wide like Android's left tabs, its pictures 30 with a 12 name, 56 apart; a row is 64, the header's picture 45, the badge 16, the bar 4", () => {
+    expect(TOPICS_SIZE).toMatchObject({ stripPx: 64, marginPx: 7, avatarPx: 30, avatarRadiusPx: 15, labelPx: 12, pitchPx: 56, rowPx: 64, headerAvatarPx: 45, badgePx: 16, barPx: 4 });
   });
   it("300 ms for the collapse on its curve, 200 for the bar, 220 and 24 px for another space, 150 for the rows", () => {
     expect(TG_MOTION).toMatchObject({ topicsCollapseMs: 300, topicsBarMs: 200, topicsSwapMs: 220, topicsSwapShiftPx: 24, topicsRowsFadeMs: 150 });
@@ -184,9 +184,9 @@ describe("the screen", () => {
     expect(html).toMatch(/data-strip-badge[^>]*>11</);
     expect(html).toContain("data-topics-bar");
   });
-  it("69 px rows: the topic's emoji or a coloured «#», «المرسل: آخر رسالة», a blue number, a grey one when muted; «عام» keeps a plain «#»", () => {
+  it("64 px rows: the topic's emoji or a coloured «#», «المرسل: آخر رسالة», a blue number, a grey one when muted; «عام» keeps a plain «#»", () => {
     expect(html.match(/data-topic-row=""/g)).toHaveLength(3);
-    expect(html).toContain("height:69px");
+    expect(html).toContain("height:64px");
     expect(html).toContain('href="/chat/a"');
     expect(html).toContain("📦");
     expect(html).toContain("سلمى: ");
@@ -248,5 +248,22 @@ describe("one group's topics", () => {
     const calm = css.indexOf("@media (prefers-reduced-motion: no-preference)", css.indexOf("«شاشة المواضيع»"));
     expect(css.indexOf('[data-topics-group="in"]')).toBeGreaterThan(calm);
     expect(css).toContain("@keyframes zk-topics-group-back {");
+  });
+});
+
+describe("the strip as Android's left tabs", () => {
+  const SRC = (p: string) => readFileSync(path.join(__dirname, "..", "src", ...p.split("/")), "utf8");
+  const strip = SRC("components/chat/v2/topics/topic-strip.tsx");
+  const screen = SRC("components/chat/v2/topics/phone-topics-screen.tsx");
+  it("each tab is a 30 picture with its name at 12 under it, in the colour the person's avatar has everywhere", () => {
+    expect(strip).toContain("data-strip-label");
+    expect(strip).toContain("fontSize: TOPICS_SIZE.labelPx");
+    expect(strip).toContain("colorKey={space.id}");
+    expect(strip).toContain("rounded-full");
+  });
+  it("the strip stands in a rounded pill 7 from the screen's side, top and bottom", () => {
+    expect(screen).toContain("data-topics-pill");
+    expect(screen).toContain("inset-y-[7px] rounded-2xl");
+    expect(screen).toContain("insetInline: TOPICS_SIZE.marginPx");
   });
 });
