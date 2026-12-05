@@ -24,7 +24,7 @@ double-tap reaction). 🔧 They are listed in the files and are not changed with
 |---|---|---|---|---|
 | D1 | Phone: tap on a bubble | opens the menu; a long press selects (G3 M-01) | long press opens the menu and starts drag-select | follow Android (the owner's order) — built in PR 9 |
 | D2 | Row swipe on the list | three fixed buttons you tap (G1 L-33, G4 GE-22) | one action runs when the swipe passes 0.45 of the row | follow Android; keep the three actions as the swipe presets |
-| D3 | Desktop numbers taken from the owner's photographed reference (capsule, emoji card 358/27, menu radius 27) | reference | Web K 382×420 / 20 / 16 | **the spec wins on size; the owner's photo stays for colour/ornament** — say «يبقى كما هو» to keep any of them |
+| D3 | Desktop numbers taken from the owner's photographed reference (squircle row avatars, row radius 27, capsule, emoji card 358/27, menu radius 27) | reference | Web K: circles, 16, 382×420 / 20 / 16 | **the owner's snapshot wins on desktop («follow the current snapshots as written»): these rows are listed, NOT changed** — say «غيّرها» to follow Web K on any of them |
 | D4 | Phone dark palette | Telegram Desktop's blue night | Android Dark Blue / Night | switch the phone tokens to Android Night (contrast gate still applies) |
 | D5 | Phone forum strip | 80 px strip of spaces | 64 dp strip of the forum's topics | build Android's (owner confirmed 2026-12-05) |
 

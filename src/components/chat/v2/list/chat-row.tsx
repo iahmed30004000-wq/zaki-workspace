@@ -62,7 +62,7 @@ function RowAvatar({ row, tall, saved = false }: { row: ChatRowDto; tall: boolea
     // a list may draw a topic its own way (the forum's coloured icons): row-lead.tsx
     return lead ? lead(row, tall, usual) : usual;
   }
-  return <Avatar name={row.title} src={row.kind === "DM" ? row.avatarUrl : null} className={cn(size, "text-sm")} />;
+  return <Avatar name={row.title} colorKey={row.id} src={row.kind === "DM" ? row.avatarUrl : null} className={cn(size, "text-sm")} />;
 }
 
 /**

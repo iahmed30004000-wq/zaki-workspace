@@ -39,7 +39,7 @@ const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/;
 const RAW_RGB = /\brgba?\(\s*\d/;
 const RAW_HSL = /\bhsla?\(/;
 /** The avatar hue is computed from the person's name: a data colour, not a styling decision. */
-const HSL_ALLOWED = ["components/ui/avatar.tsx", "lib/format.ts", "components/chat-view.tsx" /* rebuilt in the chat phase */];
+const HSL_ALLOWED = ["lib/format.ts", "components/chat-view.tsx" /* rebuilt in the chat phase */];
 
 function offenders(pattern: RegExp, allowed: string[] = []): string[] {
   const out: string[] = [];
