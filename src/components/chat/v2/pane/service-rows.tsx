@@ -19,13 +19,13 @@ import { callCount } from "@/lib/chat/viewport/calls";
  * never shown).
  */
 
-const chip = "mx-auto block w-fit max-w-[92%] rounded-full bg-surface-2 px-3 py-1 text-center text-xs text-fg-muted";
+const chip = "mx-auto block w-fit max-w-[92%] rounded-full bg-surface-2 px-3 py-1 text-center text-xs text-fg-muted max-md:py-[7px] max-md:text-sm";
 
 /** «اليوم» / «أمس» / the long date, between the messages of two days. */
 export function DaySeparator({ at }: { at: string }) {
   return (
-    <p data-day-separator className="text-center text-xs font-semibold text-fg-muted">
-      <span className="rounded-full bg-surface-1 px-3 py-1">{dayLabelOf(at)}</span>
+    <p data-day-separator className="text-center text-xs font-semibold text-fg-muted max-md:text-sm">
+      <span className="rounded-full bg-surface-1 px-3 py-1 max-md:py-[7px]">{dayLabelOf(at)}</span>
     </p>
   );
 }
@@ -33,7 +33,7 @@ export function DaySeparator({ at }: { at: string }) {
 /** «رسائل غير مقروءة»: the line the conversation opens on when something was unread (the landing is on THIS line, not on the message below it). */
 export function UnreadLine() {
   return (
-    <p data-unread-line role="separator" className="flex items-center gap-3 text-xs font-semibold text-accent">
+    <p data-unread-line role="separator" className="flex items-center gap-3 text-xs font-semibold text-accent max-md:min-h-10 max-md:bg-surface-1 max-md:text-sm max-md:font-medium">
       <span aria-hidden="true" className="h-px flex-1 bg-accent/30" />
       <span>{ct("chatui.pane.unread_line")}</span>
       <span aria-hidden="true" className="h-px flex-1 bg-accent/30" />

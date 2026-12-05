@@ -1428,6 +1428,13 @@
   }
 }
 
+/* the time first, the ticks after it, on both sides of the screen (the footer is read left to right, as Telegram's is) */
+@media (min-width: 768px) {
+  [data-chat-shell="desktop"] [data-message-row] [data-bubble-footer] {
+    direction: ltr;
+  }
+}
+
 /* the time and the ticks inside my own message: green on the light looks, soft white on the purple night (the reference 3) */
 @media (min-width: 768px) {
   html:is([data-theme="day"], [data-theme="tg-day"]):has([data-chat-shell="desktop"]) [data-message-row="mine"] [data-bubble-footer] {
