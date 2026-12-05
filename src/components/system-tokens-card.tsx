@@ -169,8 +169,10 @@ export function SystemTokensCard() {
             </p>
           ) : null}
           {chosen?.permissions.includes("tasks.move") ? <p className="text-xs leading-5 text-warn">{t("systok.move_warn")}</p> : null}
+          {chosen?.permissions.includes("command.write") ? <p className="text-xs leading-5 text-warn">{t("systok.command_warn")}</p> : null}
+          {chosen?.requiresAgent && !actsAsId ? <p className="text-xs leading-5 text-muted">{t("systok.agent_required")}</p> : null}
           {expiry === "never" ? <p className="text-xs text-warn">{t("door.new.never_warn")}</p> : null}
-          <Button type="submit" size="sm" disabled={create.isPending || !chosen || !spaceId}>
+          <Button type="submit" size="sm" disabled={create.isPending || !chosen || !spaceId || (chosen.requiresAgent && !actsAsId)}>
             {t("systok.create")}
           </Button>
         </form>

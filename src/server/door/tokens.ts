@@ -37,8 +37,15 @@ export const DOOR_STRUCTURE_PERMISSIONS = ["chat.structure"] as const;
  * SYSTEM-ONLY: they are given by «توكنات الأنظمة» (the owner's page) and refused on «الأتمتة» (src/server/services/api-tokens.ts). v1's own four never grow.
  */
 export const DOOR_WORK_PERMISSIONS = ["tasks.read.all", "tasks.move", "people.stats.read", "tasks.comment"] as const;
+/**
+ * «مركز القيادة» (docs/contracts/command-door.v1.md): the sibling system above all Zaki systems.
+ *   `command.read`   `GET /api/v1/command/snapshot`: task counts per role, nothing else (no person, no title, no private card)
+ *   `command.write`  `POST /api/v1/command/orders`: ONE order type, `workspace.create_task`, made as the system's own 🤖 account
+ * SYSTEM-ONLY (made on «توكنات الأنظمة», the owner's page, and only for an agent account); v1's own four never grow.
+ */
+export const DOOR_COMMAND_PERMISSIONS = ["command.read", "command.write"] as const;
 /** Everything a token can hold: what the management route accepts and what a stored token is read against. */
-export const ALL_DOOR_PERMISSIONS = [...DOOR_PERMISSIONS, ...DOOR_MESSAGE_PERMISSIONS, ...DOOR_MCP_PERMISSIONS, ...DOOR_STRUCTURE_PERMISSIONS, ...DOOR_WORK_PERMISSIONS] as const;
+export const ALL_DOOR_PERMISSIONS = [...DOOR_PERMISSIONS, ...DOOR_MESSAGE_PERMISSIONS, ...DOOR_MCP_PERMISSIONS, ...DOOR_STRUCTURE_PERMISSIONS, ...DOOR_WORK_PERMISSIONS, ...DOOR_COMMAND_PERMISSIONS] as const;
 export type DoorPermission = (typeof ALL_DOOR_PERMISSIONS)[number];
 
 export function isDoorPermission(value: unknown): value is DoorPermission {
@@ -47,7 +54,7 @@ export function isDoorPermission(value: unknown): value is DoorPermission {
 
 /** A scope only a system of «توكنات الأنظمة» may hold (the owner's page): never picked by hand on «الأتمتة». */
 export function isSystemOnlyPermission(value: string): boolean {
-  return (DOOR_WORK_PERMISSIONS as readonly string[]).includes(value);
+  return (DOOR_WORK_PERMISSIONS as readonly string[]).includes(value) || (DOOR_COMMAND_PERMISSIONS as readonly string[]).includes(value);
 }
 
 /** What a token holding `permissions` may do: a write permission also lets it read what it sent in (never anything else). */

@@ -25,3 +25,15 @@ export const DOOR_V2_LIMITS = {
 } as const;
 
 export const messageLimiter = new FixedWindowLimiter(DOOR_V2_LIMITS.perToken);
+
+/**
+ * «مركز القيادة» (docs/contracts/command-door.v1.md): `POST /api/v1/command/orders` is a WRITE that an owner approved by hand, so it is slow on purpose and capped apart from
+ * v1's 60 reads and writes a minute (which still apply first). The daily cap is counted from the records of the answers (the database), so a restart does not forget it.
+ */
+export const DOOR_COMMAND_LIMITS = {
+  ordersPerToken: { limit: 10, windowMs: 60_000 },
+  /** Orders one token may place in 24 hours (a retry answered from its record is not a new order, but it is counted until it falls out of the window: the cap is on requests that reach the door's write). */
+  ordersPerDay: 200,
+} as const;
+
+export const commandOrderLimiter = new FixedWindowLimiter(DOOR_COMMAND_LIMITS.ordersPerToken);

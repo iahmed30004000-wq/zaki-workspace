@@ -20,7 +20,7 @@ function owner(actor: Actor): void {
 
 export interface SystemTokensAnswer {
   tokens: ApiTokenDTO[];
-  systems: Array<{ key: string; name: string; permissions: string[] }>;
+  systems: Array<{ key: string; name: string; permissions: string[]; requiresAgent: boolean }>;
   spaces: { id: string; name: string }[];
   /** The 🤖 accounts a token may act as, each with the spaces it is in. */
   agents: Array<{ id: string; name: string; spaceIds: string[] }>;
@@ -33,7 +33,7 @@ export async function listSystemTokens(actor: Actor): Promise<SystemTokensAnswer
   const all = await listApiTokens(actor, { systemsOnly: true });
   return {
     tokens: all.tokens,
-    systems: DOOR_SYSTEMS.map((s) => ({ key: s.key, name: s.name, permissions: [...s.permissions] })),
+    systems: DOOR_SYSTEMS.map((s) => ({ key: s.key, name: s.name, permissions: [...s.permissions], requiresAgent: s.requiresAgent === true })),
     spaces: all.spaces,
     agents: await agentsOf(actor.orgId, all.spaces.map((s) => s.id)),
     switchOn: all.switchOn,
@@ -53,6 +53,8 @@ export async function createSystemToken(actor: Actor, input: { system: string; w
   owner(actor);
   const system = doorSystem(input.system);
   if (!system) throw new ForbiddenError("door.err.system");
+  // a system that writes must never write as the owner: its token names its own 🤖 account (usableAgent re-checks it in createApiToken)
+  if (system.requiresAgent && !input.actsAsId) throw new ForbiddenError("door.err.system_agent");
   return createApiToken(actor, {
     name: system.name,
     permissions: [...system.permissions],

@@ -63,5 +63,7 @@
   "door.err.permissions": "اختار صلاحية وحدة على الأقل.",
   "door.err.space": "اختار مساحة إنت فيها.",
   "door.err.expiry": "مدة الانتهاء غير مقبولة.",
-  "door.err.not_found": "هالمفتاح مش موجود."
+  "door.err.not_found": "هالمفتاح مش موجود.",
+  "door.perm.command.read": "قراءة أعداد المهام لكل دور (مركز القيادة)",
+  "door.perm.command.write": "إنشاء مهمة لدور باسم حساب الوكيل (مركز القيادة)"
 }
