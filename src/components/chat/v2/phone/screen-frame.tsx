@@ -27,13 +27,13 @@ export function PhoneScreenFrame({ active, back, children }: { active: boolean; 
   const inset = useKeyboardInset(active);
   // back POPS the history when the screen before is the target, and replaces this entry otherwise (nav-trail.ts): the hardware back button never bounces between two screens
   const tg = useTgPhoneOn();
-  // «تيليجرام»: a swipe goes back only past half the screen (or a quick flick), and the list shows under the screen while the finger drags it
+  // «تيليجرام»: a swipe goes back from anywhere on the screen, past a third of it (or a fast fling), the screen leaves with the finger and dims the list, and the list shows under the screen while the finger drags it
   const ref = useEdgeSwipeBack<HTMLDivElement>(active && back !== null, () => {
     if (!back) return;
     // the finger already took the screen away: it does not fade a second time
     if (tg) markDragged();
     go(back);
-  }, tg ? TG_MOTION.backCommitShare : undefined);
+  }, tg ? TG_MOTION.backCommitShare : undefined, tg);
   return (
     <div
       ref={ref}

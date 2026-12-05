@@ -12,7 +12,7 @@ import { prefersReducedMotion } from "@/lib/chat/v2/phone/motion";
  *
  * Nothing happens unless the finger began inside the strip along the START edge: a swipe in the middle of the page is a table or a picture scrolling.
  */
-export function useEdgeSwipeBack<T extends HTMLElement>(enabled: boolean, onBack: () => void, commitShare?: number): RefObject<T> {
+export function useEdgeSwipeBack<T extends HTMLElement>(enabled: boolean, onBack: () => void, commitShare?: number, anywhere = false): RefObject<T> {
   const ref = useRef<T>(null);
   const live = useRef(onBack);
   live.current = onBack;
@@ -27,8 +27,14 @@ export function useEdgeSwipeBack<T extends HTMLElement>(enabled: boolean, onBack
       reducedMotion: prefersReducedMotion,
       onBack: () => live.current(),
       ...(commitShare === undefined ? {} : { commitShare }),
+      anywhere,
+      sidewaysScroller: (node: Element) => {
+        if (node === el || !(node instanceof HTMLElement) || !el.contains(node)) return false;
+        const overflowX = getComputedStyle(node).overflowX;
+        return (overflowX === "auto" || overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1;
+      },
     });
-  }, [enabled, commitShare]);
+  }, [enabled, commitShare, anywhere]);
 
   return ref;
 }

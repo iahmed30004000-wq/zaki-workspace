@@ -29,7 +29,7 @@ describe("the spec's timings", () => {
   });
 
   it("reach the CSS as custom properties with their unit", () => {
-    expect(tgMotionVars(["openMs", "openShiftPx", "backCommitShare"])).toEqual({ "--tg-open-ms": "220ms", "--tg-open-shift-px": "24px", "--tg-back-commit-share": "0.5" });
+    expect(tgMotionVars(["openMs", "openShiftPx", "backCommitShare"])).toEqual({ "--tg-open-ms": "220ms", "--tg-open-shift-px": "24px", "--tg-back-commit-share": String(1 / 3) });
   });
 });
 

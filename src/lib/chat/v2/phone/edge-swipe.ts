@@ -12,8 +12,8 @@ export const EDGE_PX = 24;
 export const COMMIT_PX = 72;
 /** A pull at least this long goes back when it was quick (a flick)… */
 export const FLICK_PX = 32;
-/** …quicker than this many pixels per millisecond. */
-export const FLICK_PX_PER_MS = 0.5;
+/** …quicker than this many pixels per millisecond (Android: 3500 px/s on a 2.6-density screen, about 1.3 css px/ms). */
+export const FLICK_PX_PER_MS = 1.3;
 /** Movement under this decides nothing yet (a tap, a trembling finger). */
 export const SLOP_PX = 10;
 /** Sideways travel must beat vertical travel by this factor to be a swipe and not a scroll. */
@@ -47,4 +47,34 @@ export function commitsBack({ inward, dy, ms, commitPx = COMMIT_PX }: { inward: 
   if (!(inward > 0) || !(inward > Math.abs(dy) * SLOPE)) return false;
   if (inward >= commitPx) return true;
   return inward >= FLICK_PX && inward / Math.max(ms, 1) >= FLICK_PX_PER_MS;
+}
+
+/** How long the screen takes to leave once it is let go: Android `max(200 / width × what is left, 50)` ms. */
+export function leaveMs(width: number, dx: number): number {
+  return Math.max((200 / Math.max(width, 1)) * Math.max(width - dx, 0), 50);
+}
+
+/** How long it takes to come back when it is not let go far enough: Android `max(320 / width × the distance, 120)` ms. */
+export function cancelMs(width: number, dx: number): number {
+  return Math.max((320 / Math.max(width, 1)) * Math.max(dx, 0), 120);
+}
+
+/** The dim over the screen below, strongest (0.376) at the start of the drag and gone when the screen has left. */
+export function dimOf(width: number, dx: number): number {
+  return 0.376 * Math.max(0, 1 - dx / Math.max(width, 1));
+}
+
+/**
+ * May a back swipe begin where the finger went down? Anywhere on the screen (Android), except on what is moved or scrolled sideways by a finger already: a
+ * text field, a slider, a video, a thing that scrolls sideways, or what marks itself `data-no-back-swipe`.
+ */
+export function mayBeginBackSwipe(target: { closest?: (selector: string) => unknown; parentElement?: unknown } | null, sidewaysScroller: (el: never) => boolean): boolean {
+  if (!target || typeof target.closest !== "function") return true;
+  if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], audio, video, canvas, [data-no-back-swipe]')) return false;
+  let el = target as { parentElement?: unknown } | null;
+  while (el) {
+    if (sidewaysScroller(el as never)) return false;
+    el = (el.parentElement as { parentElement?: unknown } | null) ?? null;
+  }
+  return true;
 }
