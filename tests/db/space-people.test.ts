@@ -79,18 +79,20 @@ describe("a private message belongs to the space it was opened in", () => {
     expect((await call(dmRoute.POST, { body: { userId: w.bob.id } })).json?.["id"]).toBe((opened.json as { id: string }).id);
   });
 
-  it("the same two people have one DM per space; the chat lists the space's DMs only", async () => {
+  it("two people, one chat (2026-12-05): opening from another space gives the chat that already exists; the list shows each chat in the space it lives in", async () => {
     const w = await world();
     await loginAs(w.alice.id);
     enter(w.a.id);
     const inA = (await call(dmRoute.POST, { body: { userId: w.owner.id } })).json as { id: string };
     enter(w.b.id);
     const inB = (await call(dmRoute.POST, { body: { userId: w.owner.id } })).json as { id: string };
-    expect(inA.id).not.toBe(inB.id);
+    expect(inB.id).toBe(inA.id);
     const dmsOf = async () => ((await call(homeRoute.GET)).json as { dms: Array<{ id: string }> }).dms.map((d) => d.id);
-    expect(await dmsOf()).toEqual([inB.id]);
+    // it lives in space A: that space lists it; B does not grow a second row for the same person
+    expect(await dmsOf()).toEqual([]);
     enter(w.a.id);
     expect(await dmsOf()).toEqual([inA.id]);
+    expect(await db.conversation.count({ where: { orgId: w.org.id, kind: "DM" } })).toBe(1);
   });
 
   it("the DMs from before spaces had them are «الشركة»'s: listed there, and found again when opened there", async () => {
