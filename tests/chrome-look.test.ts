@@ -225,7 +225,7 @@ describe("the toast is the mock-up's dark pill", () => {
       createElement(Translations, { initial: "ar" }, createElement(ToastRow, { item: { id: 1, kind: "info", message: "تم" }, onDismiss: () => {} })),
     );
     const classes = classesOf(html, /<div[^>]*data-zk-toast[^>]*>/);
-    expect(classes).toEqual(expect.arrayContaining(["bg-fg", "text-surface", "dark:bg-surface-2", "dark:text-fg", "rounded-xl"]));
+    expect(classes).toEqual(expect.arrayContaining(["bg-fg", "text-surface", "dark:bg-surface-2", "dark:text-fg", "min-h-12", "rounded-2xl"]));
     expect(classes).not.toContain("bg-surface-1");
     expect(classes).not.toContain("bg-scrim");
   });

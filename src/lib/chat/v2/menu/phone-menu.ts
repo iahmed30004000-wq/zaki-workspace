@@ -42,6 +42,8 @@ export interface Placed {
 }
 
 const EDGE = 8;
+/** Android keeps the menu 6 dp from the side of the screen (spec M-28); top and bottom keep 8 */
+const EDGE_X = 6;
 const GAP = 8;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
@@ -63,7 +65,7 @@ export function placeOverlay(input: {
   const { anchor, viewport, bar, menu, align, tap } = input;
   const minTop = EDGE + (input.insetTop ?? 0);
   const maxBottom = viewport.height - EDGE - (input.insetBottom ?? 0);
-  const leftFor = (width: number) => clamp(align === "left" ? anchor.left : anchor.left + anchor.width - width, EDGE, viewport.width - EDGE - width);
+  const leftFor = (width: number) => clamp(align === "left" ? anchor.left : anchor.left + anchor.width - width, EDGE_X, viewport.width - EDGE_X - width);
 
   // above the message, but never so low that the two do not fit between the bar and the bottom of the screen
   const barTop = clamp(anchor.top - GAP - bar.height, minTop, maxBottom - bar.height - GAP - menu.height);

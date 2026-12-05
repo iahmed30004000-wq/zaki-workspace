@@ -132,7 +132,7 @@ describe("Toast: the notifications of the whole app", () => {
 
   it("a row is a comfortable pill on a phone and shrinks to its text on a wide screen (the owner's mock-up: dark, centred)", () => {
     expect(classesOf(row("info"), /<div[^>]*role="status"[^>]*>/)).toEqual(
-      expect.arrayContaining(["pointer-events-auto", "w-full", "max-w-sm", "md:w-auto", "md:max-w-md", "bg-fg", "text-surface", "dark:bg-surface-2", "dark:text-fg", "rounded-xl"]),
+      expect.arrayContaining(["pointer-events-auto", "w-full", "max-w-sm", "md:w-auto", "md:max-w-md", "bg-fg", "text-surface", "dark:bg-surface-2", "dark:text-fg", "min-h-12", "rounded-2xl"]),
     );
   });
 });

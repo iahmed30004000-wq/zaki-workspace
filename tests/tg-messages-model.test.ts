@@ -69,8 +69,8 @@ describe("where the bar and the menu go", () => {
   const bar = { width: 332, height: 52 };
   const menu = { width: 220, height: 300 };
   const inside = (box: { top: number; left: number }, size: { width: number; height: number }) => {
-    expect(box.left).toBeGreaterThanOrEqual(8);
-    expect(box.left + size.width).toBeLessThanOrEqual(viewport.width - 8);
+    expect(box.left).toBeGreaterThanOrEqual(6);
+    expect(box.left + size.width).toBeLessThanOrEqual(viewport.width - 6);
     expect(box.top).toBeGreaterThanOrEqual(8);
     expect(box.top + size.height).toBeLessThanOrEqual(viewport.height - 8);
   };
