@@ -6,15 +6,20 @@ import { EDGE_PX, SLOPE } from "@/lib/chat/v2/phone/edge-swipe";
  * the strip, what a sideways swipe means, and the keyframes of a picture flying between the list and the strip. The timings are `TG_MOTION`'s.
  */
 export const TOPICS_SIZE = {
-  stripPx: 80,
-  avatarPx: 55,
+  /** Android's left tabs: 64 wide (the owner's word of 2026-12-05), a 7 margin round them, a 30 picture with its name under it (12, not Android's 10: the repo's text floor) */
+  stripPx: 64,
+  marginPx: 7,
+  avatarPx: 30,
   avatarRadiusPx: 15,
-  pitchPx: 75,
+  labelPx: 12,
+  pitchPx: 56,
+  /** the open tab's marker: the picture and its name */
+  barHeightPx: 44,
   barPx: 4,
   headerPx: 56,
   headerAvatarPx: 45,
-  badgePx: 23,
-  rowPx: 69,
+  badgePx: 16,
+  rowPx: 64,
 } as const;
 
 /**

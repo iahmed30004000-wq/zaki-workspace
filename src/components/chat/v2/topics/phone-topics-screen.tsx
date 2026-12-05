@@ -263,7 +263,9 @@ export function PhoneTopicsScreen({ spaceId, userId, guest, rowMenu, canPurge, s
       style={tgMotionVars(["topicsSwapMs", "topicsSwapShiftPx", "topicsRowsFadeMs"])}
     >
       {/* the strip's ground: it comes in over the list's rows while they fold away */}
-      <div data-topics-ground="" aria-hidden="true" className="absolute bottom-0 start-0 border-e border-border bg-surface" style={{ width: TOPICS_SIZE.stripPx, ...underHeader }} />
+      <div data-topics-ground="" aria-hidden="true" className="absolute bottom-0 start-0 border-e border-border bg-surface" style={{ width: TOPICS_SIZE.stripPx, ...underHeader }}>
+        <div data-topics-pill="" className="absolute inset-y-[7px] rounded-2xl bg-surface-1" style={{ insetInline: TOPICS_SIZE.marginPx }} />
+      </div>
 
       <header data-topics-header="" className="absolute inset-x-0 top-0 flex items-center gap-1 border-b border-border bg-surface-1 px-1 pt-[env(safe-area-inset-top)]" style={headerStyle}>
         <Link href={chatHref.list} scroll={false} prefetch aria-label={ct("chatui.forum.back")} onClick={onLinkClick(chatHref.list)} className={iconButton}>
