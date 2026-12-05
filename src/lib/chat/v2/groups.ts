@@ -144,12 +144,30 @@ export interface SpaceGroups {
  * list draws them; every other row stays where it was. A space with no group, or whose topics are not known yet, stays one row (the forum view). Pure.
  */
 export function expandSpaces(rows: readonly ChatRowDto[], spaces: ReadonlyMap<string, SpaceGroups>, generalName: string): ListItem[] {
-  const items: ListItem[] = [];
-  for (const row of rows) {
+  const modelsOf = (row: ChatRowDto): GroupRowModel[] => {
     const known = row.kind === "SPACE" ? spaces.get(row.id) : undefined;
-    const models = known ? groupRows(known.topics, known.groups, generalName, { showEmpty: known.canManage, spaceId: row.id }) : [];
-    if (models.length === 0) items.push(...rowItems([row]));
-    else for (const group of models) items.push({ type: "group", key: group.key, group });
+    return known ? groupRows(known.topics, known.groups, generalName, { showEmpty: known.canManage, spaceId: row.id }) : [];
+  };
+  // the live topics each expanded space's groups already hold: a topic the person also ticked by hand stands in its group, not a second time beside it
+  const held = new Map<string, Set<string>>();
+  for (const row of rows) {
+    if (row.kind === "SPACE" && modelsOf(row).length > 0) held.set(row.id, new Set((spaces.get(row.id)?.topics ?? []).filter(live).map((t) => t.id)));
+  }
+  const items: ListItem[] = [];
+  const seen = new Set<string>();
+  const push = (item: ListItem) => {
+    if (seen.has(item.key)) return;
+    seen.add(item.key);
+    items.push(item);
+  };
+  for (const row of rows) {
+    const models = modelsOf(row);
+    if (models.length > 0) {
+      for (const group of models) push({ type: "group", key: group.key, group });
+      continue;
+    }
+    if (row.kind === "TOPIC" && row.space && held.get(row.space.id)?.has(row.id)) continue;
+    for (const item of rowItems([row])) push(item);
   }
   return items;
 }
