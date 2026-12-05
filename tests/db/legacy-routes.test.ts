@@ -31,6 +31,7 @@ import OwnerBoardPage from "@/app/(app)/owner/page";
 import OwnerBoardPersonPage from "@/app/(app)/owner/people/[id]/page";
 import OwnerAssistantPage from "@/app/(app)/owner/assistant/page";
 import OwnerAssistantSettingsPage from "@/app/(app)/owner/assistant/settings/page";
+import OwnerDmMergePage from "@/app/(app)/owner/dm-merge/page";
 import ApprovalsPage from "@/app/(app)/approvals/page";
 import RequestsPage from "@/app/(app)/requests/page";
 import StalePage from "@/app/(app)/my-work/stale/page";
@@ -136,7 +137,7 @@ const APP_DIR = path.resolve(__dirname, "../../src/app");
  * conversation's whiteboard (`/chat/[id]/whiteboard`), both 2026-10-25, and «نتفرّج سوا» (`/watch`, `/watch/[id]`, the owner's
  * sixth place, 2026-10-26) and `/spaces/current` («الإدارة» > «المساحة»: edit the space, its people; 2026-10-30), and `/cards` («اللوحات») with the page inside a card (`/cards/[id]`), and `/time` («تقرير الوقت», 2026-10-30: owned by «الشغل», linked from a task and from «وقتي اليوم»).
  */
-const SHELL_PAGES_SINCE_PHASE_2 = ["/contacts", "/app-link", "/guide", "/guide/[slug]", "/chat/[id]", "/archive", "/spaces", "/spaces/current", "/spaces/[id]/settings", "/tickets", "/campaigns", "/calls/[id]", "/calls/[id]/minutes", "/chat/[id]/whiteboard", "/chat/[id]/info", "/chat/s/[spaceId]", "/watch", "/watch/[id]", "/cards", "/cards/[id]", "/time", "/owner", "/owner/people/[id]", "/owner/assistant", "/owner/assistant/settings", "/approvals", "/approvals/[id]", "/approvals/forms", "/requests", "/my-work/stale", "/structure", "/development", "/development/skills", "/development/settings", "/development/people/[id]", "/checkins", "/knowledge", "/knowledge/[cardId]", "/theme-gallery", "/documents/[id]", "/manufacturing", "/manufacturing/materials/[id]", "/manufacturing/recipes", "/manufacturing/orders", "/manufacturing/reports", "/settings/me", "/settings/me/[section]", "/my-work/routines"] as const;
+const SHELL_PAGES_SINCE_PHASE_2 = ["/contacts", "/app-link", "/guide", "/guide/[slug]", "/chat/[id]", "/archive", "/spaces", "/spaces/current", "/spaces/[id]/settings", "/tickets", "/campaigns", "/calls/[id]", "/calls/[id]/minutes", "/chat/[id]/whiteboard", "/chat/[id]/info", "/chat/s/[spaceId]", "/watch", "/watch/[id]", "/cards", "/cards/[id]", "/time", "/owner", "/owner/people/[id]", "/owner/assistant", "/owner/assistant/settings", "/owner/dm-merge", "/approvals", "/approvals/[id]", "/approvals/forms", "/requests", "/my-work/stale", "/structure", "/development", "/development/skills", "/development/settings", "/development/people/[id]", "/checkins", "/knowledge", "/knowledge/[cardId]", "/theme-gallery", "/documents/[id]", "/manufacturing", "/manufacturing/materials/[id]", "/manufacturing/recipes", "/manufacturing/orders", "/manufacturing/reports", "/settings/me", "/settings/me/[section]", "/my-work/routines"] as const;
 /**
  * The pages outside the shell: sign-in, opening a new company (the form, «شوف بريدك» and the mailed
  * link's confirmation), the one-time onboarding and «ابعت لـ…» (`/share`, M1a: where the phone's share sheet lands;
@@ -197,6 +198,7 @@ const PAGES: Record<string, PageCall> = {
   "/owner/people/[id]": (args) => OwnerBoardPersonPage({ params: idOf(args), searchParams: {} }),
   "/owner/assistant": ({ searchParams }) => OwnerAssistantPage({ searchParams }),
   "/owner/assistant/settings": () => OwnerAssistantSettingsPage({}),
+  "/owner/dm-merge": () => OwnerDmMergePage(),
   "/approvals": ({ searchParams }) => ApprovalsPage({ searchParams }),
   "/approvals/[id]": (args) => ApprovalPage({ params: idOf(args) }),
   "/approvals/forms": ({ searchParams }) => ApprovalFormsPage({ searchParams }),
