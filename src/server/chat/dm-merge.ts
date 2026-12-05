@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import { emitRealtime } from "@/server/realtime/emit";
 import { reportDmTwins, type DmRow } from "@/server/chat/dm-twins";
+import { ValidationError } from "@/server/auth";
 
 /**
  * «دمج المحادثات الخاصة المكررة» — two people, one private chat. The OWNER's order of 2026-12-05 («نفّذ»), after the report of `dm-twins` listed the doubles.
@@ -100,7 +101,7 @@ export interface PersonPlan {
   unreadTwin: number;
   /** the unread number the merged chat will show */
   unreadAfter: number;
-  /** a difference the person's two chats had that the merge settled (so the owner sees it) */
+  /** a difference the person's two chats had that the merge settled (so the owner sees it): machine keys `dm_merge.n.*` */
   notes: string[];
 }
 
@@ -111,7 +112,7 @@ export interface MergePlan {
   people: [PersonPlan, PersonPlan];
   /** places that name the twin: how many rows each rewrite will touch */
   rewrites: { orders: number; prefs: number; notifications: number };
-  /** the merge is refused while this is not empty */
+  /** machine keys (`dm_merge.b.*`, each has its Arabic sentence): the merge is refused while this is not empty */
   blockers: string[];
 }
 
@@ -151,10 +152,10 @@ async function personPlan(client: Prisma.TransactionClient | typeof db, keeperId
   const countAfter = (mark: Date) => counts.get(mark.getTime()) ?? 0;
   for (const mark of [kState.lastReadAt, tState.lastReadAt]) counts.set(mark.getTime(), await unreadAfter(client, [keeperId, twinId], userId, mark));
   const readMark = pickReadMark(kState.lastReadAt, tState.lastReadAt, unreadKeeper + unreadTwin, countAfter);
-  if (kState.mutedUntil && !tState.mutedUntil) notes.push("muted in the keeper only: stays muted");
-  if (!kState.mutedUntil && tState.mutedUntil) notes.push("muted in the twin only: stays muted");
-  if (Boolean(kState.pinnedAt) !== Boolean(tState.pinnedAt)) notes.push("pinned in one chat: stays pinned");
-  if (Boolean(kState.archivedAt) !== Boolean(tState.archivedAt)) notes.push("archived in one chat only: stays visible");
+  if (kState.mutedUntil && !tState.mutedUntil) notes.push("dm_merge.n.muted_keeper");
+  if (!kState.mutedUntil && tState.mutedUntil) notes.push("dm_merge.n.muted_twin");
+  if (Boolean(kState.pinnedAt) !== Boolean(tState.pinnedAt)) notes.push("dm_merge.n.pinned");
+  if (Boolean(kState.archivedAt) !== Boolean(tState.archivedAt)) notes.push("dm_merge.n.archived");
   return { plan: { userId, unreadKeeper, unreadTwin, unreadAfter: counts.get(readMark.getTime()) ?? 0, notes }, keeper: k, twin: t, readMark };
 }
 
@@ -188,16 +189,16 @@ async function planOne(orgId: string, pair: [string, string], keeperRow: DmRow, 
 async function blockersOf(client: Prisma.TransactionClient | typeof db, orgId: string, pair: [string, string], keeperId: string, twinId: string): Promise<string[]> {
   const out: string[] = [];
   const rows = await client.conversation.findMany({ where: { id: { in: [keeperId, twinId] } }, select: { id: true, orgId: true, kind: true, archivedAt: true, members: { select: { userId: true } } } });
-  if (rows.length !== 2) out.push("a chat of the pair is gone");
+  if (rows.length !== 2) out.push("dm_merge.b.gone");
   for (const r of rows) {
-    if (r.orgId !== orgId || r.kind !== "DM") out.push(`${r.id} is not a private chat of this company`);
-    if (r.archivedAt) out.push(`${r.id} is already archived`);
+    if (r.orgId !== orgId || r.kind !== "DM") out.push("dm_merge.b.other_company");
+    if (r.archivedAt) out.push("dm_merge.b.archived");
     const ids = [...new Set(r.members.map((m) => m.userId))].sort();
-    if (ids.length !== 2 || ids[0] !== [...pair].sort()[0] || ids[1] !== [...pair].sort()[1]) out.push(`${r.id} does not hold exactly the two people`);
+    if (ids.length !== 2 || ids[0] !== [...pair].sort()[0] || ids[1] !== [...pair].sort()[1]) out.push("dm_merge.b.not_two");
   }
   const live = await client.call.count({ where: { conversationId: { in: [keeperId, twinId] }, endedAt: null, startedAt: { gt: new Date(Date.now() - LIVE_CALL_MS) } } });
-  if (live > 0) out.push("a call is going on in one of the chats");
-  return out;
+  if (live > 0) out.push("dm_merge.b.live_call");
+  return [...new Set(out)];
 }
 
 // ───────────────────────────────────────── the merge ─────────────────────────────────────────
@@ -226,7 +227,7 @@ const memberOld = (m: { userId: string } & MemberState): Record<string, string |
 const MEMBER_SELECT = { userId: true, lastReadAt: true, lastDeliveredAt: true, mutedUntil: true, pinnedAt: true, archivedAt: true, markedUnread: true } as const;
 
 /** Empties the twin of the plan into its keeper, in one transaction. Throws (and changes nothing) on any blocker or mismatch. Returns the id of the `AuditLog` row that undoes it. */
-export async function applyDmMerge(plan: Pick<MergePlan, "orgId" | "keeper" | "twin">): Promise<{ auditId: string; moved: number }> {
+export async function applyDmMerge(plan: Pick<MergePlan, "orgId" | "keeper" | "twin">, actorId: string | null = null): Promise<{ auditId: string; moved: number }> {
   const keeperId = plan.keeper.id;
   const twinId = plan.twin.id;
   return db.$transaction(
@@ -235,9 +236,9 @@ export async function applyDmMerge(plan: Pick<MergePlan, "orgId" | "keeper" | "t
       await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id IN (${keeperId}, ${twinId}) ORDER BY id FOR UPDATE`;
       const members = await tx.conversationMember.findMany({ where: { conversationId: { in: [keeperId, twinId] } }, select: { userId: true } });
       const pair = [...new Set(members.map((m) => m.userId))].sort() as string[];
-      if (pair.length !== 2) throw new Error("dm_merge.not_a_pair");
+      if (pair.length !== 2) throw new ValidationError([{ path: "pair", message: "dm_merge.b.not_two" }]);
       const blockers = await blockersOf(tx, plan.orgId, [pair[0]!, pair[1]!], keeperId, twinId);
-      if (blockers.length) throw new Error(`dm_merge.blocked: ${blockers.join("; ")}`);
+      if (blockers.length) throw new ValidationError(blockers.map((message) => ({ path: "pair", message })));
 
       const [messages, calls, scheduled, vectors, twinBoard, keeperBoard, keeperRow, twinRow] = await Promise.all([
         tx.chatMessage.findMany({ where: { conversationId: twinId }, select: { id: true } }),
@@ -322,7 +323,7 @@ export async function applyDmMerge(plan: Pick<MergePlan, "orgId" | "keeper" | "t
       if (keeperAfter !== keeperBefore + record.messageIds.length || twinAfter !== 0) throw new Error("dm_merge.count_mismatch");
       if ((await tx.conversationMember.count({ where: { conversationId: keeperId } })) !== 2) throw new Error("dm_merge.members_mismatch");
 
-      const audit = await tx.auditLog.create({ data: { orgId: plan.orgId, action: "chat.dm_merged", target: twinId, conversationId: keeperId, meta: record as unknown as Prisma.InputJsonValue } });
+      const audit = await tx.auditLog.create({ data: { orgId: plan.orgId, actorId, action: "chat.dm_merged", target: twinId, conversationId: keeperId, meta: record as unknown as Prisma.InputJsonValue } });
       for (const userId of record.pair) {
         await emitRealtime(tx, plan.orgId, "conversation.changed", { conversationId: keeperId, userId });
         await emitRealtime(tx, plan.orgId, "membership.changed", { conversationId: twinId, userId });
@@ -336,13 +337,13 @@ export async function applyDmMerge(plan: Pick<MergePlan, "orgId" | "keeper" | "t
 const row0 = (closed: Date | null, now: Date): Date => closed ?? now;
 
 /** Puts one merge back exactly as the `AuditLog` row says: the same messages, calls and so on return to the twin, the old values return. What was written to the keeper afterwards stays there. */
-export async function undoDmMerge(auditId: string): Promise<{ moved: number }> {
+export async function undoDmMerge(auditId: string, actorId: string | null = null, orgId?: string): Promise<{ moved: number }> {
   return db.$transaction(
     async (tx) => {
       const log = await tx.auditLog.findUnique({ where: { id: auditId }, select: { action: true, meta: true, orgId: true } });
-      if (!log || log.action !== "chat.dm_merged" || !log.orgId) throw new Error("dm_merge.no_such_merge");
+      if (!log || log.action !== "chat.dm_merged" || !log.orgId || (orgId && log.orgId !== orgId)) throw new ValidationError([{ path: "auditId", message: "dm_merge.no_such_merge" }]);
       const done = await tx.auditLog.count({ where: { action: "chat.dm_unmerged", target: auditId } });
-      if (done > 0) throw new Error("dm_merge.already_undone");
+      if (done > 0) throw new ValidationError([{ path: "auditId", message: "dm_merge.already_undone" }]);
       const r = log.meta as unknown as MergeRecord;
       await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id IN (${r.keeperId}, ${r.twinId}) ORDER BY id FOR UPDATE`;
       await tx.chatMessage.updateMany({ where: { id: { in: r.messageIds }, conversationId: r.keeperId }, data: { conversationId: r.twinId } });
@@ -369,7 +370,7 @@ export async function undoDmMerge(auditId: string): Promise<{ moved: number }> {
       await tx.conversation.update({ where: { id: r.keeperId }, data: { lastMessageAt: newest._max.createdAt } });
       const twinNewest = await tx.chatMessage.aggregate({ where: { conversationId: r.twinId, deletedAt: null }, _max: { createdAt: true } });
       await tx.conversation.update({ where: { id: r.twinId }, data: { dmKey: r.twinOld.dmKey, archivedAt: r.twinOld.archivedAt ? new Date(r.twinOld.archivedAt) : null, closedAt: r.twinOld.closedAt ? new Date(r.twinOld.closedAt) : null, lastMessageAt: twinNewest._max.createdAt } });
-      await tx.auditLog.create({ data: { orgId: log.orgId, action: "chat.dm_unmerged", target: auditId, conversationId: r.keeperId } });
+      await tx.auditLog.create({ data: { orgId: log.orgId, actorId, action: "chat.dm_unmerged", target: auditId, conversationId: r.keeperId } });
       for (const userId of r.pair) {
         await emitRealtime(tx, log.orgId, "conversation.changed", { conversationId: r.keeperId, userId });
         await emitRealtime(tx, log.orgId, "conversation.changed", { conversationId: r.twinId, userId });
