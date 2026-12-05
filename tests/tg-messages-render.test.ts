@@ -338,10 +338,21 @@ describe("what a server render cannot see, held by the source", () => {
     expect(viewport).toContain("zk-tg-flash");
   });
 
-  it("the tap, the long press and the double tap of the phone are the bubble's, behind the switch", () => {
+  it("on the phone a LONG PRESS opens the menu and a plain tap does nothing to the bubble (Android)", () => {
     const bubbleSrc = read("src/components/chat/v2/message-bubble.tsx");
-    expect(bubbleSrc).toContain("{...(tg && menuNode");
-    expect(bubbleSrc).toContain("longPressDoes({ phone: tg, canSelect })");
-    expect(bubbleSrc).toContain("selectionStore.begin(message.id)");
+    const gestures = read("src/lib/chat/v2/phone/message-gestures.ts");
+    // no tap opener, no long-press-selects
+    expect(bubbleSrc).not.toContain("opensMenuOnTap");
+    expect(gestures).not.toContain("opensMenuOnTap");
+    expect(bubbleSrc).not.toContain("longPressDoes");
+    expect(bubbleSrc).not.toContain("selectionStore.begin(message.id)");
+    expect(bubbleSrc).not.toMatch(/\{\.\.\.\(tg && menuNode/);
+    // the long press: a tick under the finger, then the menu
+    const press = bubbleSrc.slice(bubbleSrc.indexOf("useLongPress(canAct"));
+    expect(press.indexOf("hapticTick()")).toBeGreaterThan(-1);
+    expect(press.indexOf("hapticTick()")).toBeLessThan(press.indexOf("setSheetOpen(true)"));
+    expect(press.indexOf("setSheetOpen(true)")).toBeLessThan(press.indexOf("const [enteredPlain]"));
+    // the double tap stays the quick reaction
+    expect(bubbleSrc).toContain("gestures.quickReact?.(message, facts)");
   });
 });
