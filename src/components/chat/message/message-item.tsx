@@ -1,4 +1,5 @@
 import React from "react";
+import { Check } from "lucide-react";
 import type { MessageDto, ReaderDto } from "@/server/chat/dto";
 import { Avatar } from "@/components/ui/avatar";
 import { AR } from "@/lib/i18n/dict";
@@ -63,8 +64,11 @@ export interface MessageItemProps { message: MessageDto; canModerate: boolean; o
   onOpenWork?: (kind: "task" | "ticket", id: string) => void }
 const safeMediaUrl = (url: string) => url.startsWith("/api/chat/attachments/") ? url : undefined;
 const MAX_READER_AVATARS = 5;
-/** DM ticks on my own message: ✓ sent, ✓✓ delivered (both muted), ✓✓ read in the info colour; the word is for screen readers. */
-export function MessageTicks({status}:{status:NonNullable<MessageDto["status"]>}){const label=AR[`chatc.tick.${status}`]??"";return <span data-ticks={status} className={`inline-flex items-center text-xs ${status==="read"?"text-info":"text-fg-muted"}`}><span aria-hidden="true">{status==="sent"?"✓":"✓✓"}</span><span className="sr-only">{label}</span></span>;}
+/**
+ * DM ticks on my own message, as Telegram draws them (spec 06): one check while it is sent or delivered, TWO overlapping checks once it is read (the read ones
+ * in the info colour); 12 px icons, the word for a screen reader. Sent and delivered look alike on purpose: Telegram has no third state.
+ */
+export function MessageTicks({status}:{status:NonNullable<MessageDto["status"]>}){const label=AR[`chatc.tick.${status}`]??"";const two=status==="read";return <span data-ticks={status} data-tick-count={two?2:1} className={`inline-flex items-center ${status==="read"?"text-info":"text-fg-muted"}`}><span aria-hidden="true" className="inline-flex items-center"><Check className="size-3 shrink-0" strokeWidth={2.5}/>{two?<Check className="-ms-[7px] size-3 shrink-0" strokeWidth={2.5}/>:null}</span><span className="sr-only">{label}</span></span>;}
 /** Who read, and when: every reader (no cap) with the time of their own read mark. */
 export function ReaderList({readers}:{readers:ReaderDto[]}){return <ul data-reader-list aria-label={ct("chatc.readers_title")} className="mt-1 max-h-48 w-56 max-w-full overflow-y-auto rounded-xl border border-border bg-surface p-1 text-sm shadow-lg">{readers.map(r=><li key={r.userId} className="flex items-center gap-2 px-2 py-1"><Avatar name={r.name} src={r.avatarUrl} className="size-6 text-xs"/><span className="min-w-0 flex-1 truncate">{r.name}</span>{r.readAt&&<time dateTime={r.readAt} dir="ltr" className="text-xs tabular-nums text-fg-muted">{fmtTime(r.readAt)}</time>}</li>)}</ul>;}
 /** «فلان يكتب…» above the composer: nothing for nobody. */

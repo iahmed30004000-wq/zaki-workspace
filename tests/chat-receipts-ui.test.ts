@@ -11,20 +11,21 @@ const render = (message: MessageDto, extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(React.createElement(MessageItem, { message, canModerate: false, onReact: noop, onAction: noop, ...extra }));
 
 describe("DM ticks on my own message", () => {
-  it("✓ sent and ✓✓ delivered are muted; ✓✓ read is in the info colour; each says its word to a screen reader", () => {
+  it("one check while sent or delivered (muted), two once read (info colour); each says its word to a screen reader", () => {
     const sent = render({ ...base, status: "sent" });
     expect(sent).toContain('data-ticks="sent"');
-    expect(sent).toContain("✓</span>");
+    expect(sent).toContain('data-tick-count="1"');
     expect(sent).toContain("أُرسلت");
     expect(sent).toContain("text-fg-muted");
 
     const deliveredHtml = render({ ...base, status: "delivered" });
-    expect(deliveredHtml).toContain("✓✓");
+    expect(deliveredHtml).toContain('data-tick-count="1"');
     expect(deliveredHtml).toContain("وصلت");
     expect(deliveredHtml).not.toContain("text-info");
 
     const readHtml = render({ ...base, status: "read" });
     expect(readHtml).toContain("text-info");
+    expect(readHtml).toContain('data-tick-count="2"');
     expect(readHtml).toContain("قُرئت");
   });
 
