@@ -47,8 +47,8 @@ export async function markDeliveredForUser(userId: string, conversationId?: stri
 
 // ───────────────────────────────────────── C3a.1: my own pin, archive, mark unread and mute ─────────────────────────────────────────
 
-/** At most this many personal pins per person (Telegram's limit is 5 to 10). */
-export const PINS_MAX = 10;
+/** At most this many personal pins per person (5, as on an ordinary Telegram account; the owner's word of 2026-12-05). */
+export const PINS_MAX = 5;
 /** «للأبد» is a date far away, not a flag (the same choice as the space's mute): the column stays simple. */
 const MUTE_MAX_MS = 100 * 365 * 24 * 60 * 60_000;
 /** The scope of `UserChatOrder` that keeps the order of a person's pins, the newest on top. */
@@ -118,7 +118,7 @@ export function archivedByMeSql(orgId: string): Prisma.Sql {
  *    leaves no trace and neither does this.
  *  - A restricted topic or a private chat needs a row the person ALREADY has (no row = no audience).
  *  - An open topic the person reads gets a row, like `markRead`.
- * At most `PINS_MAX` pins per person (the 11th is a 422 `chatps.pins_full`); their order is kept in `UserChatOrder` scope `pins`, the newest on top.
+ * At most `PINS_MAX` pins per person (one more is a 422 `chatps.pins_full`); their order is kept in `UserChatOrder` scope `pins`, the newest on top.
  * A change that changes nothing writes nothing and says nothing. A change is ONE event for the person alone (`conversation.changed` with
  * `targetUserId`, ids only): their other tabs and devices get the row through the sync feed.
  */
