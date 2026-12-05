@@ -22,27 +22,34 @@ double-tap reaction). 🔧 They are listed in the files and are not changed with
 
 | # | Question | Today | Telegram | Recommendation |
 |---|---|---|---|---|
-| D1 | Phone: tap on a bubble | opens the menu; a long press selects (G3 M-01) | long press opens the menu and starts drag-select | follow Android (the owner's order) — built in PR 9 |
-| D2 | Row swipe on the list | three fixed buttons you tap (G1 L-33, G4 GE-22) | one action runs when the swipe passes 0.45 of the row | follow Android; keep the three actions as the swipe presets |
+| D1 | Phone: tap on a bubble | opens the menu; a long press selects (G3 M-01) | long press opens the menu and starts drag-select | follow Android (the owner's order) — **not built yet, waits for his yes** |
+| D2 | Row swipe on the list | three fixed buttons you tap (G1 L-33, G4 GE-22) | one action runs when the swipe passes 0.45 of the row | follow Android; keep the three actions as the swipe presets — built in PR 417 |
 | D3 | Desktop numbers taken from the owner's photographed reference (capsule, emoji card 358/27, menu radius 27) | reference | Web K 382×420 / 20 / 16 | **the spec wins on size; the owner's photo stays for colour/ornament** — say «يبقى كما هو» to keep any of them |
 | D4 | Phone dark palette | Telegram Desktop's blue night | Android Dark Blue / Night | switch the phone tokens to Android Night (contrast gate still applies) |
-| D5 | Phone forum strip | 80 px strip of spaces | 64 dp strip of the forum's topics | build Android's (owner confirmed 2026-12-05) |
+| D5 | Phone forum strip | 80 px strip of spaces | 64 dp strip of the forum's topics | build Android's (owner confirmed 2026-12-05) — geometry in PR 416, topics model open |
 
-## Order of the fix PRs (small, each with its test and 412×915 + 1536×864 screenshots; stacked while unmerged)
+## What was built (status of 2026-12-05; PRs are stacked, none merged)
 
-| PR | Closes | Size |
-|---|---|---|
-| 1 Avatars | G1 A-01…A-04 (readable initials, 7 id-based gradients), desktop circles L-03, online dot A-17 | S+M |
-| 2 Phone list geometry | G1 L-01/02/05, H-10/H-14 folder strip 36/28, muted badge colours (G4 CO-13) | S |
-| 3 Desktop composer + type | G3 K-08 (send 40 px), G2 T-01 (16 px / 21), jump button S-03/S-01/S-08/S-09 | S |
-| 4 Bubble silhouette | G2 B-08/B-09 radii and tails, B-03/B-04 ticks, B-32/B-29/B-33 pills, B-01 inline time (desktop) | M |
-| 5 Headers and pinned bar | G2 H-01…H-07, P-04/P-08/P-10 | M |
-| 6 Menus and panels | G3 M-07/08/12/19/29, E-01/02/04, K-24/25, phone dim/motion M-25/M-30 | M |
-| 7 Back swipe + open/close motion | G4 GE-14/17/18, TR-01/02/03 | M |
-| 8 Sounds | G4 SO-03/04 and the missing events (own sounds, credited) | S |
-| 9 Select mode, dialogs, toasts, long press | G3 S-07/S-13/S-26/S-30…S-35, D1 | M |
-| 10 Forum strip (phone) + topic list (desktop) | G1 F-01…F-04 and the rest of 14 | L |
-| 11 Row swipe, archive pull, pin drag-reorder, pin limits | G1 L-33/H-29/P-06/P-01/P-09, G4 GE-22/23/30/40 | L |
-| 12 Phone palette + remaining motion | D4, G4 TR-05/06, GE-07/08/10 | M |
+| PR | What | Closes | State |
+|---|---|---|---|
+| 408 | Avatars: 7 id-based gradients, first + last initial | G1 A-01…A-04 | done |
+| 409 | Phone list: 70 px rows, 52 px avatar, folder strip 36 / chip 28 | G1 L-01/02/05, H-10/H-14 | done |
+| 410 | Desktop send 40 px, jump button (44 phone / 48 desktop) with its enter animation | G3 K-08, G2 S-01/03/08/09 | done |
+| 411 | Bubble silhouette: near-side 6 px corners, tail, one tick for sent/delivered, pills | G2 B-03/04/08/09/29/32/33 | done |
+| 412 | Header 17.5/13.5, pinned bar 49 px, 3-segment pin line, «آخر ظهور الآن» | G2 H-01…H-07, P-04/08/10 | done |
+| 413 | Back swipe from anywhere, dim 0.376 → 0, 122 ms leave | G4 GE-14/17/18, TR-01/02/03 | done |
+| 414 | Sounds: muted chat silent, 100 ms tick gap, 1 s chime gap, own two-note chime | G4 SO-03/04 | done |
+| 415 | Phone menu rows 48 / corner 12 / padding 8 / 6 from the side, delete dialog 356, toast 48 / one at a time | G3 M-08/09/12/28, S-26/30/35 | done |
+| 416 | Phone strip as Android's left tabs: 64 wide, 30 picture + name, pill, rows 64 | G1 F-02/03/04/08 | **geometry only** (see below) |
+| 417 | A row swiped past 0.45 of its width archives | G1 L-33, G4 GE-22/23 | done |
+
+⚠️ **Not built, and why.** 🔧 each line says what unlocks it.
+
+- **The strip of TOPICS (D5).** The strip still holds the spaces; topics stay rows in the panel beside it. Android's model puts a topic's chat next to the strip, which changes how the phone opens a conversation. 🔧 Needs the real Android screens (they are in the owner's Telegram chat, which this session could not reach) or his «ابنيها».
+- **Tap versus long press on a bubble (D1)** and drag-select. Reverses a behaviour people already use. 🔧 The owner's yes.
+- **The phone palette (D4).** The night theme's colours are the owner's measured ones and the theme is shared with the desktop, whose snapshot wins (D3). Changing them for the phone alone needs a phone-only token layer. 🔧 The owner decides which snapshot wins on the phone.
+- **Pull-down archive (H-29/GE-30), pin drag-reorder (P-06/GE-40), pin limit 5 (P-01), pinned topics cap (P-09).** Separate, larger changes. 🔧 One PR each when the owner says go; the limit is a number only he can pick.
+- **Motion timings of the message menu and the toast (M-25/M-30, S-33)** keep the owner's measured values (D6).
+- **Name under a strip tab is 12 px, not 10:** the repo's text floor.
 
 Everything not named here (the S/M rows inside each file) rides with the PR of its screen; the file row is ticked in the PR that closes it.
