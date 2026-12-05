@@ -1140,6 +1140,8 @@
   }
   /* «to the newest»: a white circle of 48 that rises from 72 below, and leaves the same way */
   [data-chat-shell="desktop"] [data-jump-buttons] {
+    /* it stands at the end of the 720 column, not at the far edge of the pane (Web K) */
+    inset-inline-end: max(12px, calc((100% - var(--dk-column)) / 2 + 12px));
     animation:
       dk-rise var(--dk-overshoot),
       dk-appear var(--dk-fade);
@@ -1991,7 +1993,8 @@
     background: transparent;
     box-shadow: none;
   }
-  [data-chat-shell="desktop"] [data-composer-row] > button[data-composer-face] {
+  /* the send button sits inside SendMenu's wrapper, the microphone does not: both are 40 (Web K) */
+  [data-chat-shell="desktop"] [data-composer-row] button[data-composer-face] {
     width: 40px;
     height: 40px;
     box-shadow: none;

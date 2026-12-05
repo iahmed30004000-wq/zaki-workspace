@@ -37,7 +37,7 @@ describe("the day and the button", () => {
     expect(css).toContain("--dk-date-pill: rgb(106 161 90 / 0.85);");
   });
   it("is a white circle of 48 that rises 72 and leaves the way it came", () => {
-    expect(floating).toContain("useLingering(props.down.show || props.mentions.show ? props : null, DK_SCROLL.jumpMs)");
+    expect(floating).toContain("useLingering(props.down.show || props.mentions.show ? props : null, DK_SCROLL.jumpMs, true)");
     expect(css).toContain("width: 48px;\n    height: 48px;\n    min-height: 48px;");
     expect(css).toContain("box-shadow: 0 1px 2px rgb(114 114 114 / 0.25);");
     expect([DK_SCROLL.jumpRisePx, DK_SCROLL.jumpMs]).toEqual([72, 250]);
