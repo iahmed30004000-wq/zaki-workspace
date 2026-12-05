@@ -249,6 +249,15 @@ describe("a topic's row as the real Android app draws it (the owner's reference 
     expect(row).toContain('dir="rtl" className={cn(ROW_BOX');
     expect(row).toContain('"ms-auto shrink-0 ps-2 text-xs tabular-nums"');
   });
+  it("a group's row has the same shape: its picture first, the bold name over the newest line, the time at the far end", () => {
+    const at = row.indexOf("export function TopicGroupRow");
+    const group = row.slice(at, row.indexOf("export function TopicsSkeleton"));
+    expect(group).toContain('type="button" dir="rtl" data-group-row=');
+    expect(group.indexOf("<GroupFace")).toBeLessThan(group.indexOf("<bdi>{group.name}"));
+    expect(group).toContain("text-base font-bold leading-6");
+    expect(group).toContain('className="size-7 text-xl"');
+    expect(group).not.toContain("dir={lineDirection(");
+  });
   it("the line under the name starts at the icon's side whichever way its words run", () => {
     expect(row).toContain('<p dir="rtl" data-row-preview');
     expect(row).toContain("text-[15px] leading-6 text-start");
