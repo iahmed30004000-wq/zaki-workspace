@@ -22,9 +22,9 @@ import { cn } from "@/lib/utils";
 import { fmtTime12 } from "@/lib/format";
 import { useTgPhoneOn } from "@/components/shell/tg-phone";
 
-/** The row heights of the spec (C2 §3): 72 px, and 76 px on the phone (a bigger thumb, a bigger avatar). */
+/** The row heights of the spec (03): 72 px on the desktop (Web K), 70 dp on the phone (Android; its three-line mode is 76 and a forum row here fits the 70). */
 export const ROW_HEIGHT = 72;
-export const ROW_HEIGHT_PHONE = 76;
+export const ROW_HEIGHT_PHONE = 70;
 /** a row of the folded list (the picture, 12 + a little air) */
 export const RAIL_ROW_HEIGHT = 64;
 export const SECTION_HEIGHT = 36;
@@ -44,7 +44,8 @@ const MARK_ICON: Record<RowMark["key"], LucideIcon> = {
 
 function RowAvatar({ row, tall, saved = false }: { row: ChatRowDto; tall: boolean; saved?: boolean }) {
   const lead = useRowLead();
-  const size = tall ? "size-14" : "size-12";
+  // Android: 52 dp (the desktop sets its own 54 in desktop.css)
+  const size = tall ? "size-[52px]" : "size-12";
   // C3a.3: «الرسائل المحفوظة» has no other person to show: a bookmark in the accent
   if (saved) {
     return (
@@ -155,8 +156,10 @@ export function RowView({
       data-kind={row.kind}
       data-selected={on ? "true" : "false"}
       className={cn(
-        "group relative flex w-full items-center gap-3 overflow-hidden border-b border-border/60 px-3 text-start transition-colors motion-reduce:transition-none",
-        space ? "py-1.5" : "py-2",
+        "group relative flex w-full items-center overflow-hidden border-b border-border/60 text-start transition-colors motion-reduce:transition-none",
+        // phone (Android): picture 11 from the edge, text 72 from it (11 + 52 + 9), 15 on the trailing side; the desktop keeps its own spacing
+        tall ? "gap-[9px] ps-[11px] pe-[15px]" : "gap-3 px-3",
+        space ? "py-0.5" : "py-2",
         on ? "bg-accent text-accent-fg" : "text-fg hover:bg-surface-2",
       )}
       style={{ height: tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT }}
@@ -174,7 +177,7 @@ export function RowView({
             data-row-link=""
             className={cn(
               "min-w-0 truncate text-base leading-5 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent",
-              unread ? "font-semibold" : "font-medium",
+              tall ? "font-bold" : unread ? "font-semibold" : "font-medium",
             )}
           >
             <bdi>{row.title}</bdi>
@@ -243,7 +246,7 @@ export function RowView({
 
         {/* line 2: typing / the draft / the newest message, then the badges at the end */}
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className={cn("min-w-0 flex-1 truncate text-sm leading-5", previewTone)} data-row-preview={preview.tone}>
+          <p className={cn("min-w-0 flex-1 truncate leading-5", tall ? "text-[15px]" : "text-sm", previewTone)} data-row-preview={preview.tone}>
             {preview.tone === "draft" ? <span className={on ? "text-accent-fg" : "text-danger"}>{ct("chatui.row.draft")} </span> : null}
             {preview.author ? <span className={on ? "text-accent-fg" : "text-fg"}>{preview.author}: </span> : null}
             <bdi>{preview.text}</bdi>
@@ -261,7 +264,8 @@ export function RowView({
             <span
               data-unread-pill=""
               className={cn(
-                "min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs font-semibold leading-5 tabular-nums",
+                "min-w-5 shrink-0 rounded-full px-1.5 text-center leading-5 tabular-nums",
+                tall ? "text-[13px] font-bold" : "text-xs font-semibold",
                 on ? "bg-accent-fg text-accent" : muted ? "bg-surface-2 text-fg-muted" : "bg-accent text-accent-fg",
               )}
               {...(muted ? { "data-muted": "" } : {})}

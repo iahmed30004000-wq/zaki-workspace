@@ -132,7 +132,7 @@ describe("the list column on the phone", () => {
     );
   };
 
-  it("the screen has the 56 px bar (title «ذكي» in «الكل»), the folders, 76 px rows and NO header field", () => {
+  it("the screen has the 56 px bar (title «ذكي» in «الكل»), the folders, 70 px rows and NO header field", () => {
     const html = column("screen", true);
     expect(html).toContain("data-chat-phone-bar");
     expect(html).toContain(`>${AR["chatui.phone.title"]}</h1>`);
@@ -140,7 +140,7 @@ describe("the list column on the phone", () => {
     expect(html).toContain("<bdi>أحمد</bdi>");
     expect(html).toContain("data-chat-drawer-open");
     expect(html).not.toContain("md:grid"); // the computer's pencil is not drawn
-    expect(html).toMatch(/height:76px/);
+    expect(html).toMatch(/height:70px/);
   });
 
   it("the computer's column keeps its header field and has no phone bar", () => {
