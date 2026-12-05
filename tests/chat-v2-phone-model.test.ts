@@ -43,7 +43,7 @@ describe("the swipe from the start edge goes back", () => {
   it("commits on a long enough pull, or on a short quick flick; never on a short slow one, nor on a diagonal one", () => {
     expect(commitsBack({ inward: COMMIT_PX, dy: 5, ms: 600 })).toBe(true);
     expect(commitsBack({ inward: COMMIT_PX - 1, dy: 5, ms: 600 })).toBe(false);
-    expect(commitsBack({ inward: FLICK_PX + 4, dy: 3, ms: 20 })).toBe(true);
+    expect(commitsBack({ inward: FLICK_PX + 4, dy: 3, ms: 40 })).toBe(true);
     expect(commitsBack({ inward: FLICK_PX + 4, dy: 3, ms: 400 })).toBe(false);
     expect(commitsBack({ inward: 120, dy: 110, ms: 200 })).toBe(false);
     expect(commitsBack({ inward: -90, dy: 0, ms: 100 })).toBe(false);

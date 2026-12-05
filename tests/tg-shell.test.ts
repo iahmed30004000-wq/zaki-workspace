@@ -121,7 +121,7 @@ describe("the wallpaper behind the conversation", () => {
 });
 
 describe("going back", () => {
-  it("a slow pull goes back only past a third of the screen; a quick flick still does; without the switch the old distance stands", () => {
+  it("a slow pull goes back only past half the screen; a quick flick still does; without the switch the old distance stands", () => {
     const width = 390;
     const commitPx = TG_MOTION.backCommitShare * width;
     expect(commitsBack({ inward: commitPx - 5, dy: 0, ms: 2000, commitPx })).toBe(false);

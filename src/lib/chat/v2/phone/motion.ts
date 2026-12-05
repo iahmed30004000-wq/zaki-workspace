@@ -80,8 +80,8 @@ export const TG_MOTION = {
   openMs: 220,
   openShiftPx: 24,
   backMs: 180,
-  /** a back swipe released before this share of the width snaps back (Android: a third; a fast fling still goes) */
-  backCommitShare: 1 / 3,
+  /** an edge swipe released before this share of the width snaps back (the owner's addendum: half; Android's own is a third — owner decision) */
+  backCommitShare: 0.5,
   subPageMs: 220,
   tabSwitchMs: 120,
   folderSwitchMs: 280,

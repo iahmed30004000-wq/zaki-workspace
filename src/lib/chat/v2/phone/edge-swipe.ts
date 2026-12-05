@@ -12,8 +12,8 @@ export const EDGE_PX = 24;
 export const COMMIT_PX = 72;
 /** A pull at least this long goes back when it was quick (a flick)… */
 export const FLICK_PX = 32;
-/** …quicker than this many pixels per millisecond (Android: 3500 px/s on a 2.6-density screen, about 1.3 css px/ms). */
-export const FLICK_PX_PER_MS = 1.3;
+/** …quicker than this many pixels per millisecond. */
+export const FLICK_PX_PER_MS = 0.5;
 /** Movement under this decides nothing yet (a tap, a trembling finger). */
 export const SLOP_PX = 10;
 /** Sideways travel must beat vertical travel by this factor to be a swipe and not a scroll. */

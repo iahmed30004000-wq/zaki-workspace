@@ -85,7 +85,7 @@ describe("a swipe from the start edge (the right edge, right to left)", () => {
     const { box, onBack } = setup();
     box.fire("pointerdown", { clientX: 372, timeStamp: 0 });
     box.fire("pointermove", { clientX: 334, clientY: 301, timeStamp: 30 });
-    box.fire("pointerup", { clientX: 334, clientY: 301, timeStamp: 25 });
+    box.fire("pointerup", { clientX: 334, clientY: 301, timeStamp: 50 });
     vi.advanceTimersByTime(300);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -217,9 +217,9 @@ describe("Telegram's back swipe on the phone (parity PR 7: gap rows GE-14, GE-17
     const { box } = setup({ rtl: false });
     box.fire("pointerdown", { clientX: 3, timeStamp: 0 });
     box.fire("pointermove", { clientX: 43, clientY: 301, timeStamp: 40 });
-    expect(box.style.boxShadow).toMatch(/^0 0 0 100vmax rgb\(0 0 0 \/ 0\.3[0-9]+\)$/);
+    expect(box.style.boxShadow).toMatch(/^0 0 0 100vmax rgb\(var\(--scrim\) \/ 0\.3[0-9]+\)$/);
     box.fire("pointermove", { clientX: 3 + WIDTH, clientY: 301, timeStamp: 80 });
-    expect(box.style.boxShadow).toBe("0 0 0 100vmax rgb(0 0 0 / 0.000)");
+    expect(box.style.boxShadow).toBe("0 0 0 100vmax rgb(var(--scrim) / 0.000)");
   });
 
   it("the leaving time is max(200 / width x what is left, 50) ms, the cancel time max(320 / width x the distance, 120) ms", async () => {

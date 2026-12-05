@@ -55,7 +55,7 @@ export function attachEdgeSwipe(box: SwipeBox, env: SwipeEnv): () => void {
   };
   const dim = (dx: number) => {
     // the list under the screen is dimmed while the screen is held, and clears as it leaves (a shadow spread over everything but the screen itself)
-    box.style.boxShadow = dx > 0 ? `0 0 0 100vmax rgb(0 0 0 / ${dimOf(env.width(), dx).toFixed(3)})` : "";
+    box.style.boxShadow = dx > 0 ? `0 0 0 100vmax rgb(var(--scrim) / ${dimOf(env.width(), dx).toFixed(3)})` : "";
   };
   const snapBack = (dx: number) => {
     if (env.reducedMotion()) return clear();
@@ -75,7 +75,7 @@ export function attachEdgeSwipe(box: SwipeBox, env: SwipeEnv): () => void {
     const ms = Math.round(leaveMs(width, dx));
     box.style.transition = `transform ${ms}ms ease-out, box-shadow ${ms}ms ease-out`;
     box.style.transform = `translateX(${sign * width}px)`;
-    box.style.boxShadow = "0 0 0 100vmax rgb(0 0 0 / 0)";
+    box.style.boxShadow = "0 0 0 100vmax rgb(var(--scrim) / 0)";
     setTimeout(() => {
       env.onBack();
       // the box is hidden by the route change; its transform is cleared a little later, never while it can still be seen
