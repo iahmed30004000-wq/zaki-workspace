@@ -3,6 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { ct } from "@/lib/chat/text";
+import { ROW_HEIGHT, ROW_HEIGHT_PHONE } from "./chat-row";
 import type { ListFolderKey } from "@/lib/chat/list-folders";
 
 /** C2.2 — what the list says when it has no rows to draw: loading, a failed load, or an empty folder (never an empty list for one that has not arrived). */
@@ -11,7 +12,7 @@ export function ListSkeleton({ tall }: { tall: boolean }) {
   return (
     <div role="status" aria-label={ct("chath.loading")} data-chat-loading="" className="flex-1 overflow-hidden">
       {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} aria-hidden="true" className="flex items-center gap-3 border-b border-border/60 px-3" style={{ height: tall ? 76 : 72 }}>
+        <div key={i} aria-hidden="true" className="flex items-center gap-3 border-b border-border/60 px-3" style={{ height: tall ? ROW_HEIGHT_PHONE : ROW_HEIGHT }}>
           <div className="size-12 shrink-0 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="h-3 w-2/5 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />

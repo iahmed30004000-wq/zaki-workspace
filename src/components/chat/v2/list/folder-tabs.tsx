@@ -76,14 +76,15 @@ function StripTab<K extends string>({ folder, on, badge, onChange, onManage, pil
       onClick={() => onChange(folder.key)}
       {...gestures}
       className={cn(
-        "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+        "relative inline-flex shrink-0 items-center gap-1.5 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+        // phone (Android): the strip is 36 high and the current tab a 28-high chip with a 14 radius, 14 bold
         pill
           ? on
-            ? "rounded-full bg-accent/15 font-semibold text-accent"
-            : "rounded-full text-fg-muted hover:text-fg"
+            ? "min-h-7 rounded-[14px] bg-accent/15 font-bold text-accent"
+            : "min-h-7 rounded-[14px] font-bold text-fg-muted hover:text-fg"
           : on
-            ? "font-semibold text-accent after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent"
-            : "text-fg-muted hover:text-fg",
+            ? "min-h-11 font-semibold text-accent after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent"
+            : "min-h-11 text-fg-muted hover:text-fg",
       )}
     >
       {folder.emoji ? <span aria-hidden="true">{folder.emoji}</span> : null}
@@ -173,7 +174,7 @@ export function FolderTabs<K extends string>({
       {...(slide ? { "data-dk-slide": "" } : {})}
       className={cn(
         "flex gap-1 overflow-x-auto",
-        pill ? "mx-3 my-2 rounded-full bg-surface-1 p-1 shadow-card" : "px-2",
+        pill ? "mx-[9px] my-2 rounded-2xl bg-surface-1 p-1 shadow-card" : "px-2",
         onAdd ? "min-w-0 flex-1" : pill ? "shrink-0" : "shrink-0 border-b border-border",
       )}
     >

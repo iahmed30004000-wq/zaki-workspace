@@ -202,11 +202,24 @@ describe("the selected row and the heights", () => {
     expect(html).toContain('aria-current="page"');
     expect(view(row("dm1"))).not.toContain("aria-current");
   });
-  it("72 px on the computer, 76 px on the phone", () => {
+  it("72 px on the computer, 70 px on the phone", () => {
     expect(ROW_HEIGHT).toBe(72);
-    expect(ROW_HEIGHT_PHONE).toBe(76);
+    expect(ROW_HEIGHT_PHONE).toBe(70);
     expect(view(row("a"))).toContain("height:72px");
-    expect(view(row("a"), { tall: true })).toContain("height:76px");
+    expect(view(row("a"), { tall: true })).toContain("height:70px");
+  });
+  it("the phone row is Android's (spec 03): picture 52, 11 from the edge, text 72 from it, title bold, preview 15, badge 13 bold", () => {
+    const html = view(row("a", { unread: 3, lastMessage: msg() }), { tall: true });
+    expect(html).toContain("size-[52px]");
+    expect(html).toContain("ps-[11px]");
+    expect(html).toContain("gap-[9px]");
+    expect(html).toContain("font-bold");
+    expect(html).toContain("text-[15px]");
+    expect(html).toContain("text-[13px] font-bold");
+    // the desktop row keeps its own spacing
+    const desk = view(row("a", { unread: 3, lastMessage: msg() }));
+    expect(desk).not.toContain("ps-[11px]");
+    expect(desk).not.toContain("size-[52px]");
   });
   it("logical sides, theme tokens only", () => {
     const html = view(row("sp", { kind: "SPACE", unread: 1, mentionsUnread: 1, muted: true, lastMessage: msg({ mine: true }), topicChips: [{ id: "t", title: "ت", emoji: null, unread: 1 }] }), { typingNames: ["سلمى"], draft: "x" });
@@ -226,7 +239,7 @@ describe("a row subscribes to ITSELF (the structure that makes one new message r
     expect(rowSrc).toMatch(/selected: boolean;/);
     expect(virtualSrc).toContain("selected={selectedId === item.id}");
   });
-  it("virtual: @tanstack/react-virtual, 8 rows of overscan, 72 / 76 px", () => {
+  it("virtual: @tanstack/react-virtual, 8 rows of overscan, 72 / 70 px", () => {
     expect(virtualSrc).toContain('from "@tanstack/react-virtual"');
     expect(virtualSrc).toContain("export const OVERSCAN = 8;");
     expect(virtualSrc).toContain("overscan: OVERSCAN");
@@ -316,7 +329,7 @@ describe("the whole column, from a seeded cache", () => {
     expect(phone).not.toContain('role="separator"');
     expect(phone).toContain('data-chat-list="screen"');
     expect(phone).toContain("data-chat-fab");
-    expect(phone).toContain("height:76px");
+    expect(phone).toContain("height:70px");
   });
 
   it("the new-message button is a round one at the bottom END, on the phone and in the computer's card (each hidden by CSS from the other size)", () => {
