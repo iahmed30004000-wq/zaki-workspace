@@ -88,7 +88,7 @@ describe("the runtime: frames, reconnect, focus, online", () => {
     return { qc, rt, asked, win, doc, frame: (e: RealtimeEventPayload) => handler?.(e), tick: (ms: number) => (clock += ms) };
   }
 
-  it("a frame asks the feed (folded 120 ms), a typing frame does not", async () => {
+  it("a frame asks the feed (at once, a burst folded), a typing frame does not", async () => {
     const t = started();
     await t.rt.ensure();
     expect(t.asked).toEqual(["/api/chat/sync"]); // the cold start learned where «now» is
@@ -97,7 +97,7 @@ describe("the runtime: frames, reconnect, focus, online", () => {
     expect(t.asked).toHaveLength(1);
     t.frame({ kind: "message.created", conversationId: "c1" });
     t.frame({ kind: "message.created", conversationId: "c1" });
-    await vi.advanceTimersByTimeAsync(SYNC_COALESCE_MS + 10);
+    await vi.advanceTimersByTimeAsync(SYNC_COALESCE_MS + 10); // the first asks at once, the second rides on it
     expect(t.asked).toEqual(["/api/chat/sync", "/api/chat/sync?after=10"]);
     t.rt.dispose();
   });

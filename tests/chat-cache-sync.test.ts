@@ -324,19 +324,33 @@ describe("scheduleSync: the engine", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("frames of one burst are ONE question, asked 120 ms after the first", async () => {
+  it("the first frame after a quiet moment asks AT ONCE; the rest of its burst is ONE trailing question 120 ms later", async () => {
     const w = engineWorld([sync({ cursor: "10" }), sync({ cursor: "12" })]);
     w.engine.adoptCursor("10");
-    for (let i = 0; i < 6; i++) {
+    w.engine.schedule();
+    w.engine.schedule(); // the same tick: answered by the same question
+    await vi.advanceTimersByTimeAsync(1);
+    expect(w.urls).toEqual(["/api/chat/sync?after=10"]); // not 120 ms: now
+    for (let i = 0; i < 5; i++) {
       w.engine.schedule();
       await vi.advanceTimersByTimeAsync(10);
     }
-    expect(w.urls).toEqual([]); // 60 ms in: nothing asked yet
+    expect(w.urls).toHaveLength(1); // 50 ms later: the burst waits
     await vi.advanceTimersByTimeAsync(SYNC_COALESCE_MS);
-    expect(w.urls).toEqual(["/api/chat/sync?after=10"]);
+    expect(w.urls).toHaveLength(2); // ONE question for the five frames
     await vi.advanceTimersByTimeAsync(1000);
+    expect(w.urls).toHaveLength(2);
+  });
+
+  it("a frame after a quiet spell is asked at once again (not held by the last burst)", async () => {
+    const w = engineWorld([sync({ cursor: "10" }), sync({ cursor: "11" }), sync({ cursor: "12" })]);
+    w.engine.adoptCursor("10");
+    w.engine.schedule();
+    await vi.advanceTimersByTimeAsync(SYNC_COALESCE_MS + 50);
     expect(w.urls).toHaveLength(1);
-    expect(w.engine.cursor).toBe("10");
+    w.engine.schedule();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(w.urls).toHaveLength(2);
   });
 
   it("never two questions at once; a frame that arrives meanwhile makes it ask once more with the NEW cursor", async () => {
