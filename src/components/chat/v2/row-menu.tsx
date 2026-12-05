@@ -17,6 +17,7 @@ import { markConversationRead } from "@/lib/chat/cache/writer";
 import { MUTE_PRESETS, mutedUntilOf, personalOffers } from "@/lib/chat/row-preview";
 import { announceChatRead } from "@/lib/chat/use-chat-unread";
 import { CHAT_ORDERS_KEY } from "@/lib/chat/v2/use-orders";
+import { askArrangePins } from "@/lib/chat/v2/pins-arrange";
 import { chatHref } from "@/lib/chat/v2/routes";
 import { ct } from "@/lib/chat/text";
 import { cn } from "@/lib/utils";
@@ -161,6 +162,11 @@ export function PersonalMenuItems({ row, call }: { row: ChatRowDto; call: Person
       <DropdownMenuItem onSelect={() => void call({ pinned: offers.pin === "pin" })}>
         <span aria-hidden="true">📌</span> {ct(offers.pin === "pin" ? "chatps.pin" : "chatps.unpin")}
       </DropdownMenuItem>
+      {offers.pin === "unpin" ? (
+        <DropdownMenuItem onSelect={askArrangePins}>
+          <span aria-hidden="true">↕️</span> {ct("chatps.arrange_pins")}
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem onSelect={() => void call({ archived: offers.archive === "archive" })}>
         <span aria-hidden="true">🗄️</span> {ct(offers.archive === "archive" ? "chatps.archive" : "chatps.unarchive")}
       </DropdownMenuItem>

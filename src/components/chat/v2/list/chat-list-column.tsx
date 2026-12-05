@@ -29,6 +29,7 @@ import { chatHref, chatRouteOf, forumShown, nextForumSpace, selectedConversation
 import { useDayKey } from "@/lib/chat/v2/use-day";
 import { useForumHolds } from "@/lib/chat/v2/use-forum";
 import { useChatOrders } from "@/lib/chat/v2/use-orders";
+import { PinsArrangeHost } from "./pins-arrange";
 import { cn } from "@/lib/utils";
 import { CompanyRows } from "./company-rows";
 import { useInlineFolders } from "./folder-inline";
@@ -467,6 +468,7 @@ const ListScreen = memo(function ListScreen({ variant, userId, guest, canMeet, r
 
   return (
     <div className="flex min-h-0 flex-1">
+      <PinsArrangeHost rows={list.rows} shape={{ scope: list.scope, spaceId: list.spaceId }} orders={orders} />
       <div data-folder-swipe="" ref={dkRows} {...(dkSearching ? { "data-dk-searching": "" } : searchWasOpen.current && !tall ? { "data-dk-searched": "" } : {})} className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...swipe} {...(tg ? { onScrollCapture: onListTop, ...(nextTab(folders, folder, "prev") ? { "data-tg-pager-prev": "" } : {}) } : tall ? {} : { onScrollCapture: dkScroll.onScroll, ...(dkScroll.down ? { "data-dk-scrolled": "" } : {}) })}>
       {tall ? (
         // C2.8: the phone's screen has its own 56 px bar: «☰» (only with the new menu), the folder's name or «ذكي», and a search that expands

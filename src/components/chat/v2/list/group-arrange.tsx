@@ -16,7 +16,7 @@ export interface ArrangeEntry {
   imageUrl?: string | null;
 }
 
-export function ArrangeRows({ listId, entries, onReorder }: { listId: string; entries: readonly ArrangeEntry[]; onReorder: (ids: string[]) => void }) {
+export function ArrangeRows({ listId, entries, onReorder, fallback = "📁" }: { listId: string; entries: readonly ArrangeEntry[]; onReorder: (ids: string[]) => void; fallback?: string }) {
   return (
     <div data-arrange-rows="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <p className="px-4 py-2 text-xs text-fg-muted">{ct("chatgrp.arrange_hint")}</p>
@@ -27,7 +27,7 @@ export function ArrangeRows({ listId, entries, onReorder }: { listId: string; en
               {({ props }) => (
                 <div data-arrange-id={entry.id} className="flex min-h-14 items-center gap-2 px-2">
                   <Grip handle={{ ...props, "data-arrange-grip": "" }} label={entry.label} />
-                  <GroupFace emoji={entry.emoji} imageUrl={entry.imageUrl ?? null} fallback="📁" className="size-10 text-lg" />
+                  <GroupFace emoji={entry.emoji} imageUrl={entry.imageUrl ?? null} fallback={fallback} className="size-10 text-lg" />
                   <span className="min-w-0 flex-1 truncate text-base font-medium text-fg">
                     <bdi>{entry.label}</bdi>
                   </span>
