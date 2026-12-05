@@ -98,7 +98,7 @@ export function dmTwinReport(rows: readonly DmRow[]): DmTwinReport {
 /** Reads every private chat (read only) and reports. `orgId` limits it to one company. */
 export async function reportDmTwins(orgId?: string): Promise<DmTwinReport> {
   const found = await db.conversation.findMany({
-    where: { kind: "DM", ...(orgId ? { orgId } : {}) },
+    where: { kind: "DM", archivedAt: null, ...(orgId ? { orgId } : {}) },
     select: {
       id: true,
       orgId: true,
@@ -134,7 +134,7 @@ export async function reportDmTwins(orgId?: string): Promise<DmTwinReport> {
 export async function findDmOfPair(orgId: string, a: string, b: string, place: { spaceId: string | null; hq: boolean }): Promise<{ id: string; dmKey: string | null } | null> {
   const where = place.hq || !place.spaceId ? { OR: [{ spaceId: null }, { space: { systemKey: HQ_SYSTEM_KEY } }] } : { spaceId: place.spaceId };
   return db.conversation.findFirst({
-    where: { orgId, kind: "DM", AND: [where, { members: { some: { userId: a } } }, { members: { some: { userId: b } } }] },
+    where: { orgId, kind: "DM", archivedAt: null, AND: [where, { members: { some: { userId: a } } }, { members: { some: { userId: b } } }] },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true, dmKey: true },
   });
@@ -146,7 +146,7 @@ export async function findDmOfPair(orgId: string, a: string, b: string, place: {
  */
 export async function findDmOfPairAnywhere(orgId: string, a: string, b: string): Promise<{ id: string; dmKey: string | null } | null> {
   return db.conversation.findFirst({
-    where: { orgId, kind: "DM", AND: [{ members: { some: { userId: a } } }, { members: { some: { userId: b } } }] },
+    where: { orgId, kind: "DM", archivedAt: null, AND: [{ members: { some: { userId: a } } }, { members: { some: { userId: b } } }] },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true, dmKey: true },
   });

@@ -771,7 +771,7 @@ to be added to, and the places a bug can leave the row half-written.
 
 | Model | Writes | Written by (file: calls) |
 |---|---|---|
-| `User` | 25 | `server/services/bots.ts`: 5<br>`server/services/accounts.ts`: 3<br>`server/services/avatars.ts`: 2<br>`server/services/nav-order.ts`: 2<br>+12 more |
+| `User` | 27 | `server/services/bots.ts`: 5<br>`server/services/accounts.ts`: 3<br>`server/chat/dm-merge.ts`: 2<br>`server/services/avatars.ts`: 2<br>+13 more |
 | `UserSession` | 7 | `server/services/sessions.ts`: 6<br>`app/api/me/logout-everywhere/route.ts`: 1 |
 | `Department` | 5 | `server/services/departments.ts`: 3<br>`server/services/accounts.ts`: 1<br>`server/services/space-delete.ts`: 1 |
 | `Ticket` | 7 | `server/services/tickets.ts`: 4<br>`server/chat/make-work.ts`: 1<br>`server/services/accounts.ts`: 1<br>`server/services/problem-tickets.ts`: 1 |
@@ -787,27 +787,27 @@ to be added to, and the places a bug can leave the row half-written.
 | `FileText` | 1 | `server/services/image-ocr.ts`: 1 |
 | `Story` | 2 | `server/services/stories.ts`: 2 |
 | `StoryView` | 1 | `server/services/stories.ts`: 1 |
-| `Conversation` | 35 | `server/chat/topics.ts`: 6<br>`server/chat/dm.ts`: 5<br>`server/chat/messages.ts`: 4<br>`server/chat/door-message.ts`: 3<br>+14 more |
+| `Conversation` | 40 | `server/chat/topics.ts`: 6<br>`server/chat/dm-merge.ts`: 5<br>`server/chat/dm.ts`: 5<br>`server/chat/messages.ts`: 4<br>+15 more |
 | `TopicGroup` | 6 | `server/chat/groups.ts`: 4<br>`server/chat/group-picture.ts`: 2 |
 | `TopicGroupMember` | 3 | `server/chat/groups.ts`: 3 |
-| `ConversationMember` | 27 | `server/chat/topics.ts`: 6<br>`server/chat/dm.ts`: 5<br>`server/chat/groups.ts`: 4<br>`server/chat/read-state.ts`: 3<br>+7 more |
-| `ChatMessage` | 19 | `server/chat/messages.ts`: 7<br>`server/chat/link-preview.ts`: 2<br>`server/services/botfather.ts`: 2<br>`server/services/must-read.ts`: 2<br>+6 more |
+| `ConversationMember` | 32 | `server/chat/topics.ts`: 6<br>`server/chat/dm-merge.ts`: 5<br>`server/chat/dm.ts`: 5<br>`server/chat/groups.ts`: 4<br>+8 more |
+| `ChatMessage` | 21 | `server/chat/messages.ts`: 7<br>`server/chat/dm-merge.ts`: 2<br>`server/chat/link-preview.ts`: 2<br>`server/services/botfather.ts`: 2<br>+7 more |
 | `LinkPreview` | 3 | `server/chat/link-preview.ts`: 3 |
-| `ScheduledChatMessage` | 6 | `server/chat/scheduled.ts`: 5<br>`server/jobs/chat-scheduled.ts`: 1 |
+| `ScheduledChatMessage` | 8 | `server/chat/scheduled.ts`: 5<br>`server/chat/dm-merge.ts`: 2<br>`server/jobs/chat-scheduled.ts`: 1 |
 | `ChatReaction` | 4 | `server/chat/messages.ts`: 2<br>`server/services/must-read.ts`: 2 |
 | `ChatMessageHidden` | 1 | `server/chat/hidden-messages.ts`: 1 |
 | `Poll` | 3 | `components/chat/composer/poll-dialog.tsx`: 1<br>`components/chat/v2/composer/poll-form-tg.tsx`: 1<br>`server/chat/polls.ts`: 1 |
 | `PollOption` | 1 | `server/chat/polls.ts`: 1 |
 | `PollVote` | 2 | `server/chat/polls.ts`: 2 |
 | `ChatChecklistItem` | 4 | `server/chat/checklists.ts`: 4 |
-| `UserChatOrder` | 7 | `server/chat/read-state.ts`: 4<br>`server/chat/order.ts`: 3 |
+| `UserChatOrder` | 9 | `server/chat/read-state.ts`: 4<br>`server/chat/order.ts`: 3<br>`server/chat/dm-merge.ts`: 2 |
 | `MessageRevision` | 1 | `server/chat/messages.ts`: 1 |
 | `MessageNote` | 1 | `server/chat/messages.ts`: 1 |
 | `MessageAttachment` | 5 | `server/chat/messages.ts`: 4<br>`server/chat/attachments.ts`: 1 |
 | `SavedGif` | 3 | `server/chat/gifs.ts`: 3 |
 | `RealtimeEvent` | 2 | `server/chat/moderation.ts`: 1<br>`server/realtime/emit.ts`: 1 |
-| `Whiteboard` | 2 | `server/chat/whiteboard.ts`: 2 |
-| `Call` | 15 | `server/calls/minutes.ts`: 6<br>`server/calls/calls.ts`: 4<br>`server/calls/transcripts.ts`: 4<br>`server/calls/assistant-agent.ts`: 1 |
+| `Whiteboard` | 4 | `server/chat/dm-merge.ts`: 2<br>`server/chat/whiteboard.ts`: 2 |
+| `Call` | 17 | `server/calls/minutes.ts`: 6<br>`server/calls/calls.ts`: 4<br>`server/calls/transcripts.ts`: 4<br>`server/chat/dm-merge.ts`: 2<br>+1 more |
 | `CallTranscriptLine` | 2 | `server/calls/transcripts.ts`: 2 |
 | `CallPerson` | 5 | `server/calls/calls.ts`: 5 |
 | `PushSubscription` | 6 | `server/calls/push.ts`: 5<br>`app/api/me/logout-everywhere/route.ts`: 1 |
@@ -838,8 +838,8 @@ to be added to, and the places a bug can leave the row half-written.
 | `TaskDependency` | 2 | `server/services/task-links.ts`: 2 |
 | `TaskComment` | 3 | `app/api/tasks/[id]/comments/[commentId]/route.ts`: 2<br>`app/api/tasks/[id]/comments/route.ts`: 1 |
 | `TaskActivity` | 13 | `server/services/tasks.ts`: 5<br>`server/services/task-assign.ts`: 3<br>`app/api/tasks/[id]/comments/route.ts`: 1<br>`server/activity.ts`: 1<br>+3 more |
-| `Notification` | 8 | `server/notify.ts`: 3<br>`app/api/notifications/[id]/route.ts`: 1<br>`app/api/notifications/read/route.ts`: 1<br>`server/chat/notify.ts`: 1<br>+2 more |
-| `AuditLog` | 68 | `server/services/bots.ts`: 6<br>`server/services/owner-assistant-settings.ts`: 5<br>`server/services/teams.ts`: 5<br>`server/services/approvals.ts`: 4<br>+29 more |
+| `Notification` | 10 | `server/notify.ts`: 3<br>`server/chat/dm-merge.ts`: 2<br>`app/api/notifications/[id]/route.ts`: 1<br>`app/api/notifications/read/route.ts`: 1<br>+3 more |
+| `AuditLog` | 70 | `server/services/bots.ts`: 6<br>`server/services/owner-assistant-settings.ts`: 5<br>`server/services/teams.ts`: 5<br>`server/services/approvals.ts`: 4<br>+30 more |
 | `Idea` | 6 | `server/services/ideas.ts`: 4<br>`server/services/move-to-space.ts`: 1<br>`server/services/space-delete.ts`: 1 |
 | `IdeaVote` | 2 | `server/services/ideas.ts`: 2 |
 | `Integration` | 12 | `server/integrations/oms-events.ts`: 4<br>`server/integrations/oms-sync.ts`: 2<br>`server/services/integrations.ts`: 2<br>`server/services/oms-link.ts`: 2<br>+2 more |
@@ -902,7 +902,7 @@ to be added to, and the places a bug can leave the row half-written.
 | `BackupRun` | 5 | `server/services/db-backup.ts`: 5 |
 | `MailInbox` | 9 | `server/services/mail-to-task.ts`: 9 |
 | `MailTaskSeen` | 3 | `server/services/mail-to-task.ts`: 3 |
-| `SearchEmbedding` | 2 | `server/services/search-embed-index.ts`: 2 |
+| `SearchEmbedding` | 4 | `server/chat/dm-merge.ts`: 2<br>`server/services/search-embed-index.ts`: 2 |
 | `DigestCache` | 1 | `server/services/digest.ts`: 1 |
 | `Bot` | 9 | `server/services/bots.ts`: 9 |
 
