@@ -168,8 +168,17 @@ export function forumRows(rows: readonly ChatRowDto[], spaceId: string, orders: 
 /** One thing the virtual list draws: a conversation row, the folded «المؤرشفة» line of the forum view, or a group of topics («مجموعات المواضيع», `src/lib/chat/v2/groups.ts`). */
 export type ListItem = { type: "row"; key: string; id: string } | { type: "section"; key: string; count: number } | { type: "group"; key: string; group: GroupRowModel };
 
+/** One item per conversation: a row that comes twice (a cache that holds it in two places) is drawn once, where it first stands, so no two items of a list share a key. */
 export function rowItems(rows: readonly ChatRowDto[]): ListItem[] {
-  return rows.map((row) => ({ type: "row", key: `${row.kind}:${row.id}`, id: row.id }));
+  const seen = new Set<string>();
+  const items: ListItem[] = [];
+  for (const row of rows) {
+    const key = `${row.kind}:${row.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({ type: "row", key, id: row.id });
+  }
+  return items;
 }
 
 /** The forum view's items: the live topics, then (when there are archived ones, which only managers receive) a section line and those. */
