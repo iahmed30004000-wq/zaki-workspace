@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { TG_MOTION, prefersReducedMotion } from "@/lib/chat/v2/phone/motion";
 import { scrollDirection } from "@/lib/chat/v2/list-scroll";
+import { pullRevealsArchive } from "@/lib/chat/v2/phone/archive-pull";
 import { attachFolderPager, type PagerBox, type PagerWay } from "@/lib/chat/v2/phone/folder-pager";
 
 /**
@@ -106,4 +107,44 @@ export function useListScroll(on: boolean, folder: string): { down: boolean; onS
     [on],
   );
   return { down: on && down, onScroll };
+}
+
+/**
+ * «تيليجرام»: the archive's row is hidden until the person pulls the list down from its top (`pullRevealsArchive`). A finger only; it listens on the list's box and
+ * reads the scroller's own `scrollTop` at the touch's start. `onReveal` is called once per pull.
+ */
+export function useArchivePull(on: boolean, box: React.RefObject<HTMLElement>, rowPx: number, onReveal: () => void): void {
+  const reveal = useRef(onReveal);
+  reveal.current = onReveal;
+  useEffect(() => {
+    const el = box.current;
+    if (!on || !el) return;
+    let from: { x: number; y: number } | null = null;
+    const start = (event: TouchEvent) => {
+      const scroller = (event.target as Element | null)?.closest?.("[data-tg-scroller]");
+      const touch = event.touches[0];
+      from = scroller && touch && scroller.scrollTop <= 0 ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const move = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!from || !touch) return;
+      if (pullRevealsArchive({ dy: touch.clientY - from.y, dx: touch.clientX - from.x, scrollTop: 0, rowPx })) {
+        from = null;
+        reveal.current();
+      }
+    };
+    const stop = () => {
+      from = null;
+    };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: true });
+    el.addEventListener("touchend", stop, { passive: true });
+    el.addEventListener("touchcancel", stop, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", stop);
+      el.removeEventListener("touchcancel", stop);
+    };
+  }, [on, box, rowPx]);
 }
