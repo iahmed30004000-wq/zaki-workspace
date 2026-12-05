@@ -402,7 +402,8 @@
   /* the folders a little closer, so more chats show */
   [data-tg-phone] [data-chat-folders][data-folders-pill] {
     margin-block: 0.25rem;
-    padding-block: 0.125rem;
+    /* the strip is 36 high round a 28-high chip (Android, spec 04) */
+    padding-block: 0.25rem;
   }
 
   /* ───────── the chats run to the screen's foot, under the floating bar (the last one can still be scrolled clear of it) ───────── */
