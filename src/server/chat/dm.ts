@@ -9,7 +9,7 @@ import { writeSystemMessage } from "@/server/chat/system";
 import { systemSentenceOfBody } from "@/lib/chat/system-sentence";
 import { isHqSpace, isOfSpace } from "@/server/chat/space-people";
 import { mayAllMeet } from "@/server/policy/space-only";
-import { findDmOfPair } from "@/server/chat/dm-twins";
+import { findDmOfPair, findDmOfPairAnywhere } from "@/server/chat/dm-twins";
 
 /**
  * DMs. A DM is its two people; nobody else WRITES in it. The OWNER reads it too, silently (decision
@@ -21,8 +21,13 @@ import { findDmOfPair } from "@/server/chat/dm-twins";
  *
  * A DM BELONGS TO A SPACE (the owner's decision, 2026-10-25: each space is like a separate account): it is opened
  * in the space the person is in, with somebody of that space, and lives there (`spaceId`; its key ends in
- * `@<spaceId>`, so the same two people have one DM per space). The DMs from before spaces had them (no space) are
+ * `@<spaceId>`, so a DM written in a space carries that space). The DMs from before spaces had them (no space) are
  * «الشركة»'s, and a DM opened in «الشركة» keeps the old key, so it finds them.
+ *
+ * TWO PEOPLE, ONE CHAT (the owner, 2026-12-05, after seeing the same person twice in his list): opening a DM first looks for the
+ * pair's chat in the space the person is in, then in ANY other space of the company (`adoptKey`); a new row is written only when the
+ * pair has none. Old doubles are left exactly as they are: `GET /api/chat/dm-twins` (the owner's) and `scripts/report-dm-twins.ts` list
+ * them, and nothing is merged before the owner says so.
  */
 
 export const dmKeyOf = (a: string, b: string, spaceId: string | null = null): string =>
@@ -120,7 +125,11 @@ async function restoreMembers(conversationId: string, a: string, b: string): Pro
  */
 async function adoptKey(orgId: string, a: string, b: string, place: { spaceId: string | null; hq: boolean }, dmKey: string): Promise<{ id: string } | null> {
   const old = await findDmOfPair(orgId, a, b, place);
-  if (!old) return null;
+  if (!old) {
+    // the pair has no chat here, but it has one in another space: that is THE chat of these two (it keeps its own key; nothing is moved or merged)
+    const elsewhere = await findDmOfPairAnywhere(orgId, a, b);
+    return elsewhere ? { id: elsewhere.id } : null;
+  }
   if (old.dmKey === null) {
     try {
       await db.conversation.updateMany({ where: { id: old.id, dmKey: null }, data: { dmKey } });

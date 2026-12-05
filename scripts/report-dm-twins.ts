@@ -1,5 +1,5 @@
 /**
- * «محادثات خاصة مكرّرة» — a REPORT (dry run, the only mode): which pairs of people have two private chats in the same place.
+ * «محادثات خاصة مكرّرة» — a REPORT (dry run, the only mode): which pairs of people have more than one private chat (and whether two of them are in the SAME place).
  *
  *   npx tsx scripts/report-dm-twins.ts                 all companies
  *   npx tsx scripts/report-dm-twins.ts --org=<id>      one company
@@ -17,18 +17,17 @@ async function main() {
   const report = await reportDmTwins(org);
   const people = new Map<string, string>();
   if (names) {
-    const ids = [...new Set([...report.twins.flatMap((t) => t.pair), ...report.byDesign.flatMap((t) => t.pair)])];
+    const ids = [...new Set(report.pairs.flatMap((t) => t.pair))];
     for (const u of await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })) people.set(u.id, u.name);
   }
   const who = (id: string) => (names ? `${people.get(id) ?? "?"} (${id})` : id);
-  console.log(`twins in the same place: ${report.twins.length} pair(s)   |   one chat per space, on purpose: ${report.byDesign.length} pair(s)`);
-  for (const t of report.twins) {
-    console.log(`\n[TWIN] org ${t.orgId}  ${who(t.pair[0])}  ↔  ${who(t.pair[1])}   place ${t.place}`);
+  console.log(`pairs with more than one private chat: ${report.pairs.length}   |   with a twin in the SAME place: ${report.twins.length}   |   only in different spaces: ${report.byDesign.length}`);
+  for (const t of report.pairs) {
+    console.log(`\n[${t.samePlace ? "TWIN IN ONE PLACE" : "different spaces"}] org ${t.orgId}  ${who(t.pair[0])}  ↔  ${who(t.pair[1])}`);
     t.rows.forEach((r, i) => {
-      console.log(`   ${i === 0 ? "keep ←" : "twin  "} ${r.id}  key=${r.dmKey ?? "NULL"}  created ${r.createdAt.toISOString()}  messages ${r.messages}  last ${r.lastMessageAt?.toISOString() ?? "-"}`);
+      console.log(`   ${i === 0 ? "keep ←" : "other "} ${r.id}  space=${r.spaceName ?? "-"}  key=${r.dmKey ?? "NULL"}  created ${r.createdAt.toISOString()}  messages ${r.messages}  last ${r.lastMessageAt?.toISOString() ?? "-"}`);
     });
   }
-  for (const d of report.byDesign) console.log(`\n[by design] org ${d.orgId}  ${who(d.pair[0])}  ↔  ${who(d.pair[1])}   in ${d.places.length} places: ${d.places.join(", ")}`);
   console.log("\nnothing was changed.");
 }
 
