@@ -156,6 +156,34 @@
     left: auto;
     right: 0.75rem;
   }
+  /* «to the newest»: a 44 circle (Android), its words kept for screen readers, the count a 23-high pill on its top edge */
+  [data-tg-phone] [data-jump-buttons] > button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  [data-tg-phone] [data-jump-buttons] [data-jump-count] {
+    position: absolute;
+    top: -10px;
+    inset-inline-start: 50%;
+    min-width: 23px;
+    height: 23px;
+    margin-inline-start: -11px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 23px;
+    text-align: center;
+  }
+  [data-tg-phone] [data-jump-buttons] [data-jump-words] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   /* ───────── the bar's pill under the open tab: the tabs run left to right now ───────── */
   [data-tg-phone] [data-tg-tab-bar] [data-tg-tab-pill] {
@@ -518,6 +546,18 @@
     html[data-tg-doc]:not([data-fx-off~="emoji"]) div[aria-live="polite"] > [data-zk-toast] > svg {
       animation: zk-tg-pop 360ms ease-out 80ms both;
     }
+    html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-jump-buttons] {
+      animation: zk-jump-in 280ms cubic-bezier(0, 0, 0.2, 1);
+    }
+    html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-jump-buttons][data-leaving] {
+      animation: none;
+      opacity: 0;
+      transform: translateY(80px) scale(0.7);
+      pointer-events: none;
+      transition:
+        transform 280ms cubic-bezier(0, 0, 0.2, 1),
+        opacity 280ms cubic-bezier(0, 0, 0.2, 1);
+    }
     [data-tg-phone] .zk-tg-ripple {
       animation: zk-tg-ripple 150ms ease-out forwards;
     }
@@ -640,6 +680,16 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+@keyframes zk-jump-in {
+  from {
+    opacity: 0;
+    transform: translateY(80px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes zk-tg-ripple {

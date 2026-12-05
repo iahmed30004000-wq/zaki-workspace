@@ -118,12 +118,12 @@ export function useMentionsWalk({ conversationId, unread, loaded, jumpTo, toNewe
  * unread mentions, going to the next one at each press. Nothing is drawn when there is nothing to go to.
  */
 export function JumpButtons(props: { down: DownButton; mentions: MentionsButton; onDown: () => void; onMention: () => void }) {
-  // on a computer the buttons stay while they leave, to go the way they came
-  const { shown, leaving } = useLingering(props.down.show || props.mentions.show ? props : null, DK_SCROLL.jumpMs);
+  // the buttons stay while they leave, to go the way they came (the phone too)
+  const { shown, leaving } = useLingering(props.down.show || props.mentions.show ? props : null, DK_SCROLL.jumpMs, true);
   if (!shown) return null;
   const { down, mentions, onDown, onMention } = shown;
   return (
-    <div data-jump-buttons {...(leaving ? { "data-leaving": "" } : {})} className="absolute bottom-3 end-3 z-10 flex flex-col items-center gap-2">
+    <div data-jump-buttons {...(leaving ? { "data-leaving": "" } : {})} className="absolute bottom-3 end-3 z-10 flex flex-col items-center gap-2 max-md:gap-2.5">
       {mentions.show ? (
         <button type="button" data-jump-mentions aria-label={counted(MENTIONS_FORMS, mentions.count)} onClick={onMention} className={`${round} min-w-11 px-2`}>
           <AtSign aria-hidden="true" className="size-5" />

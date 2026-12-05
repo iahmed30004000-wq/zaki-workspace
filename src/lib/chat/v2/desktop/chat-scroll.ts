@@ -57,9 +57,10 @@ export function glideToEnd(box: HTMLElement, done: () => void): () => void {
 }
 
 /**
- * Keeps what was last shown for `ms` after it is gone, on a computer that may move, so it can leave the way it came. `leaving` is true during that time.
+ * Keeps what was last shown for `ms` after it is gone, where it may move, so it can leave the way it came. `leaving` is true during that time. On a computer only, unless `anywhere`
+ * (the phone's «to the newest» button also leaves the way it came: Android, 280 ms).
  */
-export function useLingering<T>(value: T | null, ms: number): { shown: T | null; leaving: boolean } {
+export function useLingering<T>(value: T | null, ms: number, anywhere = false): { shown: T | null; leaving: boolean } {
   const last = React.useRef<T | null>(value);
   if (value !== null) last.current = value;
   const [gone, setGone] = React.useState(value === null);
@@ -69,7 +70,7 @@ export function useLingering<T>(value: T | null, ms: number): { shown: T | null;
       setGone(false);
       return;
     }
-    if (!onComputer() || !dkMoves()) {
+    if ((!anywhere && !onComputer()) || !dkMoves()) {
       setGone(true);
       return;
     }
@@ -77,6 +78,6 @@ export function useLingering<T>(value: T | null, ms: number): { shown: T | null;
     return () => window.clearTimeout(timer);
   }, [here, ms]);
   if (here) return { shown: value, leaving: false };
-  if (gone || !onComputer() || !dkMoves()) return { shown: null, leaving: false };
+  if (gone || (!anywhere && !onComputer()) || !dkMoves()) return { shown: null, leaving: false };
   return { shown: last.current, leaving: true };
 }
