@@ -81,7 +81,7 @@ export async function openDm(ctx: OrgAccessContext, otherId: string, spaceId: st
   const dmKey = dmKeyOf(ctx.userId, otherId, hq ? null : spaceId);
   // by the key; else by the pair — an old chat that never got its key is still THE chat of these two (a twin written beside it is what the owner saw twice in his list)
   const existing =
-    (await db.conversation.findFirst({ where: { orgId: ctx.orgId, dmKey }, select: { id: true } })) ??
+    (await db.conversation.findFirst({ where: { orgId: ctx.orgId, dmKey, archivedAt: null }, select: { id: true } })) ??
     (await adoptKey(ctx.orgId, ctx.userId, otherId, { spaceId, hq }, dmKey));
   if (existing) return { id: (await restoreMembers(existing.id, ctx.userId, otherId)), created: false };
 
