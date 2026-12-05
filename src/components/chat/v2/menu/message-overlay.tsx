@@ -42,7 +42,7 @@ export interface MessageOverlayProps {
   portal?: boolean;
 }
 
-const ROW = "flex min-h-11 w-full items-center gap-3 px-4 text-start text-base active:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none";
+const ROW = "flex min-h-11 max-md:min-h-12 w-full items-center gap-3 px-4 text-start text-base active:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none";
 
 /** The menu's rows: the spec's six in its words, the rest of the registry behind «المزيد». */
 function MenuRows({ context, actions, view, onView, onPick, onHide }: { context: MessageMenuContext; actions: readonly MessageMenuAction[]; view: "main" | "more"; onView: (view: "main" | "more") => void; onPick: (id: MessageMenuId) => void; onHide?: () => void }) {
@@ -190,7 +190,7 @@ function OverlayBody(props: MessageOverlayProps & { onFading: () => void }) {
         ref={menuRef}
         data-tg-menu=""
         style={spot ? { top: spot.menu.top, left: spot.menu.left, maxHeight: spot.menu.maxHeight, transformOrigin: origin(spot.menu) } : { top: 0, left: 0 }}
-        className={cn("absolute flex w-56 flex-col overflow-y-auto overscroll-contain rounded-2xl bg-surface-1 py-1 shadow-lg", card ? "hidden" : hidden, spot && "zk-tg-menu")}
+        className={cn("absolute flex w-56 flex-col overflow-y-auto overscroll-contain rounded-2xl bg-surface-1 py-1 shadow-lg max-md:rounded-xl max-md:py-2", card ? "hidden" : hidden, spot && "zk-tg-menu")}
       >
         <MenuRows context={context} actions={actions} view={view} onView={setView} onPick={onPick} {...(onHide ? { onHide } : {})} />
       </div>

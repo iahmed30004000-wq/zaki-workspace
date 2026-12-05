@@ -7,7 +7,7 @@ import { ct } from "@/lib/chat/text";
 import { tgMotionVars } from "@/lib/chat/v2/phone/motion";
 import { cn } from "@/lib/utils";
 
-const TEXT_BUTTON = "inline-flex min-h-11 min-w-16 items-center justify-center rounded-lg px-4 text-base font-semibold hover:bg-surface-2 disabled:opacity-50";
+const TEXT_BUTTON = "inline-flex min-h-10 min-w-16 items-center justify-center rounded-lg px-4 text-base font-semibold hover:bg-surface-2 disabled:opacity-50";
 
 /**
  * «تيليجرام على التلفون» — the messages' confirmations (delete, pin, unpin), drawn as Telegram's: a title, one question, and two text buttons («إلغاء» in
@@ -39,9 +39,9 @@ export function TgConfirm({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent portal={portal} size="sm" hideClose aria-label={title} data-tg-confirm="" style={tgMotionVars(["menuScaleMs", "deleteDialogMs"]) as React.CSSProperties} className="zk-tg-dialog rounded-2xl">
+      <DialogContent portal={portal} size="sm" hideClose aria-label={title} data-tg-confirm="" style={tgMotionVars(["menuScaleMs", "deleteDialogMs"]) as React.CSSProperties} className="zk-tg-dialog max-w-[356px] rounded-2xl md:max-w-[360px]">
         <DialogHeader className="pb-2 pe-5">
-          <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
         </DialogHeader>
         <DialogBody className="pb-2">
           <p className="text-base">{body}</p>
