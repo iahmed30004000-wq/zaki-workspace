@@ -59,16 +59,17 @@ export function PinnedBar({
   const pin = shown[i]!;
   // pins come newest first: the number a person sees counts from the oldest
   const number = shown.length - i;
-  const label = tg ? ct("chatc.pinbar.numbered", { n: number }) : ct("chatc.pinbar.label");
+  // Telegram: the number only when there are several pins
+  const label = tg && shown.length > 1 ? ct("chatc.pinbar.numbered", { n: number }) : ct("chatc.pinbar.label");
   const body = (
     <>
-      <Pin aria-hidden="true" className="size-4 shrink-0 text-accent" />
+      {tg ? <PinLine count={shown.length} index={i} /> : <Pin aria-hidden="true" className="size-4 shrink-0 text-accent" />}
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold text-accent">
+        <span className="block text-xs font-semibold text-accent max-md:text-sm max-md:font-medium">
           {label}
           {!tg && shown.length > 1 ? ` · ${ct("chatc.pinbar.count", { i: i + 1, n: shown.length })}` : ""}
         </span>
-        <span className="block truncate text-sm">
+        <span className={`block truncate text-sm ${tg ? "max-md:text-fg-muted" : ""}`}>
           {pin.authorName}: {pin.preview ?? ct("chatc.pinbar.empty_preview")}
         </span>
       </span>
@@ -88,12 +89,14 @@ export function PinnedBar({
   const slide = phone ? (leaving ? "zk-tg-pin-out pointer-events-none" : appeared.current ? "zk-tg-pin-in" : "") : "";
   return (
     <>
-    <div data-pinned-bar {...(tg ? { "data-pinned-tg": true } : {})} {...(phone ? { style: tgMotionVars(["barSlideMs"]) as React.CSSProperties } : {})} className={`flex min-h-11 w-full items-center border-b border-border bg-surface-1 ${slide}`}>
-      <button type="button" aria-label={label} onClick={cycle} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-1 text-start hover:bg-surface-2">
+    <div data-pinned-bar {...(tg ? { "data-pinned-tg": true } : {})} {...(phone ? { style: tgMotionVars(["barSlideMs"]) as React.CSSProperties } : {})} className={`flex min-h-11 w-full items-center border-b border-border bg-surface-1 max-md:min-h-12 ${slide}`}>
+      <button type="button" aria-label={label} onClick={cycle} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 py-1 text-start hover:bg-surface-2 max-md:min-h-12 max-md:ps-[13px]">
         {body}
       </button>
       {tg ? (
         <>
+          {/* Android: several pins → the list button; exactly one → only the ✕ (36 wide, the bar's height) */}
+          {!phone || shown.length > 1 ? (
           <button
             type="button"
             data-pinned-list-open
@@ -103,17 +106,35 @@ export function PinnedBar({
           >
             <List aria-hidden="true" className="size-5" />
           </button>
+          ) : null}
           <PinsList open={listOpen} pins={shown} conversationId={conversationId} canUnpinAll={canUnpinAll} onClose={() => setListOpen(false)} onJump={onJump} />
         </>
       ) : null}
-      {phone && canUnpinAll && conversationId ? (
-        <button type="button" data-pinned-unpin="" aria-label={ct("tgmsg.pin.close")} onClick={() => unpin.ask(pin.id)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-fg-muted hover:bg-surface-2">
+      {phone && canUnpinAll && conversationId && shown.length === 1 ? (
+        <button type="button" data-pinned-unpin="" aria-label={ct("tgmsg.pin.close")} onClick={() => unpin.ask(pin.id)} className="inline-flex min-h-12 min-w-9 shrink-0 items-center justify-center text-fg-muted hover:bg-surface-2">
           <X aria-hidden="true" className="size-5" />
         </button>
       ) : null}
     </div>
     {unpin.dialog}
     </>
+  );
+}
+
+/**
+ * The mark at the start of the bar (Android, spec 12): a 3-wide vertical track of up to three segments over 32 px, the current pin's segment in the accent and the
+ * others at 30 %; the segment moves with the pin and fades over 250 ms. One pin is one whole segment.
+ */
+export function PinLine({ count, index }: { count: number; index: number }) {
+  const segs = Math.min(count, 3);
+  // the first (newest) pin is the first segment, the last the last one, any other the middle one
+  const active = index === 0 ? 0 : index === count - 1 ? segs - 1 : Math.min(1, segs - 1);
+  return (
+    <span aria-hidden="true" data-pin-line="" className="flex h-8 w-[3px] shrink-0 flex-col gap-[0.7px]">
+      {Array.from({ length: segs }, (_, k) => (
+        <span key={k} data-pin-seg={k === active ? "on" : "off"} className={`min-h-0 flex-1 rounded-full transition-colors duration-[250ms] ease-in-out motion-reduce:transition-none ${k === active ? "bg-accent" : "bg-accent/30"}`} />
+      ))}
+    </span>
   );
 }
 

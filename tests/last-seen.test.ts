@@ -33,7 +33,7 @@ describe("lastSeenText: minutes and hours, with the Arabic number forms", () => 
   const hoursAgo = (n: number) => new Date(at(now).getTime() - n * 3_600_000).toISOString();
 
   it("says «قبل دقيقة / دقيقتين / 3 دقايق … 11 دقيقة»", () => {
-    expect(text(minutesAgo(0), now)).toBe("آخر ظهور قبل دقيقة");
+    expect(text(minutesAgo(0), now)).toBe("آخر ظهور الآن");
     expect(text(minutesAgo(1), now)).toBe("آخر ظهور قبل دقيقة");
     expect(text(minutesAgo(2), now)).toBe("آخر ظهور قبل دقيقتين");
     expect(text(minutesAgo(3), now)).toBe("آخر ظهور قبل 3 دقايق");
@@ -52,8 +52,8 @@ describe("lastSeenText: minutes and hours, with the Arabic number forms", () => 
     expect(text(hoursAgo(6), now)).toBe("آخر ظهور اليوم 9:00 ص");
   });
 
-  it("a clock that runs ahead of the server is «قبل دقيقة», never a negative or empty phrase", () => {
-    expect(text("2026-10-31T12:05:00Z", now)).toBe("آخر ظهور قبل دقيقة");
+  it("a clock that runs ahead of the server is «الآن», never a negative or empty phrase", () => {
+    expect(text("2026-10-31T12:05:00Z", now)).toBe("آخر ظهور الآن");
   });
 });
 

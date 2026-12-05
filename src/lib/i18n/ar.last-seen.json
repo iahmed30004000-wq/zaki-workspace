@@ -1,6 +1,7 @@
 {
   "lastSeen.online": "متصل الآن",
   "lastSeen.unknown": "غير معروف",
+  "lastSeen.now": "آخر ظهور الآن",
   "lastSeen.minute.one": "آخر ظهور قبل دقيقة",
   "lastSeen.minute.two": "آخر ظهور قبل دقيقتين",
   "lastSeen.minute.few": "آخر ظهور قبل {n} دقايق",

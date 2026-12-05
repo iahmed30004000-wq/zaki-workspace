@@ -33,9 +33,9 @@ const iconButton = "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-
 
 /** The picture at the start of the header: the other person for a private chat, the topic's emoji in a circle for a topic. */
 function HeaderAvatar({ header }: { header: ConversationHeaderDto }) {
-  if (header.kind === "DM") return <Avatar name={header.title} src={header.peer?.avatarUrl ?? null} className="size-10 text-sm" />;
+  if (header.kind === "DM") return <Avatar name={header.title} src={header.peer?.avatarUrl ?? null} className="size-10 text-sm max-md:size-[42px]" />;
   return (
-    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-xl">
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-xl max-md:size-[42px]">
       {header.emoji ?? "💬"}
     </span>
   );
@@ -178,7 +178,7 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
       }
     >
       <Link href={chatHref.list} data-header-back="" aria-label={ct("chatc.back")} onClick={onLinkClick(chatHref.list)} className={`${iconButton} md:hidden`}>
-        <ArrowRight aria-hidden="true" className="size-5" />
+        <ArrowRight aria-hidden="true" className="size-5 max-md:size-6" />
       </Link>
       {/* S5.4: the picture, the name and the line under it are ONE block with ONE button stretched over all of it (a tap on any of them opens the info); the lock chip is its own button above it, so no button holds another */}
       <div data-header-identity className="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg">
@@ -197,21 +197,21 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
         <div className="pointer-events-none relative min-w-0 flex-1 text-start">
           {/* S5.5: «موثّق» next to the other person's name in a private chat (the plain title keeps its own shape for everybody else) */}
           {header.kind === "DM" && header.peer?.verified ? (
-            <h1 className="flex min-w-0 items-center gap-1 font-semibold leading-tight">
+            <h1 className="flex min-w-0 items-center gap-1 font-semibold leading-tight max-md:text-[17.5px] max-md:font-bold">
               <span className="truncate">{header.title}</span>
               <VerifiedBadge />
             </h1>
           ) : header.botFather ? (
             // «بوت فاذر»'s check mark, as Telegram's
-            <h1 className="flex min-w-0 items-center gap-1 font-semibold leading-tight">
+            <h1 className="flex min-w-0 items-center gap-1 font-semibold leading-tight max-md:text-[17.5px] max-md:font-bold">
               <span className="truncate">{header.title}</span>
               <VerifiedBadge />
             </h1>
           ) : (
-            <h1 className="truncate font-semibold leading-tight">{header.title}</h1>
+            <h1 className="truncate font-semibold leading-tight max-md:text-[17.5px] max-md:font-bold">{header.title}</h1>
           )}
           {channel || subtitle.privacy || subtitle.line ? (
-            <p data-header-subtitle className={`flex min-w-0 items-center gap-1.5 text-xs ${subtitle.typing ? "text-accent" : "text-fg-muted"}`}>
+            <p data-header-subtitle className={`flex min-w-0 items-center gap-1.5 text-xs max-md:text-[13.5px] ${subtitle.typing ? "text-accent" : "text-fg-muted"}`}>
               {channel && !subtitle.typing ? (
                 <span data-header-channel="" className="inline-flex shrink-0 items-center gap-1 font-medium text-accent">
                   <Megaphone aria-hidden="true" className="size-3.5" />
@@ -231,7 +231,7 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
         </div>
       </div>
       <button type="button" data-header-search aria-label={ct("chatui.pane.menu.search")} aria-expanded={a.searchOpen} onClick={a.searchOpen ? a.closeSearch : a.openSearch} className={iconButton}>
-        <Search aria-hidden="true" className="size-5" />
+        <Search aria-hidden="true" className="size-5 max-md:size-6" />
       </button>
       {header.assistantCall ? (
         <AssistantCallButton />
@@ -253,7 +253,7 @@ export function PaneHeader({ header, people, watch, system }: { header: Conversa
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" data-header-menu aria-label={ct("chatc.more")} className={iconButton}>
-            <MoreVertical aria-hidden="true" className="size-5" />
+            <MoreVertical aria-hidden="true" className="size-5 max-md:size-6" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

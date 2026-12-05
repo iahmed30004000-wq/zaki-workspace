@@ -65,6 +65,8 @@ export function lastSeenText(input: LastSeenInput): string {
 
   // a clock that runs ahead of the server is «just now», never a negative time
   const elapsed = Math.max(0, now.getTime() - at.getTime());
+  // Telegram: under a minute is «just now»
+  if (elapsed < MINUTE_MS) return word("lastSeen.now");
   if (elapsed < HOUR_MS) {
     const n = Math.max(1, Math.floor(elapsed / MINUTE_MS));
     return word(`lastSeen.minute.${arabicPlural(n)}`, { n });
