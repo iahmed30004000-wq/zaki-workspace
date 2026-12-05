@@ -1,12 +1,13 @@
 "use client";
 
 import React from "react";
-import { avatarHue, initials } from "@/lib/format";
+import { initials } from "@/lib/format";
+import { avatarGradient } from "@/lib/themes/avatar-slots";
 import { cn } from "@/lib/utils";
 
 /**
- * The person's circle: their picture when they uploaded one, their initials otherwise (with a
- * deterministic per-name hue). Only our own address is ever drawn (`/api/avatars/…`), never a
+ * The person's circle: their picture when they uploaded one, their initials otherwise on one of seven fixed
+ * gradients (`lib/themes/avatar-slots.ts`, chosen from `colorKey` — the id — so a rename keeps the colour; the name when no id is given). Only our own address is ever drawn (`/api/avatars/…`), never a
  * remote URL: a face that a colleague sees is a face this server holds.
  *
  * D1: when the picture FAILS (a 404, a broken file) the initials are drawn at once, and that address is not asked for again
@@ -18,8 +19,11 @@ export function Avatar({
   name,
   src,
   className,
+  colorKey,
 }: {
   name: string;
+  /** a stable key (the person's or the chat's id) that picks the gradient; the name when absent */
+  colorKey?: string;
   /** `/api/avatars/<id>?v=<file>` — null (or absent) draws the initials */
   src?: string | null;
   className?: string;
@@ -47,18 +51,14 @@ export function Avatar({
       </span>
     );
   }
-  const hue = avatarHue(name);
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-surface",
-        className,
-      )}
-      // dark enough that the white initials keep 4.5:1 on every hue (yellow-green is the hard one)
-      style={{ backgroundColor: `hsl(${hue}, 45%, 30%)` }}
+      className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-medium uppercase text-on-photo", className)}
+      // the letters are 37 % of the circle (Telegram: 19.4 at 54, 14.8 at 40): the disc is a size container and the letters read its smaller side
+      style={{ backgroundImage: avatarGradient(colorKey || name), containerType: "size" }}
     >
-      {initials(name)}
+      <span style={{ fontSize: "37cqmin", lineHeight: 1 }}>{initials(name)}</span>
     </span>
   );
 }

@@ -199,7 +199,7 @@ describe("the sheet", () => {
     const html = draw();
     expect(html).toContain("🎧");
     expect(html).toContain("bg-accent text-accent-fg"); // the saved chat's circle
-    expect(html).toContain("hsl("); // an avatar with initials draws its own hue
+    expect(html).toContain("linear-gradient("); // an avatar with initials draws one of the seven gradients
   });
 
   it("the saved chat is not offered inside the saved chat", () => {

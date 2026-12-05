@@ -236,5 +236,6 @@ export function avatarHue(name: string): number {
 export function initials(name: string): string {
   // the first letter or digit of each word: a word with none (the 🤖 of an agent, a bracket) gives no half of a character
   const letters = name.trim().split(/\s+/).flatMap((p) => p.match(/[\p{L}\p{N}]/u)?.[0] ?? []);
-  return letters.slice(0, 2).join("") || "?";
+  // Telegram: the first letter of the first word and of the LAST word; one word gives one letter
+  return (letters.length > 1 ? letters[0]! + letters[letters.length - 1]! : letters[0]) || "?";
 }

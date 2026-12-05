@@ -118,7 +118,7 @@ describe("the avatar", () => {
     markAvatarFailed(src);
     const m = html(React.createElement(Avatar, { name: "سلمى الأحمد", src }));
     expect(m).not.toContain("<img");
-    expect(m).toContain("hsl(");
+    expect(m).toContain("linear-gradient(");
   });
   it("never draws an address that is not ours", () => {
     expect(html(React.createElement(Avatar, { name: "x", src: "https://evil.example/a.png" }))).not.toContain("<img");
