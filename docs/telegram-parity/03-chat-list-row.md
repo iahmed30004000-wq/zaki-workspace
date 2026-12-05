@@ -5,10 +5,10 @@ No code is copied; only numeric facts and short behaviour descriptions with `pat
 
 Path shorthands used in every table:
 
-- `A:` = `/home/user/drklo/telegram/TMessagesProj/src/main/java/org/telegram/` (Android; dp = px at 1x; `AndroidUtilities.dp`)
-- `AR:` = `/home/user/drklo/telegram/TMessagesProj/src/main/` (resources: `res/`, `assets/`)
-- `K:` = `/home/user/morethanwords/tweb/src/` (Web K; 1rem = 16px)
-- `W:` = `/home/user/ajaxy/telegram-tt/src/` (Web A; 1rem = 16px)
+- `A:` = `DrKLO/Telegram:TMessagesProj/src/main/java/org/telegram/` (Android; dp = px at 1x; `AndroidUtilities.dp`)
+- `AR:` = `DrKLO/Telegram:TMessagesProj/src/main/` (resources: `res/`, `assets/`)
+- `K:` = `morethanwords/tweb:src/` (Web K; 1rem = 16px)
+- `W:` = `Ajaxy/telegram-tt:src/` (Web A; 1rem = 16px)
 
 Snapshot warning: the Android snapshot is the new "glass" UI generation and the Web K snapshot is the new rounded-column redesign. Numbers below describe THESE snapshots, not older releases.
 

@@ -4,9 +4,9 @@ Numbers read from the three open-source clients. A value that was not read is ma
 
 Path shorthands:
 
-- `A:` = `/home/user/drklo/telegram/TMessagesProj/src/main/java/org/telegram/` (Android; dp = px at 1x)
-- `K:` = `/home/user/morethanwords/tweb/src/` (Web K; 1rem = 16px)
-- `W:` = `/home/user/ajaxy/telegram-tt/src/` (Web A; 1rem = 16px)
+- `A:` = `DrKLO/Telegram:TMessagesProj/src/main/java/org/telegram/` (Android; dp = px at 1x)
+- `K:` = `morethanwords/tweb:src/` (Web K; 1rem = 16px)
+- `W:` = `Ajaxy/telegram-tt:src/` (Web A; 1rem = 16px)
 
 ## Which layout exists in the snapshot (stated first, as required)
 
