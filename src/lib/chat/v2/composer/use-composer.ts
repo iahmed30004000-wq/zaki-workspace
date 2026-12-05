@@ -318,7 +318,7 @@ export function useComposer(p: ComposerParams) {
     const outcome = await postChatMessage(conversationId, payload, undefined, queue ? SEND_TIMEOUT_MS : 0);
     if (outcome.kind === "sent") {
       onMessage(outcome.message);
-      playChatSound("sent");
+      if (outcome.message.silent !== true) playChatSound("sent");
       return;
     }
     if (queue && outcome.kind === "transient") return keep(queue, payload);
@@ -429,7 +429,7 @@ export function useComposer(p: ComposerParams) {
         void started.done.then((outcome) => {
           if (outcome.kind === "sent") {
             onMessage(outcome.message);
-            playChatSound("sent");
+            if (outcome.message.silent !== true) playChatSound("sent");
           }
         });
         return;
@@ -637,7 +637,7 @@ export function useComposer(p: ComposerParams) {
       // the job may have sent it a moment before (the answer then carries no message): nothing was sent by THIS action, so no sound
       if (answer?.message) {
         onMessage(answer.message);
-        playChatSound("sent");
+        if (answer.message.silent !== true) playChatSound("sent");
       }
     });
   }

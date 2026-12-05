@@ -9,7 +9,7 @@ import { DEFAULT_CHAT_SOUND_PREFS, loadChatSoundPrefs, saveChatSoundPrefs, type 
 import { previewChime } from "@/lib/chat/chime/player";
 
 /**
- * S5.1 — «نغمة الرسائل» in «الإعدادات ← الإشعارات»: which of the five tones a chat message makes, how loud, and «جرّب الصوت» (plays the chosen tone at the chosen volume). Kept on THIS
+ * S5.1 — «نغمة الرسائل» in «الإعدادات ← الإشعارات»: which of the six tones a chat message makes, how loud, and «جرّب الصوت» (plays the chosen tone at the chosen volume). Kept on THIS
  * device (`zk-chat-sound`, `src/lib/chat/chime/prefs.ts`). It needs no company switch: the page is the person's own; the tone is heard in the chats once the company turns `chatSounds` on
  * (the arrival sound of the open conversation uses it from then, and so does every other chat). The master switch «أصوات الدردشة» is the row above it.
  */

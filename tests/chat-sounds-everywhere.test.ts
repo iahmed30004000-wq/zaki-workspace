@@ -29,23 +29,23 @@ const read = (path: string) => readFileSync(path, "utf8");
  * «كل الرسائل / الذكر بس», all behind the company's switch `chatSounds` (OFF).
  */
 
-describe("the five tones: pure data, drawn by WebAudio, no sound files", () => {
-  it("there are exactly five, with unique ids, an Arabic label each, and the first is the default", () => {
-    expect(CHAT_TONES.map((t) => t.id)).toEqual(["bubble", "bell", "marimba", "taps", "chirp"]);
-    expect(new Set(CHAT_TONES.map((t) => t.id)).size).toBe(5);
-    expect(DEFAULT_CHAT_TONE).toBe("bubble");
+describe("the six tones: pure data, drawn by WebAudio, no sound files", () => {
+  it("there are exactly six, with unique ids, an Arabic label each, and the first is the default", () => {
+    expect(CHAT_TONES.map((t) => t.id)).toEqual(["duo", "bubble", "bell", "marimba", "taps", "chirp"]);
+    expect(new Set(CHAT_TONES.map((t) => t.id)).size).toBe(6);
+    expect(DEFAULT_CHAT_TONE).toBe("duo");
     for (const tone of CHAT_TONES) {
       expect(AR[tone.labelKey], tone.id).toMatch(/[؀-ۿ]/);
       expect(toneOf(tone.id)).toBe(tone);
     }
-    expect(CHAT_TONES.map((t) => AR[t.labelKey])).toEqual(["فقاعة", "جرس", "ماريمبا", "نقرتين", "زقزقة"]);
+    expect(CHAT_TONES.map((t) => AR[t.labelKey])).toEqual(["نغمتين", "فقاعة", "جرس", "ماريمبا", "نقرتين", "زقزقة"]);
   });
 
-  it("each lasts 150 to 450 ms, is quiet and made of audible notes", () => {
+  it("each lasts 150 ms to 1.1 s (the two-note chime about a second, the rest at most 450 ms), is quiet and made of audible notes", () => {
     for (const tone of CHAT_TONES) {
       const ms = toneLength(tone) * 1000;
       expect(ms, tone.id).toBeGreaterThanOrEqual(150);
-      expect(ms, tone.id).toBeLessThanOrEqual(450);
+      expect(ms, tone.id).toBeLessThanOrEqual(tone.id === "duo" ? 1100 : 450);
       expect(tone.notes.length).toBeGreaterThan(0);
       for (const n of tone.notes) {
         expect(n.hz).toBeGreaterThan(80);
@@ -60,11 +60,11 @@ describe("the five tones: pure data, drawn by WebAudio, no sound files", () => {
 
   it("they are clearly different from each other (not the same notes at another pitch)", () => {
     const shapes = CHAT_TONES.map((t) => JSON.stringify(t.notes.map((n) => [Math.round(n.hz), n.at, n.wave])));
-    expect(new Set(shapes).size).toBe(5);
+    expect(new Set(shapes).size).toBe(6);
   });
 
   it("an unknown id falls back to the default tone", () => {
-    expect(toneOf("nope" as never).id).toBe("bubble");
+    expect(toneOf("nope" as never).id).toBe("duo");
   });
 
   it("no sound file is added to the bundle for them", () => {
@@ -77,7 +77,7 @@ describe("the five tones: pure data, drawn by WebAudio, no sound files", () => {
 describe("the device's choices («zk-chat-sound»): pure parse, tolerant", () => {
   it("defaults: the first tone, a quiet volume, no topic chosen", () => {
     expect(CHAT_SOUND_KEY).toBe("zk-chat-sound");
-    expect(DEFAULT_CHAT_SOUND_PREFS).toEqual({ tone: "bubble", volume: 0.5, topics: {} });
+    expect(DEFAULT_CHAT_SOUND_PREFS).toEqual({ tone: "duo", volume: 0.5, topics: {} });
     expect(parseChatSoundPrefs(null)).toEqual(DEFAULT_CHAT_SOUND_PREFS);
     expect(parseChatSoundPrefs("{not json")).toEqual(DEFAULT_CHAT_SOUND_PREFS);
     expect(parseChatSoundPrefs("[]")).toEqual(DEFAULT_CHAT_SOUND_PREFS);
@@ -161,11 +161,11 @@ describe("who hears what: the rules of the spec", () => {
     expect(chimeFresh("not a date", 1_000)).toBe(false);
   });
 
-  it("two sounds never play within 600 ms", () => {
-    expect(CHIME_GAP_MS).toBe(600);
+  it("two chimes never play within a second", () => {
+    expect(CHIME_GAP_MS).toBe(1000);
     expect(chimeThrottled(null, 1000)).toBe(false);
-    expect(chimeThrottled(1000, 1599)).toBe(true);
-    expect(chimeThrottled(1000, 1600)).toBe(false);
+    expect(chimeThrottled(1000, 1999)).toBe(true);
+    expect(chimeThrottled(1000, 2000)).toBe(false);
   });
 });
 
@@ -295,16 +295,16 @@ describe("wiring (source text)", () => {
 });
 
 describe("the screens render", () => {
-  it("«نغمة الرسائل» draws the five tones, a volume slider and «جرّب الصوت»", () => {
+  it("«نغمة الرسائل» draws the six tones, a volume slider and «جرّب الصوت»", () => {
     const html = renderToStaticMarkup(createElement(I18nProvider as React.FC<{ initial: "ar"; children?: React.ReactNode }>, { initial: "ar" }, createElement(ChatSoundBlock)));
-    expect((html.match(/data-chat-tone="/g) ?? []).length).toBe(5);
+    expect((html.match(/data-chat-tone="/g) ?? []).length).toBe(6);
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('type="range"');
     expect(html).toContain("جرّب الصوت");
     expect(html).toContain("فقاعة");
     expect(html).toContain("زقزقة");
     // the first tone is the chosen one from the start
-    expect(html).toMatch(/aria-checked="true"[^>]*data-chat-tone="bubble"|data-chat-tone="bubble"[^>]*aria-checked="true"/);
+    expect(html).toMatch(/aria-checked="true"[^>]*data-chat-tone="duo"|data-chat-tone="duo"[^>]*aria-checked="true"/);
   });
 
   it("«صوت هالموضوع» is not drawn while the switch is off", () => {

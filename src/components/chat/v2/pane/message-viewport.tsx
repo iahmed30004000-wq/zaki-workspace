@@ -174,10 +174,10 @@ export function MessageViewport({ header, history, facts, people }: { header: Co
   React.useEffect(() => {
     if (!history.ready) return;
     const was = seen.current;
-    const sound = arrivalSoundOf({ previousNewestId: was.id, messages: history.messages, meId: facts.meId, hadNewer: was.hasNewer, hasNewer: history.hasNewer });
+    const sound = arrivalSoundOf({ previousNewestId: was.id, messages: history.messages, meId: facts.meId, hadNewer: was.hasNewer, hasNewer: history.hasNewer, muted: header.me.muted });
     if (sound) playChatSound(sound, undefined, arrivalTypeOf({ conversationKind: header.kind, messages: history.messages, meId: facts.meId }));
     seen.current = { id: history.messages.at(-1)?.id ?? null, hasNewer: history.hasNewer };
-  }, [history.messages, history.ready, history.epoch, history.hasNewer, facts.meId, header.kind]);
+  }, [history.messages, history.ready, history.epoch, history.hasNewer, facts.meId, header.kind, header.me.muted]);
 
   // ---- the jump buttons
   const unreadMentions = row?.mentionsUnread ?? 0;

@@ -7,7 +7,7 @@ import { resolveSound } from "@/lib/sound-library/resolve";
 import { SOUND_MIRROR_KEY, activeSoundChoices, readSoundMirror, saveSoundMirror, withSoundChoice } from "@/lib/sound-library/device";
 import { startChosenLoop, playChosenSound, resetSoundThrottle } from "@/lib/sound-library/play";
 import { chatPrefsPatchSchema, chatPrefsSchema, mergeChatPrefs, readChatPrefs, resolveChatPrefs } from "@/lib/chat/prefs";
-import { playChatSound, CHAT_SOUND_URLS } from "@/lib/chat/sounds";
+import { playChatSound, CHAT_SOUND_URLS, resetSoundGap } from "@/lib/chat/sounds";
 import { RING_SOUND_URL, startRing, startRingback } from "@/lib/calls/ring-sound";
 import { RINGBACK_NOTES, RING_PATTERNS } from "@/lib/calls/tones";
 import { AR } from "@/lib/i18n/dict";
@@ -57,6 +57,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   resetSoundThrottle();
+  resetSoundGap();
 });
 
 describe("the five events and what a choice may be", () => {
@@ -94,7 +95,7 @@ describe("our own sounds: notes drawn by WebAudio, no file", () => {
         const end = Math.max(...s.play.notes.map((n) => (n.at + n.dur) * 1000));
         expect(s.play.periodMs, s.id).toBeGreaterThan(end);
       } else {
-        expect(Math.max(...s.play.tone.notes.map((n) => n.at + n.dur)), s.id).toBeLessThanOrEqual(0.6);
+        expect(Math.max(...s.play.tone.notes.map((n) => n.at + n.dur)), s.id).toBeLessThanOrEqual(s.id.endsWith("duo") ? 1.1 : 0.6);
       }
     }
   });

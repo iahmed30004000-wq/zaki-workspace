@@ -234,7 +234,7 @@ describe("the review's fixes (source pins and pure helpers; each was a real find
   });
   it("«ابعت هلّق» plays the sent sound only when THIS action made a message", () => {
     const fn = engine.slice(engine.indexOf("function sendScheduledNow"), engine.indexOf("function deleteScheduled"));
-    expect(fn).toMatch(/if \(answer\?\.message\) \{\s*onMessage\(answer\.message\);\s*playChatSound\("sent"\);\s*\}/);
+    expect(fn).toMatch(/if \(answer\?\.message\) \{\s*onMessage\(answer\.message\);\s*if \(answer\.message\.silent !== true\) playChatSound\("sent"\);\s*\}/);
   });
   it("the bell note is written in the SAME transaction as FAILED (a restart cannot lose it), and the quota counts rows that were really made", () => {
     expect(service).toContain("pushNotificationInTx(tx,");
