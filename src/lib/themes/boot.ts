@@ -1,6 +1,7 @@
 import { DEVICE_PREFS_KEY } from "@/lib/device-prefs";
 import { FONT_SCALES } from "@/lib/chat/prefs";
 import { themeColorOf } from "@/lib/themes/palettes";
+import { WALLPAPER_ATTR, WALLPAPER_KEYS, WALLPAPER_STORAGE_KEY } from "@/lib/chat/wallpaper";
 import { THEME_COOKIE, isDarkTheme, systemTheme, type ThemeKey } from "@/lib/themes/registry";
 
 /**
@@ -18,7 +19,8 @@ import { THEME_COOKIE, isDarkTheme, systemTheme, type ThemeKey } from "@/lib/the
  * script follows the device live (`change` of the media query) and is also exposed as `window.__zkThemeBoot()` so the settings screen can re-run it at once.
  *
  * It also sets `--chat-font-scale` from the text size (the device's own override, else the person's) so a chosen size is right on the first paint, and
- * `data-fx-off` from «التأثيرات الحركية», so an effect switched off never plays once before the page is awake.
+ * `data-fx-off` from «التأثيرات الحركية», so an effect switched off never plays once before the page is awake, and the chat wallpaper this browser chose
+ * (`data-chat-wp`) from the device storage when the cookie that the server paints it from is gone.
  * Everything is in try/catch: a browser that refuses any of it simply keeps what the server painted.
  */
 export const BOOT_GLOBAL = "__zkThemeBoot";
@@ -39,6 +41,7 @@ export function bootData() {
     cookie: THEME_COOKIE,
     prefs: DEVICE_PREFS_KEY,
     scales: [...FONT_SCALES],
+    wp: { attr: WALLPAPER_ATTR, storage: WALLPAPER_STORAGE_KEY, keys: [...WALLPAPER_KEYS] },
     v1: { dark: pick({ dark: true, v2: false }), light: pick({ dark: false, v2: false }) },
     v2: { dark: pick({ dark: true, v2: true }), light: pick({ dark: false, v2: true }) },
   };
@@ -55,7 +58,7 @@ var step=typeof p.textSize==="number"?p.textSize:m.fontStep;
 if(typeof step==="number"&&D.scales[step]){h.style.setProperty("--chat-font-scale",String(D.scales[step]))}else{h.style.removeProperty("--chat-font-scale")}
 if(typeof m.fontPx==="number"&&m.fontPx>=12&&m.fontPx<=30){h.style.setProperty("--tg-font-px",m.fontPx+"px")}
 if(typeof m.bubbleRadius==="number"&&m.bubbleRadius>=0&&m.bubbleRadius<=17){h.style.setProperty("--tg-bubble-radius",m.bubbleRadius+"px")}
-if(m.wallpaper){h.setAttribute("data-chat-wallpaper-chosen","")}
+try{if(!h.getAttribute(D.wp.attr)){var w=localStorage.getItem(D.wp.storage);if(w&&D.wp.keys.indexOf(w)>-1)h.setAttribute(D.wp.attr,w)}}catch(e){}
 var off=p.effectsOff;if(off&&off.length&&off.join){h.setAttribute("data-fx-off",off.join(" "))}
 if(p.motionLevel==="min"||p.motionLevel==="max"){h.setAttribute("data-dk-motion",p.motionLevel)}
 if(c==="system"||(c===null&&(m.themeAuto===true||v2))){

@@ -10,6 +10,7 @@ import { DECOR_COOKIE, THEME_COOKIE, decorLevelOf, rootThemeAttributes, themeOf 
 import { themeColorOf } from "@/lib/themes/palettes";
 import { bootScript } from "@/lib/themes/boot";
 import { DIGITS_COOKIE, digitsOf } from "@/lib/digits";
+import { WALLPAPER_ATTR, WALLPAPER_COOKIE, parseWallpaperCookie, wallpaperCss } from "@/lib/chat/wallpaper";
 import { AR } from "@/lib/i18n/dict";
 
 /** The body face of every theme. */
@@ -62,6 +63,9 @@ export const metadata: Metadata = {
 /** C4.1: «تلقائي حسب الجهاز» and the text size, finished in the browser before the first paint (src/lib/themes/boot.ts). */
 const BOOT = bootScript();
 
+/** The chat wallpaper library as style rules (one place, `src/lib/chat/wallpaper-config.ts`): each option by its key on <html>, and the default of each look. */
+const WALLPAPER_RULES = wallpaperCss();
+
 /** The theme and decoration level this browser chose (cookies; anything unknown is the default). */
 function chosen() {
   const store = cookies();
@@ -69,6 +73,7 @@ function chosen() {
     theme: themeOf(store.get(THEME_COOKIE)?.value),
     decor: decorLevelOf(store.get(DECOR_COOKIE)?.value),
     digits: digitsOf(store.get(DIGITS_COOKIE)?.value),
+    wallpaper: parseWallpaperCookie(store.get(WALLPAPER_COOKIE)?.value),
   };
 }
 
@@ -88,13 +93,15 @@ export function generateViewport(): Viewport {
  * Dialogs and menus inherit it from <html>.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const { theme, decor, digits } = chosen();
+  const { theme, decor, digits, wallpaper } = chosen();
   const attrs = rootThemeAttributes(theme, decor);
   const className = [plex.variable, reem.variable, lalezar.variable, attrs.dark ? "dark" : ""].filter(Boolean).join(" ");
   return (
-    <html lang="ar" dir="rtl" data-theme={attrs["data-theme"]} data-decor={attrs["data-decor"]} data-digits={digits} className={className} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-theme={attrs["data-theme"]} data-decor={attrs["data-decor"]} data-digits={digits} {...(wallpaper ? { [WALLPAPER_ATTR]: wallpaper } : {})} className={className} suppressHydrationWarning>
       <body>
         <Providers theme={theme} decor={decor} digits={digits}>
+          {/* the chat wallpaper library as rules (the browser's choice is `data-chat-wp` on <html>) */}
+          <style id="zk-chat-wp" dangerouslySetInnerHTML={{ __html: WALLPAPER_RULES }} />
           {/* the first thing in the page: «تلقائي حسب الجهاز» (prefers-color-scheme) and the person's text size, before anything is drawn */}
           <script id="zk-boot" dangerouslySetInnerHTML={{ __html: BOOT }} />
           {children}

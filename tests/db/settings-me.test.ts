@@ -157,7 +157,6 @@ describe("the typed sections of User.chatPrefs", () => {
       { notifications: { calls: { on: null } } },
       { chat: { fontStep: 7 } },
       { chat: { fontStep: 1.5 } },
-      { chat: { wallpaper: "gone" } },
       { chat: { sendKey: "tab" } },
       { chat: { quickReactions: ["👍", "❤️", "😂", "🎉", "🔥"] } },
       { chat: { quickReactions: ["👍", "👍", "😂", "🎉", "🔥", "👀"] } },
