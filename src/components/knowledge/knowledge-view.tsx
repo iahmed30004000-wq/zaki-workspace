@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClipboardPaste, Plus, Settings } from "lucide-react";
 import { apiPost, ApiError } from "@/lib/api-client";
 import { foldForSearch } from "@/lib/search/arabic";
 import { CATEGORY_TEMPLATE } from "@/lib/cards/product-templates";
-import { fmtMoney } from "@/lib/cards/copy-text";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
@@ -16,15 +14,19 @@ import { Textarea } from "@/components/ui/textarea";
 import type { SheetList, SheetListItem } from "@/server/services/knowledge";
 import { KnowledgeSettingsCard } from "./knowledge-settings-card";
 import { stockWord } from "./sheet-view";
+import { ModeSwitcher } from "./display/mode-switcher";
+import { ProductsDisplay } from "./display/products-display";
+import { useDisplayMode } from "./display/use-display-mode";
 
 type Filter = "all" | "out" | "test" | "lacking";
 
 /**
  * «المنتجات» (Q1.1): the grid of the sheets by category with search, the chips «نفد» and «تيست», and for the editors «ناقص معلومات» and the two
  * ways to start a sheet — a blank one, or «الصقي كرت قديم» (an old Telegram card split into the fields). A reader who is not an editor only ever
- * gets the approved sheets: the server decides, this only draws what it was sent.
+ * gets the approved sheets: the server decides, this only draws what it was sent. The look of the list (cover-flow · grid · list) is the person's own
+ * choice, else the owner's default, else the cover-flow (Q1.4).
  */
-export function KnowledgeView({ initial }: { initial: SheetList }) {
+export function KnowledgeView({ initial, userId }: { initial: SheetList; userId: string }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const router = useRouter();
@@ -37,6 +39,7 @@ export function KnowledgeView({ initial }: { initial: SheetList }) {
   const [newCategory, setNewCategory] = useState("");
   const [paste, setPaste] = useState("");
   const [busy, setBusy] = useState(false);
+  const { mode, setMode } = useDisplayMode("products", userId, initial.display);
 
   const categories = useMemo(() => [...new Set(initial.sheets.map((s) => s.category).filter((c): c is string => !!c))], [initial.sheets]);
   const needle = foldForSearch(q).trim();
@@ -179,30 +182,12 @@ export function KnowledgeView({ initial }: { initial: SheetList }) {
       ) : null}
 
       {shown.length === 0 ? <p className="rounded-[14px] bg-surface-1 px-4 py-7 text-center text-sm text-fg-muted">{t(initial.sheets.length === 0 ? "knowledge.empty" : "knowledge.no_match")}</p> : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(186px,1fr))]">
-        {shown.map((s) => {
-          const stock = stockWord(s.stockStatus);
-          return (
-            <li key={s.id}>
-              <Link href={`/knowledge/${s.id}`} className="block h-full space-y-1.5 rounded-[14px] bg-surface-1 p-3 transition-shadow hover:shadow-card-hover">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[15.5px] font-bold">{s.name}</span>
-                  {stock ? <span className={`rounded-full px-2 py-0.5 text-xs ${stock === "out" ? "bg-danger/15 text-danger" : "bg-ok/15 text-ok"}`}>{t(stock === "out" ? "knowledge.stock.out" : "knowledge.stock.in")}</span> : null}
-                </div>
-                {s.category ? <p className="text-xs text-muted">{s.category}</p> : null}
-                {s.tagline ? <p className="text-sm">{s.tagline}</p> : null}
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  {s.price !== null ? <span className={s.stale ? "text-warn" : ""}>{`${fmtMoney(s.price)} ${s.currency ?? ""}${s.stale ? " ⚠️" : ""}`}</span> : <span className="text-warn">{t("knowledge.no_price_short")}</span>}
-                  {s.badges.includes("test") ? <span className="rounded-full bg-warn/15 px-2 text-warn">{t("knowledge.badge.test")}</span> : null}
-                  {s.missing ? <span className="rounded-full bg-danger/15 px-2 text-danger">{t("oms.missing")}</span> : null}
-                  {initial.canEdit && s.status !== "APPROVED" ? <span className="rounded-full border border-border px-2 text-muted">{t(`cards.status.${s.status}`)}</span> : null}
-                </div>
-                {s.gaps && s.gaps.length > 0 ? <p className="text-xs text-warn">{`${t("knowledge.lacks")}: ${s.gaps.map((g) => t(`knowledge.gap.${g}`)).join(" · ")}`}</p> : null}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {shown.length > 1 ? (
+        <div className="flex justify-end">
+          <ModeSwitcher place="products" mode={mode} onChange={setMode} />
+        </div>
+      ) : null}
+      {shown.length > 0 ? <ProductsDisplay sheets={shown} mode={mode} canEdit={initial.canEdit} /> : null}
     </div>
   );
 }

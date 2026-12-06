@@ -13,10 +13,10 @@ export const metadata = { title: getServerT().t("knowledge.title") };
  * told the page does not exist. The list is made by the service from the session (a reader who is not an editor gets only the approved sheets).
  */
 export default async function KnowledgePage() {
-  const { actor } = await pageActor();
+  const { user, actor } = await pageActor();
   if (actor.isExternal || !(await actorFeatureOn(actor, "knowledgeCards"))) notFound();
   const list = await listSheets(actor);
-  return <KnowledgeView initial={list} />;
+  return <KnowledgeView initial={list} userId={user.id} />;
 }
 
 export const dynamic = "force-dynamic";
