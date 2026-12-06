@@ -102,6 +102,7 @@ export function NotificationBell({ defaultOpen = false, variant = "bar" }: { def
         ref={buttonRef}
         type="button"
         aria-label={unread > 0 ? t("shell.inbox_unread", { count: unread }) : t("notif.title")}
+        title={rail ? t("notif.title") : undefined}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}

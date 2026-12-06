@@ -462,17 +462,6 @@
       --dk-column: 50vw;
     }
   }
-  /* the sections' cells are 72 high with a 36 picture only where the screen is tall enough to hold every place; shorter screens keep today's size */
-  @media (min-height: 940px) {
-    [data-shell="rail"] nav a {
-      min-height: 72px;
-      justify-content: center;
-    }
-    [data-shell="rail"] nav a > svg {
-      width: 36px;
-      height: 36px;
-    }
-  }
 }
 
 /* less movement: the device's wish, and the person's own switch in «التأثيرات الحركية» */
@@ -498,136 +487,70 @@
   }
 }
 
-/* the sections strip: never a scrollbar across or beside it, and on a short screen its cells and the tools under them stand closer, so every section stays on screen */
+/* ═════════ THE CLOSED RAIL (the narrowest one, 72): ICONS ONLY, one above the other, every cell the same square and the same distance from the next (the owner,
+   2026-12-06). The measures are rail-metrics.ts's, handed over as --rail-cell / --rail-icon / --rail-gap on the aside; no height changes them: a short window scrolls
+   the strip (`rail-scroll`), nothing is squeezed, shrunk or hidden to fit. The name of a cell is its tooltip (`title`) and its aria-label. ═════════ */
 @media (min-width: 768px) {
-  [data-shell="rail"] nav {
-    overflow-x: hidden;
-    scrollbar-width: none;
+  [data-shell="rail"] [data-shell="rail-scroll"] {
+    scrollbar-width: thin;
   }
-  [data-shell="rail"] nav::-webkit-scrollbar {
-    display: none;
+  [data-shell="rail"]:not([data-rail-open="true"]) :is(nav ul, [data-shell="rail-foot"], [data-shell="rail-tools"], [data-shell="rail-dock"], [data-shell="rail-head"]) {
+    gap: var(--rail-gap);
   }
-  @media (max-height: 899px) {
-    [data-shell="rail"] [data-brand-mark] {
-      width: 36px;
-      height: 36px;
-    }
-    [data-shell="rail"] > a {
-      margin-bottom: 2px;
-    }
-    [data-shell="rail"] nav ul {
-      gap: 0;
-    }
-    [data-shell="rail"] nav a {
-      min-height: 44px;
-      gap: 0;
-      padding-block: 3px 2px;
-    }
-    [data-shell="rail"] nav a > svg {
-      width: 20px;
-      height: 20px;
-    }
-    [data-shell="rail"] [data-shell="rail-foot"] {
-      gap: 0;
-      padding-top: 2px;
-    }
-    [data-shell="rail"] [data-shell="rail-tools"] {
-      gap: 0;
-    }
-    [data-shell="rail"] [data-shell="rail-tools"] :is(a, button) {
-      height: 36px;
-      min-height: 36px;
-      justify-content: center;
-      padding-block: 0;
-    }
-    /* the little words under the tools make way (a screen reader still reads them, and each button keeps its name) */
-    [data-shell="rail"] [data-shell="rail-tools"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+  /* the logo is a cell of the same square (its picture, a little smaller, in the middle) */
+  [data-shell="rail"]:not([data-rail-open="true"]) [data-shell="rail-head"] > a {
+    display: grid;
+    place-items: center;
+    width: var(--rail-cell);
+    height: var(--rail-cell);
   }
-  /*
-   * A SHORT window (the owner's report of 2026-12-05: the strip had to be scrolled to reach «الإشعارات» and the people). Nothing may need a scroll, so the strip
-   * is drawn in steps as the height shrinks, each one sized so that seven places plus the foot fit INSIDE the height it starts at (tests/rail-short-screen.test.ts adds it up):
-   *   under 740: the foot's cells (the roster, install, settings, the space, the avatar) are 36 high with their words gone, the places 40;
-   *   under 680: the places KEEP their word (11 px under an 18 px picture, 34 high; the owner, 2026-12-06) and the foot's cells are 30;
-   *   under 580: the foot's cells are 28 and the places 30 with a 10 px word, the last resort before the strip scrolls as it always could.
-   */
-  @media (max-height: 739px) {
-    [data-shell="rail"] nav a {
-      min-height: 40px;
-    }
-    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) {
-      height: 36px;
-      min-height: 36px;
-      padding-block: 0;
-      justify-content: center;
-    }
-    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+  /* the groups (logo and its button, the order button, the places, the foot) are one column: the same distance between them as between two cells */
+  [data-shell="rail"]:not([data-rail-open="true"]) [data-shell="rail-head"] {
+    margin-bottom: var(--rail-gap);
   }
-  /* under 680 the places KEEP their word (the owner, 2026-12-06: «كلمة تحت كل أيقونة»): a smaller picture and a smaller word make the cell 34 high; the foot's cells, which never had words here, are 30 */
-  @media (max-height: 679px) {
-    [data-shell="rail"] [data-brand-mark] {
-      width: 30px;
-      height: 30px;
-    }
-    [data-shell="rail"] [data-nav-order-toggle],
-    [data-shell="rail"] [data-nav-order-locked] {
-      width: 28px;
-      height: 28px;
-      min-height: 28px;
-    }
-    [data-shell="rail"] nav a {
-      min-height: 34px;
-      justify-content: center;
-      padding-block: 2px;
-    }
-    [data-shell="rail"] nav a > svg {
-      width: 18px;
-      height: 18px;
-    }
-    [data-shell="rail"] nav a > span:last-child:not(:first-child):not([class*="absolute"]) {
-      font-size: 11px;
-      line-height: 1.05;
-    }
-    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button) {
-      height: 30px;
-      min-height: 30px;
-    }
+  [data-shell="rail"]:not([data-rail-open="true"]) [data-shell="rail-foot"] {
+    padding-top: var(--rail-gap);
   }
-  @media (max-height: 579px) {
-    [data-shell="rail"] [data-shell="rail-foot"] :is(a, button),
-    [data-shell="rail"] [data-nav-order-toggle],
-    [data-shell="rail"] [data-nav-order-locked] {
-      height: 28px;
-      min-height: 28px;
-    }
-    /* the places still wear their word: 10 px under a 16 px picture */
-    [data-shell="rail"] nav a {
-      min-height: 30px;
-    }
-    [data-shell="rail"] nav a > svg {
-      width: 16px;
-      height: 16px;
-    }
-    [data-shell="rail"] nav a > span:last-child:not(:first-child):not([class*="absolute"]) {
-      font-size: 10px;
-    }
+  /* a cell: a square of --rail-cell with its picture in the middle and nothing else in the flow */
+  [data-shell="rail"]:not([data-rail-open="true"]) :is(nav a, [data-shell="rail-foot"] :is(a, button), [data-nav-order-toggle], [data-nav-order-locked]) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--rail-cell);
+    height: var(--rail-cell);
+    min-height: var(--rail-cell);
+    margin: 0 0 0 0;
+    padding: 0;
+    gap: 0;
+    flex-shrink: 0;
+  }
+  [data-shell="rail"]:not([data-rail-open="true"]) :is([data-nav-order-toggle], [data-nav-order-locked]) {
+    margin-bottom: var(--rail-gap);
+  }
+  [data-shell="rail"]:not([data-rail-open="true"]) :is(nav a, [data-shell="rail-foot"] :is(a, button)) > svg {
+    width: var(--rail-icon);
+    height: var(--rail-icon);
+  }
+  /* no word: it stays for a screen reader (and as the tooltip) but takes no room and touches nothing */
+  [data-shell="rail"]:not([data-rail-open="true"]) :is(nav a, [data-shell="rail-foot"] :is(a, button)) > span:last-child:not(:first-child):not([data-badge]):not([data-unread-badge]):not([class*="absolute"]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* the unread number sits ON the picture's corner and moves nothing (it is out of the flow) */
+  [data-shell="rail"]:not([data-rail-open="true"]) :is(nav a, [data-shell="rail-foot"] :is(a, button)) > :is([data-badge], [data-unread-badge]) {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    transform: none;
   }
 }
 
-/* ═════════ A5: the rail OPEN («الشريط الجانبي» that widens): every cell reads as a ROW, the icon first and the name beside it, from the start side. These come AFTER the short-screen rules
+/* ═════════ A5: the rail OPEN («الشريط الجانبي» that widens): every cell reads as a ROW, the icon first and the name beside it, from the start side. These come AFTER the closed rules
    above and carry one attribute more, so a short window does not take the names away: in a row they need no height. Closed, none of this applies. ═════════ */
 @media (min-width: 768px) {
   [data-shell="rail"][data-rail-open="true"] nav {
@@ -641,7 +564,7 @@
   [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) {
     width: 100%;
     height: auto;
-    min-height: 44px;
+    min-height: var(--rail-cell);
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
@@ -651,11 +574,11 @@
   }
   [data-shell="rail"][data-rail-open="true"] nav a > svg,
   [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button) > svg {
-    width: 24px;
-    height: 24px;
+    width: var(--rail-icon);
+    height: var(--rail-icon);
     flex-shrink: 0;
   }
-  /* the name: the sr-only squeeze of the short-screen steps is undone, and it never wraps while the width is still growing (the rail clips it) */
+  /* the name: the closed rule's hiding is undone, and it never wraps while the width is still growing (the rail clips it) */
   [data-shell="rail"][data-rail-open="true"] nav a > span:last-child:not(:first-child):not([class*="absolute"]),
   [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]),
   [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
@@ -673,23 +596,6 @@
     inset-inline-end: 10px;
     top: 50%;
     transform: translateY(-50%);
-  }
-  /* a short window: the rows stand closer (a row needs no more than its text) so nothing has to be scrolled */
-  @media (max-height: 739px) {
-    [data-shell="rail"][data-rail-open="true"] nav a,
-    [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button),
-    [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) {
-      min-height: 36px;
-      padding-block: 3px;
-    }
-  }
-  @media (max-height: 579px) {
-    [data-shell="rail"][data-rail-open="true"] nav a,
-    [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button),
-    [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) {
-      min-height: 30px;
-      padding-block: 1px;
-    }
   }
   /* dragging: the width follows the pointer, so no transition and no text selection */
   [data-shell="rail"][data-rail-dragging="true"] {

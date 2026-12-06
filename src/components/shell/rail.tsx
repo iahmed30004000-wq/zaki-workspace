@@ -15,7 +15,7 @@ import { NavOptions, NavOrderButton, SettingsDoor, useSettingsOneDoor } from "./
 import { SortableItem, SortableList } from "./nav-sort";
 import { PlaceBadge } from "./place-badge";
 import { RAIL_BADGE_POSITION, railCellClass } from "./rail-style";
-import { RAIL, clampRailWidth, railOpensAt } from "./rail-metrics";
+import { RAIL, RAIL_VARS, clampRailWidth, railOpensAt } from "./rail-metrics";
 import { SpaceSwitcher, type ShellSpace } from "./space-switcher";
 
 /**
@@ -140,7 +140,7 @@ export function Rail({
         data-shell="rail"
         data-rail-open={shown ? "true" : "false"}
         data-rail-dragging={dragWidth === null ? undefined : "true"}
-        style={dragWidth !== null ? { width: dragWidth } : open ? { width: RAIL.OPEN_PX } : undefined}
+        style={{ ...RAIL_VARS, ...(dragWidth !== null ? { width: dragWidth } : open ? { width: RAIL.OPEN_PX } : {}) }}
         className={cn(
           // 72 px closed (the width the tests and the old screens know); the inline width above takes over while it is open or dragged, and CLASS and NUMBER are one constant (rail-metrics.ts)
           "relative hidden h-full min-h-0 w-[72px] shrink-0 flex-col items-center overflow-x-hidden border-e border-border bg-surface-1 py-2 md:flex",
@@ -149,8 +149,10 @@ export function Rail({
           dragWidth !== null && "!transition-none",
         )}
       >
-        <div data-shell="rail-head" className={cn("mb-2 flex w-full shrink-0 items-center", shown ? "gap-2 px-3" : "justify-center gap-0.5")}>
-          <Link href={home} aria-label={brand} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {/* the strip scrolls when the window is too short for it (the edge below stays put): nothing is squeezed, shrunk or hidden to make it fit */}
+        <div data-shell="rail-scroll" className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto overflow-x-hidden overscroll-contain">
+        <div data-shell="rail-head" className={cn("mb-2 flex w-full shrink-0 items-center", shown ? "gap-2 px-3" : "flex-col gap-[var(--rail-gap)]")}>
+          <Link href={home} aria-label={brand} title={brand} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <span data-brand-mark aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
               <ZakiMark className="size-full" />
             </span>
@@ -171,17 +173,17 @@ export function Rail({
               onClick={() => onOpenChange?.(!open)}
               className={cn(
                 "grid shrink-0 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                // closed: a small button BESIDE the logo, so the head is exactly as tall as it was before the rail could open (the column's spacing is the old one)
-                shown ? "ms-auto size-8" : "size-6",
+                // closed: one more cell of the column, under the logo
+                shown ? "ms-auto size-8" : "size-[var(--rail-cell)]",
               )}
             >
-              {open ? <PanelRightClose aria-hidden="true" className={shown ? "size-5" : "size-4"} /> : <PanelRightOpen aria-hidden="true" className={shown ? "size-5" : "size-4"} />}
+              {open ? <PanelRightClose aria-hidden="true" className="size-5" /> : <PanelRightOpen aria-hidden="true" className="size-5" />}
             </button>
           ) : null}
         </div>
         {oneDoor ? <NavOrderButton orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} className="mb-1" /> : null}
 
-        <nav aria-label={t("shell.places")} data-tour="places" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-1">
+        <nav aria-label={t("shell.places")} data-tour="places" className="w-full flex-1 shrink-0 px-1">
           {editing && onReorder ? (
             <SortableList id="nav-places-rail" axis="vertical" entries={nav.places.map((place) => ({ id: place.key, label: t(place.labelKey) }))} onReorder={onReorder}>
               <ul aria-label={t("navorder.places_label")} className="flex flex-col items-center gap-0.5">
@@ -211,7 +213,7 @@ export function Rail({
                 const label = t(place.labelKey);
                 return (
                   <li key={place.key} className="flex w-full justify-center">
-                    <Link href={place.href} title={label} aria-current={ariaCurrent(active, place.href, pathname)} className={railCellClass(active)}>
+                    <Link href={place.href} title={label} aria-label={label} aria-current={ariaCurrent(active, place.href, pathname)} className={railCellClass(active)}>
                       <NavIcon icon={place.icon} className="size-6 shrink-0" />
                       <PlaceBadge count={badges[place.key]} place={place.key} className={RAIL_BADGE_POSITION} />
                       <span className="max-w-full break-words">{label}</span>
@@ -235,6 +237,7 @@ export function Rail({
           {oneDoor ? <SettingsDoor variant={shown ? "sidebar" : "rail"} pathname={pathname} /> : <NavOptions variant="rail" orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} settingsHref={settingsHref} />}
           <SpaceSwitcher variant={shown ? "sidebar" : "rail"} isGuest={isGuest} current={space} canOverview={canOverview} showCounts />
           <AvatarMenu user={user} rank={rank} variant={shown ? "sidebar" : "rail"} />
+        </div>
         </div>
         {resizable ? (
           // the edge that faces the page: drag it to open or close, click it to toggle (the button above does the same); a separator for the keyboard
