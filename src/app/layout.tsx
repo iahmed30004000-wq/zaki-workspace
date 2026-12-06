@@ -11,7 +11,7 @@ import { themeColorOf } from "@/lib/themes/palettes";
 import { bootScript } from "@/lib/themes/boot";
 import { DIGITS_COOKIE, digitsOf } from "@/lib/digits";
 import { WALLPAPER_ATTR, WALLPAPER_COOKIE, parseWallpaperCookie, wallpaperCss } from "@/lib/chat/wallpaper";
-import { AR } from "@/lib/i18n/dict";
+import { appName } from "@/lib/i18n/app-name";
 
 /** The body face of every theme. */
 const plex = IBM_Plex_Sans_Arabic({
@@ -50,8 +50,8 @@ const lalezar = Lalezar({
   variable: "--font-lalezar",
 });
 
-/** The name of the app: `app.name` of the dictionary, the one place that holds it (the fallback only satisfies the type of an index read). */
-const APP_NAME = AR["app.name"] ?? "Zaki Team";
+/** The name of the app: `app.name` of the dictionary, the one place that holds it (no name of its own here: a missing one stops the build). */
+const APP_NAME = appName();
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
