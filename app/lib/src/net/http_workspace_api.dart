@@ -1,0 +1,121 @@
+import 'dart:convert';
+
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+
+import '../config/app_config.dart';
+import '../i18n/i18n.dart';
+import 'api_result.dart';
+import 'models.dart';
+import 'workspace_api.dart';
+
+/// The name of the site's session cookie (src/server/session.ts `COOKIE_NAME`).
+const String sessionCookieName = 'zaki_session';
+
+/// The headers every request carries — pure, so a test can pin them. `Origin`: the site's guard lets a write through only when it comes from the site
+/// itself; the app says so, like the website's own pages do.
+Map<String, String> appHeaders(AppConfig config, String userAgent) => <String, String>{
+      'Origin': config.origin,
+      'Accept-Language': 'ar',
+      'Accept': 'application/json',
+      'User-Agent': userAgent,
+    };
+
+String userAgentOf(String version, String os) => 'ZakiApp/$version (Flutter; $os)';
+
+/// The real network: Dio with the cookie jar (encrypted on the phone in the app). Answers are read as text and decoded here, so what the app does
+/// with a malformed answer is ours, not the library's.
+class HttpWorkspaceApi implements WorkspaceApi {
+  HttpWorkspaceApi({required this.config, required this.jar, required String userAgent, HttpClientAdapter? adapter})
+      : _dio = Dio(BaseOptions(
+          baseUrl: config.baseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 30),
+          responseType: ResponseType.plain,
+          validateStatus: (_) => true,
+          headers: appHeaders(config, userAgent),
+        )) {
+    if (adapter != null) _dio.httpClientAdapter = adapter;
+    _dio.interceptors.add(CookieManager(jar));
+  }
+
+  final AppConfig config;
+  final CookieJar jar;
+  final Dio _dio;
+
+  Uri get _base => Uri.parse(config.baseUrl);
+
+  /// Runs one request and turns every way it can fail into an [ApiFailure] with an Arabic sentence. Never throws.
+  Future<ApiResult<Map<String, dynamic>>> _call(Future<Response<String>> Function() request) async {
+    try {
+      final res = await request();
+      final status = res.statusCode ?? 0;
+      if (status >= 400 || status == 0) return Err(failureOf(status, res.data));
+      final raw = res.data;
+      if (raw == null || raw.isEmpty) return const Ok(<String, dynamic>{});
+      final decoded = jsonDecode(raw);
+      return Ok(decoded is Map<String, dynamic> ? decoded : <String, dynamic>{});
+    } on FormatException {
+      return Err(ApiFailure(tr('appshell.net.unreadable'), key: 'PARSE'));
+    } on DioException catch (e) {
+      return Err(_connectionFailure(e));
+    }
+  }
+
+  ApiFailure _connectionFailure(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return offlineFailure('appshell.net.slow');
+      case DioExceptionType.connectionError:
+        return offlineFailure('appshell.net.offline');
+      default:
+        return offlineFailure('appshell.net.no_server');
+    }
+  }
+
+  Future<ApiResult<void>> _ok(Future<Response<String>> Function() request) async {
+    final r = await _call(request);
+    return switch (r) { Ok() => const Ok<void>(null), Err(:final failure) => Err<void>(failure) };
+  }
+
+  @override
+  Future<ApiResult<LoginResult>> login(String identifier, String password) async {
+    final r = await _call(() => _dio.post<String>('/api/auth/login', data: jsonEncode({'identifier': identifier.trim(), 'password': password}), options: _json));
+    return switch (r) { Ok(:final value) => Ok(LoginResult.fromJson(value)), Err(:final failure) => Err(failure) };
+  }
+
+  @override
+  Future<ApiResult<Me>> me() async {
+    final r = await _call(() => _dio.get<String>('/api/me'));
+    return switch (r) {
+      Ok(:final value) => Ok(Me.fromJson((value['user'] is Map<String, dynamic>) ? value['user'] as Map<String, dynamic> : <String, dynamic>{})),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  @override
+  Future<ApiResult<void>> changePassword(String currentPassword, String newPassword) =>
+      _ok(() => _dio.post<String>('/api/me/password', data: jsonEncode({'currentPassword': currentPassword, 'newPassword': newPassword}), options: _json));
+
+  @override
+  Future<ApiResult<void>> acceptNotice() => _ok(() => _dio.post<String>('/api/me/transparency', data: jsonEncode({'accept': true}), options: _json));
+
+  @override
+  Future<ApiResult<void>> logout() => _ok(() => _dio.post<String>('/api/auth/logout', data: jsonEncode(<String, String>{}), options: _json));
+
+  @override
+  Future<ApiResult<void>> sendClientErrors(List<Map<String, Object?>> reports) =>
+      _ok(() => _dio.post<String>('/api/client-errors', data: jsonEncode({'reports': reports}), options: _json));
+
+  @override
+  Future<bool> hasSession() async => (await jar.loadForRequest(_base)).any((c) => c.name == sessionCookieName && c.value.isNotEmpty);
+
+  @override
+  Future<void> clearSession() => jar.deleteAll();
+
+  static final Options _json = Options(contentType: Headers.jsonContentType);
+}

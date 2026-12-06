@@ -1,0 +1,29 @@
+/// The two builds of the app: `next` («زاكي — تجريبي») installs BESIDE the real app under its own id until the owner switches (F7); `prod` is the real one.
+enum Flavor { next, prod }
+
+/// What a build knows about itself: its flavour and the one address it talks to. The address is the site's (https), or a local copy for development
+/// (`--dart-define=BASE_URL=http://10.0.2.2:3000`). It never carries a path, a query or a trailing slash.
+class AppConfig {
+  const AppConfig({required this.flavor, required this.baseUrl});
+
+  static const String defaultBaseUrl = 'https://workspace.zakiai.io';
+
+  final Flavor flavor;
+  final String baseUrl;
+
+  bool get isNext => flavor == Flavor.next;
+
+  /// The origin the site's guard wants on every write (`Origin: <baseUrl>`): the app says it comes from the site itself, as the website's own pages do.
+  String get origin => baseUrl;
+
+  static AppConfig forFlavor(Flavor flavor, {String? baseUrl}) => AppConfig(flavor: flavor, baseUrl: normalizeBase(baseUrl ?? defaultBaseUrl));
+
+  /// `https://host/` → `https://host`; anything that is not an http(s) address with a host is refused.
+  static String normalizeBase(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) {
+      throw ArgumentError.value(raw, 'baseUrl', 'must be an http(s) address');
+    }
+    return '${uri.scheme}://${uri.authority}';
+  }
+}

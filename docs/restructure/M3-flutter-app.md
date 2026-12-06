@@ -21,7 +21,8 @@ Flutter stable + Dart · Riverpod · go_router · an HTTP client with an encrypt
 
 | Phase | Content | Done when |
 |---|---|---|
-| F0 Foundation | `app/` Flutter project, `next`/`prod` flavours, CI, sign-in + onboarding, theme/RTL/fonts, lock, crash reports, platform pieces moved in | builds in CI, signs in on the emulator against a local copy, opens offline |
+| F0 Foundation | `app/` Flutter project, `next`/`prod` flavours, CI, sign-in + onboarding, theme/RTL/fonts, lock, crash reports | builds in CI, signs in on the emulator against a local copy, opens offline |
+| F0b Platform pieces | the live line service, notifier, call ring, boot/decline receivers moved into the Flutter host and driven by a method channel (split from F0: they are Android code that only a real phone can prove) | the phone keeps its live line and notifications as the Kotlin app does |
 | F1a Chat: list and conversation | list, folders, read and send, offline outbox, reply/edit/delete, read marks | list and bubble numbers match the parity files by measurement; an offline send arrives once |
 | F1b Chat: attachments | photos, files, voice, round video, emoji/stickers/GIF, albums | an upload resumes after a lost connection |
 | F1c Chat: menus and groups | long-press menu with reactions, select/forward, pins/archive, spaces/topics/groups/bots, search | every chat feature of the web exists on the phone |

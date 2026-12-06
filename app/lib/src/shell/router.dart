@@ -1,0 +1,54 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../auth/onboarding_screen.dart';
+import '../auth/session.dart';
+import '../auth/sign_in_screen.dart';
+import '../home/home_screen.dart';
+import '../providers.dart';
+import 'splash.dart';
+
+/// Which address a person may be on, by where they stand. Pure: a test pins every row.
+String? gateRedirect(Gate gate, String location) {
+  const splash = '/splash';
+  const signIn = '/sign-in';
+  const onboarding = '/onboarding';
+  const home = '/';
+  switch (gate) {
+    case Gate.starting:
+      return location == splash ? null : splash;
+    case Gate.signedOut:
+      return location == signIn ? null : signIn;
+    case Gate.onboarding:
+      return location == onboarding ? null : onboarding;
+    case Gate.inside:
+      return (location == splash || location == signIn || location == onboarding) ? home : null;
+  }
+}
+
+/// The router follows the session: every change of the gate re-decides the address. The screen's name goes to the crash store (the one piece of context a stack lacks).
+final routerProvider = Provider<GoRouter>((ref) {
+  final changes = ValueNotifier<int>(0);
+  ref.listen<SessionState>(sessionProvider, (previous, next) {
+    if (previous?.gate != next.gate) changes.value++;
+  });
+  ref.onDispose(changes.dispose);
+  final router = GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: changes,
+    redirect: (context, state) {
+      final location = state.uri.path;
+      ref.read(crashStoreProvider).currentScreen = location;
+      return gateRedirect(ref.read(sessionProvider).gate, location);
+    },
+    routes: <RouteBase>[
+      GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+      GoRoute(path: '/sign-in', builder: (context, state) => const SignInScreen()),
+      GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
+      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
