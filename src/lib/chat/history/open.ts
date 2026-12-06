@@ -22,12 +22,41 @@ export interface OpenOptions {
   current?: () => boolean;
 }
 
+/**
+ * A1 — THE FAST OPENING: a conversation whose newest window is already in the cache (kept on the device, or read a moment ago) opens from it, in
+ * the same frame, with no grey placeholder and no wait for the server; the sync feed keeps the window current. Pure and synchronous, so the screen
+ * can ask it while it renders.
+ *
+ *   `?m=` message already held            → that message
+ *   windows do not reach the newest       → null (the server is asked, as before)
+ *   nothing unread                        → the newest message
+ *   `unreadHint` unread messages          → the first unread one is counted from the newest end of the window (the server's own rule: not mine,
+ *                                           not deleted, not a system line); a window too short to hold them all is null (the server is asked)
+ *   unreadHint unknown                    → null
+ */
+export function openFromCache(qc: QueryClient, conversationId: string, opts: { unreadHint: number | null; messageId?: string | null }): Landing | null {
+  const held = qc.getQueryData<MessagesData>(chatKeys.messages(conversationId));
+  if (opts.messageId) return hasMessage(held, opts.messageId) ? { kind: "message", messageId: opts.messageId } : null;
+  if (!held || !reachesNewest(held)) return null;
+  if (opts.unreadHint === 0) return NEWEST;
+  if (opts.unreadHint === null || opts.unreadHint < 0) return null;
+  const messages = held.pages.flatMap((page) => page.messages);
+  let seen = 0;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (!m || m.mine || m.deleted || m.kind === "SYSTEM") continue;
+    seen += 1;
+    if (seen === opts.unreadHint) return { kind: "unread", messageId: m.id };
+  }
+  return null;
+}
+
 export async function resolveOpening(qc: QueryClient, conversationId: string, opts: OpenOptions): Promise<Landing | null> {
   const { current } = opts;
-  const held = () => qc.getQueryData<MessagesData>(chatKeys.messages(conversationId));
+  const fast = openFromCache(qc, conversationId, opts);
+  if (fast) return fast;
 
   if (opts.messageId) {
-    if (hasMessage(held(), opts.messageId)) return { kind: "message", messageId: opts.messageId };
     try {
       if (!(await showAround(qc, conversationId, opts.messageId, current))) return null;
       return { kind: "message", messageId: opts.messageId };
@@ -35,10 +64,10 @@ export async function resolveOpening(qc: QueryClient, conversationId: string, op
       // a message that is not there (deleted, purged, another conversation's): the conversation opens the normal way
       if (!isNotFound(e)) throw e;
     }
+    // the link failed: the conversation opens the normal way, from the cache when it can
+    const plain = openFromCache(qc, conversationId, { unreadHint: opts.unreadHint });
+    if (plain) return plain;
   }
-
-  // nothing unread, and the windows reach the newest message: it opens from the cache at once (the sync feed keeps it current)
-  if (opts.unreadHint === 0 && reachesNewest(held())) return NEWEST;
 
   const newest = await fetchWindow(qc, conversationId, LATEST);
   const rule = landingRule(newest);

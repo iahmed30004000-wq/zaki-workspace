@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { reachesNewest } from "@/lib/chat/cache/pages";
 import { useChatMessages, useChatRow } from "@/lib/chat/cache/selectors";
@@ -8,7 +8,7 @@ import { trimMessages } from "@/lib/chat/cache/trim";
 import { nextLoad, type ScrollMetrics } from "@/lib/chat/history/edges";
 import { backToNewest, jumpToMessage, JumpSignals, type JumpOutcome } from "@/lib/chat/history/jump";
 import { separatorBefore, type Landing } from "@/lib/chat/history/landing";
-import { resolveOpening } from "@/lib/chat/history/open";
+import { openFromCache, resolveOpening } from "@/lib/chat/history/open";
 import type { MessagesData } from "@/lib/chat/cache/types";
 import { chatKeys } from "@/lib/chat/cache/keys";
 
@@ -51,6 +51,8 @@ export interface ConversationHistory {
   fetchNewer: () => Promise<void>;
 }
 
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function useConversationHistory(conversationId: string | null, opts: { around?: string | null } = {}): ConversationHistory {
   const qc = useQueryClient();
   const around = opts.around ?? null;
@@ -77,7 +79,7 @@ export function useConversationHistory(conversationId: string | null, opts: { ar
   const view = useRef<{ firstVisible: string | null; hasOlder: boolean; hasNewer: boolean; fetchingOlder: boolean; fetchingNewer: boolean }>({ firstVisible: null, hasOlder: false, hasNewer: false, fetchingOlder: false, fetchingNewer: false });
   const asking = useRef({ older: false, newer: false });
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     // a conversation that was opened before is opened again from the start (what `opened` says about it is old), and nothing the
     // screen reported about the last one is about this one
     setOpened((o) => (o && o.id !== conversationId ? null : o));
@@ -89,6 +91,19 @@ export function useConversationHistory(conversationId: string | null, opts: { ar
     const run = ++runs.current;
     const current = () => alive && runs.current === run && activeId.current === id;
     openedAround.current = around;
+    // A1: the window is in the cache already: open in this very commit (before the first paint), nothing is waited for
+    const instant = openFromCache(qc, id, { unreadHint: unreadHint.current, messageId: around });
+    if (instant) {
+      setFailed(null);
+      setOpened({ id, landing: instant });
+      setEpoch((n) => n + 1);
+      if (instant.kind === "newest") signals.scrollToNewest();
+      else signals.scrollToMessage(instant.messageId, instant.kind === "unread" ? "start" : "center", { highlight: instant.kind === "message" });
+      return () => {
+        alive = false;
+        signals.reset();
+      };
+    }
     resolveOpening(qc, id, { unreadHint: unreadHint.current, messageId: around, current }).then(
       (landing) => {
         if (!landing || !current()) return;
@@ -110,7 +125,9 @@ export function useConversationHistory(conversationId: string | null, opts: { ar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qc, conversationId, attempt, signals]);
 
-  const ready = !!conversationId && opened?.id === conversationId;
+  // A1: until the opening above has been applied, a conversation the cache can open is ALREADY ready in the first render, so no placeholder is ever drawn for it
+  const instantLanding = conversationId && opened?.id !== conversationId && !(failed && failed.id === conversationId) ? openFromCache(qc, conversationId, { unreadHint: unreadHint.current, messageId: around }) : null;
+  const ready = !!conversationId && (opened?.id === conversationId || instantLanding !== null);
   readyRef.current = ready;
   // the messages query is only mounted once the opening has put its window in the cache: nothing is asked for twice
   const m = useChatMessages(ready ? conversationId : null);
@@ -194,7 +211,7 @@ export function useConversationHistory(conversationId: string | null, opts: { ar
     setAttempt((n) => n + 1);
   }, []);
 
-  const landing = ready ? (opened?.landing ?? null) : null;
+  const landing = ready ? (opened?.id === conversationId ? opened.landing : instantLanding) : null;
   return {
     ready,
     error: failed && failed.id === conversationId ? failed.error : null,

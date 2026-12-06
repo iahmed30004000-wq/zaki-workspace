@@ -4,7 +4,7 @@ import { chatKeys } from "@/lib/chat/cache/keys";
 import { reachesNewest } from "@/lib/chat/cache/pages";
 import { LATEST, type MessagesData } from "@/lib/chat/cache/types";
 import { landingRule, separatorBefore } from "@/lib/chat/history/landing";
-import { resolveOpening } from "@/lib/chat/history/open";
+import { openFromCache, resolveOpening } from "@/lib/chat/history/open";
 import { chatRuntimeOf } from "@/lib/chat/cache/runtime";
 import { clientWithRuntime, makeConversation, serve, stubServer } from "./chat-history-model.test";
 
@@ -133,12 +133,12 @@ describe("opening a conversation", () => {
     expect(reachesNewest(data(qc)!)).toBe(true);
   });
 
-  it("a cached conversation with unread messages still asks the server (the cache cannot know which message is the first unread)", async () => {
+  it("a cached conversation with unread messages opens at once too (A1): the first unread is counted from the newest end, no request at all", async () => {
     const asked = stubServer(() => all, { firstUnreadId: () => all[395]!.id });
     const qc = clientWithRuntime();
     qc.setQueryData<MessagesData>(chatKeys.messages("c1"), { pages: [serve(all, LATEST)], pageParams: [LATEST] });
     expect(await resolveOpening(qc, "c1", { unreadHint: 5 })).toEqual({ kind: "unread", messageId: all[395]!.id });
-    expect(asked).toHaveLength(1);
+    expect(asked).toEqual([]);
   });
 
   it("the first unread message vanished between the two requests (404): fall back to the newest window, never an error screen", async () => {
@@ -180,5 +180,43 @@ describe("opening a conversation", () => {
     const qc = clientWithRuntime();
     await expect(resolveOpening(qc, "c1", { unreadHint: 3 })).rejects.toBeTruthy();
     expect(data(qc)).toBeUndefined();
+  });
+});
+
+describe("A1 — openFromCache: the opening that needs no server, decided in one synchronous step", () => {
+  const held = (qc: QueryClient, messages = all) => qc.setQueryData<MessagesData>(chatKeys.messages("c1"), { pages: [serve(messages, LATEST)], pageParams: [LATEST] });
+
+  it("nothing cached → null (the server is asked, as before)", () => {
+    expect(openFromCache(clientWithRuntime(), "c1", { unreadHint: 0 })).toBeNull();
+  });
+
+  it("the unread count skips my own messages, deleted ones and system lines, exactly as the server's firstUnreadId does", () => {
+    const mixed = makeConversation(60, 1, (i) => (i === 59 ? { mine: true } : i === 58 ? { deleted: true, body: null } : i === 57 ? { kind: "SYSTEM" as const, body: null } : {}));
+    const qc = clientWithRuntime();
+    held(qc, mixed);
+    // from the end: 59 mine, 58 deleted, 57 system are not counted; 56 is the 1st unread, 55 the 2nd, 54 the 3rd
+    expect(openFromCache(qc, "c1", { unreadHint: 1 })).toEqual({ kind: "unread", messageId: mixed[56]!.id });
+    expect(openFromCache(qc, "c1", { unreadHint: 3 })).toEqual({ kind: "unread", messageId: mixed[54]!.id });
+  });
+
+  it("more unread than the window holds → null: the server decides where to land", () => {
+    const qc = clientWithRuntime();
+    held(qc);
+    expect(openFromCache(qc, "c1", { unreadHint: 51 })).toBeNull();
+    expect(openFromCache(qc, "c1", { unreadHint: null })).toBeNull();
+  });
+
+  it("a window that does not reach the newest message is never opened from the cache", () => {
+    const qc = clientWithRuntime();
+    qc.setQueryData<MessagesData>(chatKeys.messages("c1"), { pages: [serve(all, { kind: "around", id: all[50]!.id })], pageParams: [{ kind: "around", id: all[50]!.id }] });
+    expect(openFromCache(qc, "c1", { unreadHint: 0 })).toBeNull();
+    expect(openFromCache(qc, "c1", { unreadHint: 2 })).toBeNull();
+  });
+
+  it("a link (?m=) is served from the cache only when that message is in it", () => {
+    const qc = clientWithRuntime();
+    held(qc);
+    expect(openFromCache(qc, "c1", { unreadHint: 0, messageId: all[399]!.id })).toEqual({ kind: "message", messageId: all[399]!.id });
+    expect(openFromCache(qc, "c1", { unreadHint: 0, messageId: all[5]!.id })).toBeNull();
   });
 });
