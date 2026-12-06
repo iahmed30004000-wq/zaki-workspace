@@ -49,10 +49,13 @@ const lalezar = Lalezar({
   variable: "--font-lalezar",
 });
 
+/** The name of the app: `app.name` of the dictionary, the one place that holds it (the fallback only satisfies the type of an index read). */
+const APP_NAME = AR["app.name"] ?? "Zaki Team";
+
 export const metadata: Metadata = {
-  title: { default: AR["app.name"], template: `%s · ${AR["app.name"]}` },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "مساحة عمل فريقك: المهام والمشاريع والدردشة والملفات في مكان واحد.",
-  appleWebApp: { capable: true, title: AR["app.name"], statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false, address: false, email: false, date: false },
 };
 
