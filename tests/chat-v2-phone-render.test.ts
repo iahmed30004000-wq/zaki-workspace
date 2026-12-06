@@ -224,7 +224,7 @@ describe("the conversation screen's box", () => {
 
   it("the composer owns the home-indicator inset and drops it while the keyboard covers that corner; the header owns the notch", () => {
     const host = read("src/components/chat/v2/pane/seams/composer-host.tsx");
-    expect(host).toContain("pb-[calc(0.75rem+env(safe-area-inset-bottom))] group-data-[keyboard=open]/phone:pb-3 md:pb-3");
+    expect(host).toContain("pb-[calc(0.75rem+env(safe-area-inset-bottom))] group-data-[keyboard=open]/phone:pb-3 [html[data-keyboard=open]_&]:pb-3 md:pb-3");
     expect(host.match(/className=\{FOOTER_CLASS/g)?.length).toBe(2);
     const header = read("src/components/chat/v2/pane/pane-header.tsx");
     expect(header).toContain("pt-[env(safe-area-inset-top)] md:px-3 md:pt-0");
