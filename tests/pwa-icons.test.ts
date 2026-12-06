@@ -86,6 +86,24 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     for (const [x, y] of [[0, 0], [511, 0], [0, 511], [511, 511]] as const) expect(channel(img, x, y, 3), `corner ${x},${y}`).toBe(255);
   });
 
+  it("the corners carry no outline: the pale arc of the old rounded tile (radius 116) is gone, along the whole arc of all four corners", async () => {
+    const img = await raster(LOGO);
+    const R = 116;
+    const centres: [number, number][] = [[R, R], [512 - R, R], [R, 512 - R], [512 - R, 512 - R]];
+    let worst = 0;
+    for (const [cx, cy] of centres) {
+      const sx = cx < 256 ? -1 : 1;
+      const sy = cy < 256 ? -1 : 1;
+      for (let deg = 3; deg < 90; deg += 3) {
+        const a = (deg * Math.PI) / 180;
+        const at = (d: number, c: number) => channel(img, Math.min(511, Math.max(0, Math.round(cx + sx * Math.cos(a) * d))), Math.min(511, Math.max(0, Math.round(cy + sy * Math.sin(a) * d))), c);
+        // the pixel ON the arc against the pixels a few steps outside and inside it: a clean field changes slowly, an outline jumps
+        for (const c of [0, 1, 2]) worst = Math.max(worst, Math.abs(at(R, c) - at(R + 8, c)), Math.abs(at(R, c) - at(R - 8, c)));
+      }
+    }
+    expect(worst, "the largest jump across the old outline").toBeLessThan(14);
+  });
+
   it("the script writes the web icons, the favicon, the Apple icon and the five launcher icons of the Flutter app", () => {
     expect(OUTPUTS.map((o) => `${o.file}:${o.size}:${o.kind}`).sort()).toEqual(
       [
