@@ -9,7 +9,7 @@
 ## What this answers
 
 1. **Where does a job live?** — the folder map (§2).
-2. **Who may call this door, and what does it call?** — all 468 routes, one row each (§4).
+2. **Who may call this door, and what does it call?** — all 470 routes, one row each (§4).
 3. **If I change a service, what breaks?** — every service and its callers (§6).
 4. **If I change a table, who writes it?** — every model and the code that writes it (§7).
 5. **If I flip a switch, what disappears?** — the 232 feature switches and every place that reads them (§8).
@@ -45,7 +45,7 @@ Two rules the code keeps, and a reviewer can check by reading the map:
 | Where | Job |
 |---|---|
 | `src/app/(app)/` | the signed-in screens: one folder per place (today, boards, chat, crm, …) |
-| `src/app/api/` | 468 route handlers — the only mutating surface (§4) |
+| `src/app/api/` | 470 route handlers — the only mutating surface (§4) |
 | `src/app/login`, `register`, `onboarding`, `go` | the doors that work without a session |
 | `src/components/` | the interface, grouped by feature; `shell/` is the frame, `ui/` the primitives |
 | `src/lib/` | pure helpers that run on both sides: `i18n/`, `format.ts`, `features.ts`, `nav/`, `themes/` |
@@ -87,7 +87,7 @@ writes to the database itself, instead of through a service, is marked with ‡ 
 **Service imports** are the functions the handler imports from `server/services/*` — the door itself
 is often one of them.
 
-Doors in use: `requireActor` 207 · `activeOrgCtx` 136 · `(none)` 53 · `requireUser` 16 · `requireTeamWork` 14 · `requireTaskAccess` 11 · `requireWorkspace` 9 · `requireAccountsActor` 7 · `crmContext` 4 · `directoryContext` 4 · `ideaAccessCtx` 4 · `currentUser` 1 · `ideasCtx` 1 · `requireOrgMember` 1.
+Doors in use: `requireActor` 208 · `activeOrgCtx` 137 · `(none)` 53 · `requireUser` 16 · `requireTeamWork` 14 · `requireTaskAccess` 11 · `requireWorkspace` 9 · `requireAccountsActor` 7 · `crmContext` 4 · `directoryContext` 4 · `ideaAccessCtx` 4 · `currentUser` 1 · `ideasCtx` 1 · `requireOrgMember` 1.
 
 | Method | Path | Door | Service imports |
 |---|---|---|---|
@@ -269,6 +269,7 @@ Doors in use: `requireActor` 207 · `activeOrgCtx` 136 · `(none)` 53 · `requir
 | GET | `/api/files/[id]/pages` | activeOrgCtx | `integrations`: activeOrgCtx<br>`guest-guard`: assertNotGuest<br>`files`: assertMayReadFile, pdfPageCount<br>`features`: isFeatureOn |
 | GET | `/api/files/[id]/raw` | activeOrgCtx | `integrations`: activeOrgCtx<br>`guest-guard`: assertNotGuest<br>`files`: assertMayReadFile, openStored |
 | POST | `/api/files/[id]/text` | requireActor | `image-ocr-route`: answerReadText |
+| GET | `/api/files/[id]/thumb` | activeOrgCtx | `integrations`: activeOrgCtx<br>`guest-guard`: assertNotGuest<br>`files`: assertMayReadFile, openStored |
 | POST | `/api/files/[id]/versions` | activeOrgCtx | `integrations`: activeOrgCtx<br>`guest-guard`: assertNotGuest<br>`files`: assertMayReadFile, ingest, PENDING_PATH |
 | GET, POST | `/api/goals` | requireActor | `guest-guard`: assertNotGuest<br>`goals`: createGoal, goalSchema, listGoals<br>`space-place`: placeOf<br>`features`: isFeatureOn |
 | PATCH, DELETE | `/api/goals/[id]` | requireActor | `guest-guard`: assertNotGuest<br>`goals`: deleteGoal, goalPatchSchema, updateGoal |
@@ -318,8 +319,9 @@ Doors in use: `requireActor` 207 · `activeOrgCtx` 136 · `(none)` 53 · `requir
 | POST | `/api/knowledge/[id]/ask` | requireActor | `knowledge`: askSchema, askSupervisor |
 | POST | `/api/knowledge/[id]/copy` | requireActor | `knowledge`: copySchema, logCopy |
 | GET, POST | `/api/knowledge/[id]/media` | requireActor | `integrations`: activeOrgCtx<br>`knowledge-media`: addMedia, listMedia, MEDIA_MAX_BYTES, type MediaRole |
-| PATCH, DELETE | `/api/knowledge/[id]/media/[attId]` | requireActor | `knowledge-media`: removeMedia, setFeedbackState |
+| PATCH, DELETE | `/api/knowledge/[id]/media/[attId]` | requireActor | `knowledge-media`: removeMedia, setFeedbackState, setSheetCover |
 | POST | `/api/knowledge/[id]/media/[attId]/chat` | requireActor | `integrations`: activeOrgCtx<br>`knowledge-media`: sendMediaToChat |
+| PUT | `/api/knowledge/[id]/media/order` | requireActor | `knowledge-media`: reorderGallery |
 | PUT | `/api/knowledge/[id]/status` | requireActor | `knowledge`: setSheetStatus, sheetStatusSchema |
 | POST | `/api/knowledge/parse` | requireActor | `knowledge`: parseOldCardFor, parseSchema |
 | GET, PUT | `/api/knowledge/settings` | requireActor | `knowledge`: getKnowledgeSettings, knowledgeSettingsSchema, saveKnowledgeSettings |
@@ -562,7 +564,7 @@ Doors in use: `requireActor` 207 · `activeOrgCtx` 136 · `(none)` 53 · `requir
 
 ## 5. Routes with no guard — and why that is correct
 
-Six of 468. Each one is a door that cannot have a session, or one that is closed.
+Six of 470. Each one is a door that cannot have a session, or one that is closed.
 
 | Route | Why it has no guard |
 |---|---|
@@ -584,12 +586,12 @@ high count is a wide surface: changing its signature reaches all of them.
 | Service | Lines | Imported by | What it owns |
 |---|---|---|---|
 | `features` | 87 | 194 | «الميزات» on the server: the company's switches (`Organization.settings.features`), read on every request. |
-| `integrations` | 180 | 152 | Connect/disconnect/config changes (org-level assets): the `integrations.manage` capability. |
+| `integrations` | 180 | 153 | Connect/disconnect/config changes (org-level assets): the `integrations.manage` capability. |
 | `current-space` | 155 | 76 | THE SPACE YOU ARE IN — the owner's decision (2026-10-25, «العزل شامل… كأني بفتح سايت جديد»): entering a space is like opening a separate site. |
 | `team-scope` | 299 | 54 | TEAMS INSIDE A SPACE — the one place that says which projects and tasks a person may see. |
-| `guest-guard` | 30 | 43 | Org GUESTs are external partners (for example the factory): they see only what is shared with them, never write business data, and never see prices or the staff directory. |
+| `guest-guard` | 30 | 44 | Org GUESTs are external partners (for example the factory): they see only what is shared with them, never write business data, and never see prices or the staff directory. |
 | `org-day` | 26 | 42 | The start of the COMPANY's today — `Organization.timezone`, never the server's clock and never the browser's. |
-| `files` | 616 | 28 | no header comment — exports `fileLibrary`, `PENDING_PATH`, `PREVIEWABLE`, `INLINE_TEXT`, `logFile`, … |
+| `files` | 616 | 29 | no header comment — exports `fileLibrary`, `PENDING_PATH`, `PREVIEWABLE`, `INLINE_TEXT`, `logFile`, … |
 | `tasks` | 750 | 28 | no header comment — exports `TASK_INCLUDE`, `assignedTo`, `DEFAULT_BOARD_COLUMNS`, `nextTaskNumber`, `createTask`, … |
 | `control-panel` | 514 | 26 | «لوحة التحكم» — THE NUMBERS, for the OWNER alone. |
 | `access` | 76 | 21 | Workspace-level isolation — the company's master switch. |
@@ -598,7 +600,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `rewards` | 355 | 19 | «مهمة بمكافأة» — set, award, cancel; and «تثبيت» — pin. |
 | `api-door` | 542 | 18 | «الباب» (docs/contracts/workspace-door.v1.md): what System 7 (or any Zaki system holding a token) may do through /api/v1. |
 | `cards` | 631 | 18 | «اللوحات» — the cards of a space. |
-| `knowledge` | 562 | 17 | «المنتجات» — the company's product sheets (Q1.1): ONE door for the PRODUCT cards of the knowledge space. |
+| `knowledge` | 582 | 18 | «المنتجات» — the company's product sheets (Q1.1): ONE door for the PRODUCT cards of the knowledge space. |
 | `time-tracking` | 664 | 17 | «حساب وقت الشغل» — the time people log on tasks (the owner, 2026-10-30: «حساب وقت الشغل: نعم»). |
 | `n8n` | 295 | 15 | Events we allow orgs to forward to n8n — the UI shows exactly this list. |
 | `approval-access` | 170 | 14 | «طلبات الموافقة» — WHO MAY DO WHAT, in one place. |
@@ -606,6 +608,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `owner-board` | 801 | 14 | «لوحة المالك» — THE NUMBERS. |
 | `team-skills` | 302 | 13 | «المهارات» — the company's skills checklist and each person's level in it. |
 | `approvals` | 831 | 12 | «طلبات الموافقة» — ask, decide, send back, resubmit, cancel, read. |
+| `knowledge-media` | 292 | 12 | Product photos and feedback pictures (Q1.2). |
 | `manufacturing-production` | 791 | 12 | «مخزون التصنيع», slice 2 — recipes and production orders. |
 | `tickets` | 530 | 12 | IT tickets live inside a department. |
 | `custom-fields` | 545 | 11 | «حقول مخصصة» — the custom fields of a project's tasks. |
@@ -634,7 +637,6 @@ high count is a wide surface: changing its signature reaches all of them.
 | `campaigns` | 310 | 7 | Campaigns live inside a department (marketing calendars). |
 | `card-guards` | 45 | 7 | The questions the page inside a card asks about its viewer, answered in one place. |
 | `departments` | 333 | 7 | The departments area is the company's staff directory (who works where, with which job title), so org GUESTs get 403 on every function here, read or write. |
-| `knowledge-media` | 236 | 7 | Product photos and feedback pictures (Q1.2). |
 | `last-seen` | 124 | 7 | «آخر ظهور» — WHO MAY SEE WHEN SOMEBODY WAS LAST AT THEIR SCREEN (the owner, 2026-10-31: «بدي كمان احط آخر ظهور للأعضاء»). |
 | `task-assign` | 272 | 7 | GIVING A TASK BY RANK (the owner's decision, 2026-10-30; the pure rule is `policy/assign-rank.ts`). |
 | `task-steps` | 160 | 7 | «خطوات» — the short checklist inside a task. |
@@ -856,11 +858,11 @@ to be added to, and the places a bug can leave the row half-written.
 | `Customer` | 5 | `server/services/crm.ts`: 3<br>`server/services/move-to-space.ts`: 1<br>`server/services/space-delete.ts`: 1 |
 | `Opportunity` | 7 | `server/services/crm.ts`: 3<br>`server/services/move-to-space.ts`: 2<br>`server/services/accounts.ts`: 1<br>`server/services/space-delete.ts`: 1 |
 | `PendingRegistration` | 4 | `server/services/registration.ts`: 4 |
-| `Card` | 15 | `server/services/cards.ts`: 6<br>`server/services/knowledge.ts`: 4<br>`server/integrations/oms-sync.ts`: 3<br>`server/services/card-attachments.ts`: 1<br>+1 more |
+| `Card` | 18 | `server/services/cards.ts`: 6<br>`server/services/knowledge.ts`: 4<br>`server/integrations/oms-sync.ts`: 3<br>`server/services/knowledge-media.ts`: 3<br>+2 more |
 | `CardRevision` | 1 | `server/services/cards.ts`: 1 |
 | `CardNote` | 3 | `server/services/card-notes.ts`: 3 |
 | `CardRating` | 1 | `server/services/card-ratings.ts`: 1 |
-| `CardAttachment` | 7 | `server/services/card-attachments.ts`: 4<br>`server/services/knowledge-media.ts`: 3 |
+| `CardAttachment` | 8 | `server/services/card-attachments.ts`: 4<br>`server/services/knowledge-media.ts`: 4 |
 | `AiSettings` | 5 | `server/services/owner-assistant-settings.ts`: 5 |
 | `AiUsage` | 4 | `server/services/chat-assistant.ts`: 1<br>`server/services/digest.ts`: 1<br>`server/services/message-translate.ts`: 1<br>`server/services/owner-assistant-settings.ts`: 1 |
 | `AiConversation` | 5 | `server/services/owner-assistant-chat.ts`: 3<br>`server/calls/minutes.ts`: 1<br>`server/services/chat-assistant.ts`: 1 |
@@ -1160,8 +1162,8 @@ before it. A switch is only honest if something reads it, so this is the list of
 
 Written down, not fixed: Phase E decides what becomes a PR. Every item was read in the code, not guessed.
 
-- **Every guarded route asks a guard — none compares a role name.** 462 of 468 routes open with a function from §3; the other 6 are the doors listed in §5.
-- **Two doors carry most of the traffic.** `activeOrgCtx()` and `requireActor()` are the first call of 343 routes; both re-read the membership and its status from the database on every request, so a suspension takes effect on the next call, not on the next sign-in.
+- **Every guarded route asks a guard — none compares a role name.** 464 of 470 routes open with a function from §3; the other 6 are the doors listed in §5.
+- **Two doors carry most of the traffic.** `activeOrgCtx()` and `requireActor()` are the first call of 345 routes; both re-read the membership and its status from the database on every request, so a suspension takes effect on the next call, not on the next sign-in.
 - **20 route handlers write to the database themselves instead of calling a service.** 11 of them write their own `audit()` row (`/api/auth/login`, `/api/boards`, `/api/boards/[id]`, `/api/boards/[id]/columns`, `/api/boards/[id]/columns/[columnId]`, `/api/labels`, `/api/me/logout-everywhere`, `/api/organizations/[id]`, `/api/projects`, `/api/projects/[id]`, `/api/workspaces/[id]`); 2 write a task-feed row instead (`/api/tasks/[id]/comments`, `/api/tasks/[id]/comments/[commentId]`); 7 write neither (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`, `/mcp`); 6 of those are one person's own preference (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`), which is right; the 1 left (`/mcp`) are the ones Phase E looks at. Nothing is silently lost today, but *who may, what is logged and what is notified* lives in the handler, not in one place. No screen file writes directly: every write comes through `/api`.
 - **26 models are written from more than three files** — see §7 for the list. Those are where a new invariant has to be added more than once, and where a half-written row is possible if one caller forgets a field.
 

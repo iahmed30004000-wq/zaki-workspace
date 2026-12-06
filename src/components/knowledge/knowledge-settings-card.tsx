@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isModeOf, MODES, PLACES, type DisplayDefaults, type Place } from "@/lib/knowledge/display";
 import type { KnowledgeSettingsDTO } from "@/server/services/knowledge";
 
 /**
@@ -23,6 +24,7 @@ export function KnowledgeSettingsCard() {
   const [editors, setEditors] = useState<string[]>([]);
   const [approvers, setApprovers] = useState<string[]>([]);
   const [line, setLine] = useState("");
+  const [display, setDisplay] = useState<DisplayDefaults>({});
 
   useEffect(() => {
     if (!data) return;
@@ -30,10 +32,11 @@ export function KnowledgeSettingsCard() {
     setEditors(data.editorIds);
     setApprovers(data.approverIds);
     setLine(data.deliveryLine);
+    setDisplay(data.display);
   }, [data]);
 
   const save = useMutation({
-    mutationFn: () => apiPut("/api/knowledge/settings", { spaceId: spaceId || null, editorIds: editors, approverIds: approvers, deliveryLine: line }),
+    mutationFn: () => apiPut("/api/knowledge/settings", { spaceId: spaceId || null, editorIds: editors, approverIds: approvers, deliveryLine: line, display: { products: display.products ?? null, photos: display.photos ?? null, feedback: display.feedback ?? null } }),
     onSuccess: () => {
       toast(t("knowledge.settings_saved"), "success");
       void qc.invalidateQueries({ queryKey: ["knowledge-settings"] });
@@ -95,6 +98,29 @@ export function KnowledgeSettingsCard() {
         <span className="text-muted">{t("knowledge.s.delivery")}</span>
         <Input value={line} onChange={(e) => setLine(e.target.value)} maxLength={120} />
       </label>
+      <fieldset className="space-y-2 text-xs" data-display-defaults>
+        <legend className="text-muted">{t("knowledge.s.display")}</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {PLACES.map((place: Place) => (
+            <label key={place} className="block space-y-1">
+              <span className="text-muted">{t(`knowledge.display.${place}`)}</span>
+              <select
+                className="w-full rounded-md border border-border bg-surface-1 p-2 text-sm"
+                value={display[place] ?? ""}
+                onChange={(e) => setDisplay((d) => { const next = { ...d } as Record<string, string>; if (isModeOf(place, e.target.value)) next[place] = e.target.value; else delete next[place]; return next as DisplayDefaults; })}
+              >
+                <option value="">{t("knowledge.s.display_builtin")}</option>
+                {(MODES[place] as readonly string[]).map((m) => (
+                  <option key={m} value={m}>
+                    {t(`knowledge.mode.${m}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        <span className="block text-muted">{t("knowledge.s.display_hint")}</span>
+      </fieldset>
       <Button type="submit" size="sm" disabled={save.isPending}>
         {t("knowledge.save")}
       </Button>

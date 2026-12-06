@@ -11,6 +11,7 @@ import { positionOnTop } from "@/lib/cards/order";
 import { canMoveStatus, statusOf, CARD_STATUSES, type CardStatus } from "@/lib/cards/status";
 import { cleanProductData, sheetGaps, type GapKey, type ProductBadge, type ProductData } from "@/lib/cards/knowledge";
 import { DELIVERY_LINE_MAX, knowledgeSettingsOf, type KnowledgeSettings } from "@/lib/cards/knowledge-settings";
+import { cleanDisplayDefaults, MODES, PLACES, type DisplayDefaults } from "@/lib/knowledge/display";
 import { cleanSpecs, emptyProductData, templateFor, type TemplateOverrides } from "@/lib/cards/product-templates";
 import { applyOldCard, parseOldCard } from "@/lib/cards/old-card-parser";
 import { isStale, type OfferSnapshot, type ProductSnapshot } from "@/lib/oms/snapshot";
@@ -113,6 +114,8 @@ export interface SheetDTO {
   templateSections: Array<{ key: string; title: string; kind: string }>;
   unit: string;
   hasCover: boolean;
+  /** the owner's default look for each place that shows pictures */
+  display: DisplayDefaults;
 }
 
 export interface SheetListItem {
@@ -127,6 +130,8 @@ export interface SheetListItem {
   stale: boolean;
   missing: boolean;
   status: CardStatus;
+  /** the picture that stands for the sheet in the list (its first photo unless the editor chose another); its bytes are `/api/files/<id>/raw` */
+  coverFileId: string | null;
   /** For editors only. */
   gaps?: GapKey[];
 }
@@ -209,6 +214,7 @@ async function toSheet(ctx: Ctx, row: CardRow, now: Date): Promise<SheetDTO> {
     templateSections: template.sections.map((s) => ({ key: s.key, title: s.title, kind: s.kind })),
     unit: template.unit,
     hasCover: !!row.coverFileId,
+    display: ctx.settings.display,
   };
   if (!ctx.editor) return base;
   const copies = await db.auditLog.count({ where: { orgId: ctx.actor.orgId, target: row.id, action: "card.copied" } });
@@ -223,20 +229,22 @@ export interface SheetList {
   canApprove: boolean;
   isOwner: boolean;
   sheets: SheetListItem[];
+  /** the owner's default look for the products place */
+  display: DisplayDefaults;
 }
 
 export async function listSheets(actor: Actor, opts: { q?: string; category?: string; asReader?: boolean } = {}, now: Date = new Date()): Promise<SheetList> {
   assertStaff(actor);
   await assertFeatureOn(actor.orgId, "knowledgeCards");
   const settings = await settingsOfOrg(actor.orgId);
-  if (!settings.spaceId) return { configured: false, canEdit: false, canApprove: false, isOwner: actor.isOwner, sheets: [] };
+  if (!settings.spaceId) return { configured: false, canEdit: false, canApprove: false, isOwner: actor.isOwner, sheets: [], display: {} };
   const full = await context(actor).catch((err) => {
     if (err instanceof NotFoundError) return null;
     throw err;
   });
   // `asReader`: what is SENT is always the approved version, even by an editor
   const ctx = full && opts.asReader ? { ...full, editor: false } : full;
-  if (!ctx) return { configured: true, canEdit: false, canApprove: false, isOwner: actor.isOwner, sheets: [] };
+  if (!ctx) return { configured: true, canEdit: false, canApprove: false, isOwner: actor.isOwner, sheets: [], display: settings.display };
   const rows = await db.card.findMany({
     where: { orgId: actor.orgId, workspaceId: ctx.spaceId, kind: "PRODUCT", archivedAt: null, ...(ctx.editor ? {} : { approvedVersion: { not: null }, status: { not: "ARCHIVED" } }) },
     orderBy: [{ pinned: "desc" }, { position: "asc" }, { id: "asc" }],
@@ -271,10 +279,11 @@ export async function listSheets(actor: Actor, opts: { q?: string; category?: st
       stale: ext ? ext.stale : true,
       missing: !!ext?.missingSince,
       status: ctx.editor ? statusOf(row.status) : "APPROVED",
+      coverFileId: row.coverFileId,
       ...(ctx.editor ? { gaps: sheetGaps(data, { hasPhoto: !!row.coverFileId }) } : {}),
     });
   }
-  return { configured: true, canEdit: ctx.editor, canApprove: ctx.approver, isOwner: actor.isOwner, sheets: items };
+  return { configured: true, canEdit: ctx.editor, canApprove: ctx.approver, isOwner: actor.isOwner, sheets: items, display: ctx.settings.display };
 }
 
 export async function readSheet(actor: Actor, cardId: string, now: Date = new Date()): Promise<SheetDTO> {
@@ -470,6 +479,8 @@ export const knowledgeSettingsSchema = z.object({
   approverIds: z.array(z.string().min(1).max(64)).max(100).optional(),
   deliveryLine: z.string().max(DELIVERY_LINE_MAX).optional(),
   templates: z.record(z.string().max(40), z.array(z.unknown()).max(8)).optional(),
+  // the owner's default look for each place (a mode of THAT place, or null to go back to the built-in one)
+  display: z.object({ products: z.enum(MODES.products).nullable().optional(), photos: z.enum(MODES.photos).nullable().optional(), feedback: z.enum(MODES.feedback).nullable().optional() }).optional(),
 });
 
 export async function saveKnowledgeSettings(actor: Actor, input: z.infer<typeof knowledgeSettingsSchema>): Promise<KnowledgeSettingsDTO> {
@@ -512,6 +523,15 @@ export async function saveKnowledgeSettings(actor: Actor, input: z.infer<typeof 
     if (input.approverIds !== undefined) next["knowledgeApproverIds"] = [...new Set(input.approverIds)];
     if (input.deliveryLine !== undefined) next["knowledgeDeliveryLine"] = input.deliveryLine.trim();
     if (templates !== undefined) next["productTemplates"] = templates;
+    if (input.display !== undefined) {
+      const merged: Record<string, string> = { ...cleanDisplayDefaults(next["knowledgeDisplay"]) };
+      for (const place of PLACES) {
+        const v = input.display[place];
+        if (v === null) delete merged[place];
+        else if (v !== undefined) merged[place] = v;
+      }
+      next["knowledgeDisplay"] = merged;
+    }
     await tx.organization.update({ where: { id: actor.orgId }, data: { settings: next as Prisma.InputJsonValue } });
   });
   return getKnowledgeSettings(actor);

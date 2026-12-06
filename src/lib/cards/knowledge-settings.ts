@@ -1,4 +1,5 @@
 import { cleanSpecs, type TemplateOverrides } from "./product-templates";
+import { cleanDisplayDefaults, type DisplayDefaults } from "../knowledge/display";
 
 /**
  * The knowledge settings of a company, read from `Organization.settings` (the owner's alone to change): which space holds the sheets, who
@@ -12,6 +13,8 @@ export interface KnowledgeSettings {
   approverIds: string[];
   deliveryLine: string;
   templates: TemplateOverrides;
+  /** The owner's default look for each place that shows pictures (`Organization.settings.knowledgeDisplay`); a place he never set is absent. */
+  display: DisplayDefaults;
 }
 
 export const DELIVERY_LINE_MAX = 120;
@@ -36,5 +39,6 @@ export function knowledgeSettingsOf(orgSettings: unknown): KnowledgeSettings {
     approverIds: ids(s["knowledgeApproverIds"]),
     deliveryLine: line,
     templates,
+    display: cleanDisplayDefaults(s["knowledgeDisplay"]),
   };
 }

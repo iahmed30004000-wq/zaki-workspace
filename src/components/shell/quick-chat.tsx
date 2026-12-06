@@ -238,6 +238,7 @@ export function QuickChat({ enabled = true, defaultOpen = false }: { enabled?: b
   return (
     <div
       ref={rootRef}
+      data-quick-chat
       className={cn(
         "fixed end-[18px] z-50 flex flex-col items-end gap-2",
         // the new map: no bottom bar to clear and nothing floats over a phone's page; the old map: above its bottom bar

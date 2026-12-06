@@ -272,17 +272,18 @@ describe("the picker for «ابعتيها بالمحادثة» (Q1.2)", () => {
     expect(draw({ open: false })).toBe("");
   });
 
-  it("the sheet offers the button on every stored picture and on the chosen feedback, and draws the picker only while a choice is wanted (the chat list is not asked for every sheet)", () => {
+  it("the sheet offers the button for the CURRENT picture (in the full-screen viewer) and on the chosen feedback, and draws the picker only while a choice is wanted (the chat list is not asked for every sheet)", () => {
     const sheet = read("src/components/knowledge/sheet-media.tsx");
-    expect(sheet).toContain("data-send-chat={p.id}");
+    const actions = read("src/components/knowledge/display/media-actions.tsx");
+    expect(actions).toContain("data-send-chat={item.id}");
     expect(sheet).toContain("data-send-chat-chosen");
-    expect(sheet).toContain("{sending !== null ? <ConversationPickerDialog open");
-    expect(sheet).toContain("/media/${encodeURIComponent(attId)}/chat");
+    expect(actions).toContain("sending !== null ? <ConversationPickerDialog open");
+    expect(actions).toContain("/media/${encodeURIComponent(attId)}/chat");
     // the chosen feedback goes through the same rule as the dialog's, and the button is there only when something may go
     expect(sheet).toContain("sendableFeedbackIds(chosen)");
-    expect(sheet).toContain("{sendable.length > 0 ? (");
+    expect(sheet).toContain("sendableFeedbackIds(chosen).length > 0 ?");
     // a partial send keeps the picker open on what is left (nothing that went is sent twice)
-    expect(sheet).toContain("setSending(sending.slice(sent.length))");
+    expect(actions).toContain("setSending(sending.slice(sent.length))");
     expect(AR["chatui.pick.send_chat"]).toBe("ابعتيها بالمحادثة");
   });
 });

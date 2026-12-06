@@ -65,11 +65,15 @@ export interface MediaItemDTO {
   state?: { consent: boolean; approved: boolean };
   /** the address of its bytes (`/api/files/<id>/raw`) */
   url: string;
+  /** GALLERY only: this photo is the cover of the sheet (the picture that stands for it in the list) */
+  isCover?: boolean;
 }
 
 export interface MediaListDTO {
   gallery: MediaItemDTO[];
   feedback: MediaItemDTO[];
+  /** the gallery photo that is the cover, or null (a sheet without photos) */
+  coverAttachmentId: string | null;
   canEdit: boolean;
   canApprove: boolean;
 }
@@ -92,14 +96,27 @@ function toDto(row: { id: string; fileId: string; role: string; caption: string 
 export async function listMedia(actor: Actor, cardId: string): Promise<MediaListDTO> {
   const sheet = await readSheet(actor, cardId);
   const access = await knowledgeAccess(actor);
-  const rows = await db.cardAttachment.findMany({
-    where: { cardId, file: { purpose: "KNOWLEDGE", deletedAt: null } },
-    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-    select: { id: true, fileId: true, role: true, caption: true, position: true, meta: true },
-  });
-  const gallery = rows.filter((r) => r.role !== "FEEDBACK").map((r) => toDto(r, access.editor));
+  const [rows, card] = await Promise.all([
+    db.cardAttachment.findMany({
+      where: { cardId, file: { purpose: "KNOWLEDGE", deletedAt: null } },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, fileId: true, role: true, caption: true, position: true, meta: true },
+    }),
+    db.card.findUnique({ where: { id: cardId }, select: { coverFileId: true } }),
+  ]);
+  const gallery = rows.filter((r) => r.role !== "FEEDBACK").map((r) => ({ ...toDto(r, access.editor), isCover: r.fileId === card?.coverFileId }));
   const feedback = rows.filter((r) => r.role === "FEEDBACK" && (access.editor || isApproved(asMeta(r.meta)))).map((r) => toDto(r, access.editor));
-  return { gallery, feedback, canEdit: sheet.canEdit, canApprove: sheet.canApprove };
+  return { gallery, feedback, coverAttachmentId: gallery.find((g) => g.isCover)?.id ?? null, canEdit: sheet.canEdit, canApprove: sheet.canApprove };
+}
+
+/**
+ * Which photo stands for a sheet. The first GALLERY picture becomes the cover by itself when the sheet has none (Q1.4); the editor can pick another, and when
+ * the cover is taken away the next photo takes its place. Only a GALLERY photo of the sheet can be the cover — a feedback picture never is, because it is
+ * somebody's private chat and is offered only with consent and approval.
+ */
+export function nextCoverFileId(gallery: ReadonlyArray<{ fileId: string }>, removedFileId: string, currentCover: string | null): string | null {
+  if (currentCover !== removedFileId) return currentCover;
+  return gallery.find((g) => g.fileId !== removedFileId)?.fileId ?? null;
 }
 
 async function sheetCard(actor: Actor, cardId: string, spaceId: string): Promise<{ id: string }> {
@@ -135,7 +152,10 @@ export async function addMedia(
         data: { cardId, fileId: made.id, position: position + 1, caption: input.caption?.trim() ? input.caption.trim().slice(0, 200) : null, addedById: actor.userId, role: input.role, ...(meta ? { meta: meta as unknown as Prisma.InputJsonValue } : {}) },
         select: { id: true, fileId: true, role: true, caption: true, position: true, meta: true },
       });
-      return toDto(row, true);
+      // the first photo of a sheet that has no cover becomes its cover (race-safe: only a card that still has none)
+      let isCover = false;
+      if (input.role === "GALLERY") isCover = (await db.card.updateMany({ where: { id: cardId, coverFileId: null }, data: { coverFileId: made.id } })).count === 1;
+      return { ...toDto(row, true), ...(input.role === "GALLERY" ? { isCover } : {}) };
     } catch (err) {
       // the file was stored but its link was not made: it is nobody's, so it goes (never an orphan of a private screenshot)
       await db.storedFile.update({ where: { id: made.id }, data: { deletedAt: new Date() } }).catch(() => undefined);
@@ -181,11 +201,47 @@ export async function removeMedia(actor: Actor, cardId: string, attachmentId: st
   const access = await knowledgeAccess(actor);
   if (!access.editor) throw new ForbiddenError("knowledge.readonly");
   await sheetCard(actor, cardId, access.spaceId);
-  const row = await db.cardAttachment.findFirst({ where: { id: attachmentId, cardId, file: { purpose: "KNOWLEDGE" } }, select: { id: true, fileId: true } });
+  const row = await db.cardAttachment.findFirst({ where: { id: attachmentId, cardId, file: { purpose: "KNOWLEDGE" } }, select: { id: true, fileId: true, role: true } });
   if (!row) throw new NotFoundError("knowledge.media.not_found");
-  await db.$transaction(async (tx) => {
-    await tx.cardAttachment.delete({ where: { id: row.id } });
-    await tx.storedFile.update({ where: { id: row.fileId }, data: { deletedAt: new Date() } });
+  await serial(`${cardId}:${row.role}`, () =>
+    db.$transaction(async (tx) => {
+      await tx.cardAttachment.delete({ where: { id: row.id } });
+      await tx.storedFile.update({ where: { id: row.fileId }, data: { deletedAt: new Date() } });
+      // deleting the cover moves it to the next photo (or leaves none when it was the last one)
+      const card = await tx.card.findUnique({ where: { id: cardId }, select: { coverFileId: true } });
+      if (card?.coverFileId === row.fileId) {
+        const rest = await tx.cardAttachment.findMany({
+          where: { cardId, role: { not: "FEEDBACK" }, file: { purpose: "KNOWLEDGE", deletedAt: null } },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          select: { fileId: true },
+        });
+        await tx.card.update({ where: { id: cardId }, data: { coverFileId: nextCoverFileId(rest, row.fileId, card.coverFileId) } });
+      }
+    }),
+  );
+}
+
+/** «خليها غلاف»: an editor picks which GALLERY photo stands for the sheet. */
+export async function setSheetCover(actor: Actor, cardId: string, attachmentId: string): Promise<{ coverAttachmentId: string }> {
+  const access = await knowledgeAccess(actor);
+  if (!access.editor) throw new ForbiddenError("knowledge.readonly");
+  await sheetCard(actor, cardId, access.spaceId);
+  const row = await db.cardAttachment.findFirst({ where: { id: attachmentId, cardId, role: { not: "FEEDBACK" }, file: { purpose: "KNOWLEDGE", deletedAt: null } }, select: { id: true, fileId: true } });
+  if (!row) throw new NotFoundError("knowledge.media.not_found");
+  await db.card.update({ where: { id: cardId }, data: { coverFileId: row.fileId } });
+  return { coverAttachmentId: row.id };
+}
+
+/** The new order of the photos: exactly the sheet's GALLERY photos, each once (the same rule as the cards' gallery). */
+export async function reorderGallery(actor: Actor, cardId: string, ids: string[]): Promise<void> {
+  const access = await knowledgeAccess(actor);
+  if (!access.editor) throw new ForbiddenError("knowledge.readonly");
+  await sheetCard(actor, cardId, access.spaceId);
+  await serial(`${cardId}:GALLERY`, async () => {
+    const current = await db.cardAttachment.findMany({ where: { cardId, role: { not: "FEEDBACK" }, file: { purpose: "KNOWLEDGE", deletedAt: null } }, select: { id: true } });
+    const same = ids.length === current.length && new Set(ids).size === ids.length && ids.every((id) => current.some((c) => c.id === id));
+    if (!same) throw new ValidationError([{ path: "ids", message: "knowledge.media.e.order" }]);
+    await db.$transaction(ids.map((id, position) => db.cardAttachment.update({ where: { id }, data: { position } })));
   });
 }
 

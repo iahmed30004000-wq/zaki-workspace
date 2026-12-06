@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Copy, ExternalLink, Pencil } from "lucide-react";
+import { ChevronDown, ChevronLeft, Copy, ExternalLink, MessageSquareShare, Pencil } from "lucide-react";
 import { apiPost, apiPut, ApiError } from "@/lib/api-client";
 import { copyText } from "@/lib/cards/clipboard";
 import { COPY_PARTS, answerText, buildCopyAll, buildOfferMessage, offerLine, searchFaq, sectionText, fmtMoney, type CopyPart } from "@/lib/cards/copy-text";
@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SheetDTO } from "@/server/services/knowledge";
 import { SheetEditor } from "./sheet-editor";
-import { SheetMedia } from "./sheet-media";
+import { SheetFeedback, SheetPhotos } from "./sheet-media";
+import { ConversationPickerDialog } from "@/components/chat/v2/feedback/conversation-picker";
 
 /** The word of the stock state, from what the orders system said. */
 export function stockWord(state: string | null | undefined): "in" | "out" | null {
@@ -50,6 +51,8 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
   const [allOpen, setAllOpen] = useState(false);
   const [ask, setAsk] = useState("");
   const [now, setNow] = useState(() => new Date());
+  const [pickChat, setPickChat] = useState(false);
+  const [sendBusy, setSendBusy] = useState(false);
   const storeKey = `knowledge.copyAll.${userId}`;
 
   useEffect(() => {
@@ -112,6 +115,21 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
     }
   };
 
+  // «ابعتيه بالمحادثة»: the sheet goes into a conversation as a card (the approved version, no price in the message: each reader's screen asks for it)
+  const sendSheet = async (conversationId: string) => {
+    if (sendBusy) return;
+    setSendBusy(true);
+    try {
+      await apiPost(`/api/chat/conversations/${encodeURIComponent(conversationId)}/recall`, { cardId: sheet.id });
+      toast(t("chatui.pick.sent"), "success");
+      setPickChat(false);
+    } catch {
+      toast(t("chatui.pick.failed"), "error");
+    } finally {
+      setSendBusy(false);
+    }
+  };
+
   const toggleAll = (p: CopyPart) => {
     const next = parts.includes(p) ? parts.filter((x) => x !== p) : [...parts, p];
     setParts(next);
@@ -134,6 +152,8 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
         {t("knowledge.back")}
       </Link>
 
+      <SheetPhotos cardId={sheet.id} productName={sheet.name} userId={userId} display={sheet.display} />
+
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold">{sheet.name}</h1>
@@ -147,8 +167,6 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
         {data?.tagline ? <p className="text-sm text-muted">{data.tagline}</p> : null}
         {data?.testNote ? <p className="text-xs text-warn">{data.testNote}</p> : null}
       </header>
-
-      <SheetMedia cardId={sheet.id} productName={sheet.name} />
 
       <section aria-label={t("knowledge.price")} className="space-y-2">
         {snap ? (
@@ -173,22 +191,18 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
               <Copy className="me-1 size-4" />
               {t("knowledge.copy_offer")}
             </Button>
-          ) : (
+          ) : offer.reason === "stale" ? (
             <div className="space-y-1 rounded-lg border border-warn/40 bg-warn/10 p-2 text-xs">
-              <p className="text-warn">{`⚠️ ${t(offer.reason === "stale" ? "oms.stale.refuse" : "knowledge.no_price")}`}</p>
-              {offer.reason === "stale" ? (
-                isOwner ? (
-                  <Button type="button" size="sm" variant="secondary" onClick={() => void syncNow()}>
-                    {t("oms.stale.refresh")}
-                  </Button>
-                ) : (
-                  <p>{`🔧 ${t("knowledge.ask_owner_refresh")}`}</p>
-                )
+              <p className="text-warn">{`⚠️ ${t("oms.stale.refuse")}`}</p>
+              {isOwner ? (
+                <Button type="button" size="sm" variant="secondary" onClick={() => void syncNow()}>
+                  {t("oms.stale.refresh")}
+                </Button>
               ) : (
-                <p>{`🔧 ${t("knowledge.no_price_fix")}`}</p>
+                <p>{`🔧 ${t("knowledge.ask_owner_refresh")}`}</p>
               )}
             </div>
-          )}
+          ) : null /* «no price» is said once, in the price box above — never a second time beside the button */}
           <div className="relative">
             <Button type="button" size="sm" variant="secondary" onClick={() => setAllOpen((v) => !v)} aria-expanded={allOpen}>
               {t("knowledge.copy_all")}
@@ -217,6 +231,10 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
               </div>
             ) : null}
           </div>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setPickChat(true)} data-send-sheet>
+            <MessageSquareShare className="me-1 size-4" aria-hidden />
+            {t("knowledge.send_sheet")}
+          </Button>
           {snap?.link ? (
             <Button type="button" size="sm" variant="secondary" onClick={() => void copy(snap.link ?? "", "link")}>
               <ExternalLink className="me-1 size-4" />
@@ -231,6 +249,26 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
           ) : null}
         </div>
       </section>
+
+      {sheet.canEdit ? (
+        <div className="flex flex-wrap gap-2 text-xs" data-sheet-status>
+          {sheet.status === "DRAFT" || sheet.status === "APPROVED" ? (
+            <Button type="button" size="sm" variant="secondary" onClick={() => void setStatus("REVIEW")}>
+              {t("knowledge.to_review")}
+            </Button>
+          ) : null}
+          {sheet.canApprove && sheet.status !== "APPROVED" ? (
+            <Button type="button" size="sm" onClick={() => void setStatus("APPROVED")}>
+              {t("knowledge.approve")}
+            </Button>
+          ) : null}
+          {sheet.status === "REVIEW" ? (
+            <Button type="button" size="sm" variant="secondary" onClick={() => void setStatus("DRAFT")}>
+              {t("knowledge.to_draft")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {sheet.canEdit && data?.caution ? (
         <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs leading-6" role="note">
@@ -321,25 +359,10 @@ export function SheetView({ initial, userId, isOwner }: { initial: SheetDTO; use
         );
       })}
 
-      {sheet.canEdit ? (
-        <div className="flex flex-wrap gap-2 border-t border-border pt-3 text-xs">
-          {sheet.status === "DRAFT" || sheet.status === "APPROVED" ? (
-            <Button type="button" size="sm" variant="secondary" onClick={() => void setStatus("REVIEW")}>
-              {t("knowledge.to_review")}
-            </Button>
-          ) : null}
-          {sheet.canApprove && sheet.status !== "APPROVED" ? (
-            <Button type="button" size="sm" onClick={() => void setStatus("APPROVED")}>
-              {t("knowledge.approve")}
-            </Button>
-          ) : null}
-          {sheet.status === "REVIEW" ? (
-            <Button type="button" size="sm" variant="secondary" onClick={() => void setStatus("DRAFT")}>
-              {t("knowledge.to_draft")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <SheetFeedback cardId={sheet.id} productName={sheet.name} userId={userId} display={sheet.display} />
+
+      {/* drawn only while a choice is wanted: the chat list is asked for when the picker opens */}
+      {pickChat ? <ConversationPickerDialog open onClose={() => setPickChat(false)} onPick={(id) => void sendSheet(id)} busy={sendBusy} /> : null}
     </div>
   );
 }
