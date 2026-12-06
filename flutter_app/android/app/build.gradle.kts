@@ -27,6 +27,11 @@ android {
         versionName = flutter.versionName
     }
 
+    // the app name below is a resource value, and the current Android Gradle plugin keeps those off unless asked
+    buildFeatures {
+        resValues = true
+    }
+
     // Two builds side by side until the owner switches (F7): «زاكي — تجريبي» under its own id, and the real id the Kotlin app still holds.
     flavorDimensions += "env"
     productFlavors {

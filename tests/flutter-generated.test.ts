@@ -62,6 +62,8 @@ describe("the project's own rules", () => {
     const gradle = read("flutter_app/android/app/build.gradle.kts");
     expect(gradle).toContain('applicationId = "io.zakiai.workspace.next"');
     expect(gradle).toContain('applicationId = "io.zakiai.workspace"');
+    // a flavour that sets resValue() fails the whole build unless the feature is on (found by the CI APK build)
+    expect(gradle).toMatch(/buildFeatures\s*\{[^}]*resValues\s*=\s*true/);
   });
   it("the Kotlin app is untouched: it keeps shipping until the owner approves its removal", () => {
     expect(existsSync(path.join(ROOT, "android/app/build.gradle.kts"))).toBe(true);
