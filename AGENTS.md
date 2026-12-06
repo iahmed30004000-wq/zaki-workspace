@@ -329,9 +329,9 @@ other way is a bug.
 
 ## Conventions
 
-- **The Flutter app (`app/`, `docs/restructure/M3-flutter-app.md`)** is the phone app that replaces the Kotlin app of `android/` only when the owner says so (F7); until then it is a
+- **The Flutter app (`flutter_app/`, `docs/restructure/M3-flutter-app.md`)** is the phone app that replaces the Kotlin app of `android/` only when the owner says so (F7); until then it is a
   separate app, «زاكي — تجريبي» (`io.zakiai.workspace.next`), and the Kotlin app is never removed. Its words and colours are GENERATED from the site
-  (`scripts/build-flutter-generated.mjs`; `tests/flutter-generated.test.ts` and `app/test/hygiene_test.dart` fail on a hand-written Arabic sentence or a stale file). It is built and
+  (`scripts/build-flutter-generated.mjs`; `tests/flutter-generated.test.ts` and `flutter_app/test/hygiene_test.dart` fail on a hand-written Arabic sentence or a stale file). It is built and
   tested on GitHub (`.github/workflows/flutter.yml`, a pinned Flutter version); a phase that needs a new server route or a migration stops for the owner's word. ⚠️ Fingerprint, camera,
   notifications and calls cannot be proven on an emulator. 🔧 A PR says «مش مفحوص على جوال حقيقي» until Ahmad has tried it.
 

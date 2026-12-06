@@ -1,6 +1,6 @@
 /**
  * THE ARABIC WORDS OF THE FLUTTER APP (docs/restructure/M3-flutter-app.md, F0). The app never writes a sentence by hand: it reads the site's own
- * dictionary. This lists the keys the app uses and renders them as ONE Dart file, `app/lib/src/i18n/strings.g.dart` — generated, never edited:
+ * dictionary. This lists the keys the app uses and renders them as ONE Dart file, `flutter_app/lib/src/i18n/strings.g.dart` — generated, never edited:
  *
  *   npx tsx scripts/build-flutter-generated.mjs           write the files
  *   npx tsx scripts/build-flutter-generated.mjs --check   write nothing; exit 1 if one is stale
@@ -8,7 +8,7 @@
  * tests/flutter-generated.test.ts fails while the committed file differs, or a listed key no longer exists in the dictionary. A screen of the app that needs a new
  * word adds its key here (and the sentence to a fragment `ar.<feature>.json`), so the site and the phone say the same thing. Pure: no React, no server imports.
  */
-export const FLUTTER_STRINGS_FILE = "app/lib/src/i18n/strings.g.dart";
+export const FLUTTER_STRINGS_FILE = "flutter_app/lib/src/i18n/strings.g.dart";
 
 /** The keys of the app, by screen. Keep each group together; the generator sorts them. */
 export const FLUTTER_KEYS: readonly string[] = [

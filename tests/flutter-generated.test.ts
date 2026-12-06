@@ -52,8 +52,13 @@ describe("the generated Dart files are the site's", () => {
 });
 
 describe("the project's own rules", () => {
+  it("no folder named app or pages sits at the repository root: Next would take it for the site's routes and ignore src/app (PR 433: every page and API answered 404)", () => {
+    expect(existsSync(path.join(ROOT, "app"))).toBe(false);
+    expect(existsSync(path.join(ROOT, "pages"))).toBe(false);
+    expect(existsSync(path.join(ROOT, "src", "app"))).toBe(true);
+  });
   it("the two builds and the real package id are the plan's (the new app installs over the old one only at F7)", () => {
-    const gradle = read("app/android/app/build.gradle.kts");
+    const gradle = read("flutter_app/android/app/build.gradle.kts");
     expect(gradle).toContain('applicationId = "io.zakiai.workspace.next"');
     expect(gradle).toContain('applicationId = "io.zakiai.workspace"');
   });
@@ -62,11 +67,11 @@ describe("the project's own rules", () => {
     expect(read("android/app/build.gradle.kts")).toContain('applicationId = "io.zakiai.workspace"');
   });
   it("no signing key, password or token is written in the Flutter project", () => {
-    for (const file of ["app/android/app/build.gradle.kts", "app/pubspec.yaml", "app/lib/src/bootstrap.dart"]) {
+    for (const file of ["flutter_app/android/app/build.gradle.kts", "flutter_app/pubspec.yaml", "flutter_app/lib/src/bootstrap.dart"]) {
       expect(read(file), file).not.toMatch(/(storePassword|keyPassword)\s*=\s*"/);
     }
-    expect(read("app/android/.gitignore")).toContain("/local.properties");
-    expect(read("app/android/.gitignore")).toMatch(/key\.properties/);
+    expect(read("flutter_app/android/.gitignore")).toContain("/local.properties");
+    expect(read("flutter_app/android/.gitignore")).toMatch(/key\.properties/);
   });
   it("the workflow pins the Flutter version and publishes nothing on a pull request", () => {
     const wf = read(".github/workflows/flutter.yml");
@@ -75,7 +80,7 @@ describe("the project's own rules", () => {
     expect(wf).not.toMatch(/gh release|softprops|contents: write/);
   });
   it("the app asks the site only for routes that exist", () => {
-    const api = read("app/lib/src/net/http_workspace_api.dart");
+    const api = read("flutter_app/lib/src/net/http_workspace_api.dart");
     for (const route of ["api/auth/login", "api/auth/logout", "api/me", "api/me/password", "api/me/transparency", "api/client-errors"]) {
       expect(api).toContain(`/${route}'`);
       const file = path.join(ROOT, "src/app", route, "route.ts");

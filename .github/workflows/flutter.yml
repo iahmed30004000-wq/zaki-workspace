@@ -10,7 +10,7 @@ name: Flutter
 on:
   pull_request:
     paths:
-      - 'app/**'
+      - 'flutter_app/**'
       - 'scripts/build-flutter-generated.mjs'
       - 'src/lib/themes/**'
       - 'src/lib/i18n/**'
@@ -19,7 +19,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'app/**'
+      - 'flutter_app/**'
       - 'scripts/build-flutter-generated.mjs'
       - 'src/lib/themes/**'
       - 'src/lib/i18n/**'
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: app
+        working-directory: flutter_app
     steps:
       - uses: actions/checkout@v4
 
@@ -66,7 +66,7 @@ jobs:
     needs: test
     defaults:
       run:
-        working-directory: app
+        working-directory: flutter_app
     steps:
       - uses: actions/checkout@v4
 
@@ -93,5 +93,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: zaki-next-debug
-          path: app/build/app/outputs/flutter-apk/app-next-debug.apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-next-debug.apk
           retention-days: 7

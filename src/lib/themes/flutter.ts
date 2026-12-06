@@ -2,7 +2,7 @@
  * THE SITE'S THEMES, WRITTEN FOR THE FLUTTER APP (docs/restructure/M3-flutter-app.md, F0).
  *
  * The same palettes as the website and the Kotlin app: this renders `palettes.ts` (+ the Arabic names of `ar.theme.json`) as ONE Dart file,
- * `app/lib/src/theme/palettes.g.dart`. Generated, never edited by hand (`scripts/build-flutter-generated.mjs`, `--check` fails on a stale file;
+ * `flutter_app/lib/src/theme/palettes.g.dart`. Generated, never edited by hand (`scripts/build-flutter-generated.mjs`, `--check` fails on a stale file;
  * tests/flutter-generated.test.ts pins it). A palette changed on the site is a palette changed on the phone after the next build. Pure.
  */
 import { COLOR_TOKENS, PALETTES, type ColorToken } from "./palettes";
@@ -10,7 +10,7 @@ import { THEME_KEYS, THEMES, DEFAULT_THEME, themeLabelKey, themeMoodKey } from "
 import { argb, kotlinName } from "./android";
 import { dartString } from "../i18n/flutter";
 
-export const FLUTTER_PALETTES_FILE = "app/lib/src/theme/palettes.g.dart";
+export const FLUTTER_PALETTES_FILE = "flutter_app/lib/src/theme/palettes.g.dart";
 
 /** The Dart source. `labels` are the Arabic names and moods by dictionary key. */
 export function renderFlutterPalettes(labels: Record<string, string>): string {

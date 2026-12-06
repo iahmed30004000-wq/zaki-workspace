@@ -1,4 +1,4 @@
-# زاكي — the Flutter app (`app/`)
+# زاكي — the Flutter app (`flutter_app/`)
 
 The new Zaki Workspace phone app (decision of the owner, 2026-12-05). It replaces the Kotlin app in `android/` **in the end**: until the owner approves the
 switch (phase F7) the Kotlin app keeps shipping and this one is a separate app, **«زاكي — تجريبي»** (`io.zakiai.workspace.next`), installed beside it.
