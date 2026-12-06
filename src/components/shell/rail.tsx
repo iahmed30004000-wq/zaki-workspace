@@ -1,8 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { InstallAppButton } from "@/components/pwa/install-hint";
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { ZakiMark } from "@/components/logo";
 import { useI18n } from "@/lib/i18n";
 import type { NavModel, NavRole, PlaceKey } from "@/lib/nav/places";
@@ -13,6 +15,7 @@ import { NavOptions, NavOrderButton, SettingsDoor, useSettingsOneDoor } from "./
 import { SortableItem, SortableList } from "./nav-sort";
 import { PlaceBadge } from "./place-badge";
 import { RAIL_BADGE_POSITION, railCellClass } from "./rail-style";
+import { RAIL, clampRailWidth, railOpensAt } from "./rail-metrics";
 import { SpaceSwitcher, type ShellSpace } from "./space-switcher";
 
 /**
@@ -48,6 +51,8 @@ export function Rail({
   listSlot,
   tools,
   dock,
+  open = false,
+  onOpenChange,
 }: {
   nav: NavModel;
   current: PlaceKey | null;
@@ -75,8 +80,52 @@ export function Rail({
   tools?: ReactNode;
   /** The roster of the bottom strip the chat does not draw (a rail cell). Left out: nothing. */
   dock?: ReactNode;
+  /** A5: the rail is OPEN: the name of every place stands beside its icon, and the company's name beside the logo. Left out: closed, the 72 px column it always was. */
+  open?: boolean;
+  /** A5: the person opened or closed it (the button, the edge, or a drag let go). The shell remembers it. Left out: the rail cannot be opened. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { t } = useI18n();
+  const aside = useRef<HTMLElement | null>(null);
+  // while the edge is dragged the width follows the pointer (no transition); null = not dragging
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const drag = useRef<{ startX: number; moved: boolean } | null>(null);
+  const resizable = Boolean(onOpenChange);
+
+  const widthAt = (clientX: number): number => {
+    const box = aside.current?.getBoundingClientRect();
+    if (!box) return open ? RAIL.OPEN_PX : RAIL.CLOSED_PX;
+    // the rail sits at the START side: the free edge is the one facing the page, whichever way the page reads
+    const rtl = aside.current ? getComputedStyle(aside.current).direction === "rtl" : true;
+    return clampRailWidth(rtl ? box.right - clientX : clientX - box.left);
+  };
+  const onEdgeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!onOpenChange || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { startX: event.clientX, moved: false };
+  };
+  const onEdgeMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.abs(event.clientX - d.startX) < RAIL.DRAG_CLICK_PX) return;
+    d.moved = true;
+    setDragWidth(widthAt(event.clientX));
+  };
+  const onEdgeUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !onOpenChange) return;
+    if (!d.moved) onOpenChange(!open); // a click on the edge toggles
+    else onOpenChange(railOpensAt(widthAt(event.clientX)));
+    setDragWidth(null);
+  };
+  const onEdgeKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!onOpenChange) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpenChange(!open);
+    }
+  };
   // S3.1: «الإعدادات» is ONE door: one gear cell in the foot replaces «⋯» (the guide, «ترتيب», «إعداداتي»), and «ترتيب» is a small icon button at the top
   const oneDoor = useSettingsOneDoor();
   const home = nav.places[0]?.href ?? "/";
@@ -84,14 +133,49 @@ export function Rail({
   return (
     <>
       <aside
+        ref={aside}
+        id="zk-rail"
         data-shell="rail"
-        className="relative hidden h-full min-h-0 w-[72px] shrink-0 flex-col items-center border-e border-border bg-surface-1 py-2 md:flex"
+        data-rail-open={open ? "true" : "false"}
+        data-rail-dragging={dragWidth === null ? undefined : "true"}
+        style={dragWidth !== null ? { width: dragWidth } : open ? { width: RAIL.OPEN_PX } : undefined}
+        className={cn(
+          // 72 px closed (the width the tests and the old screens know); the inline width above takes over while it is open or dragged, and CLASS and NUMBER are one constant (rail-metrics.ts)
+          "relative hidden h-full min-h-0 w-[72px] shrink-0 flex-col items-center overflow-x-hidden border-e border-border bg-surface-1 py-2 md:flex",
+          // the width takes 200 ms to change (RAIL.MS) and does not move at all under reduced motion or with the person's transitions switch off (desktop.css)
+          "transition-[width] duration-200 ease-out motion-reduce:transition-none",
+          dragWidth !== null && "!transition-none",
+        )}
       >
-        <Link href={home} aria-label={brand} className="mb-2 grid shrink-0 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span data-brand-mark aria-hidden="true" className="relative grid size-10 place-items-center">
-            <ZakiMark className="size-full" />
-          </span>
-        </Link>
+        <div data-shell="rail-head" className={cn("mb-2 flex w-full shrink-0 items-center", open ? "gap-2 px-3" : "flex-col gap-1")}>
+          <Link href={home} aria-label={brand} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-brand-mark aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
+              <ZakiMark className="size-full" />
+            </span>
+            {open ? (
+              <span data-rail-name="" aria-hidden="true" className="min-w-0 truncate whitespace-nowrap font-brand text-xl leading-tight text-fg">
+                <bdi>{t("app.nameAr")}</bdi>
+              </span>
+            ) : null}
+          </Link>
+          {resizable ? (
+            <button
+              type="button"
+              data-rail-toggle=""
+              aria-expanded={open}
+              aria-controls="zk-rail"
+              aria-label={t(open ? "rail.collapse" : "rail.expand")}
+              title={t(open ? "rail.collapse" : "rail.expand")}
+              onClick={() => onOpenChange?.(!open)}
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                open && "ms-auto",
+              )}
+            >
+              {open ? <PanelRightClose aria-hidden="true" className="size-5" /> : <PanelRightOpen aria-hidden="true" className="size-5" />}
+            </button>
+          ) : null}
+        </div>
         {oneDoor ? <NavOrderButton orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} className="mb-1" /> : null}
 
         <nav aria-label={t("shell.places")} data-tour="places" className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain px-1">
@@ -145,10 +229,27 @@ export function Rail({
           ) : null}
           {dock}
           <InstallAppButton collapsed />
-          {oneDoor ? <SettingsDoor variant="rail" pathname={pathname} /> : <NavOptions variant="rail" orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} settingsHref={settingsHref} />}
-          <SpaceSwitcher variant="rail" isGuest={isGuest} current={space} canOverview={canOverview} showCounts />
-          <AvatarMenu user={user} rank={rank} variant="rail" />
+          {oneDoor ? <SettingsDoor variant={open ? "sidebar" : "rail"} pathname={pathname} /> : <NavOptions variant="rail" orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} settingsHref={settingsHref} />}
+          <SpaceSwitcher variant={open ? "sidebar" : "rail"} isGuest={isGuest} current={space} canOverview={canOverview} showCounts />
+          <AvatarMenu user={user} rank={rank} variant={open ? "sidebar" : "rail"} />
         </div>
+        {resizable ? (
+          // the edge that faces the page: drag it to open or close, click it to toggle (the button above does the same); a separator for the keyboard
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-controls="zk-rail"
+            aria-label={t("rail.resize")}
+            tabIndex={0}
+            data-rail-edge=""
+            onPointerDown={onEdgeDown}
+            onPointerMove={onEdgeMove}
+            onPointerUp={onEdgeUp}
+            onPointerCancel={onEdgeUp}
+            onKeyDown={onEdgeKey}
+            className="absolute inset-y-0 end-0 z-20 w-1.5 cursor-col-resize touch-none hover:bg-accent/20 focus-visible:bg-accent/30 focus-visible:outline-none"
+          />
+        ) : null}
       </aside>
       {listSlot ? (
         <div data-shell="list-slot" className="hidden h-full min-h-0 shrink-0 border-e border-border bg-surface md:flex">

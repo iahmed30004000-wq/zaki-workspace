@@ -11,6 +11,8 @@ import { db } from "@/server/db";
 import { orgSummaryOf } from "@/server/services/features";
 import { cookies } from "next/headers";
 import { parseSidebarCookie, SIDEBAR_COOKIE } from "@/components/shell/sidebar-cookie";
+import { RAIL } from "@/components/shell/rail-metrics";
+import { parseRailCookie } from "@/components/shell/rail-state";
 import { currentSpace, spacesOf } from "@/server/services/current-space";
 import { hasActiveReports, navSubjectOf, oneDoorPanelFor } from "@/server/services/nav-order";
 import { CallRing } from "@/components/calls/call-ring";
@@ -37,6 +39,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // The side menu's folded state is a cookie (`zk-sidebar`), read on the server: the first frame is
   // already the right width, instead of 256px that shrink after the effect runs.
   const sidebarCollapsed = parseSidebarCookie(cookies().get(SIDEBAR_COOKIE)?.value);
+  // A5: the rail that opens and closes is remembered the same way (a cookie this browser keeps), so the first frame is already the right width
+  const railOpen = parseRailCookie(cookies().get(RAIL.COOKIE)?.value);
   // Everything below depends on the person only, so it is read TOGETHER (one round trip, not five): with the person and
   // the membership above that is three round trips for the whole frame (F1.1). Each reader is shared with the page.
   const [org, me, space, supervisor, spaces] = await Promise.all([
@@ -84,6 +88,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       canOverview={actor.role === "OWNER" || actor.role === "ADMIN"}
       audience={audienceOf(actor)}
       defaultCollapsed={sidebarCollapsed}
+      defaultRailOpen={railOpen}
       peopleDock={on.peopleDock}
       quickChat={on.quickChat}
       // «شريط تيليجرام السفلي»: a phone's bottom bar is Telegram's four tabs (the company's switch `tgTabBar`, off by default; never for an external partner)
