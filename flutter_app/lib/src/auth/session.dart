@@ -1,0 +1,107 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../net/api_result.dart';
+import '../net/models.dart';
+import '../providers.dart';
+import '../crash/crash_reporter.dart';
+
+/// Where the person stands: the session not read from the phone yet (the splash stays) · not signed in · signed in but owing the onboarding · in.
+enum Gate { starting, signedOut, onboarding, inside }
+
+class SessionState {
+  const SessionState({this.gate = Gate.starting, this.me, this.endedBecause});
+
+  final Gate gate;
+  final Me? me;
+
+  /// Why the last session ended, shown once on the sign-in screen.
+  final String? endedBecause;
+
+  SessionState copyWith({Gate? gate, Me? me, String? endedBecause, bool clearEnded = false}) =>
+      SessionState(gate: gate ?? this.gate, me: me ?? this.me, endedBecause: clearEnded ? null : (endedBecause ?? this.endedBecause));
+}
+
+/// WHO IS SIGNED IN, and everything that follows from it. The session is the site's own cookie (kept encrypted by the cookie storage); the profile comes
+/// from `/api/me`. Any 401 from any screen comes to [expired] and the app returns to the sign-in screen saying why. Offline at start keeps the person in:
+/// the screens say so, and the app opens (F1 will show the saved copy).
+class SessionController extends Notifier<SessionState> {
+  @override
+  SessionState build() {
+    unawaited(Future<void>.microtask(_start));
+    return const SessionState();
+  }
+
+  Future<void> _start() async {
+    final signedIn = await ref.read(workspaceApiProvider).hasSession();
+    if (!ref.mounted) return;
+    // a sign-in that got there first wins
+    if (state.gate != Gate.starting) return;
+    state = state.copyWith(gate: signedIn ? Gate.inside : Gate.signedOut);
+    if (signedIn) {
+      await refresh();
+    }
+  }
+
+  /// Reads who the person is (at start and after the onboarding). Offline keeps them signed in.
+  Future<ApiResult<Me>> refresh() async {
+    final r = await ref.read(workspaceApiProvider).me();
+    if (!ref.mounted) return r;
+    switch (r) {
+      case Ok(:final value):
+        state = state.copyWith(me: value, gate: value.owesOnboarding ? Gate.onboarding : Gate.inside);
+        unawaited(ref.read(crashReporterProvider).uploadPending());
+      case Err(:final failure):
+        if (failure.signedOut) await expired(failure);
+    }
+    return r;
+  }
+
+  Future<ApiResult<void>> signIn(String identifier, String password) async {
+    final api = ref.read(workspaceApiProvider);
+    final r = await api.login(identifier, password);
+    switch (r) {
+      case Err(:final failure):
+        return Err<void>(failure);
+      case Ok():
+        state = state.copyWith(clearEnded: true);
+        await refresh();
+        if (state.gate == Gate.signedOut || state.gate == Gate.starting) state = state.copyWith(gate: Gate.inside);
+        return const Ok<void>(null);
+    }
+  }
+
+  Future<ApiResult<void>> changePassword(String current, String next) async {
+    final r = await ref.read(workspaceApiProvider).changePassword(current, next);
+    if (r is Ok<void>) await refresh();
+    return r;
+  }
+
+  Future<ApiResult<void>> acceptNotice() async {
+    final r = await ref.read(workspaceApiProvider).acceptNotice();
+    if (r is Ok<void>) await refresh();
+    return r;
+  }
+
+  /// Signing out on purpose: the server is told (best effort), then nothing of this person stays on the phone.
+  Future<void> signOut() async {
+    final api = ref.read(workspaceApiProvider);
+    await api.logout();
+    await api.clearSession();
+    state = const SessionState(gate: Gate.signedOut);
+  }
+
+  /// The server no longer honours the session (it expired, «سجّل خروج من كل مكان», the person was suspended).
+  Future<void> expired(ApiFailure failure) async {
+    if (state.gate == Gate.signedOut) return;
+    await ref.read(workspaceApiProvider).clearSession();
+    if (!ref.mounted) return;
+    state = SessionState(gate: Gate.signedOut, endedBecause: failure.message);
+  }
+
+  /// The reason is said once.
+  void consumeEndedReason() => state = state.copyWith(clearEnded: true);
+}
+
+final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);

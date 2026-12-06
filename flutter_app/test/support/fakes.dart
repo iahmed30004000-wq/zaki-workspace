@@ -1,0 +1,184 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:zaki_workspace/src/config/app_config.dart';
+import 'package:zaki_workspace/src/crash/crash_reporter.dart';
+import 'package:zaki_workspace/src/crash/crash_store.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/lock/app_lock.dart';
+import 'package:zaki_workspace/src/net/api_result.dart';
+import 'package:zaki_workspace/src/net/models.dart';
+import 'package:zaki_workspace/src/net/workspace_api.dart';
+import 'package:zaki_workspace/src/providers.dart';
+
+/// A stand-in for the site: every call is recorded, every answer is set by the test.
+class FakeApi implements WorkspaceApi {
+  FakeApi({this.signedIn = false});
+
+  bool signedIn;
+  Me meNow = const Me(id: 'u1', name: 'أحمد', username: 'ahmad');
+  ApiResult<Me>? meOverride;
+  ApiResult<LoginResult> loginAnswer = const Ok(LoginResult(ok: true, next: '/'));
+  ApiResult<void> passwordAnswer = const Ok<void>(null);
+  ApiResult<void> noticeAnswer = const Ok<void>(null);
+  ApiResult<void> clientErrorsAnswer = const Ok<void>(null);
+  final List<String> calls = <String>[];
+  final List<List<Map<String, Object?>>> sentReports = <List<Map<String, Object?>>>[];
+
+  @override
+  Future<ApiResult<LoginResult>> login(String identifier, String password) async {
+    calls.add('login:$identifier');
+    if (loginAnswer is Ok<LoginResult>) signedIn = true;
+    return loginAnswer;
+  }
+
+  @override
+  Future<ApiResult<Me>> me() async {
+    calls.add('me');
+    return meOverride ?? Ok(meNow);
+  }
+
+  @override
+  Future<ApiResult<void>> changePassword(String currentPassword, String newPassword) async {
+    calls.add('password:$currentPassword>$newPassword');
+    if (passwordAnswer is Ok<void>) meNow = Me(id: meNow.id, name: meNow.name, username: meNow.username, transparencyPending: meNow.transparencyPending);
+    return passwordAnswer;
+  }
+
+  @override
+  Future<ApiResult<void>> acceptNotice() async {
+    calls.add('notice');
+    if (noticeAnswer is Ok<void>) meNow = Me(id: meNow.id, name: meNow.name, username: meNow.username, mustChangePassword: meNow.mustChangePassword);
+    return noticeAnswer;
+  }
+
+  @override
+  Future<ApiResult<void>> logout() async {
+    calls.add('logout');
+    return const Ok<void>(null);
+  }
+
+  @override
+  Future<ApiResult<void>> sendClientErrors(List<Map<String, Object?>> reports) async {
+    calls.add('client-errors:${reports.length}');
+    sentReports.add(reports);
+    return clientErrorsAnswer;
+  }
+
+  @override
+  Future<bool> hasSession() async => signedIn;
+
+  @override
+  Future<void> clearSession() async {
+    calls.add('clear');
+    signedIn = false;
+  }
+}
+
+class FakeAuthenticator implements Authenticator {
+  FakeAuthenticator({this.isAvailable = true, this.accepts = true});
+  bool isAvailable;
+  bool accepts;
+  int prompts = 0;
+
+  @override
+  Future<bool> available() async => isAvailable;
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    prompts++;
+    return accepts;
+  }
+}
+
+class MemoryLockStore implements LockStore {
+  MemoryLockStore([this.on = false]);
+  bool on;
+
+  @override
+  Future<bool> enabled() async => on;
+
+  @override
+  Future<void> setEnabled(bool value) async => on = value;
+}
+
+class Rig {
+  Rig({
+    required this.api,
+    required this.auth,
+    required this.lock,
+    required this.store,
+    required this.dir,
+    required this.overrides,
+  });
+
+  final FakeApi api;
+  final FakeAuthenticator auth;
+  final MemoryLockStore lock;
+  final CrashStore store;
+  final Directory dir;
+  final List<Override> overrides;
+}
+
+/// Everything a screen needs, with stand-ins. [flavor] picks `next` (the banner) or `prod`.
+Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, Flavor flavor = Flavor.prod}) {
+  final fake = api ?? FakeApi();
+  final authenticator = auth ?? FakeAuthenticator();
+  final lockStore = lock ?? MemoryLockStore();
+  final dir = Directory.systemTemp.createTempSync('zk-crash-');
+  final store = CrashStore(dir);
+  return Rig(
+    api: fake,
+    auth: authenticator,
+    lock: lockStore,
+    store: store,
+    dir: dir,
+    overrides: <Override>[
+      appConfigProvider.overrideWithValue(AppConfig.forFlavor(flavor)),
+      workspaceApiProvider.overrideWithValue(fake),
+      crashStoreProvider.overrideWithValue(store),
+      appInfoProvider.overrideWithValue(const AppInfo(version: '5.0.0', versionCode: 100, device: 'test', osVersion: 'test')),
+      lockStoreProvider.overrideWithValue(lockStore),
+      authenticatorProvider.overrideWithValue(authenticator),
+    ],
+  );
+}
+
+/// A Dio adapter that answers from a script and records what was asked.
+class ScriptedAdapter implements HttpClientAdapter {
+  ScriptedAdapter(this.respond);
+
+  final FutureOr<ResponseBody> Function(RequestOptions options, String body) respond;
+  final List<RequestOptions> requests = <RequestOptions>[];
+  final List<String> bodies = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    requests.add(options);
+    final body = options.data is String ? options.data as String : '';
+    bodies.add(body);
+    return respond(options, body);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody json(int status, String body, {Map<String, List<String>> headers = const <String, List<String>>{}}) =>
+    ResponseBody.fromString(body, status, headers: <String, List<String>>{
+      Headers.contentTypeHeader: <String>['application/json'],
+      ...headers,
+    });
+
+/// Waits for the session to leave `starting` and for its first refresh to land.
+Future<void> settle(ProviderContainer c) async {
+  for (var i = 0; i < 20; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+String word(String key, [Map<String, Object?> vars = const <String, Object?>{}]) => tr(key, vars);

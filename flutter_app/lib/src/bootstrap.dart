@@ -1,0 +1,50 @@
+import 'dart:async';
+
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+
+import 'app.dart';
+import 'config/app_config.dart';
+import 'crash/crash_reporter.dart';
+import 'crash/crash_store.dart';
+import 'lock/app_lock.dart';
+import 'net/http_workspace_api.dart';
+import 'net/secure_cookie_storage.dart';
+import 'providers.dart';
+
+/// `--dart-define=BASE_URL=…` points a build at a local copy of the site (development only); without it the app talks to the real site.
+const String _baseFromDefine = String.fromEnvironment('BASE_URL');
+
+/// Starts the app for one flavour: builds the real pieces, installs the crash catcher, and runs. An error nobody caught is written to the crash store.
+Future<void> bootstrap(Flavor flavor) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.forFlavor(flavor, baseUrl: _baseFromDefine.isEmpty ? null : _baseFromDefine);
+  final info = await PackageInfo.fromPlatform();
+  final support = await getApplicationSupportDirectory();
+  final store = CrashStore(Directory('${support.path}/client-errors'));
+  final appInfo = appInfoOf(version: info.version, versionCode: int.tryParse(info.buildNumber) ?? 0);
+  final jar = PersistCookieJar(storage: SecureCookieStorage());
+  final api = HttpWorkspaceApi(config: config, jar: jar, userAgent: userAgentOf(info.version, Platform.operatingSystem));
+  final reporter = CrashReporter(store: store, info: appInfo, send: api.sendClientErrors)..install();
+
+  await runZonedGuarded<Future<void>>(
+    () async {
+      runApp(ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(config),
+          workspaceApiProvider.overrideWithValue(api),
+          crashStoreProvider.overrideWithValue(store),
+          appInfoProvider.overrideWithValue(appInfo),
+          lockStoreProvider.overrideWithValue(SecureLockStore()),
+          authenticatorProvider.overrideWithValue(LocalAuthenticator()),
+        ],
+        child: const ZakiApp(),
+      ));
+    },
+    (error, stack) => reporter.record('CRASH', error, stack, where: 'zone'),
+  );
+}
