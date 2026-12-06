@@ -22,10 +22,10 @@ void main() {
       expect(missing, isEmpty);
     });
 
-    test('there is no English on screen: a sentence holds no Latin letter outside its {placeholders}', () {
+    test('there is no English on screen: a sentence holds no Latin letter outside its {placeholders} and the product name «Zaki Team»', () {
       final offenders = <String>[];
       zkStrings.forEach((k, v) {
-        if (RegExp(r'[A-Za-z]').hasMatch(v.replaceAll(RegExp(r'\{[a-z]+\}'), ''))) offenders.add(k);
+        if (RegExp(r'[A-Za-z]').hasMatch(v.replaceAll(RegExp(r'\{[a-z]+\}'), '').replaceAll('Zaki Team', ''))) offenders.add(k);
       });
       expect(offenders, isEmpty);
     });
@@ -95,7 +95,7 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "io.zakiai.workspace"'));
       expect(gradle, contains('applicationId = "io.zakiai.workspace.next"'));
-      expect(gradle, contains('زاكي — تجريبي'));
+      expect(gradle, contains('Zaki Team — تجريبي'));
     });
     test('the real id is never shipped debug-signed, and the signing key comes from the environment, never a file in git', () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();

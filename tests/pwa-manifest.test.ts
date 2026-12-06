@@ -23,12 +23,12 @@ const ROOT = path.resolve(__dirname, "..");
 const m = manifest();
 
 describe("the web app manifest (served by Next at /manifest.webmanifest)", () => {
-  it("names the app: «Zaki Workspace», short name «ذكي», with an Arabic description", () => {
-    expect(m.name).toBe("Zaki Workspace");
-    expect(m.short_name).toBe("ذكي");
+  it("names the app: «Zaki Team» (name and short name, one place: `app.name`), with an Arabic description", () => {
+    expect(m.name).toBe("Zaki Team");
+    expect(m.short_name).toBe("Zaki Team");
     expect(m.description).toMatch(/[؀-ۿ]/);
     // the sentence is Arabic: the brand name is the only Latin text allowed in it
-    expect((m.description ?? "").replace(/Zaki Workspace|Zaki/g, "")).not.toMatch(/[A-Za-z]/);
+    expect((m.description ?? "").replace(/Zaki Team|Zaki/g, "")).not.toMatch(/[A-Za-z]/);
     expect((m.description ?? "").length).toBeLessThanOrEqual(140);
   });
 
@@ -102,7 +102,7 @@ describe("the web app manifest (served by Next at /manifest.webmanifest)", () =>
   });
 
   describe.skipIf(!sharp)("its icons, read with sharp (skipped only where sharp cannot be loaded)", () => {
-    it("the colour the icons are drawn on (scripts/make-icons.mjs) is that same colour: change the theme's paper and the icons must be redrawn", () => {
+    it("the colour the installed app opens on (BACKGROUND of scripts/make-icons.mjs) is the default theme's paper colour", () => {
       expect(script!.BACKGROUND.toLowerCase()).toBe(PALETTES[DEFAULT_THEME].colors.surface.toLowerCase());
     });
 

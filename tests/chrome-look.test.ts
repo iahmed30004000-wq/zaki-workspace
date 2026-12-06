@@ -130,13 +130,14 @@ describe("the rail wears the mock-up (72 px, icon over a 10.5 px label)", () => 
     expect(classesOf(rail(), /<aside[^>]*data-shell="rail"[^>]*>/)).toContain("w-[72px]");
   });
 
-  it("the logo is the accent tile with the gold star, at the top", () => {
+  it("the logo is the picture of «Zaki Team» (a dolphin and a paper plane), at the top, carrying the app's name", () => {
     const html = rail();
     const brand = /<a\b[^>]*aria-label="[^"]*"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? "";
     expect(brand).toContain("data-brand-mark");
-    expect(brand).toMatch(/bg-accent\b/);
-    expect(brand).toContain("zk-star");
-    expect(brand).toMatch(/text-accent-2/);
+    expect(brand).toMatch(/<img [^>]*src="\/brand\/logo\/zaki-team-512\.webp"[^>]*alt="Zaki Team"/);
+    // the old letter tile (the accent square with «ذ» and the gold star) is gone
+    expect(brand).not.toMatch(/bg-accent\b/);
+    expect(brand).not.toContain("zk-star");
   });
 
   it("a place is an icon over a 10.5 px label; the current one is accent on accent-soft", () => {

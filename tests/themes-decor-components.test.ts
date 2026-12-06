@@ -280,7 +280,7 @@ describe("<EmptyState /> — the old props still work; art and a next step are n
 describe("the door — login, first-run set-up and the onboarding on the same calm door", () => {
   const door = (...children: ReactNode[]) => render(createElement(DoorShell, null, ...children));
 
-  it("— the Zaki Workspace mark and wordmark, a decoration layer behind, the picture slot, the content above", () => {
+  it("— the Zaki Team mark and wordmark, a decoration layer behind, the picture slot, the content above", () => {
     const html = door(createElement("p", null, "المحتوى"));
     expect(html).toMatch(/^<main /);
     expect(html).toContain('class="zk-decor zk-decor-door"');
@@ -288,7 +288,7 @@ describe("the door — login, first-run set-up and the onboarding on the same ca
     // layer carries the door until the owner drops `login-door.webp` into public/brand/art/
     expect(html).not.toContain("data-art-slot");
     expect(html).toContain("zk-door-column");
-    expect(t("app.name")).toBe("Zaki Workspace");
+    expect(t("app.name")).toBe("Zaki Team");
     // the decoration comes first in the document, the content column after it: positioned siblings paint in order
     expect(html.indexOf("zk-decor-door")).toBeLessThan(html.indexOf("zk-door-column"));
     // the old English wordmark is gone from the door (the mark is hidden from assistive technology, see below)
@@ -297,7 +297,7 @@ describe("the door — login, first-run set-up and the onboarding on the same ca
 
   it("— the mark is hidden from assistive technology (the wordmark says the name once)", () => {
     const html = door();
-    expect(html).toMatch(/<span aria-hidden="true"><svg [^>]*aria-label="[^"]*"/);
+    expect(html).toMatch(/<span aria-hidden="true"><img [^>]*alt="[^"]*"/);
     expect(html).toContain('lang="en"');
   });
 
@@ -358,7 +358,7 @@ describe("sign-in and first-run set-up", () => {
       expect(html).toContain("zk-decor-door");
       // no artwork has shipped yet (WP-UI2 item 5): the picture slot is empty, the layer carries the door
       expect(html).not.toContain("data-art-slot");
-      expect(latinWords(html).join(" ")).toBe("Zaki Workspace");
+      expect(latinWords(html).join(" ")).toBe("Zaki Team");
       expect(html).toContain('<h1 ');
     }
   });
@@ -401,7 +401,7 @@ describe("the onboarding — a new password, then the notice", () => {
       const html = onboarding(owes);
       expect(html).toContain("zk-decor-door");
       expect(html).toContain("max-w-md");
-      expect(latinWords(html).join(" ")).toBe("Zaki Workspace");
+      expect(latinWords(html).join(" ")).toBe("Zaki Team");
       expect(textOf(html), "no old wordmark").not.toMatch(/Zakai|Intelligent/);
       expect(html.indexOf(t("common.logout")), "the sign-out is under the card").toBeGreaterThan(html.indexOf(t("onboarding.welcome", { name: "منار" })));
       const end = html.indexOf(`>${t("common.logout")}</button>`);

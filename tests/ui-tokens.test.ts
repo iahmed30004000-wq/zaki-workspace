@@ -111,7 +111,7 @@ describe("words and names", () => {
     for (const [name, markup] of markups) {
       const names = [...markup.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1] as string);
       for (const label of [...names, textOf(markup)]) {
-        expect(label.replace(/Zaki Workspace|Zaki/g, ""), name).not.toMatch(/[A-Za-z]{2,}/);
+        expect(label.replace(/Zaki Team|Zaki/g, ""), name).not.toMatch(/[A-Za-z]{2,}/);
       }
     }
   });

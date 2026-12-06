@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import { PALETTES } from "@/lib/themes/palettes";
 import { DEFAULT_THEME } from "@/lib/themes/registry";
 import { NEW_MESSAGE_HREF } from "@/lib/nav/new-actions";
+import { AR } from "@/lib/i18n/dict";
 
 /**
- * The web app manifest: what the browser reads to install Zaki Workspace like an app. Next serves it at
+ * The web app manifest: what the browser reads to install the app (its name is `app.name` of the dictionary: «Zaki Team») like an app. Next serves it at
  * /manifest.webmanifest and links it from every page, no extra wiring.
  *
  * - The splash screen and the title bar take the default theme's surface colour, so an installed app opens
@@ -24,8 +25,8 @@ export default function manifest(): MetadataRoute.Manifest {
   const surface = PALETTES[DEFAULT_THEME].colors.surface;
   return {
     id: "/",
-    name: "Zaki Workspace",
-    short_name: "ذكي",
+    name: AR["app.name"],
+    short_name: AR["app.name"],
     description: "نظام عمل الفريق: المساحات والمشاريع والمهام والدردشة والملفات في مكان واحد.",
     lang: "ar",
     dir: "rtl",

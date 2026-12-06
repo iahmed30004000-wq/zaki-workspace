@@ -9,7 +9,7 @@ import { profileQrUrl, qrFileName, qrLogoBox, qrModel } from "@/lib/chat/v2/qr";
 const PAD = 2;
 /** the strip under the code that carries the name, in modules */
 const LABEL = 3;
-const LOGO_SRC = "/icon.svg";
+const LOGO_SRC = "/icon.png";
 
 /**
  * «رمز QR» of a person's page (the profile screen of «شكل تيليجرام»): a row that opens Telegram's QR screen, a sheet that fills a phone: the code in a white card with the app's mark in

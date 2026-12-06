@@ -10,6 +10,7 @@ import { DECOR_COOKIE, THEME_COOKIE, decorLevelOf, rootThemeAttributes, themeOf 
 import { themeColorOf } from "@/lib/themes/palettes";
 import { bootScript } from "@/lib/themes/boot";
 import { DIGITS_COOKIE, digitsOf } from "@/lib/digits";
+import { AR } from "@/lib/i18n/dict";
 
 /** The body face of every theme. */
 const plex = IBM_Plex_Sans_Arabic({
@@ -48,10 +49,13 @@ const lalezar = Lalezar({
   variable: "--font-lalezar",
 });
 
+/** The name of the app: `app.name` of the dictionary, the one place that holds it (the fallback only satisfies the type of an index read). */
+const APP_NAME = AR["app.name"] ?? "Zaki Team";
+
 export const metadata: Metadata = {
-  title: { default: "Zaki Workspace", template: "%s · Zaki Workspace" },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "مساحة عمل فريقك: المهام والمشاريع والدردشة والملفات في مكان واحد.",
-  appleWebApp: { capable: true, title: "ذكي", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false, address: false, email: false, date: false },
 };
 

@@ -64,8 +64,8 @@ describe("what did not move (D-N1 is unanswered)", () => {
     expect(m.start_url).toBe("/");
     expect(m.scope).toBe("/");
     expect(m.id).toBe("/");
-    expect(m.name).toBe("Zaki Workspace");
-    expect(m.short_name).toBe("ذكي");
+    expect(m.name).toBe("Zaki Team");
+    expect(m.short_name).toBe("Zaki Team");
     expect(m.display).toBe("standalone");
   });
 });

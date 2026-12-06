@@ -71,7 +71,8 @@ function dictionaryFiles(): { file: string; data: Record<string, string> }[] {
  * server's environment, a JSON field a sender must write). Everything else must be Arabic.
  */
 const LATIN_IN_DICTIONARY = [
-  "Zaki Workspace", // the product name on screen (the owner's decision)
+  "Zaki Team", // the product name on screen (the owner's decision, 2026-12-06)
+  "Zaki Workspace", // the NAME OF THE DRIVE FOLDER (drive-store.ts ROOT_FOLDER_NAME): an internal identifier that stays, so the sentence that tells where to look must spell it
   "Google Drive", // provider names, as the providers spell them
   "Google Cloud",
   "Google",
@@ -125,7 +126,7 @@ describe("the Arabic dictionary", () => {
 
   it("the allow-list is short and every entry is really used (a stale entry would hide new English)", () => {
     const all = files.flatMap((f) => Object.values(f.data)).join("\n");
-    expect(LATIN_IN_DICTIONARY.length).toBeLessThan(26);
+    expect(LATIN_IN_DICTIONARY.length).toBeLessThan(27);
     for (const phrase of LATIN_IN_DICTIONARY) expect(all, phrase).toContain(phrase);
   });
 
@@ -359,9 +360,9 @@ const SCREEN_FILES = walkTsx(SRC).filter((f) => {
 
 /** Latin text that may stay on a screen. Short on purpose; each entry says why. */
 const LATIN_ON_SCREEN = [
-  "Zaki Workspace", // the product name
+  "Zaki Team", // the product name
   "Zaki",
-  "Workspace",
+  "Team",
   "Telegram", // provider names
   "WhatsApp",
   "Google Drive",
@@ -547,14 +548,14 @@ describe("no English reaches a screen", () => {
     expect(scan("export const A = ({ t }: { t: { priority: string } }) => <i title={t.priority} />;")).toHaveLength(1);
     // what is fine
     expect(scan(`declare const t: (k: string) => string; export const A = () => <p>{t("task.empty")}</p>;`)).toEqual([]);
-    expect(scan("export const A = () => <p>مهمة جديدة Zaki Workspace</p>;")).toEqual([]);
+    expect(scan("export const A = () => <p>مهمة جديدة Zaki Team</p>;")).toEqual([]);
     expect(scan(`export const A = () => <input placeholder="https://n8n.example.com/webhook/zaki" />;`)).toEqual([]);
     expect(scan("export const A = () => <code>{`POST /api/x`}</code>;")).toEqual([]);
     expect(
       scan(`declare function labelOf(s: string): string; export const A = ({ p }: { p: { status: string } }) => <b className={p.status === "OPEN" ? "a" : "b"}>{labelOf(p.status)}</b>;`),
     ).toEqual([]);
     // the helpers
-    expect(latinLeft("Zaki Workspace Telegram", LATIN_ON_SCREEN)).toEqual([]);
+    expect(latinLeft("Zaki Team Telegram", LATIN_ON_SCREEN)).toEqual([]);
     expect(latinLeft("مهمة {name}", LATIN_ON_SCREEN)).toEqual([]);
     expect(codeLike("https://n8n.example.com/webhook/zaki")).toBe(true);
     expect(codeLike("Task title")).toBe(false);
@@ -633,9 +634,9 @@ function walkTs(dir: string, out: string[] = []): string[] {
 // ---------------------------------------------------------------------------------------------
 
 describe("the name on screen", () => {
-  it("the logo reads Zaki Workspace, not Zakai.io / Intelligent Systems", () => {
+  it("the logo reads Zaki Team, not Zakai.io / Intelligent Systems", () => {
     const markup = renderToStaticMarkup(createElement(Logo));
-    expect(markup).toContain("Zaki Workspace");
+    expect(markup).toContain("Zaki Team");
     expect(markup).not.toMatch(/Zakai|Intelligent|\.io/);
   });
 });
