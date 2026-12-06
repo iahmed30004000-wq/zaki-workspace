@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getServerT } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
@@ -43,8 +44,8 @@ export const PLACE_FRAMES = {
 export type PlaceName = keyof typeof PLACE_FRAMES;
 type Shape = "list" | "sections" | "grid" | "document" | "table" | "schedule" | "room";
 
-/** «وضع التوفير»: the shell marks <html data-decor-economy>; a block under it holds still. (Reduced motion is the Skeleton's own `motion-reduce:`.) */
-const STILL = "[[data-decor-economy]_&]:animate-none";
+/** Kept for the callers that pass it: nothing here moves any more (A4), so there is nothing to hold still. */
+const STILL = "";
 
 /** The widths a run of lines takes in turn: a ragged edge, the same every time (never a random number). */
 const WIDTHS = ["w-3/5", "w-2/5", "w-4/5", "w-1/2", "w-3/4", "w-2/3"] as const;
@@ -61,6 +62,10 @@ function Frame({ place, shape, children }: { place: PlaceName; shape: Shape; chi
   const { t } = getServerT();
   return (
     <div role="status" aria-live="polite" aria-busy="true" data-skeleton-shape={shape} className={PLACE_FRAMES[place]}>
+      {/* A4: the shapes below keep the page's measures and paint nothing; the one thing drawn is a small spinner, in the same place every time */}
+      <div aria-hidden="true" data-loading-spot="" className="flex justify-center pt-16">
+        <Spinner size="md" />
+      </div>
       {children}
       {/* LAST, not first: the page's `space-y-*` puts its gap before every child but the first, and the status line is out of the flow (sr-only is absolute),
           so as the first child it would push the first block down by a gap the page does not have. */}

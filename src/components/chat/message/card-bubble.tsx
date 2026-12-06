@@ -3,6 +3,7 @@ import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api-client";
+import { Spinner } from "@/components/ui/spinner";
 import { fmtMoney } from "@/lib/cards/copy-text";
 import { stockWord } from "@/components/knowledge/sheet-view";
 import { ct } from "@/lib/chat/text";
@@ -21,7 +22,7 @@ export function CardBubble({ card }: { card: Extract<CardRefDto, { type: "produc
     staleTime: 60_000,
     retry: false,
   });
-  if (sheet.isPending) return <div className="mt-1 h-14 animate-pulse rounded-lg bg-surface-2" aria-hidden="true" />;
+  if (sheet.isPending) return <div className="mt-1 flex h-14 items-center justify-center" aria-hidden="true"><Spinner size="sm" /></div>;
   if (sheet.isError || !sheet.data) return <p className="mt-1 text-xs text-fg-muted">{ct("recall.card.closed")}</p>;
   const s = sheet.data;
   const stock = stockWord(s.external?.stockStatus);

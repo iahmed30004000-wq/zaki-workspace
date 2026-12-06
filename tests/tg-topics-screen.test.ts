@@ -196,8 +196,10 @@ describe("what keeps it to the phone and to the effects choice", () => {
     expect(keys.length).toBeGreaterThan(2);
     for (const key of keys) expect(["transform", "opacity"]).toContain(key);
   });
-  it("«جارٍ تحميل المحادثة…» is grey bubbles on the phone, the words left for a screen reader", () => {
-    expect(read("src/components/chat/v2/pane/chat-skeleton.tsx")).toContain('className="sr-only"');
+  it("«جارٍ تحميل المحادثة…» is one small spinner (A4: no grey bubbles that pulse), the words left for a screen reader", () => {
+    expect(read("src/components/chat/v2/pane/chat-skeleton.tsx")).toContain("<LoadingSpot");
+    expect(read("src/components/chat/v2/pane/chat-skeleton.tsx")).not.toContain("animate-pulse");
+    expect(read("src/components/ui/loading-spot.tsx")).toContain('className="sr-only"');
     expect(read("src/components/chat/v2/pane/message-viewport.tsx")).toContain("<ChatSkeleton");
     expect(AR["chatc.loading"]).toBeTruthy();
   });

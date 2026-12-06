@@ -111,16 +111,18 @@ describe("what the skeleton of a place is", () => {
         expect(markup).not.toMatch(/\sstyle="/);
       });
 
-      it("moves only while motion is allowed: every pulsing block stops under reduced motion and in economy mode", async () => {
+      it("A4: draws no grey rectangle and nothing that pulses: every block only keeps the page's measures (invisible), and the one thing drawn is a small spinner", async () => {
         const markup = await markupOf(place.dir);
-        const blocks = [...markup.matchAll(/<div[^>]*\banimate-pulse\b[^>]*>/g)].map((m) => m[0]);
+        expect([...markup.matchAll(/<div[^>]*\banimate-pulse\b[^>]*>/g)]).toEqual([]);
+        const blocks = [...markup.matchAll(/<div[^>]*\bdata-skeleton=""[^>]*>/g)].map((m) => m[0]);
         expect(blocks.length).toBeGreaterThanOrEqual(6);
         for (const block of blocks) {
-          // (the markup escapes the ampersand of the selector)
-          const tokens = (/\bclass="([^"]*)"/.exec(block)?.[1] ?? "").replace(/&amp;/g, "&").split(/\s+/);
-          expect(tokens, block).toContain("motion-reduce:animate-none");
-          expect(tokens, block).toContain("[[data-decor-economy]_&]:animate-none");
+          const tokens = (/\bclass="([^"]*)"/.exec(block)?.[1] ?? "").split(/\s+/);
+          expect(tokens, block).toContain("invisible");
+          expect(tokens.some((t) => t.startsWith("bg-")), block).toBe(false);
         }
+        expect(markup.match(/data-loading-spot=""/g)?.length).toBe(1);
+        expect(markup).toContain("animate-spin");
       });
 
       it("uses theme tokens and logical properties only", async () => {
@@ -188,7 +190,7 @@ describe("the shapes", () => {
     expect(time).toContain('data-skeleton-part="filters"');
     expect(time).not.toContain('data-skeleton-part="tabs"');
     const row = time.split('data-skeleton-part="row"')[1]?.split('data-skeleton-part="row"')[0] ?? "";
-    expect((row.match(/animate-pulse/g) ?? []).length).toBe(6);
+    expect((row.match(/data-skeleton=""/g) ?? []).length).toBe(6);
     const crm = await markupOf("crm");
     expect(crm).toContain('data-skeleton-part="tabs"');
     expect(crm).not.toContain('data-skeleton-part="filters"');
