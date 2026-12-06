@@ -35,6 +35,7 @@ import { readSidebarCollapsed, writeSidebarCollapsed } from "@/components/shell/
 import { useChatUnread } from "@/lib/chat/use-chat-unread";
 import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { FrameBridgeContext, type FrameBridge } from "@/lib/chat/v2/phone/frame-bridge";
+import { useKeyboardInset } from "@/lib/chat/v2/phone/use-keyboard-inset";
 import { parseSidebarCookie, writeSidebarCookie } from "@/components/shell/sidebar-cookie";
 import { TgPhoneProvider, TgPhoneScope } from "@/components/shell/tg-phone";
 
@@ -182,6 +183,8 @@ function AppShellFrame({ user, nav: defaultNav, navOrder = null, rank, audience,
   const pathname = usePathname() ?? "/";
   // the chat on a computer: no bar, no strip — the rail carries their tools (decided here, so exactly one copy of each tool is ever mounted)
   const desktop = useIsDesktop();
+  // A3: on a phone the page itself knows when a keyboard is up (`<html data-keyboard="open">`): the bottom bars step aside and nothing pads the keyboard's own place
+  useKeyboardInset(desktop === false);
   const chrome = chatChromeOf({ navV2, chatBare, pathname, desktop });
   // the page against the person's own map: the new one when the company's switch is on («اليوم» is matched by its path, «/?view=today» is «/»)
   const here = locate(pathname, navV2 ? "v2" : "v1");

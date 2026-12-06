@@ -103,7 +103,7 @@ export function BottomNav({
     <nav
       aria-label={t("shell.places")}
       data-tour="places"
-      className="fixed bottom-0 end-0 start-0 z-40 border-t border-border bg-surface-1 pb-[env(safe-area-inset-bottom)] md:hidden zk-safe-x group-has-[[data-frame-bars=hide-all]]/frame:max-md:hidden"
+      className="fixed bottom-0 end-0 start-0 z-40 border-t border-border bg-surface-1 pb-[env(safe-area-inset-bottom)] md:hidden zk-safe-x group-has-[[data-frame-bars=hide-all]]/frame:max-md:hidden [html[data-keyboard=open]_&]:hidden"
       {...longPress}
     >
       {editing && onReorder ? (

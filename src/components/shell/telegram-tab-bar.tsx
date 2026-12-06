@@ -70,7 +70,7 @@ export function TelegramTabBar({ pathname, chatUnread, user }: { pathname: strin
     <nav
       aria-label={t("tgbar.label")}
       data-tg-tab-bar
-      className="pointer-events-none fixed bottom-0 end-0 start-0 z-40 px-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:hidden group-has-[[data-frame-bars=hide-all]]/frame:max-md:hidden"
+      className="pointer-events-none fixed bottom-0 end-0 start-0 z-40 px-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:hidden group-has-[[data-frame-bars=hide-all]]/frame:max-md:hidden [html[data-keyboard=open]_&]:hidden"
     >
       <ul className="pointer-events-auto relative isolate mx-auto flex max-w-md items-center rounded-3xl border border-border/60 bg-surface-1/85 p-0.5 shadow-card backdrop-blur-md">
         {tg && at >= 0 ? (

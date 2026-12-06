@@ -460,3 +460,21 @@ html.zk-reveal::view-transition-new(zk-overlay) {
     padding-bottom: 0;
   }
 }
+
+/* A3 — while the keyboard is up (`<html data-keyboard="open">`, written by useKeyboardInset on a phone) the shell stops keeping room for the home indicator and the
+   bars under the page: the keyboard sits on that corner, so a margin there is a blank band between the composer and the keyboard. Written as a rule on the
+   page's own column (the parent of `main`), so the shell's markup is the one it always was. */
+@media not all and (min-width: 768px) {
+  html[data-keyboard="open"] div:has(> #zk-main) {
+    padding-bottom: 0;
+  }
+  /* the padding that lifts the composer by the keyboard's height eases instead of jumping, and goes back the same way */
+  [data-chat-phone-screen] {
+    transition: padding-bottom 150ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-chat-phone-screen] {
+    transition: none;
+  }
+}
