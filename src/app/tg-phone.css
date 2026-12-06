@@ -609,9 +609,7 @@
     z-index: 55;
     pointer-events: none;
     background: rgb(var(--scrim) / 0.35);
-    /* A2: dimmed and blurred a little, with the pressed row cut out of the layer (the provider writes --zk-spot-mask), so the row and the menu stay lit */
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    /* A2: dimmed (no blur: the owner's decision), with the pressed row cut out of the layer (the provider writes --zk-spot-mask), so the row and the menu stay lit */
     -webkit-mask-image: var(--zk-spot-mask, none);
     mask-image: var(--zk-spot-mask, none);
     -webkit-mask-size: 100% 100%;

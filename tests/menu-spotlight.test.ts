@@ -73,11 +73,12 @@ describe("the message menu", () => {
 describe("the stylesheets and the provider", () => {
   const phone = read("src/app/tg-phone.css");
   const messages = read("src/components/chat/v2/phone/tg-messages.css");
-  it("the dim of a page menu blurs a little and reads the mask the provider writes", () => {
-    expect(phone).toMatch(/::after \{[^}]*backdrop-filter: blur\(3px\)[^}]*mask-image: var\(--zk-spot-mask, none\)/s);
+  it("the dim of a page menu reads the mask the provider writes, and does not blur (the owner's decision)", () => {
+    expect(phone).toMatch(/::after \{[^}]*mask-image: var\(--zk-spot-mask, none\)/s);
+    expect(phone.match(/::after \{[^}]*\}/s)![0]).not.toContain("backdrop-filter");
   });
-  it("the message dim blurs a little too", () => {
-    expect(messages).toMatch(/\.zk-tg-dim:not\(\.zk-tg-overlay\) \{[^}]*backdrop-filter: blur\(3px\)/s);
+  it("the message dim does not blur either", () => {
+    expect(messages).not.toMatch(/\.zk-tg-dim[^{]*\{[^}]*backdrop-filter/s);
   });
   it("the menu itself is a lit surface with an edge and a shadow, in every theme (tokens only)", () => {
     expect(phone).toMatch(/\[role="menu"\] \{[^}]*background-color: rgb\(var\(--surface-1\)\)[^}]*border: 1px solid rgb\(var\(--border\)\)[^}]*box-shadow/s);

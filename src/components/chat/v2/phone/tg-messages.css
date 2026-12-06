@@ -195,11 +195,6 @@
   .zk-tg-dim[data-state="open"] {
     animation: zk-tg-fade-in var(--tg-message-dim-ms) ease-out both;
   }
-  /* A2: the page behind a menu is dimmed AND blurred a little; the pressed message is a hole in this layer (its inline mask), so it stays lit */
-  .zk-tg-dim:not(.zk-tg-overlay) {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-  }
   .zk-tg-overlay[data-state="closed"],
   .zk-tg-dim[data-state="closed"] {
     animation: zk-tg-fade-out var(--tg-message-dim-ms) ease-in both;
