@@ -29,6 +29,7 @@ const PALETTE_CLASS =
 const HEX_ALLOWED = [
   "lib/themes/", // the palettes themselves
   "components/logo.tsx", // the «Z» mark (brand art)
+  "lib/chat/wallpaper-config.ts", // the chat wallpaper library: the owner asked for every wallpaper colour in this ONE file (2026-12-06)
   "server/services/tasks.ts", // the colour a new board column is created with (stored in the database)
   "app/api/labels/route.ts", // the colour a new label is created with (stored in the database)
   "app/api/boards/[id]/columns/route.ts", // the colour a new column is created with (stored in the database)

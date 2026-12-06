@@ -11,20 +11,21 @@ import { chooseTheme } from "@/components/theme/theme-provider";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { DEFAULT_WALLPAPER, FONT_SCALES, isPhotoWallpaper, SEND_KEYS, WALLPAPERS, fontStepOf, quickReactionsPref, type ChatPrefs, type SendKey, type Wallpaper } from "@/lib/chat/prefs";
+import { FONT_SCALES, SEND_KEYS, fontStepOf, quickReactionsPref, type ChatPrefs, type SendKey } from "@/lib/chat/prefs";
 import { effectiveFontStep, patchDevicePrefs, readDevicePrefs } from "@/lib/device-prefs";
 import { QUICK_COUNT, QUICK_PALETTE, doubleTapEmojiOf, quickReactionsOf } from "@/lib/chat/v2/menu/quick-reactions";
 import { THEME_COOKIE, prefCookieString } from "@/lib/themes/registry";
 import { applyAppearance } from "@/components/settings-me/appearance";
 import { useTgPhone } from "@/components/shell/tg-phone";
 import { TgChatShape } from "@/components/settings-me/tg-chat-shape";
+import { WallpaperBlock } from "@/components/settings-me/wallpaper-block";
 import { Group, Scope, WarnFix } from "@/components/settings-me/parts";
 import { sectionHref } from "@/components/settings-me/sections";
 import { useSettingsOneDoor } from "@/components/shell/nav-options";
 import { useSavePatch, usePersonPrefs } from "@/components/settings-me/use-person-prefs";
 
 /**
- * C4.1 — «الدردشة»: the text size, the wallpaper, the theme, the send key, the quick reactions and the double tap. The account's choices are saved in
+ * C4.1 — «الدردشة»: the text size, the wallpaper (this browser's, `wallpaper-block.tsx`), the theme, the send key, the quick reactions and the double tap. The account's choices are saved in
  * `User.chatPrefs.chat` (they follow the person); the text size may also be kept for THIS device only (`zk-device-prefs`). The text size and the wallpaper
  * apply at once, with no reload: the save updates the cache and the cache's effect (`useApplyPersonPrefs`) writes the device's copy and applies it.
  */
@@ -106,59 +107,8 @@ export function FontSizeBlock() {
   );
 }
 
-export { TgChatShape };
+export { TgChatShape, WallpaperBlock };
 
-export function WallpaperBlock() {
-  const { t } = useI18n();
-  const { toast } = useToast();
-  const person = usePersonPrefs();
-  const save = useSavePatch();
-  const current: Wallpaper = person.prefs.chat?.wallpaper ?? DEFAULT_WALLPAPER;
-
-  async function pick(next: Wallpaper) {
-    const ok = await save((p) => ({ chat: withChat(p, "wallpaper", next) }));
-    if (!ok) toast(t("settingsMe.failed"), "error");
-  }
-
-  return (
-    <Group title={t("settingsMe.c.wallpaper")} hint={t("settingsMe.c.wallpaper.hint")} id="c-wallpaper">
-      <div role="radiogroup" aria-label={t("settingsMe.c.wallpaper")} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {WALLPAPERS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={key === current}
-            data-wallpaper={key}
-            onClick={() => void pick(key)}
-            className={cn(
-              "relative flex min-h-20 flex-col items-center justify-end overflow-hidden rounded-xl border-2 p-1.5 text-xs transition-colors",
-              key === current ? "border-accent text-fg" : "border-transparent text-fg-muted hover:border-accent/50",
-            )}
-            style={{ background: "rgb(var(--chat-wallpaper))" }}
-          >
-            {key === "plain" ? null : isPhotoWallpaper(key) ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{ backgroundImage: `url(/brand/wallpapers/photo/${key}-thumb.webp)`, backgroundSize: "cover", backgroundPosition: "center" }}
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 opacity-60"
-                style={{ backgroundColor: "rgb(var(--chat-pattern))", WebkitMask: `url(/brand/wallpapers/${key}.svg) center / 48px 48px`, mask: `url(/brand/wallpapers/${key}.svg) center / 48px 48px` }}
-              />
-            )}
-            <span className="relative rounded-full bg-surface-1/90 px-2 py-0.5 text-fg">{t(`settingsMe.c.wallpaper.${key}`)}</span>
-            {key === current ? <Check aria-hidden="true" className="absolute end-1 top-1 size-4 text-accent" /> : null}
-          </button>
-        ))}
-      </div>
-      <Scope />
-    </Group>
-  );
-}
 
 /** «تلقائي حسب الجهاز» and then the themes of the picker (a concrete pick always wins over «تلقائي»). */
 export function ThemeBlock() {

@@ -2,8 +2,8 @@
  * THE COMPUTER'S LOOK («تيليجرام ويب», 768 px and wider). The phone is frozen (qa/README.md): EVERY rule of this file stays inside a block of the one media
  * query below (tests/desktop-freeze.test.ts), and a component the phone also draws gets its computer values from here — its phone values are never edited.
  *
- * Measures and colours: the reference «تفكيك تيليجرام ويب» (28/11), read as numbers; nothing here is Telegram's code or art (the pattern is our own
- * /brand/tg/doodles.svg). The whole layout is the web one MIRRORED (approved): the sections and the list at the right, the info panel at the left.
+ * Measures and colours: the reference «تفكيك تيليجرام ويب» (28/11), read as numbers; nothing here is Telegram's code or art (the wallpapers are the library of src/lib/chat/wallpaper-config.ts).
+ * The whole layout is the web one MIRRORED (approved): the sections and the list at the right, the info panel at the left.
  *
  * Phase 1 is the shell and the tokens. The colours replace the theme's only on the chat's pages and only in the light looks «day» and «tg-day»; the dark
  * look is phase 5, and a look the person chose on purpose keeps its own colours (it gets the shapes only).
@@ -42,8 +42,6 @@
     --dk-column: 720px;
     --dk-list-w: 25vw;
     /* the green behind everything */
-    --dk-wp: linear-gradient(135deg, #c9dba3 0%, #9fc58e 42%, #b4cf92 70%, #d3d99c 100%);
-    --dk-wp-ink: rgb(42 82 36 / 0.13);
     /* the soft-cornered square of a picture in the list (a super-ellipse of our own drawing) */
     --dk-squircle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z'/%3E%3C/svg%3E");
   }
@@ -72,37 +70,7 @@
     isolation: isolate;
     overflow: hidden;
   }
-  /* what the app already draws behind the messages (the person's wallpaper, or its own default pattern) now covers the whole page; the dark looks keep that
-     until the dark phase */
-  [data-chat-shell="desktop"] {
-    background-color: rgb(var(--chat-wallpaper));
-  }
-  html[data-chat-wallpaper] [data-chat-shell="desktop"] {
-    background-image: var(--chat-wallpaper-image, none);
-    background-size: 96px 96px;
-  }
-  html[data-chat-wallpaper-kind="photo"] [data-chat-shell="desktop"] {
-    background-size: cover;
-    background-position: center;
-  }
-  /* the light looks, for whoever did NOT choose a wallpaper (the app's default pattern is not a choice): the green with our own drawings over it */
-  html:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"] {
-    background-color: #a9c992;
-    background-image: var(--dk-wp);
-    background-size: auto;
-  }
-  html:is([data-theme="day"], [data-theme="tg-day"], [data-theme="sky"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: var(--dk-wp-ink);
-    -webkit-mask: url("/brand/tg/doodles.svg") repeat;
-    mask: url("/brand/tg/doodles.svg") repeat;
-    -webkit-mask-size: 220px 220px;
-    mask-size: 220px 220px;
-  }
+  /* the wallpaper the browser chose (or the look's default) is drawn by the shared rule `.zk-wp-paint, [data-chat-shell="desktop"], …` of globals.css */
 
   [data-chat-shell="desktop"] [data-chat-pane],
   [data-chat-shell="desktop"] [data-chat-pane-root],
@@ -1538,23 +1506,6 @@
     --dk-chip: rgb(135 116 225 / 0.18);
     --dk-ripple-color: rgb(255 255 255 / 0.08);
     --dk-card-shadow: 0 1px 4px #00000040;
-  }
-  /* for whoever did NOT choose a wallpaper: black, with our own drawings in soft colours */
-  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"] {
-    background-color: #0f0f0f;
-    background-image: none;
-  }
-  html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: linear-gradient(135deg, rgb(135 116 225 / 0.3), rgb(88 150 214 / 0.22) 45%, rgb(190 112 210 / 0.26));
-    -webkit-mask: url("/brand/tg/doodles.svg") repeat;
-    mask: url("/brand/tg/doodles.svg") repeat;
-    -webkit-mask-size: 220px 220px;
-    mask-size: 220px 220px;
   }
 }
 

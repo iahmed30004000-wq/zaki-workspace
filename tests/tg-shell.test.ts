@@ -113,10 +113,11 @@ describe("the conversation over the list", () => {
 });
 
 describe("the wallpaper behind the conversation", () => {
-  it("the pane's own boxes are clear while the default wallpaper is on, so it shows (the first phone pictures were flat)", () => {
+  it("the pane's own boxes are clear, so the wallpaper of the library shows behind the messages (the first phone pictures were flat)", () => {
     for (const box of ["[data-chat-pane-root]", "[data-message-viewport]", '[role="log"][data-conversation-id]']) {
-      expect(css).toContain(`html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] ${box}`);
+      expect(css).toContain(`[data-tg-phone] [data-chat-phone-screen] ${box}`);
     }
+    expect(css).not.toContain("data-chat-wallpaper-chosen");
     for (const mark of ["data-chat-pane-root", "data-message-viewport"]) {
       const where = mark === "data-chat-pane-root" ? "components/chat/v2/pane/conversation-pane.tsx" : "components/chat/v2/pane/message-viewport.tsx";
       expect(SRC(where), mark).toContain(mark);
@@ -172,12 +173,11 @@ describe("the chat's text size and the bubble's corners", () => {
     const html = { style: { setProperty: (k: string, v: string) => (style[k] = v), removeProperty() {} }, setAttribute: (k: string, v: string) => (attrs[k] = v), classList: { toggle() {} } };
     vm.runInNewContext(bootScript(), {
       document: { documentElement: html, cookie: "", querySelector: () => null },
-      localStorage: { getItem: () => JSON.stringify({ mirror: { fontPx: 20, bubbleRadius: 8, wallpaper: "stars" } }) },
+      localStorage: { getItem: () => JSON.stringify({ mirror: { fontPx: 20, bubbleRadius: 8 } }) },
       window: {},
     });
     expect(style["--tg-font-px"]).toBe("20px");
     expect(style["--tg-bubble-radius"]).toBe("8px");
-    expect(attrs["data-chat-wallpaper-chosen"]).toBe("");
     expect(css).toContain("border-radius: var(--tg-bubble-radius, 17px)");
     expect(css).toContain("font-size: var(--tg-font-px, 16px)");
   });

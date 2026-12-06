@@ -478,3 +478,30 @@ html.zk-reveal::view-transition-new(zk-overlay) {
     transition: none;
   }
 }
+
+/* The chat wallpaper (the library of src/lib/chat/wallpaper-config.ts; its rules are the `<style id="zk-chat-wp">` of the root layout, which sets the --wp-* variables
+   of the browser's choice, or of the look's default). One paint rule for every surface that shows it: the computer's page, the phone's screen and a picker swatch.
+   The container's own `position` is not set here (each one already has its own); the picture or the masked drawing sits behind everything in it. */
+.zk-wp-paint,
+[data-chat-shell="desktop"],
+[data-tg-phone] [data-chat-phone-screen] {
+  isolation: isolate;
+  background: var(--wp-base, transparent);
+}
+.zk-wp-paint::before,
+[data-chat-shell="desktop"]::before,
+[data-tg-phone] [data-chat-phone-screen]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--wp-ink, transparent);
+  background-image: var(--wp-img, none);
+  background-size: var(--wp-size, 300px) var(--wp-size, 300px);
+  -webkit-mask-image: var(--wp-mask, none);
+  mask-image: var(--wp-mask, none);
+  -webkit-mask-size: var(--wp-size, 300px) var(--wp-size, 300px);
+  mask-size: var(--wp-size, 300px) var(--wp-size, 300px);
+  opacity: var(--wp-opacity, 1);
+}

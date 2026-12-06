@@ -24,6 +24,7 @@ import { AvatarMenu } from "@/components/shell/avatar-menu";
 import { Drawer } from "@/components/shell/drawer";
 import { ToastProvider } from "@/components/ui/toast";
 import { I18nProvider } from "@/lib/i18n";
+import { WALLPAPER_OPTIONS } from "@/lib/chat/wallpaper-config";
 import { AR } from "@/lib/i18n/dict";
 import { buildNav } from "@/lib/nav/places";
 import { effectiveCapabilities } from "@/server/policy/capabilities";
@@ -32,10 +33,6 @@ import {
   FONT_SCALES,
   NOTIFY_TYPES,
   PREVIEW_OFF_TEXT,
-  WALLPAPERS,
-  PATTERN_WALLPAPERS,
-  PHOTO_WALLPAPERS,
-  DEFAULT_WALLPAPER,
   chatPrefsPatchSchema,
   chatPrefsSchema,
   fontScaleOf,
@@ -68,7 +65,7 @@ import { QUICK_PALETTE, TAP_MAX_MS, DOUBLE_TAP_MS, doubleTapEmojiOf, quickReacti
 import { CHAT_REACTIONS } from "@/lib/chat-reactions";
 import { maxSideFor, MAX_SIDE, HIGH_MAX_SIDE } from "@/lib/chat/compress-image";
 import { settingsShortcutOf, SETTINGS_SHORTCUT } from "@/lib/chat/shortcuts";
-import { WALLPAPER_STYLE_ID, WALLPAPER_VAR, FONT_SCALE_VAR, applyFontScale, applyWallpaper, tintSvg, wallpaperRule } from "@/components/settings-me/appearance";
+import { FONT_SCALE_VAR, applyFontScale } from "@/components/settings-me/appearance";
 import { SECTION_KEYS, isSectionKey, sectionHref, sectionOfPath, visibleSections } from "@/components/settings-me/sections";
 import { SettingsFrame } from "@/components/settings-me/settings-frame";
 import { NotificationsSection, withRule } from "@/components/settings-me/notifications-section";
@@ -104,7 +101,7 @@ describe("C4.1 · the person's choices in User.chatPrefs (src/lib/chat/prefs.ts)
     expect(quickReactionsPref({})).toBeUndefined();
   });
 
-  it("writing is strict: known keys with the right shape, six DIFFERENT emojis, a step of the five, a wallpaper of the seven", () => {
+  it("writing is strict: known keys with the right shape, six DIFFERENT emojis, a step of the five", () => {
     const ok = chatPrefsSchema.safeParse({
       notifications: { private: { on: false }, calls: { on: true }, mentions: { preview: false }, dm: { on: false } },
       chat: { fontStep: 4, wallpaper: "coins", sendKey: "ctrl", quickReactions: [...CHAT_REACTIONS], doubleTap: "🔥", themeAuto: true, fontSize: 3 },
@@ -115,7 +112,6 @@ describe("C4.1 · the person's choices in User.chatPrefs (src/lib/chat/prefs.ts)
     expect(bad({ notifications: { private: { colour: 1 } } })).toBe(false);
     expect(bad({ chat: { fontStep: 5 } })).toBe(false);
     expect(bad({ chat: { fontStep: -1 } })).toBe(false);
-    expect(bad({ chat: { wallpaper: "none" } })).toBe(false);
     expect(bad({ chat: { sendKey: "alt" } })).toBe(false);
     expect(bad({ chat: { quickReactions: ["👍", "👍", "😂", "🎉", "🔥", "👀"] } })).toBe(false);
     expect(bad({ chat: { quickReactions: ["👍", "😂"] } })).toBe(false);
@@ -240,7 +236,7 @@ describe("C4.1 · zk-device-prefs (src/lib/device-prefs.ts)", () => {
       textSize: 4,
       imageQuality: "high",
       autoDownload: { wifi: { video: false } },
-      mirror: { fontStep: 1, wallpaper: "stars", sendKey: "ctrl", quickReactions: [...CHAT_REACTIONS], doubleTap: "❤️", themeAuto: true, themeV2: true, at: 5 },
+      mirror: { fontStep: 1, sendKey: "ctrl", quickReactions: [...CHAT_REACTIONS], doubleTap: "❤️", themeAuto: true, themeV2: true, at: 5 },
     });
     expect(cleanDevicePrefs({ textSize: 9, imageQuality: "ultra", mirror: { quickReactions: ["👍", "👍", "😂", "🎉", "🔥", "👀"], wallpaper: "x" } })).toEqual({});
   });
@@ -269,7 +265,7 @@ describe("C4.1 · zk-device-prefs (src/lib/device-prefs.ts)", () => {
 
   it("the copy of the account's choices is stamped, and is stale after six hours (or in the future, or when there is none)", () => {
     const mirror = mirrorOf(readChatPrefs({ chat: { fontStep: 3, wallpaper: "leaves", sendKey: "ctrl" } }), 1000);
-    expect(mirror).toEqual({ at: 1000, fontStep: 3, wallpaper: "leaves", sendKey: "ctrl" });
+    expect(mirror).toEqual({ at: 1000, fontStep: 3, sendKey: "ctrl" });
     expect(mirrorStale({ mirror }, 1000 + MIRROR_FRESH_MS - 1)).toBe(false);
     expect(mirrorStale({ mirror }, 1000 + MIRROR_FRESH_MS + 1)).toBe(true);
     expect(mirrorStale({ mirror }, 10)).toBe(true);
@@ -371,57 +367,6 @@ describe("C4.1 · text size and wallpaper apply live, without a reload", () => {
     expect(style.has(FONT_SCALE_VAR)).toBe(false);
     // globals.css really scales the chat's sizes by that variable
     expect(read("src/app/globals.css")).toContain("calc(15px * var(--chat-font-scale))");
-  });
-
-  it("a wallpaper draws its pattern tinted by the theme's colour behind the open conversation; «سادة» removes it all", async () => {
-    const { doc, style, attrs, nodes } = fakeDocument();
-    const svg = '<svg><path stroke="#000" d="M0 0"/></svg>';
-    await applyWallpaper(doc, "stars", "28 58 82", async (url) => {
-      expect(url).toBe("/brand/wallpapers/stars.svg");
-      return svg;
-    });
-    expect(attrs.get("data-chat-wallpaper")).toBe("stars");
-    const image = decodeURIComponent(style.get(WALLPAPER_VAR) ?? "");
-    expect(image).toContain('stroke="rgb(28,58,82)"');
-    expect(image).not.toContain("#000");
-    expect(nodes.get(WALLPAPER_STYLE_ID)?.textContent).toBe(wallpaperRule());
-    expect(wallpaperRule()).toContain('[role="log"][data-conversation-id]');
-    expect(wallpaperRule()).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    // another wallpaper changes the picture (and keeps one rule)
-    await applyWallpaper(doc, "leaves", "1 2 3", async () => svg);
-    expect(attrs.get("data-chat-wallpaper")).toBe("leaves");
-    expect(nodes.size).toBe(1);
-    // a picture wallpaper: no fetch, the file is the image, the page knows it is a picture (wide and tall)
-    await applyWallpaper(doc, "sunset", "1 2 3", async () => {
-      throw new Error("a picture is not fetched");
-    });
-    expect(attrs.get("data-chat-wallpaper")).toBe("sunset");
-    expect(attrs.get("data-chat-wallpaper-kind")).toBe("photo");
-    expect(style.get(WALLPAPER_VAR)).toBe('url("/brand/wallpapers/photo/sunset.webp")');
-    expect(style.get("--chat-wallpaper-image-tall")).toBe('url("/brand/wallpapers/photo/sunset-tall.webp")');
-    expect(wallpaperRule()).toContain("cover");
-    expect(wallpaperRule()).toContain("max-width:767px");
-    expect(PHOTO_WALLPAPERS.length).toBe(15);
-    expect(WALLPAPERS.length).toBe(1 + PATTERN_WALLPAPERS.length + PHOTO_WALLPAPERS.length);
-    // plain: nothing is left
-    await applyWallpaper(doc, "plain", "1 2 3", async () => svg);
-    expect(attrs.has("data-chat-wallpaper")).toBe(false);
-    expect(style.has(WALLPAPER_VAR)).toBe(false);
-    expect(nodes.size).toBe(0);
-  });
-
-  it("a pattern that cannot be read leaves no half-drawn page; the six patterns of the set exist as files", async () => {
-    const { doc, attrs, nodes } = fakeDocument();
-    await applyWallpaper(doc, "boxes", "1 2 3", async () => {
-      throw new Error("offline");
-    });
-    expect(attrs.has("data-chat-wallpaper")).toBe(false);
-    expect(nodes.size).toBe(0);
-    for (const key of PATTERN_WALLPAPERS) expect(read(`public/brand/wallpapers/${key}.svg`), key).toContain('stroke="#000"');
-    expect(tintSvg('<g stroke="#000"/>', "bad")).toBe('<g stroke="#000"/>');
-    // a person who never chose gets a drawn pattern out of the box (the chat looks like a messenger), never the bare wall
-    expect(DEFAULT_WALLPAPER).not.toBe("plain");
-    expect(WALLPAPERS).toContain(DEFAULT_WALLPAPER);
   });
 
   it("the settings screen saves the size through the same line as the folders, and the cache's effect applies it (no reload)", () => {
@@ -642,11 +587,10 @@ describe("C4.1 · the sections", () => {
     expect(read("src/components/settings-me/privacy-section.tsx")).toContain('import { wipeChatCache } from "@/lib/chat/cache/wipe"');
   });
 
-  it("«الدردشة»: the size in five steps, the wallpapers (plain, six patterns, fifteen pictures), the theme with «تلقائي حسب الجهاز», the send key, six quick reactions and the double tap (⚠️ + 🔧 while it is not connected)", () => {
+  it("«الدردشة»: the size in five steps, the wallpapers of the library, the theme with «تلقائي حسب الجهاز», the send key, six quick reactions and the double tap (⚠️ + 🔧 while it is not connected)", () => {
     const html = render(createElement(ChatSection));
     expect(html.match(/data-font-step="/g)).toHaveLength(5);
-    expect(html.match(/data-wallpaper="/g)).toHaveLength(22);
-    expect(html).toContain("/brand/wallpapers/photo/sunset-thumb.webp");
+    expect(html.match(/data-wallpaper="/g)).toHaveLength(WALLPAPER_OPTIONS.length);
     expect(html).toContain(AR["settingsMe.c.theme.auto"] as string);
     expect(html).toContain('data-tour="theme"');
     expect(html).toContain(AR["settingsMe.c.sendkey.ctrl"] as string);

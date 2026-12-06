@@ -6,39 +6,15 @@
  */
 
 @media not all and (min-width: 768px) {
-  /* ───────── the chat's page: Telegram's soft wallpaper behind the whole screen, header included ───────── */
-  /* no `position` here: the box is already placed over the list (`absolute inset-0`), and saying anything else drops it below the screen */
-  [data-tg-phone] [data-chat-phone-screen] {
-    isolation: isolate;
-    background-color: rgb(var(--chat-wallpaper));
-    background-image: linear-gradient(160deg, rgb(var(--tg-wp-1)) 0%, rgb(var(--tg-wp-2)) 40%, rgb(var(--tg-wp-3)) 72%, rgb(var(--tg-wp-4)) 100%);
-  }
-  [data-tg-phone] [data-chat-phone-screen]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: rgb(var(--tg-wp-ink) / 0.16);
-    -webkit-mask: url("/brand/tg/doodles.svg") repeat;
-    mask: url("/brand/tg/doodles.svg") repeat;
-    -webkit-mask-size: 240px 240px;
-    mask-size: 240px 240px;
-  }
-  /* a wallpaper the person chose themselves wins over the default one */
-  html[data-chat-wallpaper-chosen] [data-tg-phone] [data-chat-phone-screen] {
-    background-image: none;
-  }
-  html[data-chat-wallpaper-chosen] [data-tg-phone] [data-chat-phone-screen]::before {
-    display: none;
-  }
-  html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] [role="log"][data-conversation-id] {
+  /* ───────── the chat's page: the wallpaper this browser chose (or the look's default) behind the whole screen, header included ───────── */
+  /* drawn by the shared rule `.zk-wp-paint, … [data-chat-phone-screen]` of globals.css; the pane's own boxes are clear so it shows */
+  [data-tg-phone] [data-chat-phone-screen] [role="log"][data-conversation-id] {
     background: transparent;
   }
-  html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] div:has(> [role="log"][data-conversation-id]),
-  html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] > div,
-  html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] [data-chat-pane-root],
-  html:not([data-chat-wallpaper-chosen]) [data-tg-phone] [data-chat-phone-screen] [data-message-viewport] {
+  [data-tg-phone] [data-chat-phone-screen] div:has(> [role="log"][data-conversation-id]),
+  [data-tg-phone] [data-chat-phone-screen] > div,
+  [data-tg-phone] [data-chat-phone-screen] [data-chat-pane-root],
+  [data-tg-phone] [data-chat-phone-screen] [data-message-viewport] {
     background-color: transparent;
   }
 
