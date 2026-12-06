@@ -54,21 +54,25 @@ describe("the strip fits a short window without a scroll", () => {
     expect(total(brand!, 36, place!, foot!)).toBeLessThanOrEqual(680);
   });
 
-  it("under 680 every cell is 32 and the places lose their words, and the sum stays inside 580", () => {
+  it("under 680 the places KEEP their word (34 high) and the foot's cells are 30, and the sum stays inside 580", () => {
     const foot = px(B, '[data-shell="rail-foot"]', "height");
     const place = px(B, "nav a", "min-height");
     const brand = px(B, "[data-brand-mark]", "height");
     const order = px(B, "[data-nav-order-toggle]", "height");
-    expect([foot, place, brand, order]).toEqual([32, 32, 32, 32]);
+    expect([foot, place, brand, order]).toEqual([30, 34, 30, 28]);
     expect(total(brand!, order!, place!, foot!)).toBeLessThanOrEqual(580);
-    // the name goes out of sight, not out of the page: a screen reader still reads it
-    expect(B).toMatch(/nav a > span:last-child[^{]*\{[^}]*clip-path: inset\(50%\)/);
+    // the owner, 2026-12-06: a word under every icon of the closed rail. The word is smaller here, never taken away
+    expect(B).not.toMatch(/nav a > span:last-child[^{]*\{[^}]*clip-path/);
+    expect(C).not.toMatch(/nav a > span:last-child[^{]*\{[^}]*clip-path/);
+    expect(px(B, "nav a > span:last-child", "font-size")).toBe(11);
   });
 
-  it("under 580 every cell is 28, and the sum stays inside 520", () => {
+  it("under 580 the foot's cells are 28 and the places 30 with a word of 10, and the sum stays inside 520", () => {
     const foot = px(C, '[data-shell="rail-foot"]', "height");
-    expect(foot).toBe(28);
-    expect(total(32, 28, 28, 28)).toBeLessThanOrEqual(520);
+    const place = px(C, "nav a", "min-height");
+    expect([foot, place]).toEqual([28, 30]);
+    expect(px(C, "nav a > span:last-child", "font-size")).toBe(10);
+    expect(total(30, 28, place!, foot!)).toBeLessThanOrEqual(520);
   });
 
   it("the steps come in order, so the smaller screen's rule wins", () => {

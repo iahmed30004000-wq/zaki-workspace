@@ -6,6 +6,7 @@
  *  - `MS` is how long the width takes to change (the shell's movements are 120-200 ms): the class `duration-200` in rail.tsx and this number are pinned together
  *    by tests/rail-expand.test.ts. Under `prefers-reduced-motion` and the person's «الانتقالات السلسة» switch the width simply changes.
  *  - `DRAG_SNAP` is where a dragged edge lets go: past this share of the way from closed to open it settles open, before it, closed.
+ *  - `DRAG_REVEAL_PX`: while the edge is dragged the names stand beside the icons as soon as the width is this much past closed (and go back below it), so the person SEES what the drag opens.
  *  - `DRAG_CLICK_PX`: an edge moved less than this was a click on it, and a click toggles.
  *  - The memory is a COOKIE (the server layout reads it, so the first frame is already the right width and nothing animates on a hard load) with
  *    localStorage as a second memory for a browser whose cookies were cleared — the same way the old side menu remembered its fold. ⚠️ It is the
@@ -17,6 +18,7 @@ export const RAIL = {
   MS: 200,
   DRAG_SNAP: 0.5,
   DRAG_CLICK_PX: 4,
+  DRAG_REVEAL_PX: 24,
   COOKIE: "zk-rail",
   COOKIE_MAX_AGE: 60 * 60 * 24 * 365,
   STORAGE_KEY: "zaki.shell.rail-open",
