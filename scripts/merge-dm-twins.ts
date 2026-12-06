@@ -15,6 +15,20 @@
 import { db } from "@/server/db";
 import { applyDmMerge, planDmMerges, undoDmMerge, type MergePlan } from "@/server/chat/dm-merge";
 
+const BLOCKERS: Record<string, string> = {
+  "dm_merge.b.live_call": "a call is going on in one of the chats",
+  "dm_merge.b.not_two": "a chat does not hold exactly the two people",
+  "dm_merge.b.other_company": "not a private chat of this company",
+  "dm_merge.b.archived": "already archived",
+  "dm_merge.b.gone": "a chat of the pair is gone",
+};
+const NOTES: Record<string, string> = {
+  "dm_merge.n.muted_keeper": "muted in the keeper only: stays muted",
+  "dm_merge.n.muted_twin": "muted in the twin only: stays muted",
+  "dm_merge.n.pinned": "pinned in one chat: stays pinned",
+  "dm_merge.n.archived": "archived in one chat only: stays visible",
+};
+
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const flag = (name: string) => process.argv.includes(`--${name}`);
 
@@ -33,10 +47,10 @@ function show(plan: MergePlan, who: (id: string) => string, at: number) {
   row("search vectors", k.vectors, t.vectors);
   console.log(`   whiteboard         keeper ${k.hasBoard ? "yes" : "no"}, twin ${t.hasBoard ? "yes" : "no"}${t.hasBoard && !k.hasBoard ? "  (moves)" : t.hasBoard ? "  (stays on the twin)" : ""}`);
   for (const p of plan.people) {
-    console.log(`   ${who(p.userId)}: unread keeper ${p.unreadKeeper} + twin ${p.unreadTwin} → after ${p.unreadAfter}${p.notes.length ? "   · " + p.notes.join("; ") : ""}`);
+    console.log(`   ${who(p.userId)}: unread keeper ${p.unreadKeeper} + twin ${p.unreadTwin} → after ${p.unreadAfter}${p.notes.length ? "   · " + p.notes.map((k) => NOTES[k] ?? k).join("; ") : ""}`);
   }
   console.log(`   rewrites: ${plan.rewrites.orders} list order(s), ${plan.rewrites.prefs} folder setting(s), ${plan.rewrites.notifications} notification link(s)`);
-  if (plan.blockers.length) console.log(`   ⛔ BLOCKED: ${plan.blockers.join("; ")}`);
+  if (plan.blockers.length) console.log(`   ⛔ BLOCKED: ${plan.blockers.map((k) => BLOCKERS[k] ?? k).join("; ")}`);
 }
 
 async function main(): Promise<number> {

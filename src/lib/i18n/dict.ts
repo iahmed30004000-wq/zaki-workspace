@@ -85,6 +85,7 @@ import siteGuide from "./ar.site-guide.json";
 import digest from "./ar.digest.json";
 import watchConvert from "./ar.watch-convert.json";
 import backup from "./ar.backup.json";
+import dmMerge from "./ar.dm-merge.json";
 import mailToTask from "./ar.mail-to-task.json";
 import assistantMeetings from "./ar.assistant-meetings.json";
 import appDevices from "./ar.app-devices.json";
@@ -216,6 +217,7 @@ export const AR: Record<string, string> = {
   ...manufacturing,
   ...localModel,
   ...backup,
+  ...dmMerge,
   ...themeSwitch,
   ...themeGallery,
   ...navV2,

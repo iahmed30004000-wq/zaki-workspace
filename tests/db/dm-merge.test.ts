@@ -157,8 +157,8 @@ describe("what stops a merge", () => {
     await w.msg(w.twin.id, w.a.id, day(6));
     await db.call.create({ data: { orgId: w.orgId, spaceId: w.sb.id, conversationId: w.twin.id, startedById: w.a.id } });
     const [plan] = await planDmMerges({ orgId: w.orgId });
-    expect(plan!.blockers.join(" ")).toMatch(/call/);
-    await expect(applyDmMerge(plan!)).rejects.toThrow(/blocked/);
+    expect(plan!.blockers).toContain("dm_merge.b.live_call");
+    await expect(applyDmMerge(plan!)).rejects.toMatchObject({ issues: [{ message: "dm_merge.b.live_call" }] });
     expect(await db.chatMessage.count({ where: { conversationId: w.twin.id } })).toBe(1);
     expect((await db.conversation.findUniqueOrThrow({ where: { id: w.twin.id } })).archivedAt).toBeNull();
   });
@@ -211,6 +211,6 @@ describe("the way back", () => {
     expect(await db.conversationMember.count({ where: { conversationId: w.keeper.id } })).toBe(2);
     expect((await reportDmTwins(w.orgId)).pairs).toHaveLength(1);
     // it can be undone once only
-    await expect(undoDmMerge(auditId)).rejects.toThrow(/already_undone/);
+    await expect(undoDmMerge(auditId)).rejects.toMatchObject({ issues: [{ message: "dm_merge.already_undone" }] });
   });
 });
