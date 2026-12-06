@@ -648,6 +648,72 @@
   }
 }
 
+/* ═════════ A5: the rail OPEN («الشريط الجانبي» that widens): every cell reads as a ROW, the icon first and the name beside it, from the start side. These come AFTER the short-screen rules
+   above and carry one attribute more, so a short window does not take the names away: in a row they need no height. Closed, none of this applies. ═════════ */
+@media (min-width: 768px) {
+  [data-shell="rail"][data-rail-open="true"] nav {
+    padding-inline: 0.5rem;
+  }
+  [data-shell="rail"][data-rail-open="true"] nav ul {
+    align-items: stretch;
+  }
+  [data-shell="rail"][data-rail-open="true"] nav a,
+  [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button),
+  [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 6px 12px;
+    text-align: start;
+  }
+  [data-shell="rail"][data-rail-open="true"] nav a > svg,
+  [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button) > svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  /* the name: the sr-only squeeze of the short-screen steps is undone, and it never wraps while the width is still growing (the rail clips it) */
+  [data-shell="rail"][data-rail-open="true"] nav a > span:last-child:not(:first-child):not([class*="absolute"]),
+  [data-shell="rail"][data-rail-open="true"] [data-shell="rail-foot"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]),
+  [data-shell="rail"][data-rail-open="true"] [data-shell="rail-tools"] :is(a, button) > span:last-child:not(:first-child):not([class*="absolute"]) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  /* the unread number moves from the icon's corner to the far end of the row */
+  [data-shell="rail"][data-rail-open="true"] nav a > [class*="absolute"] {
+    inset-inline-end: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /* dragging: the width follows the pointer, so no transition and no text selection */
+  [data-shell="rail"][data-rail-dragging="true"] {
+    user-select: none;
+  }
+}
+
+/* the width changes without a movement when the device asks for less movement, the person turned «الانتقالات السلسة» off, or the movements are at «min» */
+@media (min-width: 768px) {
+  @media (prefers-reduced-motion: reduce) {
+    [data-shell="rail"] {
+      transition: none;
+    }
+  }
+  html[data-fx-off~="transitions"] [data-shell="rail"],
+  html[data-dk-motion="min"] [data-shell="rail"] {
+    transition: none;
+  }
+}
+
 /* ═════════ the movements, part 2 («حركات تيليجرام ويب»). Area 0: at «min» (chosen, asked for by the device, or «الانتقالات السلسة» off) every one of them is nothing ═════════ */
 @media (min-width: 768px) {
   html[data-dk-motion="min"],

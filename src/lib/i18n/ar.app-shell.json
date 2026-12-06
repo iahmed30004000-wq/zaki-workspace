@@ -1,5 +1,8 @@
 {
   "appshell.name": "Zaki Team",
+  "rail.expand": "وسّع الشريط الجانبي",
+  "rail.collapse": "ضيّق الشريط الجانبي",
+  "rail.resize": "اسحب حافة الشريط الجانبي لتوسيعه أو تضييقه",
   "appshell.tagline": "مساحة العمل",
   "appshell.next_label": "زاكي — تجريبي",
   "appshell.next_banner": "هاي النسخة التجريبية من التطبيق الجديد. تطبيقك المعتاد ما تغيّر.",

@@ -32,6 +32,7 @@ import { SpaceSwitcher, useCurrentSpace, useSpaces, type ShellSpace } from "@/co
 import { TopBar } from "@/components/shell/top-bar";
 import { SwitchFxProvider } from "@/components/theme/switch-fx-provider";
 import { readSidebarCollapsed, writeSidebarCollapsed } from "@/components/shell/sidebar-state";
+import { readRailOpen, writeRailOpen, writeRailCookie } from "@/components/shell/rail-state";
 import { useChatUnread } from "@/lib/chat/use-chat-unread";
 import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { FrameBridgeContext, type FrameBridge } from "@/lib/chat/v2/phone/frame-bridge";
@@ -62,6 +63,8 @@ export interface AppShellProps {
   isGuest?: boolean;
   /** What the server read from the `zk-sidebar` cookie: the first frame is already the right width. */
   defaultCollapsed?: boolean;
+  /** A5: what the server read from the `zk-rail` cookie: the rail (navV2's menu) opens with the names of the places, or stays the 72 px column. */
+  defaultRailOpen?: boolean;
   /** What «جديد» offers this person (`newActionsFor`, on the server). */
   newActions?: readonly NewActionKey[];
   /** The active company's name, under the wordmark. */
@@ -141,7 +144,7 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
-function AppShellFrame({ user, nav: defaultNav, navOrder = null, rank, audience, isGuest = false, defaultCollapsed = false, newActions = [], orgName, space: initialSpace = null, canOverview = false, peopleDock = true, quickChat = true, tgTabBar = false, siteGuide = false, economy = false, navV2 = false, orderLocked = false, noWorkSpace = false, chatBare = false, listSlot, children }: AppShellProps) {
+function AppShellFrame({ user, nav: defaultNav, navOrder = null, rank, audience, isGuest = false, defaultCollapsed = false, defaultRailOpen = false, newActions = [], orgName, space: initialSpace = null, canOverview = false, peopleDock = true, quickChat = true, tgTabBar = false, siteGuide = false, economy = false, navV2 = false, orderLocked = false, noWorkSpace = false, chatBare = false, listSlot, children }: AppShellProps) {
   // set while rendering, on purpose: the shell renders before its children, so every timer below reads the right period
   setEconomy(economy);
   const { t } = useI18n();
@@ -241,6 +244,18 @@ function AppShellFrame({ user, nav: defaultNav, navOrder = null, rank, audience,
     // the cookie is the truth from now on; this only back-fills a device whose cookie was lost
     writeSidebarCookie(stored || defaultCollapsed ? true : false, document);
   }, [defaultCollapsed]);
+  // A5: the rail's own memory: the cookie the server read is the truth for the first frame; localStorage only back-fills a browser whose cookie was lost
+  const [railOpen, setRailOpenState] = useState(defaultRailOpen);
+  useEffect(() => {
+    const stored = readRailOpen(browserStore());
+    if (stored !== null && stored !== defaultRailOpen) setRailOpenState(stored);
+    writeRailCookie(stored ?? defaultRailOpen, document);
+  }, [defaultRailOpen]);
+  const setRailOpen = (next: boolean) => {
+    setRailOpenState(next);
+    writeRailOpen(browserStore(), next);
+    writeRailCookie(next, document);
+  };
   const toggleSidebar = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -278,6 +293,8 @@ function AppShellFrame({ user, nav: defaultNav, navOrder = null, rank, audience,
           orderLocked={orderLocked}
           settingsHref={settings?.href}
           listSlot={listSlot}
+          open={railOpen}
+          onOpenChange={setRailOpen}
           tools={chrome === "moved" ? <RailTools nav={nav} place={place?.key ?? null} newActions={isGuest ? [] : newActions} /> : undefined}
           dock={chrome === "moved" ? <PeopleDock variant="rail" enabled={!isGuest && peopleDock} /> : undefined}
         />
