@@ -609,6 +609,25 @@
     z-index: 55;
     pointer-events: none;
     background: rgb(var(--scrim) / 0.35);
+    /* A2: dimmed and blurred a little, with the pressed row cut out of the layer (the provider writes --zk-spot-mask), so the row and the menu stay lit */
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    -webkit-mask-image: var(--zk-spot-mask, none);
+    mask-image: var(--zk-spot-mask, none);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+  /* A2: a page menu is drawn ABOVE the dim (the dim is z-55; Radix copies the menu's own z-index onto its wrapper, and a row's menu had none) */
+  html[data-tg-doc] [data-radix-popper-content-wrapper]:has(> [role="menu"]) {
+    z-index: 60 !important;
+  }
+  /* A2: the menu itself is lit and stands out from the dim: a light surface, a thin edge and a soft shadow */
+  html[data-tg-doc] [data-radix-popper-content-wrapper] > [role="menu"] {
+    background-color: rgb(var(--surface-1));
+    border: 1px solid rgb(var(--border));
+    box-shadow: 0 10px 32px rgb(var(--scrim) / 0.35);
   }
   [data-tg-phone] .zk-tg-ripple {
     position: absolute;

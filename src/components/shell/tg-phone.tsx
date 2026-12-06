@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { useIsDesktop } from "@/lib/chat/v2/use-media";
 import { effectOn } from "@/lib/motion/effects";
+import { SPOT_TARGETS, SPOT_VAR, spotlightMaskImage } from "@/lib/chat/v2/menu/spotlight";
 import { TG_MOTION } from "@/lib/chat/v2/phone/motion";
 
 /**
@@ -29,13 +30,49 @@ function ripple(event: PointerEvent): void {
   window.setTimeout(() => dot.remove(), TG_MOTION.rippleMs + 50);
 }
 
+/**
+ * A2 — a menu of the page (the long press on a chat row, a «⋮») dims the page; the row whose trigger opened it is cut out of the dim so it stays lit. The
+ * menu is drawn in a portal, so this looks for it on the document: when one is open it measures the row of its trigger and writes the mask the stylesheet's
+ * dim reads; when it closes the mask is removed.
+ */
+function watchMenuSpotlight(): () => void {
+  const root = document.documentElement;
+  let last = "";
+  const update = () => {
+    const open = document.querySelector('[data-radix-popper-content-wrapper] > [role="menu"]');
+    let value = "none";
+    if (open) {
+      const trigger = document.querySelector<HTMLElement>('[aria-haspopup="menu"][data-state="open"]');
+      const row = trigger?.closest<HTMLElement>(SPOT_TARGETS) ?? null;
+      if (row) {
+        const box = row.getBoundingClientRect();
+        value = spotlightMaskImage({ width: window.innerWidth, height: window.visualViewport?.height ?? window.innerHeight }, { top: box.top, left: box.left, width: box.width, height: box.height });
+      }
+    }
+    if (value === last) return;
+    last = value;
+    if (value === "none") root.style.removeProperty(SPOT_VAR);
+    else root.style.setProperty(SPOT_VAR, value);
+  };
+  const observer = new MutationObserver(update);
+  // a menu is drawn in a portal directly under <body>: only its coming and going matters (watching the whole tree would run on every row a scroll draws)
+  observer.observe(document.body, { childList: true });
+  update();
+  return () => {
+    observer.disconnect();
+    root.style.removeProperty(SPOT_VAR);
+  };
+}
+
 export function TgPhoneProvider({ on, children }: { on: boolean; children: React.ReactNode }) {
   useEffect(() => {
     if (!on) return;
     // menus and toasts are drawn outside the frame: the page itself says the switch is on for them
     document.documentElement.setAttribute("data-tg-doc", "");
     document.addEventListener("pointerdown", ripple, { passive: true });
+    const unwatch = watchMenuSpotlight();
     return () => {
+      unwatch();
       document.documentElement.removeAttribute("data-tg-doc");
       document.removeEventListener("pointerdown", ripple);
     };
