@@ -13,6 +13,7 @@ import { loadRecentEmoji } from "@/lib/chat/v2/composer/recent-emoji";
 import { PHONE_MAIN_IDS, placeCard, placeOverlay, sevenReactions, splitPhoneMenu, type Placed, type Rect } from "@/lib/chat/v2/menu/phone-menu";
 import { DOUBLE_TAP_MS, type TapPoint } from "@/lib/chat/v2/menu/quick-reactions";
 import { isSecondTap } from "@/lib/chat/v2/phone/message-gestures";
+import { spotlightStyle } from "@/lib/chat/v2/menu/spotlight";
 import { TG_MOTION, tgMotionVars } from "@/lib/chat/v2/phone/motion";
 import { effectOn } from "@/lib/motion/effects";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ export interface MessageOverlayProps {
   onReact: (emoji: string, from: Rect | null) => void;
   /** draw in place instead of on <body> (server-render tests) */
   portal?: boolean;
+  /** the screen the hole in the dim is cut for (default: the window; a server render has none, so a test gives it) */
+  screen?: { width: number; height: number };
 }
 
 const ROW = "flex min-h-11 max-md:min-h-12 w-full items-center gap-3 px-4 text-start text-base active:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none";
@@ -227,15 +230,24 @@ export function MessageOverlay(props: MessageOverlayProps) {
   const [fading, setFading] = React.useState(false);
   // a new opening starts clean BEFORE it is drawn; while it closes the mark stays, or the panels would come back for their exit
   const [wasOpen, setWasOpen] = React.useState(open);
+  // A2: the page behind is dimmed and blurred, but the pressed message is cut out of the dim and stays lit (read once per opening: the hole is where the bubble was pressed)
+  const litNow = (): React.CSSProperties => {
+    const screen = props.screen ?? (typeof window === "undefined" ? null : screenSize());
+    return screen ? (spotlightStyle(screen, props.anchor()) as React.CSSProperties) : {};
+  };
+  const [lit, setLit] = React.useState<React.CSSProperties>(() => (open ? litNow() : {}));
   if (wasOpen !== open) {
     setWasOpen(open);
-    if (open) setFading(false);
+    if (open) {
+      setFading(false);
+      setLit(litNow());
+    }
   }
   const motion = tgMotionVars(["messageDimMs", "messageMenuMs", "reactionCardMs", "reactionMenuFadeMs", "cardRowFadeMs"]) as React.CSSProperties;
   const mark = fading ? { "data-closing": "" } : {};
   const content = (
     <>
-      <DialogPrimitive.Overlay style={motion} {...mark} className="zk-tg-dim fixed inset-0 z-50 bg-scrim/35" />
+      <DialogPrimitive.Overlay style={{ ...motion, ...lit }} {...mark} data-tg-spotlight={Object.keys(lit).length > 0 ? "" : undefined} className="zk-tg-dim fixed inset-0 z-50 bg-scrim/35" />
       <DialogPrimitive.Content
         data-tg-message-overlay=""
         dir="rtl"
