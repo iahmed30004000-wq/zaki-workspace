@@ -751,7 +751,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `member-sheet` | 104 | 1 | One person's sheet of «الحسابات والصلاحيات» as the site draws it, decided on the server by the site's OWN functions (`offeredActions`, `permissionAreas`, `capabilityGroups`, `to… |
 | `owner-assistant-key-check` | 25 | 1 | «افحص المفتاح»: asks the provider, with the key already saved, whether it still accepts it — ONE request of a few tokens, never counted against the owner's limits. |
 | `presence-roster` | 104 | 1 | THE PEOPLE DOCK — who works here and who is at their screen right now (the owner's ask, 2026-10-29: «المستخدمين ظاهرين على زاوية الموقع تحت وكل واحد جنبه علامة خضراء أونلاين»). |
-| `registration-mail` | 43 | 1 | The two e-mails of «افتح شركة جديدة» (src/server/services/registration.ts), as pure text. |
+| `registration-mail` | 38 | 1 | The two e-mails of «افتح شركة جديدة» (src/server/services/registration.ts), as pure text. |
 | `reporting-line` | 31 | 1 | Everybody BELOW a person in the reporting line of ONE company (`OrganizationMember.managerId`, transitive, ACTIVE people only), as user ids. |
 | `search-semantic` | 191 | 1 | «بحث بالمعنى» — THE QUESTION. |
 | `server-health` | 90 | 1 | «حال السيرفر» — a read-only look at how hard the box is working, for the OWNER alone (the one who can switch «وضع التوفير»). |

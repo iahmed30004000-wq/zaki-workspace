@@ -1,15 +1,10 @@
-import { AR } from "@/lib/i18n/dict";
+import { appName } from "@/lib/i18n/app-name";
 
 /**
  * The two e-mails of «افتح شركة جديدة» (src/server/services/registration.ts), as pure text. The product name is `app.name` of the dictionary,
  * the one place that holds it («Zaki Team», the owner's decision of 2026-12-06), never typed here; the same words go in the subject and the body.
  */
-/** The name, from the dictionary and from nowhere else: a dictionary without it is a broken build, so this stops loudly instead of writing a name of its own. */
-const NAME = (): string => {
-  const name = AR["app.name"];
-  if (!name) throw new Error("app.name is missing from the dictionary");
-  return name;
-};
+const NAME = appName;
 
 /** Somebody asked to open a company with an address that already has an account here: told where to sign in, nothing created. */
 export function knownAddressMail(base: string): { subject: string; text: string } {

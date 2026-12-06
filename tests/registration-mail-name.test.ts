@@ -25,7 +25,7 @@ describe("the e-mails of «افتح شركة جديدة» carry the product's na
     const source = readFileSync(path.resolve(__dirname, "../src/server/services/registration-mail.ts"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
     expect(source).not.toContain("Zaki Team");
     expect(source).not.toContain("Zaki Workspace");
-    expect(source).toContain('AR["app.name"]');
+    expect(source).toContain("appName");
   });
 
   it("registration.ts writes no name of its own: it asks the two builders", () => {
