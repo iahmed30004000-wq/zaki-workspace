@@ -76,6 +76,14 @@ describe("the project's own rules", () => {
     expect(read("flutter_app/android/.gitignore")).toContain("/local.properties");
     expect(read("flutter_app/android/.gitignore")).toMatch(/key\.properties/);
   });
+  it("every Android manifest of the app is well-formed: a comment may not contain two hyphens in a row (the CI APK build failed on one)", () => {
+    for (const flavour of ["debug", "main", "profile"]) {
+      const xml = read(`flutter_app/android/app/src/${flavour}/AndroidManifest.xml`);
+      for (const comment of xml.match(/<!--[\s\S]*?-->/g) ?? []) {
+        expect(comment.slice(4, -3), flavour).not.toContain("--");
+      }
+    }
+  });
   it("the workflow pins the Flutter version and publishes nothing on a pull request", () => {
     const wf = read(".github/workflows/flutter.yml");
     expect(wf).toMatch(/FLUTTER_VERSION: '\d+\.\d+\.\d+'/);

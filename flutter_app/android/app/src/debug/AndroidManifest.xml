@@ -4,6 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- a debug build may talk to a local copy of the site over http (--dart-define=BASE_URL=http://10.0.2.2:3000) -->
+    <!-- a debug build may talk to a local copy of the site over http (the BASE_URL define of the Flutter tool, for example http://10.0.2.2:3000) -->
     <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic"/>
 </manifest>
