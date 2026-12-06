@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AR } from "@/lib/i18n/dict";
@@ -78,6 +79,11 @@ describe("the project's own rules", () => {
     expect(wf).toMatch(/FLUTTER_VERSION: '\d+\.\d+\.\d+'/);
     expect(wf).toContain("permissions:\n  contents: read");
     expect(wf).not.toMatch(/gh release|softprops|contents: write/);
+  });
+  it("the workflow file is valid YAML with both jobs (an unquoted colon in a step name once made GitHub run no job at all)", () => {
+    const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): { jobs?: Record<string, unknown> } };
+    const doc = yaml.load(read(".github/workflows/flutter.yml"));
+    expect(Object.keys(doc.jobs ?? {})).toEqual(["test", "apk"]);
   });
   it("the app asks the site only for routes that exist", () => {
     const api = read("flutter_app/lib/src/net/http_workspace_api.dart");

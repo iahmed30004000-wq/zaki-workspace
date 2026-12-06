@@ -1,6 +1,6 @@
 # THE FLUTTER APP IS BUILT AND TESTED HERE, NOT ON ANYBODY'S COMPUTER (docs/restructure/M3-flutter-app.md).
 #
-# `app/` is the new Flutter app that replaces the Kotlin app of `android/` in the end. Until the owner switches (F7) it is a separate app,
+# `flutter_app/` is the new Flutter app that replaces the Kotlin app of `android/` in the end. Until the owner switches (F7) it is a separate app,
 # «زاكي — تجريبي» (`io.zakiai.workspace.next`), installed beside the real one. ON A PULL REQUEST IT PUBLISHES NOTHING: it analyzes, runs the unit and
 # widget tests, checks the generated Dart files against the site, and builds a debug APK of the experimental flavour.
 #
@@ -51,7 +51,7 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Packages (the lock file is committed: the same versions everywhere)
+      - name: Packages (the lock file is committed, so the versions are the same everywhere)
         run: flutter pub get --enforce-lockfile
 
       - name: Analyze (any finding is a failure)
