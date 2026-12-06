@@ -1,5 +1,6 @@
 "use client";
 
+import { ZakiMark } from "@/components/logo";
 import React from "react";
 import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { ListSearchPanel } from "@/components/chat/v2/info/list-search-results";
@@ -107,14 +108,12 @@ export function PhoneListBar({ title, query, onQuery, searchId, menu, scrolled =
           <Beside stories={stories}>
           <h1 className={`min-w-0 truncate text-lg font-semibold leading-tight text-fg ${stories ? "shrink" : "flex-1"} ${bridge?.openDrawer && !tidy ? "" : "px-3"}`}>
             {tidy && title === ct("chatui.phone.title") ? (
-              // the owner's wordmark where the app's own name stands (inside a folder the bar says the folder's name); the name stays for a screen reader.
-              // Two drawings, one for the light looks and one for the dark: the stylesheet shows the one that suits the page
+              // the app's logo («Zaki Team», the owner's picture) where the app's own name stands (inside a folder the bar says the folder's name); the name stays for a screen reader
               <>
                 <span className="sr-only">{title}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
-                <img data-wordmark="day" src="/brand/wordmark/zaki-day.png" alt="" width={59} height={31} draggable={false} />
-                {/* eslint-disable-next-line @next/next/no-img-element -- our own small drawing from /brand */}
-                <img data-wordmark="night" src="/brand/wordmark/zaki-night.png" alt="" width={59} height={31} draggable={false} />
+                <span data-phone-logo="" aria-hidden="true">
+                  <ZakiMark className="size-8" />
+                </span>
               </>
             ) : (
               title
