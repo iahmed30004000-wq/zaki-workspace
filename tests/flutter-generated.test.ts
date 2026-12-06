@@ -35,7 +35,7 @@ describe("the generated Dart files are the site's", () => {
   });
   it("every word the app lists is in the dictionary with a sentence (a missing one stops the generator)", () => {
     for (const key of FLUTTER_KEYS) expect(typeof AR[key], key).toBe("string");
-    expect(AR["appshell.name"]).toBe("ذكي");
+    expect(AR["appshell.name"]).toBe("Zaki Team");
   });
   it("the generator refuses a key that is not in the dictionary", () => {
     expect(() => renderFlutterStrings({})).toThrow(/not in the dictionary/);

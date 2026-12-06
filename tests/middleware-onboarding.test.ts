@@ -59,7 +59,7 @@ describe("middleware: the session cookie is verified, not just present", () => {
   });
 
   it("does not send the browser's own icon request to the sign-in page", async () => {
-    expect(passes(await middleware(req("/icon.svg")))).toBe(true);
+    expect(passes(await middleware(req("/icon.png")))).toBe(true);
   });
 });
 
@@ -77,7 +77,7 @@ describe("middleware: unfinished onboarding goes to /onboarding", () => {
 
   it("leaves /onboarding itself, the API, sign-in pages and static files alone (no loop, routes enforce auth)", async () => {
     const pending = await token({ userId: "u1", tv: 0, mcp: true, tp: true });
-    for (const p of ["/onboarding", "/onboarding?next=%2Fprojects", "/api/me", "/api/me/password", "/api/tasks", "/login", "/register", "/icon.svg"]) {
+    for (const p of ["/onboarding", "/onboarding?next=%2Fprojects", "/api/me", "/api/me/password", "/api/tasks", "/login", "/register", "/icon.png"]) {
       expect(passes(await middleware(req(p, pending))), p).toBe(true);
     }
     expect(passes(await middleware(req("/api/auth/logout", pending, "POST")))).toBe(true);
@@ -185,7 +185,7 @@ describe("middleware: the files a browser fetches by itself pass without a sessi
     "/manifest.webmanifest", // drawn by Next from src/app/manifest.ts
     "/apple-icon.png", // src/app/apple-icon.png
     "/.well-known/assetlinks.json", // public/.well-known/: how Chrome proves the Android app owns the site
-    "/icon.svg", // src/app/icon.svg
+    "/icon.png", // src/app/icon.png
     ...served("icons", /\.png$/),
     ...served("brand/decor", /\.webp$/),
     ...served("fonts", /\.woff2$/),
@@ -196,7 +196,7 @@ describe("middleware: the files a browser fetches by itself pass without a sessi
   ];
 
   it("the list is real: Next's own files exist in src/app, the others are the files in public/", () => {
-    for (const file of ["src/app/manifest.ts", "src/app/apple-icon.png", "src/app/icon.svg"]) {
+    for (const file of ["src/app/manifest.ts", "src/app/apple-icon.png", "src/app/icon.png"]) {
       expect(existsSync(path.join(ROOT, file)), file).toBe(true);
     }
     expect(served("icons", /\.png$/).length).toBeGreaterThanOrEqual(3);
@@ -218,7 +218,7 @@ describe("middleware: the files a browser fetches by itself pass without a sessi
   });
 
   it("the file extension must end the path: a folder of files, or a name that only contains one, is a page and needs a session", async () => {
-    for (const p of ["/icons", "/brand/decor", "/fonts", "/noise", "/manifest.json", "/icon.svg.html", "/fonts/reem-kufi-var.woff2x", "/noise/rnnoise.wasmx"]) {
+    for (const p of ["/icons", "/brand/decor", "/fonts", "/noise", "/manifest.json", "/icon.png.html", "/fonts/reem-kufi-var.woff2x", "/noise/rnnoise.wasmx"]) {
       const res = await middleware(req(p));
       expect(res.status, p).toBe(307);
       expect(location(res), p).toBe(`/login?next=${encodeURIComponent(p)}`);
@@ -241,7 +241,7 @@ describe("middleware: the files a browser fetches by itself pass without a sessi
    * A PAGE address whose last segment merely ends like a file (`/tasks/abc.png` is the task page with the id
    * "abc.png") is a page like any other: the middleware sends a stranger to sign in. Only what the browser
    * really fetches on its own is static: the public folders /icons/, /brand/, /fonts/ and the root names
-   * /icon.svg, /apple-icon.png, /manifest.webmanifest (+ /favicon.ico, /robots.txt).
+   * /icon.png, /apple-icon.png, /manifest.webmanifest (+ /favicon.ico, /robots.txt).
    */
   it("a page address that only ends like a file (/tasks/abc.png) is still sent to sign in", async () => {
     for (const p of ["/tasks/abc.png", "/u/abc.svg", "/projects/abc.webp", "/icons/%2e%2e/tasks/abc.png"]) {

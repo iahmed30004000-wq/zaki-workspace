@@ -10,6 +10,7 @@ import { DECOR_COOKIE, THEME_COOKIE, decorLevelOf, rootThemeAttributes, themeOf 
 import { themeColorOf } from "@/lib/themes/palettes";
 import { bootScript } from "@/lib/themes/boot";
 import { DIGITS_COOKIE, digitsOf } from "@/lib/digits";
+import { AR } from "@/lib/i18n/dict";
 
 /** The body face of every theme. */
 const plex = IBM_Plex_Sans_Arabic({
@@ -49,9 +50,9 @@ const lalezar = Lalezar({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Zaki Workspace", template: "%s · Zaki Workspace" },
+  title: { default: AR["app.name"], template: `%s · ${AR["app.name"]}` },
   description: "مساحة عمل فريقك: المهام والمشاريع والدردشة والملفات في مكان واحد.",
-  appleWebApp: { capable: true, title: "ذكي", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: AR["app.name"], statusBarStyle: "default" },
   formatDetection: { telephone: false, address: false, email: false, date: false },
 };
 

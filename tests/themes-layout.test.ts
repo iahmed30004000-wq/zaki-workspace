@@ -150,10 +150,10 @@ describe("the fonts", () => {
 });
 
 describe("metadata and the browser chrome colour", () => {
-  it("the installed app on a Mac/iPhone: standalone, titled «زكي», with iOS auto-detection off", () => {
+  it("the installed app on a Mac/iPhone: standalone, titled «Zaki Team», with iOS auto-detection off", () => {
     const meta = layout.metadata as Metadata;
     // apple-web-app meta tags: the installed page fills the screen and carries the app's own title
-    expect(meta.appleWebApp).toMatchObject({ capable: true, title: "ذكي", statusBarStyle: "default" });
+    expect(meta.appleWebApp).toMatchObject({ capable: true, title: "Zaki Team", statusBarStyle: "default" });
     // Safari must not turn numbers into phone links, addresses into maps, dates into calendar events
     expect(meta.formatDetection).toMatchObject({ telephone: false, address: false, email: false, date: false });
   });
@@ -164,8 +164,8 @@ describe("metadata and the browser chrome colour", () => {
     expect(layout.generateViewport()).toMatchObject({ width: "device-width", initialScale: 1, themeColor: "#061C28" });
   });
 
-  it("the title is Zaki Workspace, pages are '<page> · Zaki Workspace', the description is Arabic", () => {
-    expect(layout.metadata.title).toEqual({ default: "Zaki Workspace", template: "%s · Zaki Workspace" });
+  it("the title is Zaki Team, pages are '<page> · Zaki Team', the description is Arabic", () => {
+    expect(layout.metadata.title).toEqual({ default: "Zaki Team", template: "%s · Zaki Team" });
     expect(String(layout.metadata.description)).toMatch(/^[؀-ۿ\s،.:—-]+$/);
   });
 });

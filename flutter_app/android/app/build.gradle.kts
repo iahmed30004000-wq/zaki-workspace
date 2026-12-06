@@ -38,12 +38,12 @@ android {
         create("prod") {
             dimension = "env"
             applicationId = "io.zakiai.workspace"
-            resValue("string", "app_name", "ذكي")
+            resValue("string", "app_name", "Zaki Team")
         }
         create("next") {
             dimension = "env"
             applicationId = "io.zakiai.workspace.next"
-            resValue("string", "app_name", "زاكي — تجريبي")
+            resValue("string", "app_name", "Zaki Team — تجريبي")
         }
     }
 

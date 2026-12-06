@@ -95,7 +95,7 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "io.zakiai.workspace"'));
       expect(gradle, contains('applicationId = "io.zakiai.workspace.next"'));
-      expect(gradle, contains('زاكي — تجريبي'));
+      expect(gradle, contains('Zaki Team — تجريبي'));
     });
     test('the real id is never shipped debug-signed, and the signing key comes from the environment, never a file in git', () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();

@@ -14,7 +14,7 @@ const Map<String, String> zkStrings = <String, String>{
   'appshell.hide_password': 'إخفاء كلمة المرور',
   'appshell.home_soon': 'التطبيق الجديد عم يتبني خطوة خطوة. الدردشة أول شي ينضاف.',
   'appshell.home_title': 'الرئيسية',
-  'appshell.name': 'ذكي',
+  'appshell.name': 'Zaki Team',
   'appshell.net.conflict': 'تغيّر من شخص تاني. حدّث وجرّب كمان مرة.',
   'appshell.net.no_server': 'ما في اتصال بالخادم.',
   'appshell.net.not_found': 'مش موجود، أو ما إلك صلاحية تشوفه.',

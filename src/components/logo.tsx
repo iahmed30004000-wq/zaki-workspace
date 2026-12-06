@@ -1,40 +1,24 @@
 "use client";
 
-import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { AR } from "@/lib/i18n/dict";
 
+/** The logo of «Zaki Team»: the owner's picture (a dolphin and a paper plane on blue), a full square. The icons of the app are cut from the same file (scripts/make-icons.mjs). */
+export const LOGO_SRC = "/brand/logo/zaki-team-512.webp";
+
 /**
- * The mark of Zaki Workspace: the «Z» of the name, drawn as one bold stroke (a top bar, a diagonal and a
- * bottom bar: a path that leads across), with the eight-pointed star of the identity above its corner.
- * It is drawn in code, so it stays sharp at every size; `src/app/icon.svg` carries the same shapes for the
- * favicon and the app icons (scripts/make-icons.mjs).
+ * The mark of the app: the logo picture, shown with the rounded corners an app icon has. It is a 512-pixel picture
+ * (sharp up to the largest place it is drawn) and carries the name of the app as its label. The name is `app.name` of
+ * the dictionary, the one place that holds it.
  */
 export function ZakiMark({ className }: { className?: string }) {
-  // every mark has its own gradient id: two marks on a page (phone top bar and side menu) must not share one,
-  // or a browser paints both with the first (a gradient inside a hidden part of the page paints nothing)
-  const gradientId = `zk-z-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  return (
-    <svg viewBox="0 0 100 100" role="img" aria-label={AR["app.name"]} className={className}>
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#0E4C66" />
-          <stop offset="1" stopColor="#17A5BF" />
-        </linearGradient>
-      </defs>
-      <polygon fill={`url(#${gradientId})`} points="16,26 76,26 76,38 44,70 78,70 78,82 16,82 16,70 48,38 16,38" />
-      <polygon fill="#4FC2D8" opacity="0.9" points="16,26 76,26 70,32 16,32" />
-      <g fill="#E3B04B">
-        <rect x="73" y="7" width="14" height="14" transform="rotate(0 80 14)" />
-        <rect x="73" y="7" width="14" height="14" transform="rotate(45 80 14)" />
-      </g>
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- a fixed, committed picture of public/: nothing for the image optimiser to do
+  return <img src={LOGO_SRC} alt={AR["app.name"]} width={512} height={512} decoding="async" draggable={false} className={cn("shrink-0 rounded-[22%] object-cover", className)} />;
 }
 
 /**
- * Sidebar/login logo: the «Z» mark + the product name. The name on screen is «Zaki Workspace»
- * (the owner's decision); the old «Zakai.io / Intelligent Systems» lock-up, with its English tagline,
+ * Sidebar/login logo: the «Z» mark + the product name. The name on screen is «Zaki Team»
+ * (the owner's decision, 2026-12-06: `app.name`); the old «Zakai.io / Intelligent Systems» lock-up, with its English tagline,
  * is gone.
  */
 export function Logo({ className }: { className?: string }) {

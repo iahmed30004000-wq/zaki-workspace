@@ -1,7 +1,7 @@
 # Brand and decoration assets — origin and licences
 
-Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed here (and the Apple icon in
-`src/app/`). A file that is not listed does not belong in the repository (the repository is public).
+Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed here (and the Apple icon and the favicon in
+`src/app/`, and the launcher icons of `flutter_app/`). A file that is not listed does not belong in the repository (the repository is public).
 
 | File | What it is | Origin / licence |
 |---|---|---|
@@ -13,9 +13,11 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `sounds/sent.mp3`, `sounds/received.mp3` | The chat's two soft pops: a message of mine went / somebody else's arrived (the second one twice when it mentions me); about 1 KB each, mono mp3 | «pop2» and «pop6» from «Pop sounds» by cogitollc, **CC0** (public domain dedication), https://opengameart.org/content/pop-sounds. Modified: converted from OGG to mono mp3. |
 | `fonts/zaki-digits-{400,500,600,700}.woff2` | "Zaki Digits": the ten Arabic-Indic digits (٠-٩) of IBM Plex Sans Arabic at four weights, also mapped to 0-9, about 1 KB each. Drawn in place of 0-9 when a person picks «الأرقام: ١٢٣» (src/lib/digits.ts) | A Modified Version of IBM Plex Sans Arabic, SIL OFL 1.1 (Copyright 2017 IBM Corp., Reserved Font Name "Plex", so it is renamed); text in `fonts/zaki-digits-OFL.txt`. Built by `scripts/make-digits-fonts.py`. |
 | `fonts/reem-kufi-var.woff2` | Reem Kufi (variable, Arabic subset) for the Islamic themes' headings | SIL Open Font License 1.1, text in `fonts/reem-kufi-OFL.txt`. The Reserved Font Name is "Josefin Sans": keep the name "Reem Kufi" and do not rename the font. |
-| `icons/icon-192.png`, `icons/icon-512.png` (in `public/`) | The app icon for "any" use (the web app manifest): the «Z» mark on the default theme's paper colour, on a rounded tile with transparent corners | The project's own logo, a «Z» with the eight-pointed star (`src/app/icon.svg`), drawn by `scripts/make-icons.mjs`. No third-party material. |
-| `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon: full-bleed paper colour, the mark inside the 80% safe zone so a round or squircle mask cuts nothing | Same as above. |
-| `src/app/apple-icon.png` (served by Next at `/apple-icon.png`, outside `public/`) | The iPhone home-screen icon, 180x180, opaque | Same as above. |
+| `brand/logo/zaki-team-512.webp` | The logo of «Zaki Team»: a white dolphin with a paper plane on a blue field, a 512x512 full square, 6.7 KB. It is the mark in the top bar, the side menu and the sign-in door, and the source of every icon below | The picture was supplied by the owner (2026-12-06) as the logo of his own product; it is his, and nothing of a third party's is known to be in it. It is only resized: never redrawn or recoloured. |
+| `icons/icon-192.png`, `icons/icon-512.png` (in `public/`) | The app icon for "any" use (the web app manifest): the logo at that size | Cut from `brand/logo/zaki-team-512.webp` by `scripts/make-icons.mjs`. |
+| `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon: the logo itself, whose drawing already lies inside the 80% safe zone so a round or squircle mask cuts nothing (the script refuses a logo that does not) | Same as above. |
+| `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180) and the favicon of the tab (512x512), opaque | Same as above. |
+| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities | Same as above. |
 
 IBM Plex Sans Arabic (the body font) and Lalezar (the wordmark «ذكي» of «نجمة وطريق») are loaded
 through `next/font/google` at build time and served from this site; both are SIL OFL 1.1.
@@ -33,7 +35,7 @@ and never add anything that reproduces a third party's game, film, brand or char
 
 ## Tooling
 
-`sharp` (a dev dependency, Apache-2.0) is what draws the PNG icons above from `src/app/icon.svg`
+`sharp` (a dev dependency, Apache-2.0) is what draws the PNG icons above from the logo (`brand/logo/zaki-team-512.webp`)
 (`node scripts/make-icons.mjs`; the PNGs are committed and the build never runs the script) and what
 `tests/pwa-icons.test.ts` and `tests/pwa-manifest.test.ts` read them with. Its native image library comes as
 separate binary packages (`@img/sharp-libvips-*`), licensed **LGPL-3.0-or-later**.

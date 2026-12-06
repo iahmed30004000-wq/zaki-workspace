@@ -184,7 +184,7 @@ describe("the frame for the owner, on a project page", () => {
   it("the side menu's header wears the «Z» mark beside the lettering (the owner's screenshot, 2026-10-30: «اللوجو مش موجود»)", () => {
     const aside = sidebar(html);
     expect(aside).toContain("data-brand-mark");
-    expect(aside).toMatch(/data-brand-mark[^>]*aria-hidden="true"[^>]*><svg[^>]*viewBox="0 0 100 100"/);
+    expect(aside).toMatch(/data-brand-mark[^>]*aria-hidden="true"[^>]*><img [^>]*src="\/brand\/logo\/zaki-team-512\.webp"/);
     // the mark sits inside the link home, before the lettering
     const open = linkTo(aside, "/");
     const link = aside.slice(aside.indexOf(open), aside.indexOf("</a>", aside.indexOf(open)));
@@ -289,11 +289,11 @@ describe("the frame for the owner, on a project page", () => {
     expect(html).toMatch(/<main id="zk-main"[^>]*>.*محتوى الصفحة/s);
   });
 
-  it("gives every «Z» mark its own gradient id (the phone bar draws one; the side menu wears the wordmark now)", () => {
-    const ids = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map((m) => m[1]!);
-    expect(ids.length).toBeGreaterThanOrEqual(1);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) expect(ids, ref).toContain(ref);
+  it("every mark of the frame is the one logo picture of «Zaki Team», carrying the app's name (nothing of the old drawn «Z» is left)", () => {
+    const marks = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((tag) => tag.includes("zaki-team-512.webp"));
+    expect(marks.length).toBeGreaterThanOrEqual(1);
+    for (const tag of marks) expect(tag).toContain('alt="Zaki Team"');
+    expect(html).not.toContain("<linearGradient");
   });
 });
 
@@ -497,7 +497,7 @@ describe("every frame follows the rules of the interface", () => {
     for (const [name, html] of markups) {
       const spoken = [...html.matchAll(/(?:aria-label|title|placeholder)="([^"]*)"/g)].map((m) => m[1] as string);
       for (const text of [textOf(html), ...spoken]) {
-        const interfaceText = text.replace(USER.email as string, "").replace(`@${USER.username}`, "").replace(/Zaki Workspace|Ctrl|Esc/g, "");
+        const interfaceText = text.replace(USER.email as string, "").replace(`@${USER.username}`, "").replace(/Zaki Team|Ctrl|Esc/g, "");
         expect(interfaceText, name).not.toMatch(/[A-Za-z]{2,}/);
       }
     }
@@ -518,7 +518,7 @@ describe("every frame follows the rules of the interface", () => {
       for (const m of html.matchAll(/<(button|a)\b[^>]*>(.*?)<\/\1>/gs)) {
         const whole = m[0];
         const inner = textOf(m[2] as string);
-        const named = /[؀-ۿ]/.test(inner) || /Zaki Workspace/.test(inner) || /aria-label="[^"]*(?:[؀-ۿ]|Zaki Workspace)/.test(whole);
+        const named = /[؀-ۿ]/.test(inner) || /Zaki Team/.test(inner) || /aria-label="[^"]*(?:[؀-ۿ]|Zaki Team)/.test(whole);
         expect(named, `${name}: ${whole.slice(0, 160)}`).toBe(true);
         checked += 1;
       }

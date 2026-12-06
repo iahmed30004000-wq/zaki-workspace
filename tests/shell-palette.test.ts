@@ -134,7 +134,7 @@ describe("the palette on screen", () => {
       const tokens = classTokens(html);
       expect(tokens.filter((c) => PALETTE_COLOUR.test(c))).toEqual([]);
       expect(tokens.filter((c) => PHYSICAL_UTILITY.test(c.split(":").pop() as string))).toEqual([]);
-      expect(textOf(html).replace(/Ctrl|Esc|Zaki Workspace/g, "")).not.toMatch(/[A-Za-z]{2,}/);
+      expect(textOf(html).replace(/Ctrl|Esc|Zaki Team/g, "")).not.toMatch(/[A-Za-z]{2,}/);
       for (const [whole, inner] of html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)) {
         const named = /[؀-ۿ]/.test(textOf(inner as string)) || /aria-label="[^"]*[؀-ۿ]/.test(whole);
         expect(named, whole.slice(0, 120)).toBe(true);
