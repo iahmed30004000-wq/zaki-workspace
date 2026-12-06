@@ -75,6 +75,10 @@ describe("the stylesheet", () => {
     expect(css).toMatch(new RegExp(`animation: ${name} ${ms}ms`));
   });
 
+  it("A1: the opening screen is promoted to its own layer (will-change) so the slide is run by the compositor alone", () => {
+    expect(css).toMatch(/\.zk-tg-open \{[^}]*animation: zk-tg-push[^}]*will-change: transform, opacity;/);
+  });
+
   it("the other timings: the search fade, the avatars after the slide, the menu's dim, 24px of travel", () => {
     expect(css).toContain(`animation: zk-tg-fade ${TG_MOTION.searchFadeMs}ms`);
     expect(css).toContain(`animation: zk-tg-fade ${TG_MOTION.folderAvatarsMs}ms ease-out ${TG_MOTION.folderAvatarsMs}ms both`);

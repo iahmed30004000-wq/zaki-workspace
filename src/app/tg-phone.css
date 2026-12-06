@@ -531,6 +531,8 @@
     /* opening a conversation: it fades in and slides 24px from the side, 220ms */
     html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-chat-phone-screen].zk-tg-open {
       animation: zk-tg-push 220ms ease-out both;
+      /* the screen gets its own layer before the first frame of the slide: only the compositor moves it, so the slide stays at the screen's refresh rate */
+      will-change: transform, opacity;
     }
     /* going back: the screen fades away and the list under it shows through, 180ms */
     html:not([data-fx-off~="transitions"]) [data-tg-phone] [data-chat-phone-screen].zk-tg-leaving {
