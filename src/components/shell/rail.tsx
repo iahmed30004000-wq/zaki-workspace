@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { InstallAppButton } from "@/components/pwa/install-hint";
+import { ZakiMark } from "@/components/logo";
 import { useI18n } from "@/lib/i18n";
 import type { NavModel, NavRole, PlaceKey } from "@/lib/nav/places";
 import { AvatarMenu, type AvatarUser } from "./avatar-menu";
@@ -87,9 +88,8 @@ export function Rail({
         className="relative hidden h-full min-h-0 w-[72px] shrink-0 flex-col items-center border-e border-border bg-surface-1 py-2 md:flex"
       >
         <Link href={home} aria-label={brand} className="mb-2 grid shrink-0 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span data-brand-mark aria-hidden="true" className="relative grid size-10 place-items-center rounded-xl bg-accent text-[21px] font-extrabold leading-none text-accent-fg">
-            {Array.from(t("app.brand"))[0]}
-            <span className="zk-star absolute -end-1 -top-1 size-[13px] text-accent-2" />
+          <span data-brand-mark aria-hidden="true" className="relative grid size-10 place-items-center">
+            <ZakiMark className="size-full" />
           </span>
         </Link>
         {oneDoor ? <NavOrderButton orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} className="mb-1" /> : null}
