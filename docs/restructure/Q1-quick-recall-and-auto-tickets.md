@@ -216,10 +216,14 @@ Data (extend `Card`; no new table):
       downloaded or shared one by one, never merged.
 - [ ] **Adding a feedback item** (editors): choose the picture → a cover tool IN THE BROWSER (drag rectangles over the
       name, the number and the profile picture; the rectangles are painted into the picture before anything is sent) →
-      only the covered picture is uploaded; the original never leaves the phone → tick «الزبون موافق ننشرها» → an
-      approver approves. Without consent and approval the item is never offered for copying, sharing or merging.
+      only the covered picture is uploaded; the original never leaves the phone → the item is visible to everyone who can
+      read the sheet at once, and can be copied, shared and merged right away. **There is no consent tick and no
+      approval** (the owner's order of 2026-12-06 on D-Q7: the team already asks the customer and takes the screenshot).
+      The server still refuses an upload that does not say `covered`. Items stored before (`consent` false, no approval)
+      are visible by the new read rule, not by editing rows; their old meta fields stay readable and mean nothing.
+      Editors keep only «شيليها» in «تعديل».
       ⚠️ A feedback screenshot is somebody's private chat (the orders system keeps its own proof pictures private for
-      this reason). 🔧 Cover + consent + approval before it can be sent to anybody (D-Q7).
+      this reason). 🔧 The cover happens before the upload and the upload is refused without it (D-Q7).
 - [ ] **Sending a picture into a chat** makes a COPY as a chat attachment (a chat's files belong to their conversation:
       a purge removes them, and the attachment service refuses a file that is not a chat upload of the sender).
 - [ ] **The Android app** (`android/`, the sheet opens in its web view, which cannot copy a picture, download or share a

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { SheetDTO } from "@/server/services/knowledge";
+import { MediaEditor } from "./media-editor";
 
 const blank = (s: SheetDTO): ProductData => {
   const have = new Map((s.data?.sections ?? []).map((x) => [x.key, x]));
@@ -57,6 +58,7 @@ export function SheetEditor({ sheet, onDone }: { sheet: SheetDTO; onDone: () => 
   );
 
   return (
+    <>
     <form
       className="mx-auto max-w-3xl space-y-4 p-4"
       onSubmit={(e) => {
@@ -184,5 +186,10 @@ export function SheetEditor({ sheet, onDone }: { sheet: SheetDTO; onDone: () => 
         </Button>
       </div>
     </form>
+    {/* the picture tools are saved at once, apart from the form's save button: a photo uploaded is not waiting for it */}
+    <div className="mx-auto max-w-3xl p-4 pt-0">
+      <MediaEditor cardId={sheet.id} productName={sheet.name} />
+    </div>
+    </>
   );
 }

@@ -106,20 +106,14 @@ describe("«/آراء» (Q1.3)", () => {
 
   const item = (id: string, over: Partial<MediaItemDTO> = {}): MediaItemDTO => ({ id, fileId: `f${id}`, role: "FEEDBACK", caption: null, position: 0, url: `/api/files/f${id}/raw`, ...over });
 
-  it("only feedback with the customer's consent AND an approver's approval is offered; a reader's list (no state) is already only the approved ones", () => {
-    const items = [
-      item("a"),
-      item("b", { state: { consent: true, approved: true } }),
-      item("c", { state: { consent: true, approved: false } }),
-      item("d", { state: { consent: false, approved: true } }),
-      item("e", { role: "GALLERY" }),
-    ];
+  it("every feedback picture of the sheet is offered at once (no consent, no approval step); a gallery photo never is", () => {
+    const items = [item("a"), item("b"), item("e", { role: "GALLERY" })];
     expect(offerableFeedback(items).map((i) => i.id)).toEqual(["a", "b"]);
   });
 
-  it("sendableFeedbackIds (the sheet's «ابعتيهم»): only the offerable ones, at most ten, in the order chosen — an editor's unapproved picture never goes (the review's finding)", () => {
+  it("sendableFeedbackIds (the sheet's «ابعتيهم»): only feedback pictures, at most ten, in the order chosen", () => {
     const many = Array.from({ length: 14 }, (_, i) => item(`m${i}`));
-    expect(sendableFeedbackIds([item("a", { state: { consent: true, approved: false } }), item("b"), item("c", { state: { consent: false, approved: true } })])).toEqual(["b"]);
+    expect(sendableFeedbackIds([item("a", { role: "GALLERY" }), item("b"), item("c")])).toEqual(["b", "c"]);
     expect(sendableFeedbackIds(many)).toHaveLength(MAX_FEEDBACK_SEND);
     expect(sendableFeedbackIds(many)[0]).toBe("m0");
     expect(sendableFeedbackIds([])).toEqual([]);
@@ -272,17 +266,18 @@ describe("the picker for «ابعتيها بالمحادثة» (Q1.2)", () => {
     expect(draw({ open: false })).toBe("");
   });
 
-  it("the sheet offers the button on every stored picture and on the chosen feedback, and draws the picker only while a choice is wanted (the chat list is not asked for every sheet)", () => {
+  it("the sheet offers the button for the CURRENT picture (in the full-screen viewer) and on the chosen feedback, and draws the picker only while a choice is wanted (the chat list is not asked for every sheet)", () => {
     const sheet = read("src/components/knowledge/sheet-media.tsx");
-    expect(sheet).toContain("data-send-chat={p.id}");
+    const actions = read("src/components/knowledge/display/media-actions.tsx");
+    expect(actions).toContain("data-send-chat={item.id}");
     expect(sheet).toContain("data-send-chat-chosen");
-    expect(sheet).toContain("{sending !== null ? <ConversationPickerDialog open");
-    expect(sheet).toContain("/media/${encodeURIComponent(attId)}/chat");
+    expect(actions).toContain("sending !== null ? <ConversationPickerDialog open");
+    expect(actions).toContain("/media/${encodeURIComponent(attId)}/chat");
     // the chosen feedback goes through the same rule as the dialog's, and the button is there only when something may go
     expect(sheet).toContain("sendableFeedbackIds(chosen)");
-    expect(sheet).toContain("{sendable.length > 0 ? (");
+    expect(sheet).toContain("sendableFeedbackIds(chosen).length > 0 ?");
     // a partial send keeps the picker open on what is left (nothing that went is sent twice)
-    expect(sheet).toContain("setSending(sending.slice(sent.length))");
+    expect(actions).toContain("setSending(sending.slice(sent.length))");
     expect(AR["chatui.pick.send_chat"]).toBe("ابعتيها بالمحادثة");
   });
 });

@@ -505,3 +505,9 @@ html.zk-reveal::view-transition-new(zk-overlay) {
   mask-size: var(--wp-size, 300px) var(--wp-size, 300px);
   opacity: var(--wp-opacity, 1);
 }
+
+/* The full-screen picture viewer of the product sheets (src/components/knowledge/display/lightbox.tsx) owns the whole screen: the floating chat button would
+   sit on top of its buttons, so it steps aside while the viewer is open. */
+body[data-zk-viewer] [data-quick-chat] {
+  display: none;
+}

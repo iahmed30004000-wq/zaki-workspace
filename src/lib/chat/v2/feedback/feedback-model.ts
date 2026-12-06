@@ -22,12 +22,12 @@ export function feedbackCommand(text: string): { q: string } | null {
   return { q: (m[2] ?? "").trim() };
 }
 
-/** The feedback a person may send: no `state` (a reader's list holds only approved items) or consent and approval both there. */
+/** The feedback a person may send: every feedback picture of the sheet they can read (there is no consent or approval step; the server decides what a list holds). */
 export function offerableFeedback(items: readonly MediaItemDTO[]): MediaItemDTO[] {
-  return items.filter((item) => item.role === "FEEDBACK" && (!item.state || (item.state.consent && item.state.approved)));
+  return items.filter((item) => item.role === "FEEDBACK");
 }
 
-/** The ids the sheet's «ابعتيهم بالمحادثة» sends: the chosen pictures that may go (an editor's list also holds the unapproved ones), at most ten, in the order chosen. */
+/** The ids the sheet's «ابعتيهم بالمحادثة» sends: the chosen pictures that may go at most ten, in the order chosen. */
 export function sendableFeedbackIds(chosen: readonly MediaItemDTO[]): string[] {
   return offerableFeedback(chosen)
     .slice(0, MAX_FEEDBACK_SEND)
