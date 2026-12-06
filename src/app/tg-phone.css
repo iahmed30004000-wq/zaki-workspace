@@ -254,22 +254,10 @@
   [data-tg-phone] [data-chat-phone-bar] [data-chat-theme] > :not(button) {
     scale: 0.82;
   }
-  /* the owner's wordmark: the light drawing, and the other one on the dark looks */
-  [data-tg-phone] [data-chat-phone-bar] [data-wordmark] {
+  /* the app's logo where the name stood: one picture for every look, kept to the screen's edge (the row reads from the right here) */
+  [data-tg-phone] [data-chat-phone-bar] [data-phone-logo] {
     display: block;
-    width: auto;
-    height: 31px;
-    /* the row reads from the right here: the drawing keeps to the screen's edge, where the name stood */
     margin: 0 auto 0 0;
-  }
-  [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"],
-  html:is([data-theme="night"], [data-theme="blue-night"], [data-theme="tg-night"], [data-theme="neon-coast"], [data-theme="islamic-epic"]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="day"],
-  html:not([data-theme]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="day"] {
-    display: none;
-  }
-  html:is([data-theme="night"], [data-theme="blue-night"], [data-theme="tg-night"], [data-theme="neon-coast"], [data-theme="islamic-epic"]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"],
-  html:not([data-theme]) [data-tg-phone] [data-chat-phone-bar] [data-wordmark="night"] {
-    display: block;
   }
 
   /* the owner (29/11): no three dots over the list. With the bottom bar drawn they hold nothing of their own: the contacts are a tab, a new group is under the round
