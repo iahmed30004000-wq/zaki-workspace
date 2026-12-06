@@ -121,7 +121,9 @@ describe("the rail, closed and open", () => {
   it("closed: 72 px, no name beside the logo, the button says «وسّع» and is not expanded", () => {
     const html = rail({ onOpenChange: () => {} });
     expect(aside(html)).toContain('data-rail-open="false"');
-    expect(aside(html)).not.toContain("style=");
+    // the closed rail carries only the measures (--rail-cell …), never a width: the class is the 72 px
+    expect(aside(html)).toContain("--rail-cell:44px");
+    expect(aside(html)).not.toMatch(/style="[^"]*(?:^|;)width:/);
     expect(html).not.toContain("data-rail-name");
     expect(html).toMatch(/<button[^>]*data-rail-toggle=""[^>]*aria-expanded="false"/);
     expect(html).toContain(`aria-label="${AR["rail.expand"]}"`);

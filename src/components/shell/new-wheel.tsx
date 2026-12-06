@@ -192,7 +192,7 @@ export function NewWheel({ actions, v2 = false, defaultOpen = false, portal = tr
       <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
         <DialogPrimitive.Trigger asChild>
           {variant === "rail" ? (
-            <button type="button" data-tour="new" aria-keyshortcuts="N" aria-label={t("shell.new.open")} className={railCellClass()}>
+            <button type="button" data-tour="new" aria-keyshortcuts="N" aria-label={t("shell.new.open")} title={t("shell.new.open")} className={railCellClass()}>
               <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-2 text-scrim">
                 <Plus className="size-4" strokeWidth={2.6} />
               </span>
