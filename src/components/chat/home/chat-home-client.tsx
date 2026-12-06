@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSpot } from "@/components/ui/loading-spot";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { HomeDto } from "@/server/chat/dto";
 import { useRealtime } from "@/lib/realtime/use-realtime";
@@ -33,5 +34,5 @@ export function ChatHomeClient({ guest, canMeet = !guest }: { guest: boolean; ca
     }).then((data) => { if (alive) { setHome(data); setError(false); setLoaded(true); } }).catch(() => { if (alive) setError(true); });
     return () => { alive = false; request.abort(); };
   }, [reload]);
-  return <div className="min-h-full">{canMeet && <div className="mx-4 mt-4 flex justify-end"><MeetingButton /></div>}{!loaded && !error && <div role="status" aria-label={ct("chath.loading")} className="mx-4 mt-4 space-y-3"><div className="h-16 animate-pulse rounded-xl bg-surface-2"/><div className="h-28 animate-pulse rounded-xl bg-surface-2"/></div>}{error && <div role="alert" className="mx-4 mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">{ct("chath.load_failed")} <button type="button" onClick={refresh} className="min-h-11 underline">{ct("chath.retry")}</button></div>}{loaded && <ChatHome home={home} guest={guest} onChanged={refresh}/>}</div>;
+  return <div className="min-h-full">{canMeet && <div className="mx-4 mt-4 flex justify-end"><MeetingButton /></div>}{!loaded && !error && <LoadingSpot label={ct("chath.loading")} className="mt-4" />}{error && <div role="alert" className="mx-4 mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">{ct("chath.load_failed")} <button type="button" onClick={refresh} className="min-h-11 underline">{ct("chath.retry")}</button></div>}{loaded && <ChatHome home={home} guest={guest} onChanged={refresh}/>}</div>;
 }

@@ -1,5 +1,5 @@
 import { Lightbulb } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { getServerT } from "@/lib/i18n/server";
 import { tipForAudience, tipSeed } from "@/lib/tips";
 
@@ -27,9 +27,9 @@ export default function Loading() {
     <div role="status" aria-live="polite" aria-busy="true" className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 p-4 md:p-6">
       <span className="sr-only">{t("common.loading")}</span>
 
-      <div aria-hidden="true" className="space-y-2">
-        <Skeleton className="h-6 w-40 max-w-full" />
-        <Skeleton className="h-4 w-64 max-w-full" />
+      {/* A4: a small spinner in the same place every time, never grey shapes that pulse */}
+      <div aria-hidden="true" data-loading-spot="" className="flex justify-center pt-10">
+        <Spinner size="md" />
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-1 p-4">
@@ -40,19 +40,6 @@ export default function Loading() {
           <p className="text-xs font-medium text-fg-muted">{t("tips.heading")}</p>
           <p className="mt-1 text-sm leading-6 text-fg">{tip}</p>
         </div>
-      </div>
-
-      <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-      </div>
-
-      <div aria-hidden="true" className="space-y-2">
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-12 w-full rounded-xl" />
       </div>
     </div>
   );

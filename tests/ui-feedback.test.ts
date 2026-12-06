@@ -49,9 +49,10 @@ describe("Spinner", () => {
 });
 
 describe("Skeleton", () => {
-  it("is a quiet pulsing block that stands still under reduced motion", () => {
+  it("A4: is only the SPACE of a placeholder: it keeps its size, paints nothing (invisible, no background) and never moves", () => {
     const classes = classesOf(render(createElement(Skeleton)), /<div[^>]*>/);
-    expect(classes).toEqual(expect.arrayContaining(["animate-pulse", "motion-reduce:animate-none", "bg-muted/25", "rounded-lg"]));
+    expect(classes).toEqual(expect.arrayContaining(["invisible", "rounded-lg"]));
+    for (const gone of ["animate-pulse", "bg-muted/25"]) expect(classes).not.toContain(gone);
   });
 
   it("is hidden from screen readers (the page that owns it says it is loading)", () => {
@@ -59,12 +60,12 @@ describe("Skeleton", () => {
   });
 
   it("needs no provider (no hooks): a server component such as the loading screen can use it", () => {
-    expect(renderToStaticMarkup(createElement(Skeleton, { className: "h-4" }))).toContain("animate-pulse");
+    expect(renderToStaticMarkup(createElement(Skeleton, { className: "h-4" }))).toContain("data-skeleton");
   });
 
   it("takes its size from the caller and lets the caller change the radius", () => {
     const classes = classesOf(render(createElement(Skeleton, { className: "h-24 w-full rounded-xl" })), /<div[^>]*>/);
-    expect(classes).toEqual(expect.arrayContaining(["h-24", "w-full", "rounded-xl", "animate-pulse"]));
+    expect(classes).toEqual(expect.arrayContaining(["h-24", "w-full", "rounded-xl", "invisible"]));
     expect(classes).not.toContain("rounded-lg");
   });
 });

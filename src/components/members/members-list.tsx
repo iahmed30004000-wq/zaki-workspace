@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LoadingSpot } from "@/components/ui/loading-spot";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -95,12 +96,7 @@ export function MembersList({
       </p>
 
       {loading ? (
-        <div role="status" className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <span className="sr-only">{t("common.loading")}</span>
-          {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-[14px] bg-surface-2" />
-          ))}
-        </div>
+        <LoadingSpot label={t("common.loading")} />
       ) : errorMessage ? (
         <div role="alert" className="space-y-3 rounded-[14px] bg-surface-1 p-5 text-center">
           <p className="text-sm font-medium text-fg">{t("members.load_failed")}</p>

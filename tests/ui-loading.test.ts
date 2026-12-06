@@ -62,13 +62,15 @@ describe("the loading screen of the app (src/app/(app)/loading.tsx)", () => {
     expect(random).not.toHaveBeenCalled();
   });
 
-  it("draws a calm skeleton: pulsing blocks that hold still under reduced motion, from the theme tokens", () => {
+  it("A4: draws ONE small spinner and the tip, no grey rectangles that pulse", () => {
     const markup = at(NOON);
-    expect((markup.match(/animate-pulse/g) ?? []).length).toBeGreaterThanOrEqual(5);
-    expect(markup).toContain("motion-reduce:animate-none");
-    expect(markup).toContain("bg-muted/25");
-    // the skeleton is decoration: only the status text and the tip are read out
-    expect((markup.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(markup).not.toMatch(/<div[^>]*animate-pulse/);
+    expect(markup).not.toContain("bg-muted/25");
+    expect(markup).not.toContain("data-skeleton");
+    expect((markup.match(/data-loading-spot=""/g) ?? []).length).toBe(1);
+    expect(markup).toContain("animate-spin");
+    // the spinner is decoration: only the status text and the tip are read out
+    expect((markup.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
   it("fits a phone: full width with 16px side padding (24px from md), and nothing wider than its container", () => {
@@ -78,5 +80,37 @@ describe("the loading screen of the app (src/app/(app)/loading.tsx)", () => {
 
   it("the visible text is Arabic only", () => {
     expect(textOf(at(NOON))).not.toMatch(/[A-Za-z]/);
+  });
+});
+
+describe("A4: LoadingSpot, the one thing a screen with nothing to show draws", () => {
+  const spot = async () => (await import("@/components/ui/loading-spot")).LoadingSpot;
+
+  it("is a small spinner in the middle of its space, a polite status that names itself, and no rectangle", async () => {
+    const LoadingSpot = await spot();
+    const markup = renderToStaticMarkup(createElement(LoadingSpot, { label: "جارٍ التحميل…" }));
+    expect(markup).toContain('role="status"');
+    expect(markup).toContain('aria-label="جارٍ التحميل…"');
+    expect(markup).toContain("animate-spin");
+    expect(markup).toContain("items-center");
+    expect(markup).toContain("justify-center");
+    expect(markup).not.toMatch(/bg-surface-2|bg-muted|<div[^>]*animate-pulse/);
+  });
+
+  it("every place that used to draw grey pulsing rectangles in the chat, the members and the cards draws it instead", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+    for (const file of [
+      "src/components/chat/v2/list/list-states.tsx",
+      "src/components/chat/v2/topics/topic-row.tsx",
+      "src/components/chat/v2/pane/chat-skeleton.tsx",
+      "src/components/members/members-list.tsx",
+      "src/components/chat/home/chat-home-client.tsx",
+    ]) {
+      const source = read(file);
+      expect(source, file).toContain("<LoadingSpot");
+      expect(source, file).not.toContain("animate-pulse");
+    }
+    expect(read("src/components/chat/message/card-bubble.tsx")).not.toContain("animate-pulse");
   });
 });

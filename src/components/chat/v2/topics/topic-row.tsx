@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { BellOff, Lock, Megaphone, Pin, Users } from "lucide-react";
 import { RowActionsMenu, rowHasMenu, useRowMenuGestures, type RowMenuContext } from "@/components/chat/v2/row-menu";
+import { LoadingSpot } from "@/components/ui/loading-spot";
 import { GroupFace } from "@/components/chat/v2/list/group-face";
 import { prefetchConversation } from "@/lib/chat/cache/prefetch";
 import { useChatPersonalState, useChatRow } from "@/lib/chat/cache/selectors";
@@ -183,16 +184,7 @@ export function TopicGroupRow({ group, onOpen }: { group: GroupRowModel; onOpen:
   );
 }
 
-/** Grey bars in the shape of the rows, while a space's topics are on their way: never a blank screen. */
+/** While a space's topics are on their way: one small spinner, never grey bars (A4). */
 export function TopicsSkeleton() {
-  return (
-    <div role="status" aria-label={ct("chath.loading")} data-chat-loading="" data-topics-skeleton="" className="min-h-0 flex-1 overflow-hidden">
-      {Array.from({ length: 9 }, (_, i) => (
-        <div key={i} aria-hidden="true" className="flex flex-col justify-center gap-2.5 border-b border-border/60 px-3" style={{ height: TOPICS_SIZE.rowPx }}>
-          <div className="h-3.5 w-2/5 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
-          <div className="h-3 w-4/5 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
-        </div>
-      ))}
-    </div>
-  );
+  return <LoadingSpot label={ct("chath.loading")} data-chat-loading="" data-topics-skeleton="" className="min-h-0 overflow-hidden" />;
 }
