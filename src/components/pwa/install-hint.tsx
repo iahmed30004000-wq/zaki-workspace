@@ -240,6 +240,7 @@ export function InstallAppButton({ collapsed = false }: { collapsed?: boolean })
         type="button"
         onClick={() => void click()}
         title={collapsed ? t("pwa.install_button") : undefined}
+        aria-label={collapsed ? t("pwa.install_button") : undefined}
         className={cn(
           "flex h-11 w-full items-center gap-2.5 rounded-xl text-sm font-semibold text-fg transition-colors hover:bg-surface-2",
           collapsed ? "justify-center px-0" : "px-3",
