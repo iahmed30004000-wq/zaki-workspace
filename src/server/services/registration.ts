@@ -5,6 +5,7 @@ import { appUrl } from "@/server/env";
 import { hashPassword, NotFoundError, ForbiddenError } from "@/server/auth";
 import { mailConfigured, sendMail } from "@/server/mail";
 import { RateLimitedError } from "@/server/rate-limit";
+import { confirmMail, knownAddressMail } from "@/server/services/registration-mail";
 import { registerOrganization, type ProfileFields, type RegisterOrgInput } from "@/server/services/orgs";
 
 /**
@@ -85,32 +86,12 @@ export async function requestRegistration(input: RegisterOrgInput & ProfileField
 
   const base = appUrl();
   if (known) {
-    await deliver(
-      email,
-      "محاولة إنشاء شركة ببريدك على Zaki Workspace",
-      [
-        "في حدا طلب يفتح شركة جديدة على Zaki Workspace بهالبريد، بس إلك حساب فيه من قبل.",
-        "",
-        `إذا إنت، ادخل من هون: ${base}/login`,
-        "وإذا نسيت كلمة المرور، اطلب من مالك شركتك يعيّنلك وحدة جديدة.",
-        "",
-        "إذا مش إنت، تجاهل هالرسالة. ما تغيّر شي بحسابك.",
-      ].join("\n"),
-    );
+    const mail = knownAddressMail(base);
+    await deliver(email, mail.subject, mail.text);
     return;
   }
-  await deliver(
-    email,
-    "أكّد بريدك لتفتح شركتك على Zaki Workspace",
-    [
-      "أهلًا،",
-      "",
-      "حتى نكمّل فتح شركتك على Zaki Workspace، افتح هالرابط خلال 24 ساعة واضغط «تأكيد»:",
-      `${base}/register/confirm?token=${token}`,
-      "",
-      "إذا مش إنت اللي طلب، تجاهل هالرسالة وما رح ينعمل شي.",
-    ].join("\n"),
-  );
+  const mail = confirmMail(base, token);
+  await deliver(email, mail.subject, mail.text);
 }
 
 /**
