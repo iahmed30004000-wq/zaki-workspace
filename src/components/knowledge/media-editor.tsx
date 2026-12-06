@@ -20,7 +20,7 @@ async function postForm(url: string, form: FormData): Promise<Response> {
 
 /**
  * The picture tools of a sheet, in its «تعديل» mode ONLY (Q1.4): add a photo, pick the cover («خليها غلاف»), reorder the photos by dragging (or with the arrows),
- * remove one (the cover moves to the next); and the review of «آراء الزباين»: the customer's consent, the approval, removing, and adding a covered screenshot.
+ * remove one (the cover moves to the next); and «آراء الزباين»: removing one and adding a covered screenshot (nothing waits for a review).
  * The reading view has none of these. Every change here is saved at once.
  */
 export function MediaEditor({ cardId, productName }: { cardId: string; productName: string }) {
@@ -59,7 +59,7 @@ export function MediaEditor({ cardId, productName }: { cardId: string; productNa
       toast(t("common.error"), "error");
     }
   }
-  async function patch(item: MediaItemDTO, body: { consent?: boolean; approve?: boolean; cover?: true }) {
+  async function patch(item: MediaItemDTO, body: { cover?: true }) {
     const r = await fetch(`${base}/media/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) toast(t("common.error"), "error");
     void refresh();
@@ -156,19 +156,9 @@ export function MediaEditor({ cardId, productName }: { cardId: string; productNa
           {pending.map((f) => (
             <li key={f.id} className="space-y-1.5 rounded-lg border border-border p-2">
               <Pic fileId={f.fileId} alt={t("media.feedback_item")} width={360} fit="contain" className="h-40 w-full rounded-md" />
-              {f.state ? (
-                <div className="space-y-1 text-xs">
-                  <label className="flex items-center gap-1">
-                    <input type="checkbox" checked={f.state.consent} onChange={(e) => void patch(f, { consent: e.target.checked })} />
-                    {t("media.consent")}
-                  </label>
-                  {data.canApprove && f.state.consent ? (
-                    <button type="button" className={btn} onClick={() => void patch(f, { approve: !f.state!.approved })}>{t(f.state.approved ? "media.unapprove" : "media.approve")}</button>
-                  ) : null}
-                  {!f.state.approved ? <p className="text-warn">{t("media.not_offered")}</p> : null}
-                  <button type="button" className={btn} onClick={() => void remove(f)}>{t("media.remove")}</button>
-                </div>
-              ) : null}
+              <div className="text-xs">
+                <button type="button" className={btn} onClick={() => void remove(f)}>{t("media.remove")}</button>
+              </div>
             </li>
           ))}
         </ul>
@@ -178,11 +168,10 @@ export function MediaEditor({ cardId, productName }: { cardId: string; productNa
             key={`${cover.name}:${cover.size}:${cover.lastModified}`}
             file={cover}
             onCancel={() => setCover(null)}
-            onDone={async (blob, consent) => {
+            onDone={async (blob) => {
               const form = new FormData();
               form.set("role", "FEEDBACK");
               form.set("covered", "1");
-              if (consent) form.set("consent", "1");
               form.set("file", new File([blob], "feedback.jpg", { type: "image/jpeg" }));
               const r = await postForm(`${base}/media`, form);
               toast(t(r.ok ? "media.added" : "common.error"), r.ok ? "success" : "error");
@@ -210,16 +199,15 @@ function AddPhoto({ onFile, label }: { onFile: (f: File) => void; label: string 
 
 /**
  * The cover tool: the chosen picture, and rectangles dragged over the name, the number and the profile picture. «ارفعي» paints them into the pixels in the
- * browser and sends ONLY the covered picture; the original never leaves the phone. The customer's consent is ticked here; an approver approves afterwards.
+ * browser and sends ONLY the covered picture; the original never leaves the phone. The picture is visible to the readers of the sheet as soon as it is uploaded.
  */
-function CoverTool({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (covered: Blob, consent: boolean) => Promise<void> }) {
+function CoverTool({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (covered: Blob) => Promise<void> }) {
   const { t } = useI18n();
   const [url] = useState(() => URL.createObjectURL(file));
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   const [rects, setRects] = useState<CoverRect[]>([]);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [now, setNow] = useState<CoverRect | null>(null);
-  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -245,11 +233,10 @@ function CoverTool({ file, onCancel, onDone }: { file: File; onCancel: () => voi
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btn} disabled={rects.length === 0} onClick={() => setRects((r) => r.slice(0, -1))}>{t("media.cover_undo")}</button>
-        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t("media.consent")}</label>
       </div>
       <p className="text-xs text-fg-muted">{t("media.cover_note")}</p>
       <div className="flex gap-2">
-        <button type="button" className={`${btn} bg-accent text-accent-fg`} disabled={busy || rects.length === 0} onClick={async () => { setBusy(true); try { await onDone(await coverPicture(file, rects), consent); } finally { setBusy(false); } }}>{busy ? "…" : t("media.upload_covered")}</button>
+        <button type="button" className={`${btn} bg-accent text-accent-fg`} disabled={busy || rects.length === 0} onClick={async () => { setBusy(true); try { await onDone(await coverPicture(file, rects)); } finally { setBusy(false); } }}>{busy ? "…" : t("media.upload_covered")}</button>
         <button type="button" className={btn} onClick={() => { URL.revokeObjectURL(url); onCancel(); }}>{t("media.cancel")}</button>
       </div>
     </div>

@@ -67,10 +67,8 @@ async function seed() {
     const nPhotos = pi === 5 ? 1 : 4 + (pi % 2);
     for (let k = 0; k < nPhotos; k++) await upload(id, "GALLERY", await photo(pi, k, colors));
     if (pi === 0) {
-      for (let k = 0; k < 7; k++) {
-        const it = (await upload(id, "FEEDBACK", await shot(k), { covered: "1", consent: "1" })).item;
-        if (k < 6) await j(await api.patch(`${BASE}/api/knowledge/${id}/media/${it.id}`, { headers: H, data: { approve: true } }));
-      }
+      // covered pictures are visible to the readers at once: no consent, no approval
+      for (let k = 0; k < 6; k++) await upload(id, "FEEDBACK", await shot(k), { covered: "1" });
     }
     const cur = await j(await api.get(`${BASE}/api/knowledge/${id}`));
     await j(await api.put(`${BASE}/api/knowledge/${id}/status`, { headers: H, data: { status: "APPROVED", version: (cur.sheet ?? cur).version } }));
@@ -247,7 +245,7 @@ async function verify(ids) {
   console.log("== feedback");
   const fb = page.locator("[data-sheet-feedback]");
   await fb.scrollIntoViewIfNeeded();
-  ok((await fb.locator("[data-feedback-toggle]").innerText()).includes("6"), "«آراء الزباين (6)»: only the six approved ones are counted");
+  ok((await fb.locator("[data-feedback-toggle]").innerText()).includes("6"), "«آراء الزباين (6)»: the six uploaded ones are all counted, with no approval step");
   ok(await page.locator("[data-feedback-display]").count() === 0, "it is folded at first");
   await fb.locator("[data-feedback-toggle]").click();
   await page.waitForTimeout(700);
@@ -303,7 +301,7 @@ async function verify(ids) {
   ok(await page.locator("[data-gallery-editor] li").count() >= 4, "edit: the photos are listed to reorder");
   ok(await page.locator("[data-cover-badge]").count() === 1, "edit: exactly one photo is the cover");
   ok(await page.locator("[data-make-cover]").count() >= 3, "edit: «خليها غلاف» on the others");
-  ok(await page.getByText("الزبون موافق ننشرها").count() >= 6, "edit: the review tools are here (consent)");
+  ok(await page.getByText("الزبون موافق ننشرها").count() === 0 && await page.getByText("اعتمدي").count() === 0, "edit: no consent and no approval tools");
   ok(await page.getByText("شيليها").count() >= 4, "edit: removing is here");
   await page.locator("[data-media-editor]").scrollIntoViewIfNeeded();
   await shot("edit");

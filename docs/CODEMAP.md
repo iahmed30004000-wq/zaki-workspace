@@ -319,7 +319,7 @@ Doors in use: `requireActor` 208 · `activeOrgCtx` 137 · `(none)` 53 · `requir
 | POST | `/api/knowledge/[id]/ask` | requireActor | `knowledge`: askSchema, askSupervisor |
 | POST | `/api/knowledge/[id]/copy` | requireActor | `knowledge`: copySchema, logCopy |
 | GET, POST | `/api/knowledge/[id]/media` | requireActor | `integrations`: activeOrgCtx<br>`knowledge-media`: addMedia, listMedia, MEDIA_MAX_BYTES, type MediaRole |
-| PATCH, DELETE | `/api/knowledge/[id]/media/[attId]` | requireActor | `knowledge-media`: removeMedia, setFeedbackState, setSheetCover |
+| PATCH, DELETE | `/api/knowledge/[id]/media/[attId]` | requireActor | `knowledge-media`: removeMedia, setSheetCover |
 | POST | `/api/knowledge/[id]/media/[attId]/chat` | requireActor | `integrations`: activeOrgCtx<br>`knowledge-media`: sendMediaToChat |
 | PUT | `/api/knowledge/[id]/media/order` | requireActor | `knowledge-media`: reorderGallery |
 | PUT | `/api/knowledge/[id]/status` | requireActor | `knowledge`: setSheetStatus, sheetStatusSchema |
@@ -608,7 +608,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `owner-board` | 801 | 14 | «لوحة المالك» — THE NUMBERS. |
 | `team-skills` | 302 | 13 | «المهارات» — the company's skills checklist and each person's level in it. |
 | `approvals` | 831 | 12 | «طلبات الموافقة» — ask, decide, send back, resubmit, cancel, read. |
-| `knowledge-media` | 292 | 12 | Product photos and feedback pictures (Q1.2). |
+| `knowledge-media` | 256 | 12 | Product photos and feedback pictures (Q1.2). |
 | `manufacturing-production` | 791 | 12 | «مخزون التصنيع», slice 2 — recipes and production orders. |
 | `tickets` | 530 | 12 | IT tickets live inside a department. |
 | `custom-fields` | 545 | 11 | «حقول مخصصة» — the custom fields of a project's tasks. |
@@ -862,7 +862,7 @@ to be added to, and the places a bug can leave the row half-written.
 | `CardRevision` | 1 | `server/services/cards.ts`: 1 |
 | `CardNote` | 3 | `server/services/card-notes.ts`: 3 |
 | `CardRating` | 1 | `server/services/card-ratings.ts`: 1 |
-| `CardAttachment` | 8 | `server/services/card-attachments.ts`: 4<br>`server/services/knowledge-media.ts`: 4 |
+| `CardAttachment` | 7 | `server/services/card-attachments.ts`: 4<br>`server/services/knowledge-media.ts`: 3 |
 | `AiSettings` | 5 | `server/services/owner-assistant-settings.ts`: 5 |
 | `AiUsage` | 4 | `server/services/chat-assistant.ts`: 1<br>`server/services/digest.ts`: 1<br>`server/services/message-translate.ts`: 1<br>`server/services/owner-assistant-settings.ts`: 1 |
 | `AiConversation` | 5 | `server/services/owner-assistant-chat.ts`: 3<br>`server/calls/minutes.ts`: 1<br>`server/services/chat-assistant.ts`: 1 |

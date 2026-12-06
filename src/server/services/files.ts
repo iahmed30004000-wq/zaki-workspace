@@ -213,7 +213,7 @@ export async function assertMayReadFile(ctx: OrgAccessContext, id: string): Prom
     await assertMemberCan(ctx, "files.view", "section.view_denied");
     return assertOfMySpaces(ctx.userId, f.workspaceId);
   }
-  // a product photo or a feedback picture (Q1.2): read by whoever may read its sheet (a feedback item only once approved with consent; editors always)
+  // a product photo or a feedback picture (Q1.2): read by whoever may read its sheet (a feedback item too, as soon as it is uploaded)
   if (f.purpose === "KNOWLEDGE") {
     const { requireActor } = await import("@/server/policy/actor");
     const { mayReadKnowledgeFile } = await import("@/server/services/knowledge-media");

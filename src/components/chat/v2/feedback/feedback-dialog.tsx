@@ -25,8 +25,8 @@ async function sendPicture(cardId: string, attachmentId: string, conversationId:
 
 /**
  * C3w.2 (Q1.3) — «/آراء حراك»: the customers' feedback of a product, picked here and sent as pictures (copies, one message each) into THIS conversation. First the product (the
- * same search the «/» menu uses), then the sheet's approved feedback pictures; only items with the customer's consent and an approver's approval are offered
- * (`offerableFeedback`; the server refuses the rest again). ⚠️ A feedback picture is a customer's own chat, so the dialog says that only approved ones are here.
+ * same search the «/» menu uses), then the sheet's feedback pictures (`offerableFeedback`). There is no consent or approval step: a picture is offered as soon as the
+ * team uploaded it, covered (the name, the number and the profile picture are painted over in the browser before the upload).
  */
 export function FeedbackDialog({ open, conversationId, initialQuery, onClose, onSent, portal = true }: { open: boolean; conversationId: string; initialQuery: string; onClose: () => void; onSent: (messages: MessageDto[]) => void; portal?: boolean }) {
   const [q, setQ] = React.useState(initialQuery);

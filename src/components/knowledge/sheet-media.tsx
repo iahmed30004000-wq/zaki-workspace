@@ -65,8 +65,8 @@ export function SheetPhotos({ cardId, productName, userId, display }: { cardId: 
 
 /**
  * «آراء الزباين (N)» at the very END of a sheet's reading view (Q1.4), folded like the template's sections. Inside: the look switcher, «نقّي» (select mode: tick
- * several, then download them one by one or make ONE picture of them), and the chosen display. Only what a reader may see is shown here — the approved items
- * (with the customer's consent); the review tools (consent, approve, remove, add) are in the sheet's edit mode, never in this view.
+ * several, then download them one by one or make ONE picture of them), and the chosen display. Every feedback picture is shown here as soon as it is uploaded;
+ * the tools (remove, add a covered screenshot) are in the sheet's edit mode, never in this view.
  */
 export function SheetFeedback({ cardId, productName, userId, display }: { cardId: string; productName: string; userId: string; display: DisplayDefaults }) {
   const { t } = useI18n();
@@ -82,10 +82,8 @@ export function SheetFeedback({ cardId, productName, userId, display }: { cardId
   const [merged, setMerged] = useState<{ blobs: Blob[]; urls: string[] } | null>(null);
 
   const all = q.data?.feedback ?? [];
-  // the reading view shows only what a reader sees: an editor's list also holds the ones still waiting (they are in «تعديل»)
-  const items = all.filter((f) => !f.state || f.state.approved);
-  const pending = all.length - items.length;
-  if (items.length === 0 && pending === 0) return null;
+  const items = all;
+  if (items.length === 0) return null;
 
   const chosen = chosenInOrder(items, selected);
   const bar = selectActions(chosen.length);
@@ -120,7 +118,6 @@ export function SheetFeedback({ cardId, productName, userId, display }: { cardId
       </button>
       {!folded ? (
         <div className="space-y-3 border-t border-border p-3">
-          {pending > 0 ? <p className="text-xs text-warn">{t("media.pending_note", { n: String(pending) })}</p> : null}
           {items.length > 0 ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">

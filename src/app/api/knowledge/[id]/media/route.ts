@@ -8,8 +8,8 @@ import { uploadTempDir, UploadStreamError } from "@/server/files/upload-stream";
 
 /**
  * Product photos and feedback pictures of one sheet (Q1.2). GET: what this person may see. POST multipart: `file` (a picture; the bytes are sniffed, the
- * client's type is ignored) and the fields `role` (GALLERY | FEEDBACK), `caption`, and for FEEDBACK `covered=1` (the browser painted its rectangles first) and
- * `consent=1`. The sheet's editors only.
+ * client's type is ignored) and the fields `role` (GALLERY | FEEDBACK), `caption`, and for FEEDBACK `covered=1` (the browser painted its rectangles first; without it the
+ * upload is refused). There is no consent or approval step. The sheet's editors only.
  */
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,6 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         file: { name: received.name, path: received.path, size: received.size, prefix: received.prefix },
         caption: f["caption"] ?? null,
         covered: f["covered"] === "1",
-        consent: f["consent"] === "1",
       });
       return NextResponse.json({ item: made }, { status: 201 });
     } catch (err) {

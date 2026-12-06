@@ -7,14 +7,17 @@ import * as rawRoute from "@/app/api/files/[id]/raw/route";
 import * as filesRoute from "@/app/api/files/route";
 import * as chatRoute from "@/app/api/knowledge/[id]/media/[attId]/chat/route";
 import { withFeature } from "@/lib/features";
+import { requireActor } from "@/server/policy/actor";
+import { mayReadKnowledgeFile } from "@/server/services/knowledge-media";
 import { call, db, loginAs, makeTeam, makeUser, makeWorkspace } from "./helpers";
 
 /**
  * Q1.2: product photos and feedback pictures. Against a real PostgreSQL.
  *
  * Pins: the pictures are KNOWLEDGE files (not in the library list); only the sheet's editors add, only pictures (bytes sniffed), at most 8 MB, the two caps; a
- * feedback item needs «covered» to be uploaded, and is offered to nobody but the editors until it has the customer's consent AND an approver's approval;
- * withdrawing the consent withdraws the approval; the bytes are served only to people who may read the sheet; a guest and an outsider get nothing.
+ * feedback item needs «covered» to be uploaded and, once uploaded, is offered to every reader of the sheet at once (no consent, no approval: the owner's
+ * decision after D-Q7); rows stored before that, with consent false, are readable too; the bytes are served only to people who may read the sheet; a guest and
+ * an outsider get nothing.
  */
 const afterEachCleanup: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -113,49 +116,48 @@ describe("adding a photo", () => {
 });
 
 describe("feedback pictures", () => {
-  it("needs «covered» to be uploaded, and is seen by the editors only until it has consent and approval", async () => {
+  it("needs «covered» to be uploaded; a covered one is offered to a reader who is not an editor immediately", async () => {
     const w = await world();
     await loginAs(w.admin.id);
+    // uncovered: refused, and nothing is stored
     expect((await post(w, { role: "FEEDBACK" })).status).toBe(422);
+    expect(await db.cardAttachment.count({ where: { cardId: w.sheet.id, role: "FEEDBACK" } })).toBe(0);
     const up = await post(w, { role: "FEEDBACK", covered: "1" });
     expect(up.status, up.text).toBe(201);
     const item = up.json!["item"] as { id: string; fileId: string };
     expect(((await media(w)).json!["feedback"] as unknown[]).length).toBe(1);
+    // an ordinary reader sees it and its bytes with no step in between
     await loginAs(w.agent.id);
-    expect(((await media(w)).json!["feedback"] as unknown[]).length).toBe(0);
-    expect((await raw(item.fileId)).status).toBe(404);
-  });
-  it("consent comes from an editor, approval from an approver and only with consent; both make it offerable to the readers", async () => {
-    const w = await world();
-    await loginAs(w.named.id);
-    const item = (await post(w, { role: "FEEDBACK", covered: "1" })).json!["item"] as { id: string; fileId: string };
-    // an editor who may not approve
-    expect((await patch(w, item.id, { approve: true })).status).toBe(403);
-    expect((await patch(w, item.id, { consent: true })).status).toBe(200);
-    await loginAs(w.agent.id);
-    expect(((await media(w)).json!["feedback"] as unknown[]).length).toBe(0);
-    // the owner approves
-    await loginAs(w.owner.id);
-    const noConsent = await post(w, { role: "FEEDBACK", covered: "1" });
-    const bare = noConsent.json!["item"] as { id: string };
-    expect((await patch(w, bare.id, { approve: true })).status).toBe(422);
-    expect((await patch(w, item.id, { approve: true })).status).toBe(200);
-    await loginAs(w.agent.id);
-    expect(((await media(w)).json!["feedback"] as unknown[]).length).toBe(1);
+    const list = (await media(w)).json!["feedback"] as Array<{ id: string; state?: unknown }>;
+    expect(list.map((f) => f.id)).toEqual([item.id]);
+    expect(list[0]!.state).toBeUndefined();
     expect((await raw(item.fileId)).status).toBe(200);
-    // withdrawing the consent withdraws the approval and the picture goes back to the editors
-    await loginAs(w.named.id);
-    await patch(w, item.id, { consent: false });
+  });
+  it("the consent and approval steps are gone: the old PATCH bodies are refused, the cover one stays", async () => {
+    const w = await world();
+    await loginAs(w.owner.id);
+    const item = (await post(w, { role: "FEEDBACK", covered: "1" })).json!["item"] as { id: string };
+    expect((await patch(w, item.id, { consent: true })).status).toBe(422);
+    expect((await patch(w, item.id, { approve: true })).status).toBe(422);
+  });
+  it("a feedback row stored BEFORE (consent false, no approval) is visible to the readers with no manual step, and its old fields are kept", async () => {
+    const w = await world();
+    const file = await db.storedFile.create({ data: { orgId: w.org.id, uploaderId: w.admin.id, familyId: "old1", name: "old.png", path: `p/${w.sheet.id}/old1`, mimeType: "image/png", size: 10, purpose: "KNOWLEDGE" } });
+    const row = await db.cardAttachment.create({ data: { cardId: w.sheet.id, fileId: file.id, position: 0, addedById: w.admin.id, role: "FEEDBACK", meta: { kind: "image", consent: false, covered: true } as Prisma.InputJsonValue } });
     await loginAs(w.agent.id);
-    expect(((await media(w)).json!["feedback"] as unknown[]).length).toBe(0);
-    expect((await raw(item.fileId)).status).toBe(404);
+    expect(((await media(w)).json!["feedback"] as Array<{ id: string }>).map((f) => f.id)).toEqual([row.id]);
+    expect(await mayReadKnowledgeFile(await requireActor(), file.id)).toBe(true);
+    expect((await db.cardAttachment.findUniqueOrThrow({ where: { id: row.id } })).meta).toEqual({ kind: "image", consent: false, covered: true });
+    // somebody who cannot read the sheet still gets nothing
+    await loginAs(w.outsider.id);
+    expect(await mayReadKnowledgeFile(await requireActor(), file.id)).toBe(false);
   });
   it("the cap of 60 feedback items holds, and removing a picture removes its bytes' access", async () => {
     const w = await world();
     await loginAs(w.admin.id);
     for (let i = 0; i < 60; i++) {
       const file = await db.storedFile.create({ data: { orgId: w.org.id, uploaderId: w.admin.id, familyId: `g${i}`, name: `f${i}.png`, path: `p/${w.sheet.id}/f${i}`, mimeType: "image/png", size: 10, purpose: "KNOWLEDGE" } });
-      await db.cardAttachment.create({ data: { cardId: w.sheet.id, fileId: file.id, position: i, addedById: w.admin.id, role: "FEEDBACK", meta: { kind: "image", consent: false, covered: true } as Prisma.InputJsonValue } });
+      await db.cardAttachment.create({ data: { cardId: w.sheet.id, fileId: file.id, position: i, addedById: w.admin.id, role: "FEEDBACK", meta: { kind: "image", covered: true } as Prisma.InputJsonValue } });
     }
     expect((await post(w, { role: "FEEDBACK", covered: "1" })).status).toBe(422);
     const first = await db.cardAttachment.findFirstOrThrow({ where: { cardId: w.sheet.id }, orderBy: { position: "asc" } });
@@ -181,16 +183,17 @@ describe("«ابعتيها بالمحادثة»", () => {
     expect(copy.purpose).toBe("CHAT");
     expect((await db.storedFile.findUniqueOrThrow({ where: { id: item.fileId } })).purpose).toBe("KNOWLEDGE");
   });
-  it("an unapproved feedback item cannot be sent by a reader; somebody who cannot read the sheet cannot send anything", async () => {
+  it("a feedback item is sent by a reader at once; somebody who cannot read the sheet cannot send anything", async () => {
     const w = await world();
     const topic = await db.conversation.create({ data: { orgId: w.org.id, kind: "TOPIC", spaceId: w.space.id, title: "الزباين" } });
     await loginAs(w.admin.id);
     const fb = (await post(w, { role: "FEEDBACK", covered: "1" })).json!["item"] as { id: string };
     await loginAs(w.agent.id);
-    expect((await call(chatRoute.POST, { params: { id: w.sheet.id, attId: fb.id }, body: { conversationId: topic.id } })).status).toBe(404);
+    expect((await call(chatRoute.POST, { params: { id: w.sheet.id, attId: fb.id }, body: { conversationId: topic.id } })).status).toBe(201);
+    expect(await db.chatMessage.count({ where: { conversationId: topic.id } })).toBe(1);
     await loginAs(w.outsider.id);
     expect((await call(chatRoute.POST, { params: { id: w.sheet.id, attId: fb.id }, body: { conversationId: topic.id } })).status).toBeGreaterThanOrEqual(403);
-    expect(await db.chatMessage.count({ where: { conversationId: topic.id } })).toBe(0);
+    expect(await db.chatMessage.count({ where: { conversationId: topic.id } })).toBe(1);
   });
 });
 
@@ -207,16 +210,6 @@ describe("review fixes", () => {
     expect(await db.cardAttachment.count({ where: { cardId: w.sheet.id, role: "GALLERY" } })).toBe(30);
     const positions = (await db.cardAttachment.findMany({ where: { cardId: w.sheet.id, role: "GALLERY" }, select: { position: true } })).map((p) => p.position);
     expect(new Set(positions).size).toBe(30);
-  });
-  it("consent withdrawn while an approval is being made is never lost", async () => {
-    const w = await world();
-    await loginAs(w.owner.id);
-    const item = (await post(w, { role: "FEEDBACK", covered: "1", consent: "1" })).json!["item"] as { id: string };
-    await Promise.all([patch(w, item.id, { approve: true }), patch(w, item.id, { consent: false })]);
-    const row = await db.cardAttachment.findUniqueOrThrow({ where: { id: item.id } });
-    const meta = row.meta as { consent?: boolean; approvedAt?: string };
-    // whichever came last: never consent false with an approval, never an approval without consent
-    expect(Boolean(meta.approvedAt) && meta.consent !== true).toBe(false);
   });
 });
 

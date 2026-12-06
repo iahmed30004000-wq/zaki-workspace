@@ -106,20 +106,14 @@ describe("«/آراء» (Q1.3)", () => {
 
   const item = (id: string, over: Partial<MediaItemDTO> = {}): MediaItemDTO => ({ id, fileId: `f${id}`, role: "FEEDBACK", caption: null, position: 0, url: `/api/files/f${id}/raw`, ...over });
 
-  it("only feedback with the customer's consent AND an approver's approval is offered; a reader's list (no state) is already only the approved ones", () => {
-    const items = [
-      item("a"),
-      item("b", { state: { consent: true, approved: true } }),
-      item("c", { state: { consent: true, approved: false } }),
-      item("d", { state: { consent: false, approved: true } }),
-      item("e", { role: "GALLERY" }),
-    ];
+  it("every feedback picture of the sheet is offered at once (no consent, no approval step); a gallery photo never is", () => {
+    const items = [item("a"), item("b"), item("e", { role: "GALLERY" })];
     expect(offerableFeedback(items).map((i) => i.id)).toEqual(["a", "b"]);
   });
 
-  it("sendableFeedbackIds (the sheet's «ابعتيهم»): only the offerable ones, at most ten, in the order chosen — an editor's unapproved picture never goes (the review's finding)", () => {
+  it("sendableFeedbackIds (the sheet's «ابعتيهم»): only feedback pictures, at most ten, in the order chosen", () => {
     const many = Array.from({ length: 14 }, (_, i) => item(`m${i}`));
-    expect(sendableFeedbackIds([item("a", { state: { consent: true, approved: false } }), item("b"), item("c", { state: { consent: false, approved: true } })])).toEqual(["b"]);
+    expect(sendableFeedbackIds([item("a", { role: "GALLERY" }), item("b"), item("c")])).toEqual(["b", "c"]);
     expect(sendableFeedbackIds(many)).toHaveLength(MAX_FEEDBACK_SEND);
     expect(sendableFeedbackIds(many)[0]).toBe("m0");
     expect(sendableFeedbackIds([])).toEqual([]);

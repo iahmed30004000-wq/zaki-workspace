@@ -398,13 +398,19 @@ describe("the sheet, in the order of the drawing", () => {
   });
   it("the tools of reviewing are not in the reading view; they are in the editor", () => {
     const reading = [read("src/components/knowledge/sheet-media.tsx"), view, read("src/components/knowledge/display/feedback-display.tsx"), read("src/components/knowledge/display/photos-display.tsx")].join("\n");
-    for (const tool of ["media.consent", "media.approve", "media.unapprove", "media.remove", "media.add_photo", "media.add_feedback", "media.make_cover", "type=\"file\"", "apiDelete", "method: \"PATCH\""]) expect(reading, tool).not.toContain(tool);
+    for (const tool of ["media.remove", "media.add_photo", "media.add_feedback", "media.make_cover", "type=\"file\"", "apiDelete", "method: \"PATCH\""]) expect(reading, tool).not.toContain(tool);
     const editor = read("src/components/knowledge/media-editor.tsx");
-    for (const tool of ["media.consent", "media.approve", "media.remove", "media.add_photo", "media.add_feedback", "media.make_cover", "/media/order"]) expect(editor, tool).toContain(tool);
+    for (const tool of ["media.remove", "media.add_photo", "media.add_feedback", "media.make_cover", "/media/order"]) expect(editor, tool).toContain(tool);
     expect(read("src/components/knowledge/sheet-editor.tsx")).toContain("<MediaEditor");
   });
-  it("the reading view shows only what a reader sees: the waiting feedback is left to the editor", () => {
-    expect(read("src/components/knowledge/sheet-media.tsx")).toContain("!f.state || f.state.approved");
+  it("there is no consent or approval step anywhere in the sheet's screens: none of its words, no state filter, no approve call", () => {
+    const files = ["sheet-media", "media-editor", "sheet-view", "display/feedback-display"].map((f) => read(`src/components/knowledge/${f}.tsx`)).join("\n");
+    for (const gone of ["media.consent", "media.approve", "media.unapprove", "media.not_offered", "media.pending_note", "f.state", "approve:", "consent"]) expect(files, gone).not.toContain(gone);
+    const words = read("src/lib/i18n/ar.knowledge-media.json");
+    for (const gone of ["الزبون موافق ننشرها", "اعتمدي\"", "شيلي الاعتماد", "ما بتنعرض لحدا قبل الموافقة والاعتماد"]) expect(words, gone).not.toContain(gone);
+    // the cover tool and «covered» stay: the picture is painted over in the browser and the server still refuses an uncovered upload
+    expect(read("src/components/knowledge/media-editor.tsx")).toContain('form.set("covered", "1")');
+    expect(read("src/server/services/knowledge-media.ts")).toContain("knowledge.media.e.cover_first");
   });
   it("ONE row of buttons, in the viewer, for the current picture; none under any picture", () => {
     const users = ["sheet-media", "display/photos-display", "display/feedback-display", "display/products-display", "display/cover-flow"].map((f) => read(`src/components/knowledge/${f}.tsx`));
