@@ -91,6 +91,8 @@ export function Rail({
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const drag = useRef<{ startX: number; moved: boolean } | null>(null);
   const resizable = Boolean(onOpenChange);
+  // the names stand beside the icons while the rail is open, and DURING a drag as soon as it is pulled past closed by `DRAG_REVEAL_PX` (so the drag shows what it opens)
+  const shown = dragWidth !== null ? dragWidth >= RAIL.CLOSED_PX + RAIL.DRAG_REVEAL_PX : open;
 
   const widthAt = (clientX: number): number => {
     const box = aside.current?.getBoundingClientRect();
@@ -136,7 +138,7 @@ export function Rail({
         ref={aside}
         id="zk-rail"
         data-shell="rail"
-        data-rail-open={open ? "true" : "false"}
+        data-rail-open={shown ? "true" : "false"}
         data-rail-dragging={dragWidth === null ? undefined : "true"}
         style={dragWidth !== null ? { width: dragWidth } : open ? { width: RAIL.OPEN_PX } : undefined}
         className={cn(
@@ -147,12 +149,12 @@ export function Rail({
           dragWidth !== null && "!transition-none",
         )}
       >
-        <div data-shell="rail-head" className={cn("mb-2 flex w-full shrink-0 items-center", open ? "gap-2 px-3" : "flex-col gap-1")}>
+        <div data-shell="rail-head" className={cn("mb-2 flex w-full shrink-0 items-center", shown ? "gap-2 px-3" : "justify-center gap-0.5")}>
           <Link href={home} aria-label={brand} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <span data-brand-mark aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
               <ZakiMark className="size-full" />
             </span>
-            {open ? (
+            {shown ? (
               <span data-rail-name="" aria-hidden="true" className="min-w-0 truncate whitespace-nowrap font-brand text-xl leading-tight text-fg">
                 <bdi>{t("app.nameAr")}</bdi>
               </span>
@@ -168,11 +170,12 @@ export function Rail({
               title={t(open ? "rail.collapse" : "rail.expand")}
               onClick={() => onOpenChange?.(!open)}
               className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                open && "ms-auto",
+                "grid shrink-0 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                // closed: a small button BESIDE the logo, so the head is exactly as tall as it was before the rail could open (the column's spacing is the old one)
+                shown ? "ms-auto size-8" : "size-6",
               )}
             >
-              {open ? <PanelRightClose aria-hidden="true" className="size-5" /> : <PanelRightOpen aria-hidden="true" className="size-5" />}
+              {open ? <PanelRightClose aria-hidden="true" className={shown ? "size-5" : "size-4"} /> : <PanelRightOpen aria-hidden="true" className={shown ? "size-5" : "size-4"} />}
             </button>
           ) : null}
         </div>
@@ -229,9 +232,9 @@ export function Rail({
           ) : null}
           {dock}
           <InstallAppButton collapsed />
-          {oneDoor ? <SettingsDoor variant={open ? "sidebar" : "rail"} pathname={pathname} /> : <NavOptions variant="rail" orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} settingsHref={settingsHref} />}
-          <SpaceSwitcher variant={open ? "sidebar" : "rail"} isGuest={isGuest} current={space} canOverview={canOverview} showCounts />
-          <AvatarMenu user={user} rank={rank} variant={open ? "sidebar" : "rail"} />
+          {oneDoor ? <SettingsDoor variant={shown ? "sidebar" : "rail"} pathname={pathname} /> : <NavOptions variant="rail" orderLocked={orderLocked} onEditStart={editing ? undefined : onEditStart} settingsHref={settingsHref} />}
+          <SpaceSwitcher variant={shown ? "sidebar" : "rail"} isGuest={isGuest} current={space} canOverview={canOverview} showCounts />
+          <AvatarMenu user={user} rank={rank} variant={shown ? "sidebar" : "rail"} />
         </div>
         {resizable ? (
           // the edge that faces the page: drag it to open or close, click it to toggle (the button above does the same); a separator for the keyboard
