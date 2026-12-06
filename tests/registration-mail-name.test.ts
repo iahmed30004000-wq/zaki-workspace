@@ -21,6 +21,13 @@ describe("the e-mails of «افتح شركة جديدة» carry the product's na
     expect(knownAddressMail("https://example.test").text).toContain("https://example.test/login");
   });
 
+  it("registration-mail.ts holds no name of its own either: no fallback, the dictionary is the only source", () => {
+    const source = readFileSync(path.resolve(__dirname, "../src/server/services/registration-mail.ts"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    expect(source).not.toContain("Zaki Team");
+    expect(source).not.toContain("Zaki Workspace");
+    expect(source).toContain('AR["app.name"]');
+  });
+
   it("registration.ts writes no name of its own: it asks the two builders", () => {
     const source = readFileSync(path.resolve(__dirname, "../src/server/services/registration.ts"), "utf8");
     expect(source).not.toContain("Zaki Workspace");
