@@ -8,7 +8,6 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `brand/decor/islamic-epic.{rosette,corner,skyline}.webp` | Geometric ornament masks for the "إسلامي ملحمي" theme (white on transparent, tinted by the theme colour in CSS) | The owner's own artwork, made for the OMS and copied from `MKory18/Zaki-ai-CRM` (`public/brand/decor`). Geometry and architecture only: no calligraphy, no text, no people. No third-party material. |
 | `brand/decor/neon-coast.{door,door-tall,strip}.webp` | Opaque backgrounds for the "ساحل النيون" theme: a night coast road with neon light (wide, tall and a thin strip) | The owner's own image generations for the OMS (copied from the same place). Original work: not taken from any game or film, no logo, no text. |
 | `brand/hero/workspace-dusk.svg` | The picture behind «المهمّة الجاية» on «اليوم» (the "ليل" and "نهار" themes): a dusk scene with the star on the horizon, a road leading to it and three task cards, drawn as a vector, about 3 KB | The project's own original drawing, made for Zaki Workspace: no photograph, no third-party material. |
-| `brand/wallpapers/{boxes,phones,bubbles,stars,leaves,coins}.svg` | The six chat wallpapers of the flat themes «سماء» and «ليل أزرق»: simple line icons of work objects (boxes, phones, chat bubbles, stars, leaves, coins) on a 96 px tile, one ink, tinted by the theme's `chat-pattern` colour | The project's own original drawings, made for Zaki Workspace (D1): stroke-only vectors under 1 KB each. No downloaded pattern set, no third-party material. |
 | `sounds/ring.mp3` | The ring of a call, heard by the person being rung and by the caller until somebody answers (a short chirp that loops with a pause), 20 KB mono mp3 | «Modern Ringtone [Chirptone]» by Zane Little Music, **CC0** (public domain dedication), https://opengameart.org/content/modern-ringtone-chirptone. Modified: converted from WAV to a mono mp3. |
 | `sounds/sent.mp3`, `sounds/received.mp3` | The chat's two soft pops: a message of mine went / somebody else's arrived (the second one twice when it mentions me); about 1 KB each, mono mp3 | «pop2» and «pop6» from «Pop sounds» by cogitollc, **CC0** (public domain dedication), https://opengameart.org/content/pop-sounds. Modified: converted from OGG to mono mp3. |
 | `fonts/zaki-digits-{400,500,600,700}.woff2` | "Zaki Digits": the ten Arabic-Indic digits (٠-٩) of IBM Plex Sans Arabic at four weights, also mapped to 0-9, about 1 KB each. Drawn in place of 0-9 when a person picks «الأرقام: ١٢٣» (src/lib/digits.ts) | A Modified Version of IBM Plex Sans Arabic, SIL OFL 1.1 (Copyright 2017 IBM Corp., Reserved Font Name "Plex", so it is renamed); text in `fonts/zaki-digits-OFL.txt`. Built by `scripts/make-digits-fonts.py`. |
@@ -49,9 +48,9 @@ separate binary packages (`@img/sharp-libvips-*`), licensed **LGPL-3.0-or-later*
 - ⚠️ On a machine where sharp's binary cannot be loaded, the icon checks are skipped instead of failing.
   🔧 On CI they are never skipped: `tests/pwa-icons.test.ts` fails there when sharp does not load.
 
-## Chat wallpapers — pictures (`brand/wallpapers/photo/`)
+## Chat wallpapers (`brand/wallpapers/`)
 
-Fifteen picture wallpapers supplied by the owner («خلفيات_الدردشة», 2026-11-20) and used with his permission as the
-chat backgrounds. Each is stored three times: a wide file, a tall file for phones, and a small thumbnail for the
-picker (converted to WebP, about 2 MB in all). ⚠️ Two of them («كلود», «كلود إيموجي») carry the word «Claude» and two
-(«ذكي داكن», «ذكي فاتح») the product's own mark: keep them only while the owner wants them.
+The library of the chat (the owner, 2026-12-06, made with Google Flow and checked one by one; the list, names and numbers are in `src/lib/chat/wallpaper-config.ts`):
+`zaki-blue.webp`, `zaki-green.webp` and `zaki-dark.webp` are square 1024 px tiles of the Zaki Team pattern (dolphin, paper plane, bubble, star) that repeat at 300 px;
+`doodle-lines.webp` is the transparent drawing of the Telegram-style option (black lines, drawn through a mask at 0.2 opacity over a CSS gradient). Supplied by the
+owner for this app and used with his permission. They replace every earlier wallpaper (the in-house SVG patterns and the fifteen pictures).

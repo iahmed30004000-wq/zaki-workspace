@@ -11,8 +11,8 @@ import { usePersonPrefs, useApplyPersonPrefs } from "@/components/settings-me/us
 /**
  * C4.1 — what «إعداداتي» needs from every page of the app. Draws nothing.
  *
- *  1. Applies what this device already holds (the text size, the wallpaper) as soon as the page is up. The text size is also set before the first paint by the
- *     layout's boot script; the wallpaper needs its pattern fetched, so it comes here.
+ *  1. Applies what this device already holds (the text size, the shape of the chat) as soon as the page is up. The text size is also set before the first paint by the
+ *     layout's boot script.
  *  2. Keeps the device's copy of the person's choices fresh: when the copy is older than six hours (or there is none) it asks the account once
  *     (`/api/me/chat-prefs` and `/api/me/chat-prefs/appearance`, the same query the folders use), writes the copy and applies it. On the settings screens
  *     (`always`) it reads whenever the screen is open, so a change made on another device shows.

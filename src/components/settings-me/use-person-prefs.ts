@@ -48,7 +48,7 @@ export function usePersonPrefs(enabled = true): PersonPrefs {
 }
 
 /**
- * Writes the device's copy of the account's choices and applies the ones that show at once (the text size, the wallpaper) whenever the answer changes. Mounted by
+ * Writes the device's copy of the account's choices and applies the ones that show at once (the text size) whenever the answer changes. Mounted by
  * the settings screens and, through `MeEffects`, by the shell, so the account's choices reach every device that signs in. Without an answer it does nothing.
  */
 export function useApplyPersonPrefs(prefs: ChatPrefs | undefined, themeV2: boolean | undefined): void {

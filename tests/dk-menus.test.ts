@@ -43,8 +43,9 @@ describe("the purple night", () => {
     expect(css).toContain('html:is([data-theme="night"], [data-theme="tg-night"], [data-theme="blue-night"]):has([data-chat-shell="desktop"]) {\n    --accent: 135 116 225;');
     expect(css).not.toContain('[data-theme="neon-coast"]):has([data-chat-shell="desktop"])');
   });
-  it("draws our own doodles for whoever chose no wallpaper", () => {
-    expect(css).toContain('[data-theme="blue-night"]):not([data-chat-wallpaper-chosen]) [data-chat-shell="desktop"]::before');
+  it("draws no wallpaper of its own any more: the library's shared rule (globals.css) paints the page, so the old doodles are gone", () => {
+    expect(css).not.toContain("data-chat-wallpaper-chosen");
+    expect(css).not.toContain("doodles.svg");
   });
 });
 

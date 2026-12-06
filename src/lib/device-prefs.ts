@@ -1,4 +1,4 @@
-import { DEFAULT_FONT_STEP, FONT_SCALES, TG_BUBBLE_RADIUS, TG_FONT_PX, QUICK_REACTION_COUNT, SEND_KEYS, WALLPAPERS, isOneEmoji, type ChatPrefs, type SendKey, type Wallpaper } from "@/lib/chat/prefs";
+import { DEFAULT_FONT_STEP, FONT_SCALES, TG_BUBBLE_RADIUS, TG_FONT_PX, QUICK_REACTION_COUNT, SEND_KEYS, isOneEmoji, type ChatPrefs, type SendKey } from "@/lib/chat/prefs";
 import { isEffectKey, type EffectKey } from "@/lib/motion/effects";
 import { isDkLevel, type DkLevel } from "@/lib/chat/v2/desktop/motion-level";
 
@@ -12,7 +12,7 @@ import { isDkLevel, type DkLevel } from "@/lib/chat/v2/desktop/motion-level";
  *   autoDownload   which kinds download by themselves on wifi and on mobile data
  *   effectsOff     «التأثيرات الحركية»: the effects switched off on this device (`src/lib/motion/effects.ts`)
  *   mirror         a COPY of the person's own choices (the ones saved on the account in `User.chatPrefs`) that the page can read before any request has
- *                  answered, so the text size and the wallpaper are right on the first paint and the composer knows the send key. The account stays the
+ *                  answered, so the text size is right on the first paint and the composer knows the send key. The account stays the
  *                  truth: the settings screen and the chat shell rewrite the mirror whenever they read it.
  *
  * Reading is forgiving (whatever is wrong is dropped, the rest is kept) and never throws.
@@ -37,7 +37,6 @@ export type ImageQuality = (typeof IMAGE_QUALITIES)[number];
 
 export interface DeviceMirror {
   fontStep?: number;
-  wallpaper?: Wallpaper;
   sendKey?: SendKey;
   quickReactions?: string[];
   doubleTap?: string;
@@ -109,7 +108,6 @@ export function cleanDevicePrefs(raw: unknown): DevicePrefs {
     const m = raw["mirror"];
     const mirror: DeviceMirror = {};
     if (isStep(m["fontStep"])) mirror.fontStep = m["fontStep"];
-    if (typeof m["wallpaper"] === "string" && (WALLPAPERS as readonly string[]).includes(m["wallpaper"])) mirror.wallpaper = m["wallpaper"] as Wallpaper;
     if (typeof m["sendKey"] === "string" && (SEND_KEYS as readonly string[]).includes(m["sendKey"])) mirror.sendKey = m["sendKey"] as SendKey;
     const quick = m["quickReactions"];
     if (Array.isArray(quick) && quick.length === QUICK_REACTION_COUNT && quick.every(isOneEmoji) && new Set(quick).size === QUICK_REACTION_COUNT) mirror.quickReactions = [...(quick as string[])];
@@ -170,7 +168,6 @@ export function mirrorOf(prefs: ChatPrefs, now: number): DeviceMirror {
   const chat = prefs.chat ?? {};
   const mirror: DeviceMirror = { at: now };
   if (isStep(chat.fontStep)) mirror.fontStep = chat.fontStep;
-  if (typeof chat.wallpaper === "string" && (WALLPAPERS as readonly string[]).includes(chat.wallpaper)) mirror.wallpaper = chat.wallpaper as Wallpaper;
   if (chat.sendKey === "ctrl" || chat.sendKey === "enter") mirror.sendKey = chat.sendKey;
   if (Array.isArray(chat.quickReactions)) mirror.quickReactions = [...chat.quickReactions];
   if (typeof chat.doubleTap === "string") mirror.doubleTap = chat.doubleTap;
