@@ -31,4 +31,14 @@ describe("the systems of «توكنات الأنظمة»", () => {
     for (const s of DOOR_SYSTEMS) expect(AR[`systok.system.${s.key}`]).toBe(s.name);
     for (const s of DOOR_SYSTEMS) for (const p of s.permissions) expect(AR[`systok.perm.${p}`], p).toBeTruthy();
   });
+  it("«الإدارة العامة» (the ERP) holds exactly what its pusher uses — tasks, the boards read, cards — acts only as its own 🤖 account, and has its words on the page", () => {
+    const erp = doorSystem("erp");
+    expect(erp?.name).toBe("الإدارة العامة");
+    expect([...(erp?.permissions ?? [])].sort()).toEqual(["messages.write", "tasks.read", "tasks.write"]);
+    // nothing wider: no move, no comment, no read of the space's cards, no people numbers, no command, no MCP
+    for (const wide of ["tasks.move", "tasks.comment", "tasks.read.all", "people.stats.read", "command.write", "command.read", "mcp.tasks", "mcp.chat", "chat.structure", "ideas.write"]) expect(erp?.permissions as readonly string[], wide).not.toContain(wide);
+    expect(erp?.requiresAgent).toBe(true);
+    expect(AR["systok.system.erp"]).toBe("الإدارة العامة");
+    for (const p of erp?.permissions ?? []) expect(AR[`systok.perm.${p}`], p).toBeTruthy();
+  });
 });
