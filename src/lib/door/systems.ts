@@ -28,6 +28,10 @@ export const DOOR_SYSTEMS: readonly DoorSystem[] = [
   // «مركز القيادة» (docs/contracts/command-door.v1.md): reads task counts per role, and creates a task for a role after the owner approved a decision there.
   // It always acts as its own 🤖 account «مركز القيادة 🤖» (the house rule: every agent works from its own account, nobody writes in the owner's name).
   { key: "command", name: "مركز القيادة", permissions: ["command.read", "command.write"], requiresAgent: true },
+  // «الإدارة العامة» (the ERP, repository zaki-erp, contract workspace-erp.v1): opens a task when stock runs low or a draft waits (`POST /api/v1/tasks`), checks its link by reading the boards
+  // (`GET /api/v1/boards`, which `tasks.read` allows) and posts a short card into a topic when something finished (`POST /api/v2/messages`). An approved money request comes the OTHER way
+  // (this system signs and sends it to the ERP): it needs no scope here. No price, no cash balance and no customer is read or written. It always acts as its own 🤖 account.
+  { key: "erp", name: "الإدارة العامة", permissions: ["tasks.write", "tasks.read", "messages.write"], requiresAgent: true },
 ];
 
 export const DEFAULT_SYSTEM_EXPIRY_DAYS = 90;
