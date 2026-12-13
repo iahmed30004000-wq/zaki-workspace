@@ -31,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
               color: theme.colorScheme.surfaceContainerHigh,
               child: Text('${tr('appshell.next_label')} · ${tr('appshell.next_banner')}'),
             ),
-          ListTile(title: Text(me?.name ?? ''), subtitle: Text(me?.jobTitle ?? me?.username ?? me?.email ?? '')),
+          ListTile(key: const Key('home-account'), title: Text(me?.name ?? ''), subtitle: Text(me?.jobTitle ?? me?.username ?? me?.email ?? ''), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/account')),
           const Divider(),
           ListTile(key: const Key('home-notifications'), leading: unread > 0 ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications_outlined)) : const Icon(Icons.notifications_outlined), title: Text(tr('notif.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/notifications')),
           ListTile(key: const Key('home-files'), leading: const Icon(Icons.folder_open_outlined), title: Text(tr('nav.files')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/files')),

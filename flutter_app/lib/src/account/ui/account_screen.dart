@@ -1,0 +1,174 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../auth/auth_widgets.dart';
+import '../../auth/password_rule.dart';
+import '../../auth/session.dart';
+import '../../i18n/dates.dart';
+import '../../i18n/i18n.dart';
+import '../../net/api_result.dart';
+import '../../projects/ui/projects_widgets.dart';
+import '../../theme/zk_theme.dart';
+import '../../work/ui/work_widgets.dart';
+import '../account_models.dart';
+import '../account_state.dart';
+
+/// «حسابي» (F6g): who the person is, the password, the devices signed in, and «اطلع من كل الأجهزة». Every rule is the site's: the phone only asks.
+/// ⚠️ «اطلع من كل الأجهزة» ends this phone too and disconnects every paired phone and browser. 🔧 The site's own warning and fix are shown before the button and the person is asked first.
+class AccountScreen extends ConsumerStatefulWidget {
+  const AccountScreen({super.key});
+
+  @override
+  ConsumerState<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends ConsumerState<AccountScreen> {
+  final TextEditingController _current = TextEditingController();
+  final TextEditingController _new = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+  bool _shown = false;
+  bool _busy = false;
+  bool _open = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Future<void>.microtask(() => ref.read(sessionsProvider.notifier).refresh()));
+  }
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _new.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _savePassword() async {
+    final problem = passwordProblem(_current.text, _new.text, _confirm.text);
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await ref.read(sessionProvider.notifier).changePassword(_current.text, _new.text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (r) {
+      case Ok():
+        _current.clear();
+        _new.clear();
+        _confirm.clear();
+        setState(() => _open = false);
+        toast(context, tr('profile.passwordChanged'));
+        unawaited(ref.read(sessionsProvider.notifier).refresh());
+      case Err(:final failure):
+        setState(() => _error = failure.message);
+    }
+  }
+
+  Future<bool> _ask(String text, {String? detail}) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(text),
+        content: detail == null ? null : Text(detail),
+        actions: <Widget>[
+          TextButton(key: const Key('confirm-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(tr('settingsMe.v.everywhere.cancel'))),
+          FilledButton(key: const Key('confirm-ok'), onPressed: () => Navigator.of(context).pop(true), child: Text(tr('settingsMe.v.everywhere.yes'))),
+        ],
+      ),
+    );
+    return yes == true && mounted;
+  }
+
+  Future<void> _end(DeviceSession s) async {
+    if (s.current && !await _ask(tr('settingsMe.v.sessions.confirm'))) return;
+    final out = await ref.read(sessionsProvider.notifier).end(s);
+    if (!mounted) return;
+    if (!out.ok) {
+      toast(context, tr('settingsMe.v.sessions.failed'));
+    } else if (!s.current) {
+      toast(context, tr('settingsMe.v.sessions.ended'));
+    }
+  }
+
+  Future<void> _everywhere() async {
+    if (!await _ask(tr('settingsMe.v.everywhere.confirm'), detail: '${tr('settingsMe.v.everywhere.warn')}\n\n${tr('settingsMe.v.everywhere.fix')}')) return;
+    final out = await ref.read(sessionsProvider.notifier).logoutEverywhere();
+    if (mounted && !out.ok) toast(context, tr('settingsMe.v.everywhere.failed'));
+  }
+
+  String _when(DateTime? t) => t == null ? '' : fmtListTime(t.toLocal());
+
+  @override
+  Widget build(BuildContext context) {
+    final me = ref.watch(sessionProvider).me;
+    final sessions = ref.watch(sessionsProvider);
+    final c = ref.zk;
+    final list = sessions.data;
+    return Scaffold(
+      appBar: AppBar(leading: backButton(context, const Key('account-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('profile.title'))),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(sessionsProvider.notifier).refresh(),
+        child: ListView(key: const Key('account-body'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: <Widget>[
+          ListRow(key: const Key('account-me'), title: me?.name ?? '', sub: <String>[if ((me?.jobTitle ?? '').isNotEmpty) me!.jobTitle!, if ((me?.username ?? '').isNotEmpty) me!.username!, if ((me?.email ?? '').isNotEmpty) me!.email!].join(' · ')),
+          SectionHeading(tr('profile.changePassword')),
+          if (!_open)
+            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(key: const Key('password-open'), onPressed: () => setState(() => _open = true), child: Text(tr('profile.changePassword')))))
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Column(children: <Widget>[
+                PasswordField(fieldKey: const Key('pw-current'), controller: _current, label: tr('profile.currentPassword'), shown: _shown, onToggle: () => setState(() => _shown = !_shown)),
+                const SizedBox(height: 8),
+                PasswordField(fieldKey: const Key('pw-new'), controller: _new, label: tr('onboarding.new_password'), shown: _shown),
+                const SizedBox(height: 8),
+                PasswordField(fieldKey: const Key('pw-confirm'), controller: _confirm, label: tr('onboarding.confirm_password'), shown: _shown, action: TextInputAction.done, onSubmitted: _savePassword),
+                Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('onboarding.password_rule'), style: TextStyle(fontSize: 12, color: c.fgMuted)))),
+                if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(_error!, key: const Key('pw-error'), style: TextStyle(fontSize: 13, color: c.danger)))),
+                const SizedBox(height: 8),
+                Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(key: const Key('pw-save'), onPressed: _busy ? null : _savePassword, child: Text(tr('common.save')))),
+              ]),
+            ),
+          SectionHeading(tr('settingsMe.v.sessions')),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('settingsMe.v.sessions.hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+          if (sessions.closed)
+            CenterNote(tr('section.view_denied'))
+          else if (list == null)
+            Padding(padding: const EdgeInsets.all(24), child: sessions.loaded && sessions.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: sessions.failure!, onRetry: () => ref.read(sessionsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+          else if (list.isEmpty)
+            Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(tr('settingsMe.v.sessions.none'), style: TextStyle(fontSize: 13, color: c.fgMuted)))
+          else
+            for (final s in list)
+              ListRow(
+                key: Key('session-${s.id}'),
+                leading: Icon(s.fromApp ? Icons.phone_android : Icons.computer_outlined, color: s.current ? c.accent : c.fgMuted),
+                title: s.current ? tr('settingsMe.v.sessions.current') : (s.fromApp ? tr('settingsMe.v.sessions.app') : tr('settingsMe.v.sessions')),
+                sub: <String>[if (s.lastSeenAt != null) tr('settingsMe.v.sessions.last', <String, Object?>{'when': _when(s.lastSeenAt)}), if (s.createdAt != null) tr('settingsMe.v.sessions.since', <String, Object?>{'when': _when(s.createdAt)})].join(' · '),
+                trailing: TextButton(key: Key('session-end-${s.id}'), onPressed: () => _end(s), child: Text(tr('settingsMe.v.sessions.end'))),
+              ),
+          SectionHeading(tr('settingsMe.v.everywhere')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(tr('settingsMe.v.everywhere.hint'), style: TextStyle(fontSize: 13, color: c.fg)),
+              const SizedBox(height: 4),
+              Text('⚠️ ${tr('settingsMe.v.everywhere.warn')}', key: const Key('everywhere-warn'), style: TextStyle(fontSize: 12, color: c.fgMuted)),
+              Text('🔧 ${tr('settingsMe.v.everywhere.fix')}', style: TextStyle(fontSize: 12, color: c.fgMuted)),
+              const SizedBox(height: 8),
+              OutlinedButton(key: const Key('everywhere'), onPressed: _everywhere, child: Text(tr('settingsMe.v.everywhere'))),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
