@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/calls/call_models.dart';
 import 'package:zaki_workspace/src/calls/call_rules.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
+import 'package:zaki_workspace/src/work/work_text.dart';
 
 import 'support/call_fakes.dart';
 import 'support/fakes.dart';
@@ -87,6 +88,11 @@ void main() {
       expect(callTitle(CallDetail(callJson(startedByMe: false, startedBy: 'محمد')), null), 'محمد');
       expect(callTitle(CallDetail(callJson(startedBy: 'أحمد')), null), tr('calls.page_title'), reason: 'never my own name');
       expect(callTitle(null, null), tr('calls.page_title'));
+    });
+
+    test('a link of the site to a call opens the call screen', () {
+      expect(appRouteOf('/calls/k1'), '/call/k1');
+      expect(appRouteOf('/calls/k1?x=1'), '/call/k1');
     });
   });
 

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zaki_workspace/src/calls/call_media.dart';
 
+import '../support/call_fakes.dart';
 import 'support/shots.dart';
 import 'support/tour.dart';
 
@@ -36,6 +38,29 @@ void main() {
         expect(find.byKey(const Key('to-newest')), findsOneWidget);
         expect(find.byKey(const Key('calls-chip')), findsOneWidget);
         await shot(tester, '$theme/conversation_scrolled');
+      });
+
+      screenTest('a private call: the two people, the one speaking ringed, the controls in glass', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/call/k1?n=${Uri.encodeQueryComponent('سارة')}');
+        t.rooms.last.others = const <MediaPeer>[MediaPeer(id: 'u2', name: 'سارة', isMe: false, micOn: true, speaking: true)];
+        t.rooms.last.emit(const MediaChanged());
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/call');
+      });
+
+      screenTest('a group\'s call: a grid of four, and the host\'s «إنهاء للكل»', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        t.calls.detail = callJson(kind: 'GROUP', canEnd: true, conversationTitle: 'فريق المبيعات');
+        await t.push(tester, '/call/k1');
+        t.rooms.last.others = const <MediaPeer>[
+          MediaPeer(id: 'u2', name: 'سارة', isMe: false, micOn: true, speaking: true),
+          MediaPeer(id: 'u3', name: 'محمد العلي', isMe: false, micOn: false),
+          MediaPeer(id: 'u4', name: 'ليلى حداد', isMe: false, micOn: true),
+        ];
+        t.rooms.last.emit(const MediaChanged());
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/call_group');
       });
 
       screenTest('the composer with words in it', (tester) async {

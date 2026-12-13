@@ -67,5 +67,7 @@ String? appRouteOf(String? href) {
   if (doc != null) return '/document/${doc.group(1)}';
   final chat = RegExp(r'^/chat/([^/]+)$').firstMatch(path);
   if (chat != null) return '/chat/${chat.group(1)}';
+  final call = RegExp(r'^/calls/([^/]+)$').firstMatch(path);
+  if (call != null) return '/call/${call.group(1)}';
   return null;
 }

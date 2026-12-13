@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/models.dart';
 import 'package:zaki_workspace/src/shell/router.dart';
 
+import '../../support/call_fakes.dart';
 import '../../support/chat_fixtures.dart';
 import '../../support/fakes.dart';
 import '../../support/files_fixtures.dart';
@@ -79,10 +80,14 @@ List<Map<String, dynamic>> dmMessages() => <Map<String, dynamic>>[
     ];
 
 class Tour {
-  Tour(this.api, this.chat, this.container);
+  Tour(this.api, this.chat, this.container, this.calls, this.rooms);
   final FakeApi api;
   final FakeChatServer chat;
   final ProviderContainer container;
+
+  /// The call's doors on the site and its room (F5).
+  final FakeCallServer calls;
+  final FakeRooms rooms;
 
   GoRouter get router => container.read(routerProvider);
 
@@ -174,7 +179,10 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
   // a file's day is drawn as a date: one of a past year reads the same on any day
   files.files = <Map<String, dynamic>>[for (final f in files.files) <String, dynamic>{...f, 'createdAt': '2025-12-10T10:00:00.000Z'}];
 
+  final calls = FakeCallServer();
   api.server = (method, path, query, body) async {
+    final call = calls.handle(method, path, body);
+    if (call != null) return call;
     if (path == '/api/me/sessions') {
       return Ok(<String, dynamic>{
         'sessions': <Object>[
@@ -195,5 +203,5 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
   final r = rig(api: api);
   await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
   await tester.pumpAndSettle();
-  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))));
+  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))), calls, r.rooms);
 }

@@ -1189,8 +1189,6 @@ export const FLUTTER_KEYS: readonly string[] = [
   "chatui.pane.calls.few",
   "chatui.pane.calls.many",
   "chatui.pane.calls_title",
-  "chat.f.calls_soon",
-  "chat.f.calls_soon_fix",
   // F6k all spaces
   "spaces.overview.title",
   "spaces.overview.empty_hint",

@@ -315,11 +315,6 @@ void main() {
       expect(find.byKey(const Key('conv-call')), findsOneWidget);
       expect(find.byKey(const Key('conv-video')), findsOneWidget);
       expect(find.byKey(const Key('conv-search')), findsOneWidget);
-      // the call screen is not built yet: the button says so, with the fix
-      await tester.tap(find.byKey(const Key('conv-call')));
-      await tester.pump();
-      expect(find.text(tr('chat.f.calls_soon')), findsOneWidget);
-      expect(find.text(tr('chat.f.calls_soon_fix')), findsOneWidget);
       // the first message starts under the header, not behind it
       final header = tester.getRect(find.byKey(const Key('conv-identity')));
       final top = find.byKey(const Key('messages'));

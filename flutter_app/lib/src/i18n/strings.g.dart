@@ -260,8 +260,6 @@ const Map<String, String> zkStrings = <String, String>{
   'chat.f.attach_media': 'صورة أو فيديو',
   'chat.f.audio_too_large': 'الملف الصوتي أكبر من 10 ميغابايت.',
   'chat.f.bad_peaks': 'بيانات الموجة الصوتية غير صالحة.',
-  'chat.f.calls_soon': '⚠️ المكالمات لسا مش جاهزة بهالتطبيق التجريبي.',
-  'chat.f.calls_soon_fix': '🔧 للمكالمة هلّق استعمل تطبيق زاكي الأساسي أو الموقع، وشاشة المكالمة جاية هون بخطوة لحالها.',
   'chat.f.empty': 'لم اختر ملفًا.',
   'chat.f.expired': 'انتهت صلاحية المرفق (أكثر من 24 ساعة). أعد إرفاقه.',
   'chat.f.file_label': 'ملف',
