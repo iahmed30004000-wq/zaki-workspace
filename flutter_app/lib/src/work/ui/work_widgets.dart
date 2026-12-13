@@ -1,0 +1,176 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../i18n/i18n.dart';
+import '../../net/api_result.dart';
+import '../../theme/palettes.g.dart';
+import '../../theme/zk_theme.dart';
+import '../work_text.dart';
+
+/// A one-line message at the bottom (a refusal of the site, in the site's own words).
+void toast(BuildContext context, String text) {
+  final messenger = ScaffoldMessenger.of(context);
+  // the newest word replaces the one still on screen (two ticks in a row must not queue)
+  messenger.clearSnackBars();
+  messenger.showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// The site's refusal as the person should read it: its Arabic sentence, and when it is a plain connection loss the calm one.
+void toastFailure(BuildContext context, ApiFailure failure) => toast(context, failure.message);
+
+/// «عاجلة» red, «عالية» amber, the rest muted: a priority is a status colour, not decoration.
+Color priorityColor(ZkColors c, String priority) => switch (priority) {
+      'URGENT' => c.danger,
+      'HIGH' => c.warn,
+      'LOW' => c.fgMuted,
+      _ => c.info,
+    };
+
+String priorityText(String priority) => hasWord('priority.$priority') ? tr('priority.$priority') : tr('priority.NORMAL');
+
+/// One task as a row of a list: the tick, the title, a line of where it is, and the due day when there is one. Full width, thin divider below (D1: lists, not cards).
+class TaskTile extends ConsumerWidget {
+  const TaskTile({
+    super.key,
+    required this.title,
+    required this.done,
+    required this.priority,
+    this.meta,
+    this.due,
+    this.dueLabel,
+    this.late = false,
+    this.canTick = true,
+    this.pinned = false,
+    this.private = false,
+    this.onTick,
+    this.onTap,
+    this.tickKey,
+  });
+
+  final String title;
+  final bool done;
+  final String priority;
+  final String? meta;
+
+  /// A due day as a chip (the phone's words) or, when the site already wrote it in Arabic, [dueLabel].
+  final DueChip? due;
+  final String? dueLabel;
+  final bool late;
+  final bool canTick;
+  final bool pinned;
+  final bool private;
+  final VoidCallback? onTick;
+  final VoidCallback? onTap;
+  final Key? tickKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final chipText = due?.label ?? dueLabel;
+    final isLate = due?.late ?? late;
+    return Material(
+      color: c.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border, width: 0.5))),
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 12, 6),
+          child: Row(children: <Widget>[
+            IconButton(
+              key: tickKey,
+              tooltip: done ? tr('task.reopen') : tr('task.complete'),
+              onPressed: canTick ? onTick : null,
+              icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, color: done ? c.ok : priorityColor(c, priority)),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, color: done ? c.fgMuted : c.fg, decoration: done ? TextDecoration.lineThrough : null)),
+                if (meta != null && meta!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.fgMuted))),
+              ]),
+            ),
+            if (pinned) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Icon(Icons.push_pin, size: 14, color: c.fgMuted)),
+            if (private) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Icon(Icons.lock_outline, size: 14, color: c.fgMuted)),
+            if (chipText != null && chipText.isNotEmpty)
+              Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Text(chipText, style: TextStyle(fontSize: 12, color: isLate ? c.danger : (due?.today ?? false) ? c.accent : c.fgMuted))),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small heading over a group of rows.
+class SectionHeading extends ConsumerWidget {
+  const SectionHeading(this.text, {super.key, this.count, this.color});
+  final String text;
+  final int? count;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 6),
+      child: Row(children: <Widget>[
+        Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color ?? c.fgMuted)),
+        if (count != null && count! > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Text('$count', style: TextStyle(fontSize: 12, color: c.fgMuted))),
+      ]),
+    );
+  }
+}
+
+/// A calm line in the middle of a screen (nothing here, loading…).
+class CenterNote extends ConsumerWidget {
+  const CenterNote(this.text, {super.key, this.hint});
+  final String text;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: c.fg, fontSize: 15)),
+          if (hint != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(hint!, textAlign: TextAlign.center, style: TextStyle(color: c.fgMuted, fontSize: 13))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A refusal with its way out: what the site said, and «جرّب مرة ثانية».
+class FailedNote extends StatelessWidget {
+  const FailedNote({super.key, required this.title, required this.failure, required this.onRetry});
+  final String title;
+  final ApiFailure failure;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Text(title),
+          const SizedBox(height: 8),
+          Text(failure.message, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 12),
+          FilledButton(key: const Key('work-retry'), onPressed: onRetry, child: Text(tr('mytasks.error.retry'))),
+        ]),
+      );
+}
+
+/// A quiet bar on top of a list while the network is down (what is on screen is the phone's last copy).
+class QuietBar extends ConsumerWidget {
+  const QuietBar(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Container(key: const Key('work-offline'), width: double.infinity, color: c.surface2, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(text, style: TextStyle(fontSize: 12, color: c.fgMuted)));
+  }
+}
+
+/// Tap feedback for a tick: a light click.
+void tickFeedback() => HapticFeedback.selectionClick();

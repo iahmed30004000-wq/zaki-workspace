@@ -60,7 +60,7 @@ void main() {
       await fill(tester, 'password', 'good');
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      expect(find.text(tr('chath.title')), findsOneWidget, reason: 'the app opens on the chat list');
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget, reason: 'the app opens on the chat list');
       await tester.tap(find.byKey(const Key('open-me')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sign-out')), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(api.calls, contains('notice'));
-      expect(find.text(tr('chath.title')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
     });
 
     testWidgets('the server\'s refusal of the current password is said as it is', (tester) async {
@@ -176,7 +176,7 @@ void main() {
       await open(tester, r);
       expect(r.auth.prompts, 1);
       expect(find.text(tr('applock.title')), findsNothing, reason: 'the prompt passed: the app is open');
-      expect(find.text(tr('chath.title')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
     });
 
     testWidgets('when the phone says no the lock stays, with its sentence and a button to try again', (tester) async {

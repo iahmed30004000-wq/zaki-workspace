@@ -98,6 +98,24 @@ Menus, groups and finding things — all on routes the site already has (no new 
 - «مساعد» and «بوت فاذر» entries of the directory — F6.
 - Nothing here was tried on a real phone: «مش مفحوص على جوال حقيقي».
 
+## What F2 is (the day and the tasks)
+
+«اليوم», «مهامي» and one task — all on routes the site already has (`/api/today`, `/api/my-work`, `/api/tasks/[id]/sheet` and the task's own write routes, `/api/reminders`): no new server route, no migration.
+
+- **The bar at the bottom** (`shell/nav_shell.dart`): the chat, the day, my tasks, more. It wraps only those four; a conversation, a space or a task opens over it, full screen. The chat tab carries the number of chats with something unread (a muted or archived one is quiet).
+- **«اليوم»:** the greeting and date the site wrote, the next task with its own «خلّصتها», the progress («x من y خلصت»), what is late, today and later (five, then «عرض الباقي»), then what waits for the person, who mentioned them (a tap opens the chat), the day's follow-ups, their reminders («تمّ» dismisses), pinned tasks, projects and the week. It opens at once from the phone's kept copy and says calmly when the network is down; a closed section (403) says so.
+- **A tick** closes the task through the site's own route; the task leaves the list at once and comes back with the site's sentence when it is refused (`TodayAnswer.without`, `MyWorkAnswer.withDone`, pure).
+- **«أضف مهمّة»:** the line puts the task where the site's quick add says (its project and board), for the person, due today / tomorrow (the instants the site wrote: no clock maths on the phone) or never; with several projects the person picks.
+- **«مهامي»:** the site's six tabs with their counts; each tab is kept on the phone and read again when opened.
+- **One task:** the site's sheet — status (the board's columns), priority, day (a calendar, clearable), «لمين» (several people; a person of a higher rank carries «طلب»: giving them the task is only asking, the site decides and the phone says so), description, steps, comments, «ذكّرني» (in an hour, six this evening, nine tomorrow, or a day). A request to the person is accepted or given back with a reason that cannot be empty. After every change the sheet is read again: the site is the truth. A person who may not edit sees the task and cannot change it.
+
+### Not in F2 (and why)
+
+- A task made with a project, a column and a description from one form, labels, milestones, time tracking, recurrence, custom fields, a reward and a link to another task — the site's cards with their own switches; F3 (projects and boards) takes the board side.
+- The team numbers inside «الشركة» (`bySpace`) and the page of a waiting request other than a task (the line is shown, it does not open yet).
+- An edit made offline is not kept for later: a tick or a change with no network says so and is not drawn (the chat's outbox is the only one in the app).
+- Nothing here was tried on a real phone: «مش مفحوص على جوال حقيقي».
+
 ## Layout
 
 ```
@@ -114,6 +132,8 @@ lib/src/shell/            router (go_router, decided by the session) and splash
 lib/src/store/            the phone's kept copies (JSON files, written whole or not at all)
 lib/src/chat/             the chat: models (the server's object kept whole), merge (pure), repository, outbox, state (Riverpod), the live line
 lib/src/chat/ui/          the list, the row, the conversation, the bubble, the composer, the avatar
+lib/src/work/             «اليوم», «مهامي» and one task: models (the server's object kept whole), repository, state (Riverpod), the day in words (pure)
+lib/src/work/ui/          the day, my tasks, the task and its pickers
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)
 test/                     unit and widget tests (no phone, no network)
 ```
