@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+    <!-- the ring of an incoming call while the app is open (Ring.kt) shakes the phone as a call does -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- HTTPS only: the local copy of the site (a debug build) has its own switch in src/debug -->
     <application
         android:allowBackup="false"

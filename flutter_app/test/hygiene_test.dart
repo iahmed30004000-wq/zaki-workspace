@@ -127,6 +127,8 @@ void main() {
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_MICROPHONE',
         'android.permission.FOREGROUND_SERVICE_CAMERA',
+        // the ring of an incoming call while the app is open (F5b) shakes the phone
+        'android.permission.VIBRATE',
       ]));
       expect(manifest, contains('android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"'), reason: 'the old Bluetooth permission only where BLUETOOTH_CONNECT does not exist');
       expect(manifest, contains('android:name="android.hardware.camera" android:required="false"'), reason: 'a phone without a camera still installs the app');
@@ -146,6 +148,24 @@ void main() {
       expect(RegExp('[\u0600-\u06FF]').hasMatch(code(service) + code(activity)), isFalse, reason: 'no Arabic sentence written by hand outside the generated words');
       expect(service, contains('"io.zakiai.workspace/call"'));
       expect(File('lib/src/calls/call_keeper.dart').readAsStringSync(), contains("MethodChannel('io.zakiai.workspace/call')"), reason: 'the two ends of the channel have the same name');
+    });
+
+    test('the ring\'s sound is the phone\'s own ringtone and the Kotlin app\'s call vibration, asked over the call\'s channel, and writes no sentence', () {
+      final ring = File('android/app/src/main/kotlin/io/zakiai/workspace/Ring.kt').readAsStringSync();
+      final activity = File('android/app/src/main/kotlin/io/zakiai/workspace/MainActivity.kt').readAsStringSync();
+      final dart = File('lib/src/calls/call_ring.dart').readAsStringSync();
+      String code(String s) => s.split('\n').where((l) => !l.trimLeft().startsWith('*') && !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('/**')).join('\n');
+      expect(RegExp('[\u0600-\u06FF]').hasMatch(code(ring)), isFalse);
+      expect(ring, contains('RingtoneManager.TYPE_RINGTONE'));
+      expect(ring, contains('AudioAttributes.USAGE_NOTIFICATION_RINGTONE'));
+      expect(ring, contains('longArrayOf(0, 700, 500, 700, 500)'), reason: 'the rhythm of the Kotlin app\'s ring channel (Notifier.java)');
+      expect(ring, contains('RINGER_MODE_SILENT'), reason: 'a phone on silent stays silent');
+      for (final method in <String>['ring', 'quiet']) {
+        expect(activity, contains('"$method" ->'), reason: 'MainActivity answers $method');
+        expect(dart, contains("invokeMethod<void>('$method'"), reason: 'the app asks $method');
+      }
+      expect(dart, contains("MethodChannel('io.zakiai.workspace/call')"));
+      expect(activity, contains('Ring.stop()'), reason: 'the ring stops with the app\'s engine');
     });
   });
 }
