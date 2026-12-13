@@ -81,7 +81,9 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   «مهمة جديدة» is a 56 accent `GlassButton` at the bottom end, as the chat list's «جديد».
 - «مهامي» (`my_work_screen.dart`): the chat list's head — the title, ONE `GlassPill` with the filter and the search, the search as a glass
   field, the six tabs in a `GlassTabStrip` floating over the rows; its notes are solid `surface-2`.
-- A sheet of the four places is never under the bar: while one is open the bar is neither drawn nor touchable (`PopupWatch`), and keeps its room.
+- A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
+  screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator
+  (a menu, a dialog, a list that drops down) makes the bar step aside: neither drawn nor touchable (`PopupWatch`), its room kept.
 
 ## Settings of the phone
 

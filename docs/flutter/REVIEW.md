@@ -268,7 +268,7 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
 Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`).
 
 ![today, after: the greeting as the title, the mission card on the dusk scene with its glass panel, «مهمة جديدة» at the bottom end](review/after/today.png)
-![«مهمة جديدة» over the day: the sheet, and the bar stepped aside](review/after/today_new.png)
+![«مهمة جديدة» over the day: the sheet over the whole app, with room under its button](review/after/today_new.png)
 ![my tasks, after: the chat list's head and the six tabs in one glass strip](review/after/my_tasks.png)
 
 - The places of the bar share one head: the title at the start, on the same line and at the same edge — the chat list's «الدردشة», the
@@ -284,17 +284,24 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
   warning on `surface-2` (5.1:1 or more), «خلّصتها» on `surface-1` with the gold tick (3:1 or more), the accent button with its own text (6:1
   or more). A test holds the buttons' words to the theme's font: a bare style would fall back to a font with no Arabic.
 - The flat themes (D1) get the same card, plain: no picture, no glass, as on the site.
-- With nothing due the card says the site's sentence; with only later work the day's heading also says «ما في شي مستحق اليوم», as the site's
-  group does.
+- With nothing due the card points to what is there: «ما في مهمّة مستحقّة اليوم. أضف وحدة من زر «مهمة جديدة»، وبتصير هي مهمّتك الجاية.»
+  (a phone line in `ar.app-shell.json`: the site's own sentence sends the person to a form under the card, which the phone does not have).
+  With nowhere to add it says only the site's «ما عندك مهام اليوم». With only later work the day's heading also says «ما في شي مستحق اليوم»,
+  as the site's group does.
 - «مهمة جديدة» is the round accent glass button of 56 at the bottom end (Kotlin's `RoundFab`, the chat list's «جديد»). The quick add moved
   from the middle of the day into a sheet (the Kotlin app's dialog) that closes with the space the task landed in; a refusal stays in the sheet
-  with the text kept. With nowhere to add there is no button and the site's line stands where the form was.
+  with the text kept; while the task is on its way nothing in the sheet can be changed, and on success the sheet closes itself, whatever was
+  opened above it. The sheet stands over the keyboard and the phone's own bar, and scrolls to its button on a small phone with large text. With
+  nowhere to add — no space, no project the person may add to, or «اليوم» closed by the owner while the day kept from before is shown — there is
+  no button, and with no project to add to the site's line stands where the form was.
 - «مهامي» has the chat list's head: the title, ONE glass pill with the filter (its count on its corner) and the search; the search opens as a
   glass field in the title's place and its cross clears it; words kept from the last visit open it by themselves, so no row is hidden by words out
   of sight. The six tabs are one glass strip with their counts, floating over the rows, which start under it and stop under the title.
-- Found on the way: the sheets of the four places («رسالة جديدة», the filter of «مهامي», «مهمة جديدة») opened UNDER the floating bar,
-  which covered their foot and caught their taps. The bar now steps aside while one is open (`PopupWatch`, `lib/src/shell/nav_shell.dart`):
-  not drawn, not touchable, its room kept so nothing behind moves.
+- Found on the way: the sheets of the four places («رسالة جديدة», the filter of «مهامي», «مهمة جديدة», the chat list's menu and «كتم الإشعارات»)
+  opened UNDER the floating bar, which covered their foot and caught their taps. They now open over the whole app (the root navigator), so
+  they measure the real screen: the keyboard and the phone's own bar, not the room of the floating bar. For a popup that still opens on the
+  places' own navigator (a menu, a dialog, a list that drops down) the bar steps aside (`PopupWatch`, `lib/src/shell/nav_shell.dart`): not
+  drawn, not touchable, its room kept so nothing behind moves.
 - ⚠️ The site's Islamic and neon themes draw their own pictures on the Today card (an ornament, a photograph); the app does not carry those
   files, so in those themes the card is plain. 🔧 They can be cut into the app the way the dusk scene was, if the owner wants them.
 - ⚠️ The site's title of the mission is in Lalezar, which the app does not carry; the app uses the theme's title face. 🔧 One font file and
@@ -303,6 +310,22 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
   ⚠️ On the site, «خلّصتها» also plays «تمّت المهمّة! — كمّل عالجاية» over the card for a moment before the next mission comes; the app says
   it with a line at the bottom and the next mission comes at once. 🔧 The moment needs the card to hold the finished mission while it plays:
   left for its own small step, with the site's two lines.
+
+### The independent review of step 7a, answered
+
+Step 7a was merged before its independent review came back; the review's points are answered in a pull request of their own, each with a
+test that failed before the fix (`test/work_screens_test.dart`).
+
+1. Words kept in the search of «مهامي» from the last run filtered the list while the search was closed, so rows were missing with no word
+   in sight. The search now opens by itself whenever the kept words are not empty.
+2. The sheet «مهمة جديدة» went under the keyboard and the phone's own bar (it was measured against the floating bar's room), and on a small
+   phone with large text its button could not be reached. It now opens over the whole app, stands above the keyboard and the phone's bar,
+   and scrolls to its button. The same move fixed the band the floating bar left at the foot of the other sheets.
+3. While the task was on its way the sheet could still be changed, and a success closed whatever was on top, which may not be the sheet.
+   Now nothing in it changes while it waits, and a success removes the sheet itself.
+4. «مهمة جديدة» showed over «ما إلك صلاحية» when the owner closed «اليوم» while the day kept from before was on screen. Now it does not.
+5. The empty card sent the person to a form under it that the phone does not have. It now points to the round button, and says only that
+   the day is free when there is nowhere to add.
 
 ## Order of the fixes
 
@@ -316,7 +339,7 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
 5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
 6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass.
 7. The work screens, one pull request each, each with its before and after pictures:
-   - 7a. ✅ «اليوم» and «مهامي»; the bar steps aside for a sheet.
+   - 7a. ✅ «اليوم» and «مهامي»; the sheets over the whole app; the independent review answered (the section above).
    - 7b. One task.
    - 7c. The projects, a project and its board.
    - 7d. The library, «المزيد», the account and the notifications.
