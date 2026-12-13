@@ -38,7 +38,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final c = ref.zk;
     final a = state.data;
     final month = state.month ?? a?.month;
-    final tasks = a == null ? const <String, List<CalendarTask>>{} : CalendarLogic.byDay(a.tasks);
+    final tasks = a == null ? const <String, List<CalendarTask>>{} : CalendarLogic.byDay(a.tasks, zone: a.timeZone);
     final selected = _picked ?? ((a != null && a.month == month && a.todayIso.startsWith('$month')) ? a.todayIso : null);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('calendar-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('cal.title'))),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/calendar/calendar_logic.dart';
+import 'package:zaki_workspace/src/i18n/company_day.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/store/kv_store.dart';
@@ -71,7 +72,24 @@ void main() {
     });
   });
 
+  group('the company\'s day', () {
+    test('an instant belongs to the day of the company\'s zone, not the phone\'s', () {
+      final late = DateTime.utc(2026, 12, 13, 22, 30);
+      expect(dayInCompanyZone(late, 'Asia/Amman'), '2026-12-14', reason: 'Amman is UTC+3: already the 14th there');
+      expect(dayInCompanyZone(late, 'America/New_York'), '2026-12-13');
+      expect(dayInCompanyZone(DateTime.utc(2026, 12, 13, 2), 'America/New_York'), '2026-12-12', reason: 'still the evening of the 12th in New York');
+      expect(dayInCompanyZone(late, 'Not/AZone'), dayInCompanyZone(late, null), reason: 'an unknown name falls back to the phone\'s zone');
+    });
+  });
+
   group('calendar', () {
+    testWidgets('a task due late in the evening UTC sits on the company\'s next day, as on the site', (tester) async {
+      await openApp(tester, setUp: (s) => s.calendarTasks.add(calTask('t5', 'ZK-5', 'مهمة الليل', '2026-12-13T22:30:00.000Z')));
+      await openSection(tester, 'home-calendar');
+      expect(find.byKey(const Key('day-count-2026-12-14')), findsOneWidget);
+      expect(find.byKey(const Key('day-count-2026-12-13')), findsNothing);
+    });
+
     testWidgets('the month shows its tasks per day and a day lists them', (tester) async {
       await openApp(tester, setUp: (s) => s.calendarTasks.addAll(<Map<String, dynamic>>[calTask('t1', 'ZK-1', 'تجهيز الشحنة', '2026-12-13T12:00:00.000Z'), calTask('t2', 'ZK-2', 'اتصال بالمورد', '2026-12-20T12:00:00.000Z')]));
       await openSection(tester, 'home-calendar');
