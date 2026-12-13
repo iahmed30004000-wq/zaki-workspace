@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
+import '../../time/ui/time_screen.dart' show TaskTimeBox;
 import '../work_models.dart';
 import '../work_state.dart';
 import '../work_text.dart';
@@ -159,6 +160,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
       _Field(key: const Key('task-people'), label: tr('mytasks.panel.people'), value: holders.isEmpty ? tr('mytasks.panel.nobody') : holders.join(' · '), onTap: can && s.members.isNotEmpty ? () => _people(s) : null),
       if (s.creatorName.isNotEmpty) _Field(label: tr('mytasks.panel.creator'), value: s.creatorName),
       if (s.private) _Field(label: tr('mytasks.panel.private'), value: ''),
+      TaskTimeBox(key: ValueKey<String>('time-${s.id}'), taskId: s.id),
       SectionHeading(tr('task.description')),
       InkWell(
         key: const Key('task-description'),
