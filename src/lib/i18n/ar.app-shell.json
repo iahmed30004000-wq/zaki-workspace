@@ -67,5 +67,8 @@
   "appshell.filter.k_video": "فيديو",
   "appshell.filter.k_audio": "صوت",
   "appshell.filter.k_other": "ملفات أخرى",
-  "appshell.filter.rank": "المرتبة"
+  "appshell.filter.rank": "المرتبة",
+  "appshell.filter.unread": "غير مقروء",
+  "appshell.filter.read": "مقروء",
+  "appshell.filter.category": "التصنيف"
 }

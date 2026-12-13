@@ -261,6 +261,10 @@ Three more places of the site, all through doors the site already has (no new ro
 - **«كل المساحات»** (`/spaces`, `GET /api/spaces/overview`): one row per space with open, overdue, waiting messages and people; «إنت هون» on the current one; a tap opens the space's topics. Owner and admins only (the site answers 404 to anybody else and the screen says so). Arranging, archiving and deleting stay on the site.
 - **«الأداء والتطوير»** (`/team-development`, `GET /api/team-development/people`): the people the viewer reads with score, band and light for the current period. Read only; a light the system suggested is marked «اقتراح النظام». ⚠️ Scores are about people, so they are read live and never kept on the phone.
 
+## What F6l is
+
+The strong filter (F6e) on the lists that did not have it yet: approvals, ideas (next to their status chips), documents, product sheets (by category, next to the site search), campaigns, goals and notifications. Same sheet, same «⚠️ الفلتر شغّال / 🔧 امسح الفلتر» line, same «no result» note. ⚠️ What is typed on approvals, documents and notifications is never kept on the phone (they can name people and deals); 🔧 only the choices are kept, the text is empty at the next opening.
+
 ## Layout
 
 ```

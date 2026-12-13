@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
@@ -44,18 +48,23 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
     final state = ref.watch(campaignsProvider);
     final c = ref.zk;
     final list = state.data;
+    final shown = list == null ? const <CampaignRow>[] : applyFilter(list, ref.watch(filterProvider(campaignsSpec.key)), campaignsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('campaigns-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('desk.myCampaigns'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : list == null
               ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignsProvider.notifier).refresh()) : const LoadingNote())
-              : RefreshIndicator(
+              : Column(children: <Widget>[
+                  if (list.isNotEmpty) FilterBar<CampaignRow>(spec: campaignsSpec, items: list),
+                  Expanded(child: RefreshIndicator(
                   onRefresh: () => ref.read(campaignsProvider.notifier).refresh(),
                   child: list.isEmpty
                       ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('desk.noMyCampaigns')))])
-                      : ListView(key: const Key('campaigns-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-                          for (final r in list)
+                      : shown.isEmpty
+                          ? const FilterNoResult(filterKey: 'campaigns')
+                          : ListView(key: const Key('campaigns-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+                          for (final r in shown)
                             ListRow(
                               key: Key('campaign-${r.id}'),
                               title: r.title,
@@ -64,7 +73,8 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
                               onTap: () => context.push('/campaign/${r.id}'),
                             ),
                         ]),
-                ),
+                )),
+                ]),
     );
   }
 }

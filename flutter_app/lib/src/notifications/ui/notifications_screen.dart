@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
@@ -52,6 +56,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final state = ref.watch(notificationsProvider);
     final a = state.data;
     final c = ref.zk;
+    final shown = a == null ? const <NotificationItem>[] : applyFilter(a.items, ref.watch(filterProvider(notificationsSpec.key)), notificationsSpec);
     return Scaffold(
       appBar: AppBar(
         leading: backButton(context, const Key('notifications-back'), () => context.canPop() ? context.pop() : context.go('/me')),
@@ -63,14 +68,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           : a == null
               ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : Column(children: <Widget>[
+                  if (a.items.isNotEmpty) FilterBar<NotificationItem>(spec: notificationsSpec, items: a.items),
                   if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: () => _ctl.refresh(),
                       child: a.items.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('notif.empty')))])
-                          : ListView(key: const Key('notifications-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-                              for (final n in a.items)
+                          : shown.isEmpty
+                              ? const FilterNoResult(filterKey: 'notifications')
+                              : ListView(key: const Key('notifications-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+                              for (final n in shown)
                                 ListRow(
                                   key: Key('notification-${n.id}'),
                                   leading: SizedBox(width: 10, child: n.unread ? Container(key: Key('unread-${n.id}'), width: 8, height: 8, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)) : null),

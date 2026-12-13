@@ -4,12 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
+import '../documents_models.dart';
 import '../documents_state.dart';
 
 /// «المستندات» (F6c): the text documents of the space the person is in, the freshest first; a new one asks for its title and opens it.
@@ -44,6 +49,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final state = ref.watch(documentsProvider);
     final c = ref.zk;
     final list = state.list;
+    final shown = list == null ? const <DocListItem>[] : applyFilter(list.items, ref.watch(filterProvider(documentsSpec.key)), documentsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('documents-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('docs.title'))),
       floatingActionButton: list != null && list.canCreate ? FloatingActionButton(key: const Key('document-new'), tooltip: tr('docs.new'), onPressed: _add, child: const Icon(Icons.add)) : null,
@@ -53,13 +59,17 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               ? CenterNote(tr('docs.no_space'), key: const Key('documents-no-space'))
               : list == null
                   ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(documentsProvider.notifier).refresh()) : const LoadingNote())
-                  : RefreshIndicator(
+                  : Column(children: <Widget>[
+                      if (list.items.isNotEmpty) FilterBar<DocListItem>(spec: documentsSpec, items: list.items),
+                      Expanded(child: RefreshIndicator(
                       onRefresh: () => ref.read(documentsProvider.notifier).refresh(),
                       child: list.items.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('docs.empty'), hint: list.canCreate ? tr('docs.empty_hint') : null))])
-                          : ListView(key: const Key('documents-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+                          : shown.isEmpty
+                              ? const FilterNoResult(filterKey: 'documents')
+                              : ListView(key: const Key('documents-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
                               if (state.space != null && state.space!.name.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: Text(tr('docs.subtitle', <String, Object?>{'space': state.space!.name}), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-                              for (final d in list.items)
+                              for (final d in shown)
                                 ListRow(
                                   key: Key('doc-${d.id}'),
                                   title: d.title.isEmpty ? tr('docs.untitled') : d.title,
@@ -68,7 +78,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                                   onTap: () => context.push('/document/${d.id}'),
                                 ),
                             ]),
-                    ),
+                    )),
+                    ]),
     );
   }
 }

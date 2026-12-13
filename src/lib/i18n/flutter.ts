@@ -1157,6 +1157,11 @@ export const FLUTTER_KEYS: readonly string[] = [
   "teamdev.light.RED",
   "teamdev.light.system",
   "teamdev.not_found",
+  // F6l filters on the remaining lists
+  "appshell.filter.category",
+  "appshell.filter.read",
+  "appshell.filter.unread",
+  "okr.quarterly",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

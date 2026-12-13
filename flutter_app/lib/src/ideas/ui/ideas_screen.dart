@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
 import '../../theme/palettes.g.dart';
@@ -100,7 +104,8 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
     final state = ref.watch(ideasProvider);
     final c = ref.zk;
     final all = state.data;
-    final items = all == null ? const <Idea>[] : <Idea>[for (final i in all) if (_filter == 'ALL' || i.status == _filter) i];
+    final byStatus = all == null ? const <Idea>[] : <Idea>[for (final i in all) if (_filter == 'ALL' || i.status == _filter) i];
+    final items = applyFilter(byStatus, ref.watch(filterProvider(ideasSpec.key)), ideasSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('ideas-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('ideas.title'))),
       floatingActionButton: all == null || state.closed ? null : FloatingActionButton(key: const Key('idea-new'), tooltip: tr('ideas.add'), onPressed: _add, child: const Icon(Icons.add)),
@@ -113,6 +118,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
               Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(key: Key('ideas-filter-$s'), label: Text(s == 'ALL' ? tr('ideas.filter.all') : ideaStatusText(s)), selected: _filter == s, onSelected: (_) => setState(() => _filter = s))),
           ]),
         ),
+        if (all != null && all.isNotEmpty) FilterBar<Idea>(spec: ideasSpec, items: all),
         if (state.failure != null && state.failure!.offline && all != null) QuietBar(state.failure!.message),
         Expanded(
           child: state.closed
@@ -121,8 +127,10 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
                   ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => _ctl.refresh(),
-                      child: items.isEmpty
+                      child: byStatus.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('ideas.empty')))])
+                          : items.isEmpty
+                          ? const FilterNoResult(filterKey: 'ideas')
                           : ListView(key: const Key('ideas-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
                               for (final i in items)
                                 ListRow(
