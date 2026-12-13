@@ -8,6 +8,7 @@ import '../auth/sign_in_screen.dart';
 import '../chat/chat_shell.dart';
 import '../chat/ui/chat_list_screen.dart';
 import '../chat/ui/conversation_screen.dart';
+import '../chat/ui/space_screen.dart';
 import '../home/home_screen.dart';
 import '../providers.dart';
 import 'splash.dart';
@@ -54,7 +55,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => ChatLifecycle(child: child),
         routes: <RouteBase>[
           GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
-          GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/space/:id', builder: (context, state) => SpaceScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!, jumpTo: state.uri.queryParameters['m'])),
           GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
         ],
       ),

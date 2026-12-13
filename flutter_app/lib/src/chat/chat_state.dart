@@ -7,6 +7,7 @@ import '../net/api_result.dart';
 import '../providers.dart';
 import 'chat_models.dart';
 import 'chat_repository.dart';
+import 'json.dart';
 import 'local_file.dart';
 import 'merge.dart';
 import 'outbox.dart';
@@ -20,6 +21,16 @@ String headerCacheKey(String id) => 'chat-header:$id';
 /// A refusal that means «the session is over» goes to the session, which sends the person to the sign-in screen saying why.
 void reportIfSignedOut(Ref ref, ApiFailure failure) {
   if (failure.signedOut) unawaited(ref.read(sessionProvider.notifier).expired(failure));
+}
+
+/// The id the forward sheet gives my saved chat before it exists: the controller makes it first.
+const String savedPlaceholder = 'saved';
+
+/// What a forward did: how many targets took it, or why nothing went.
+class ForwardOutcome {
+  const ForwardOutcome(this.result, this.failure);
+  final BulkResult? result;
+  final ApiFailure? failure;
 }
 
 // ── the list ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -109,6 +120,38 @@ class ChatListController extends Notifier<ChatListState> {
   void patchRow(String id, Map<String, dynamic> changes) {
     state = state.copyWith(rows: ChatMerge.ordered(<ChatRow>[for (final r in state.rows) if (r.id == id) r.copyWith(changes) else r]));
     _keep();
+  }
+
+  /// My OWN pin, archive, unread mark or mute of a conversation (`PUT .../me`): drawn at once, put back when the site refuses. Null when it went through.
+  /// «علّم كمقروء» on a chat with unread messages is the read mark itself.
+  Future<ApiFailure?> mine(ChatRow row, {bool? pinned, bool? archived, bool? markedUnread, String? mutedUntil, bool unmute = false}) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final local = <String, dynamic>{
+      'pinnedByMe': ?pinned,
+      'archivedByMe': ?archived,
+      'markedUnread': ?markedUnread,
+      if (mutedUntil != null) 'muted': true,
+      if (unmute) 'muted': false,
+    };
+    final undo = <String, dynamic>{for (final k in local.keys) k: row.json[k]};
+    final readsIt = markedUnread == false && row.unread > 0;
+    final lastId = mapOf(row.json, 'lastMessage') == null ? null : strOf(mapOf(row.json, 'lastMessage')!, 'id');
+    if (readsIt) local.addAll(<String, dynamic>{'unread': 0, 'mentionsUnread': 0});
+    undo.addAll(<String, dynamic>{for (final k in <String>['unread', 'mentionsUnread']) if (readsIt) k: row.json[k]});
+    patchRow(row.id, local);
+    final ApiResult<void> r;
+    if (readsIt && lastId != null) {
+      r = await repo.markRead(row.id, lastId);
+    } else {
+      r = await repo.myState(row.id, <String, Object?>{'pinned': ?pinned, 'archived': ?archived, 'markedUnread': ?markedUnread, 'mutedUntil': ?mutedUntil, if (unmute) 'mutedUntil': null});
+    }
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      patchRow(row.id, undo);
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    return null;
   }
 
   /// A conversation was read on this phone: its badge goes at once.
@@ -309,6 +352,128 @@ class ConversationController extends Notifier<ConvState> {
     return null;
   }
 
+  /// My reaction, drawn at once and told to the site; a refusal puts the old chips back.
+  Future<ApiFailure?> react(Message m, String emoji) async {
+    put(m.copyWith(<String, dynamic>{'reactions': reactionsToggled(m.reactions, emoji)}));
+    final r = await ref.read(chatRepositoryProvider).react(m.id, emoji);
+    if (!ref.mounted) return null;
+    if (r is Err<bool>) {
+      reportIfSignedOut(ref, r.failure);
+      final now = state.window.messages.where((x) => x.id == m.id);
+      if (now.isNotEmpty) put(now.first.copyWith(<String, dynamic>{'reactions': m.json['reactions']}));
+      return r.failure;
+    }
+    return null;
+  }
+
+  /// My vote on a poll (the options I chose; none withdraws it): the message is redrawn with the site's answer.
+  Future<ApiFailure?> vote(Message m, List<String> optionIds) async {
+    final r = await ref.read(chatRepositoryProvider).votePoll(m.id, optionIds);
+    if (!ref.mounted) return null;
+    if (r is Err<Message>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    put((r as Ok<Message>).value);
+    return null;
+  }
+
+  /// Tick or untick one item of a checklist.
+  Future<ApiFailure?> tick(Message m, String itemId, bool done) async {
+    final r = await ref.read(chatRepositoryProvider).tickItem(m.id, itemId, done);
+    if (!ref.mounted) return null;
+    if (r is Err<Message>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    put((r as Ok<Message>).value);
+    return null;
+  }
+
+  /// Pin or unpin: the message and the bar on top follow the site's answer.
+  Future<ApiFailure?> togglePin(Message m) async {
+    final r = await ref.read(chatRepositoryProvider).togglePin(m.id);
+    if (!ref.mounted) return null;
+    if (r is Err<bool>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    final pinned = (r as Ok<bool>).value;
+    final now = state.window.messages.where((x) => x.id == m.id);
+    if (now.isNotEmpty) put(now.first.copyWith(<String, dynamic>{'pinned': pinned}));
+    await refreshHeader();
+    return null;
+  }
+
+  Future<void> unpinAll() async {
+    final r = await ref.read(chatRepositoryProvider).unpinAll(id);
+    if (!ref.mounted) return;
+    if (r is Err<void>) {
+      reportIfSignedOut(ref, r.failure);
+      return;
+    }
+    await loadNewest(replace: true);
+  }
+
+  Future<void> refreshHeader() async {
+    final head = await ref.read(chatRepositoryProvider).header(id);
+    if (!ref.mounted || head is! Ok<ConversationHeader>) return;
+    state = state.copyWith(header: head.value);
+    unawaited(ref.read(kvStoreProvider).write(headerCacheKey(id), head.value.json));
+  }
+
+  /// Opens the window AROUND one message (a reply's original, a pinned message, a search hit) that is not in the pages the phone holds. False when the site has no such message here.
+  Future<bool> loadAround(String messageId) async {
+    final r = await ref.read(chatRepositoryProvider).messages(id, around: messageId);
+    if (!ref.mounted) return false;
+    if (r is! Ok<MessagesPage> || !r.value.messages.any((m) => m.id == messageId)) return false;
+    state = state.copyWith(window: ChatMerge.fresh(r.value));
+    return true;
+  }
+
+  /// Forward [messageIds] into [targetIds] (my saved chat first made when it has no id yet). Null on a refusal that stopped everything.
+  Future<ForwardOutcome> forward(List<String> messageIds, List<String> targetIds, {bool withoutAuthor = false, String? comment}) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final ids = <String>[];
+    for (final t in targetIds) {
+      if (t != savedPlaceholder) {
+        ids.add(t);
+        continue;
+      }
+      final saved = await repo.openSaved();
+      if (!ref.mounted) return const ForwardOutcome(null, null);
+      if (saved is Ok<String>) ids.add(saved.value);
+    }
+    if (ids.isEmpty) return const ForwardOutcome(null, null);
+    final r = await repo.forwardMany(messageIds, ids, withoutAuthor: withoutAuthor, comment: comment);
+    if (!ref.mounted) return const ForwardOutcome(null, null);
+    if (r is Err<BulkResult>) {
+      reportIfSignedOut(ref, r.failure);
+      return ForwardOutcome(null, r.failure);
+    }
+    // a forward into THIS conversation shows at the bottom at once
+    if (ids.contains(id)) unawaited(loadNewest());
+    return ForwardOutcome((r as Ok<BulkResult>).value, null);
+  }
+
+  /// Delete a selection (the ones the person may go for everybody; the server judges each).
+  Future<BulkResult?> deleteMany(List<String> ids) async {
+    final r = await ref.read(chatRepositoryProvider).deleteMany(ids);
+    if (!ref.mounted) return null;
+    if (r is Err<BulkResult>) {
+      reportIfSignedOut(ref, r.failure);
+      return null;
+    }
+    await loadNewest();
+    return (r as Ok<BulkResult>).value;
+  }
+
+  Future<bool> saveGif(String attachmentId) async {
+    final r = await ref.read(chatRepositoryProvider).saveGif(attachmentId);
+    if (r is Err<void>) reportIfSignedOut(ref, r.failure);
+    return r is Ok<void>;
+  }
+
   Future<ApiFailure?> hideForMe(String messageId) async {
     final r = await ref.read(chatRepositoryProvider).hideForMe(messageId);
     if (!ref.mounted) return null;
@@ -390,3 +555,49 @@ class UploadProgress extends Notifier<Map<String, double>> {
 }
 
 final uploadProgressProvider = NotifierProvider<UploadProgress, Map<String, double>>(UploadProgress.new);
+
+/// The topics of one space, asked again each time its screen opens. A failure is the answer `null`: the screen says it could not load.
+final spaceTopicsProvider = FutureProvider.autoDispose.family<SpaceTopics?, String>((ref, spaceId) async {
+  final r = await ref.watch(chatRepositoryProvider).spaceTopics(spaceId);
+  if (r is Err<SpaceTopics>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<SpaceTopics>).value;
+});
+
+/// A short wait while the person is still typing: true when it ended, false when a newer word dropped this one first (its timer is cancelled with it, nothing is left pending).
+Future<bool> _typedPause(Ref ref) {
+  final done = Completer<bool>();
+  final timer = Timer(const Duration(milliseconds: 300), () {
+    if (!done.isCompleted) done.complete(true);
+  });
+  ref.onDispose(() {
+    timer.cancel();
+    if (!done.isCompleted) done.complete(false);
+  });
+  return done.future;
+}
+
+/// What the list's search found for [q] on the SITE (the phone's own rows are filtered on the phone at once). Null: the search failed.
+final chatSearchProvider = FutureProvider.autoDispose.family<ChatSearchResult?, String>((ref, q) async {
+  // a short wait: the person is still typing, a new word drops this one before it is sent
+  if (!await _typedPause(ref)) return null;
+  final r = await ref.watch(chatRepositoryProvider).searchChats(q);
+  if (r is Err<ChatSearchResult>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<ChatSearchResult>).value;
+});
+
+/// The messages of one conversation that carry [q] (the in-conversation search); null: it failed.
+final conversationSearchProvider = FutureProvider.autoDispose.family<List<MessageHit>?, ({String id, String q})>((ref, key) async {
+  if (!await _typedPause(ref)) return null;
+  final r = await ref.watch(chatRepositoryProvider).searchConversation(key.id, key.q);
+  if (r is Err<List<MessageHit>>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<List<MessageHit>>).value;
+});

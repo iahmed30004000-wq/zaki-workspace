@@ -10,7 +10,10 @@ import '../media_state.dart';
 
 /// The panel under the field: the emoji, Zaki's stickers, and my GIFs. An emoji or a sticker goes into the text; a GIF is sent by a tap.
 class EmojiPanel extends ConsumerStatefulWidget {
-  const EmojiPanel({super.key, required this.onEmoji, required this.onGif});
+  const EmojiPanel({super.key, required this.onEmoji, required this.onGif, this.emojiOnly = false});
+
+  /// Only the plain emoji (the reaction picker): no Zaki stickers and no GIFs, which cannot be a reaction.
+  final bool emojiOnly;
   final void Function(String text) onEmoji;
   final void Function(Gif gif) onGif;
 
@@ -46,8 +49,8 @@ class _EmojiPanelState extends ConsumerState<EmojiPanel> {
         key: const Key('emoji-panel'),
         height: EmojiPanel.height,
         child: Column(children: <Widget>[
-          Row(children: <Widget>[tab(0, 'chatemoji.picker.emoji'), tab(1, 'chatemoji.picker.zaki'), tab(2, 'gifs.tab')]),
-          Expanded(child: switch (_tab) { 0 => _emoji(c), 1 => _zaki(), _ => _gifs(c) }),
+          if (!widget.emojiOnly) Row(children: <Widget>[tab(0, 'chatemoji.picker.emoji'), tab(1, 'chatemoji.picker.zaki'), tab(2, 'gifs.tab')]),
+          Expanded(child: switch (widget.emojiOnly ? 0 : _tab) { 0 => _emoji(c), 1 => _zaki(), _ => _gifs(c) }),
         ]),
       ),
     );

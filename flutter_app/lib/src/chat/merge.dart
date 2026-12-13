@@ -200,3 +200,22 @@ class ChatFilter {
   /// The number on a tab: the chats with something waiting (an archived one never counts outside «الأرشيف»).
   static int badge(List<ChatRow> rows, ListTab tab) => of(rows, tab).where((r) => r.hasUnread && (tab == ListTab.archive || !r.archivedByMe)).length;
 }
+
+
+/// My reaction toggled on a message, drawn before the server answers: the same emoji again takes mine away (the chip goes at zero), a new one is added with me in it.
+/// The site allows twelve different emoji at most; the server refuses the thirteenth and the phone puts the old chips back. Pure.
+List<Map<String, dynamic>> reactionsToggled(List<Reaction> old, String emoji) {
+  final out = <Map<String, dynamic>>[];
+  var found = false;
+  for (final r in old) {
+    if (r.emoji != emoji) {
+      out.add(<String, dynamic>{...r.json});
+      continue;
+    }
+    found = true;
+    final count = r.mine ? r.count - 1 : r.count + 1;
+    if (count > 0) out.add(<String, dynamic>{...r.json, 'count': count, 'mine': !r.mine});
+  }
+  if (!found) out.add(<String, dynamic>{'emoji': emoji, 'count': 1, 'mine': true});
+  return out;
+}

@@ -75,6 +75,10 @@ class Message {
   List<Attachment> get attachments => listOfMaps(json, 'attachments').map(Attachment.new).toList(growable: false);
   List<Reaction> get reactions => listOfMaps(json, 'reactions').map(Reaction.new).toList(growable: false);
 
+  /// «استطلاع» of a POLL message, and «قائمة مهام» of a CHECKLIST message, as this person sees them.
+  Poll? get poll => mapOf(json, 'poll') == null ? null : Poll(mapOf(json, 'poll')!);
+  Checklist? get checklist => mapOf(json, 'checklist') == null ? null : Checklist(mapOf(json, 'checklist')!);
+
   /// `{k, p}` of a system line (join, leave, pin, member_added ...): the screen writes the sentence.
   Map<String, dynamic> get _system => mapOf(json, 'system') ?? const <String, dynamic>{};
   String get systemKey => strOr(_system, 'k');
@@ -197,7 +201,7 @@ class ConversationHeader {
   String? get peerLastSeenAt => strOf(json, 'peerLastSeenAt');
   String? get peerAvatarUrl => mapOf(json, 'peer') == null ? null : strOf(mapOf(json, 'peer')!, 'avatarUrl');
   ConversationMe get me => ConversationMe(mapOf(json, 'me') ?? const <String, dynamic>{});
-  List<Map<String, dynamic>> get pinnedMessages => listOfMaps(json, 'pinnedMessages');
+  List<PinnedRef> get pinnedMessages => listOfMaps(json, 'pinnedMessages').map(PinnedRef.new).toList(growable: false);
 }
 
 class ReadMark {
@@ -260,4 +264,158 @@ class GifList {
   late final List<Gif> saved = listOfMaps(json, 'saved').map(Gif.new).toList(growable: false);
   late final List<Gif> recent = listOfMaps(json, 'recent').map(Gif.new).toList(growable: false);
   List<Gif> get all => <Gif>[...saved, ...recent];
+}
+
+/// One pinned message of a conversation (the bar on top): its id, who wrote it and a short preview.
+class PinnedRef {
+  const PinnedRef(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get authorName => strOr(json, 'authorName');
+  String? get preview => strOf(json, 'preview');
+}
+
+/// A place the person may write in, for the forward sheet (`GET /api/chat/forward-targets`).
+class ForwardTarget {
+  const ForwardTarget(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  /// DM · GROUP · TOPIC
+  String get kind => strOr(json, 'kind');
+  String get title => strOr(json, 'title');
+  String? get emoji => strOf(json, 'emoji');
+  String? get avatarUrl => strOf(json, 'avatarUrl');
+  String? get spaceName => strOf(json, 'spaceName');
+  String? get lastAt => strOf(json, 'lastAt');
+}
+
+class ForwardTargets {
+  ForwardTargets(this.json);
+  final Map<String, dynamic> json;
+  late final List<ForwardTarget> targets = listOfMaps(json, 'targets').map(ForwardTarget.new).toList(growable: false);
+  List<String> get recents => listOfStrings(json, 'recents');
+
+  /// My saved chat is offered when the company has it on; its id is null until it is first used.
+  bool get hasSaved => mapOf(json, 'saved') != null;
+  String? get savedId => mapOf(json, 'saved') == null ? null : strOf(mapOf(json, 'saved')!, 'id');
+}
+
+/// What a forward or a bulk delete did, target by target / message by message: the ones that worked and the ones that did not.
+class BulkResult {
+  const BulkResult({required this.ok, required this.total});
+  final int ok;
+  final int total;
+  bool get all => ok == total;
+  bool get none => ok == 0;
+}
+
+/// A colleague of the chat directory (`GET /api/chat/directory`): who a new chat can be with.
+class DirectoryPerson {
+  const DirectoryPerson(this.json);
+  final Map<String, dynamic> json;
+  String get userId => strOr(json, 'userId');
+  Map<String, dynamic> get user => mapOf(json, 'user') ?? const <String, dynamic>{};
+  String get name => strOr(user, 'name');
+  String? get jobTitle => strOf(user, 'jobTitle');
+  String? get avatarUrl => strOf(user, 'avatarUrl');
+}
+
+/// The forum view of one space (`GET /api/chat/spaces/{id}/topics`): its name and the topics the person reads, as chat rows.
+class SpaceTopics {
+  SpaceTopics(this.json);
+  final Map<String, dynamic> json;
+  Map<String, dynamic> get space => mapOf(json, 'space') ?? const <String, dynamic>{};
+  String get name => strOr(space, 'name');
+  String? get emoji => strOf(space, 'emoji');
+  late final List<ChatRow> rows = listOfMaps(json, 'rows').map(ChatRow.new).toList(growable: false);
+}
+
+/// One chat of the search answer: a topic, a private chat or a whole space.
+class ChatHit {
+  const ChatHit(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  /// TOPIC · DM · SPACE
+  String get kind => strOr(json, 'kind');
+  String get title => strOr(json, 'title');
+  String? get emoji => strOf(json, 'emoji');
+  String? get context => strOf(json, 'context');
+}
+
+/// One person of the search answer; [dmId] is the private chat already open with them.
+class PersonHit {
+  const PersonHit(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get name => strOr(json, 'name');
+  String? get avatarUrl => strOf(json, 'avatarUrl');
+  String? get jobTitle => strOf(json, 'jobTitle');
+  String? get dmId => strOf(json, 'dmId');
+}
+
+/// One message of the search answer: where it is, who wrote it, and the piece around the words.
+class MessageHit {
+  const MessageHit(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get conversationId => strOr(json, 'conversationId');
+  String get conversationTitle => strOr(json, 'conversationTitle');
+  String get authorName => strOr(json, 'authorName');
+  DateTime? get at => DateTime.tryParse(strOr(json, 'at'));
+  String get snippet => strOr(json, 'snippet');
+}
+
+/// `GET /api/search?scope=chat&q=`: the chats, the people and the messages that carry the words.
+class ChatSearchResult {
+  ChatSearchResult(this.json);
+  final Map<String, dynamic> json;
+  late final List<ChatHit> chats = listOfMaps(json, 'chats').map(ChatHit.new).toList(growable: false);
+  late final List<PersonHit> people = listOfMaps(json, 'people').map(PersonHit.new).toList(growable: false);
+  late final List<MessageHit> messages = listOfMaps(json, 'messages').map(MessageHit.new).toList(growable: false);
+  bool get isEmpty => chats.isEmpty && people.isEmpty && messages.isEmpty;
+}
+
+class PollOption {
+  const PollOption(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get text => strOr(json, 'text');
+  int get count => intOr(json, 'count');
+  int get percent => intOr(json, 'percent');
+  bool get mine => boolOf(json, 'mine');
+  /// A quiz: the right answer, there only once this person may know it.
+  bool? get correct => json['correct'] is bool ? json['correct'] as bool : null;
+}
+
+/// The poll a POLL message carries (the site decides what this person may see and do; the phone draws it).
+class Poll {
+  const Poll(this.json);
+  final Map<String, dynamic> json;
+  bool get multiple => boolOf(json, 'multiple');
+  bool get anonymous => boolOf(json, 'anonymous');
+  bool get closed => boolOf(json, 'closed');
+  int get voters => intOr(json, 'voters');
+  bool get canVote => boolOf(json, 'canVote');
+  bool get resultsHidden => boolOf(json, 'resultsHidden');
+  bool get noRevote => boolOf(json, 'noRevote');
+  List<PollOption> get options => listOfMaps(json, 'options').map(PollOption.new).toList(growable: false);
+  List<String> get mine => <String>[for (final o in options) if (o.mine) o.id];
+}
+
+class ChecklistItem {
+  const ChecklistItem(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get text => strOr(json, 'text');
+  bool get done => boolOf(json, 'done');
+}
+
+/// The checklist a CHECKLIST message carries (its title is the message body).
+class Checklist {
+  const Checklist(this.json);
+  final Map<String, dynamic> json;
+  List<ChecklistItem> get items => listOfMaps(json, 'items').map(ChecklistItem.new).toList(growable: false);
+  int get done => intOr(json, 'done');
+  int get total => intOr(json, 'total');
+  bool get canTick => boolOf(json, 'canTick');
 }

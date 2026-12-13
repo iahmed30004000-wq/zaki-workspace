@@ -1,6 +1,7 @@
 import '../i18n/i18n.dart';
 import '../net/api_result.dart';
 import '../net/workspace_api.dart';
+import 'json.dart';
 import 'chat_models.dart';
 import 'local_file.dart';
 
@@ -42,6 +43,89 @@ class ChatRepository {
       Err(:final failure) => Err<String>(failure),
     };
   }
+
+  /// My vote on a poll: the options I chose (none withdraws it). The answer is the whole message as I see it now.
+  Future<ApiResult<Message>> votePoll(String messageId, List<String> optionIds) async =>
+      _map(await api.sendJson('PUT', '/api/chat/messages/$messageId/poll/vote', body: <String, Object?>{'optionIds': optionIds}), Message.new);
+
+  /// Tick or untick one item of a checklist. The answer is the whole message as I see it now.
+  Future<ApiResult<Message>> tickItem(String messageId, String itemId, bool done) async =>
+      _map(await api.sendJson('PUT', '/api/chat/messages/$messageId/checklist/items/$itemId', body: <String, Object?>{'done': done}), Message.new);
+
+  /// Toggle my reaction (one emoji, twelve different at most per message). The answer says whether it is mine now.
+  Future<ApiResult<bool>> react(String messageId, String emoji) async {
+    final r = await api.sendJson('POST', '/api/chat/messages/$messageId/react', body: <String, Object?>{'emoji': emoji});
+    return switch (r) { Ok(:final value) => Ok<bool>(value['mine'] == true), Err(:final failure) => Err<bool>(failure) };
+  }
+
+  /// Pin or unpin a message (a participant of a private chat, a moderator elsewhere). The answer says whether it is pinned now.
+  Future<ApiResult<bool>> togglePin(String messageId) async {
+    final r = await api.sendJson('POST', '/api/chat/messages/$messageId/pin', body: <String, Object?>{});
+    return switch (r) { Ok(:final value) => Ok<bool>(value['pinned'] == true), Err(:final failure) => Err<bool>(failure) };
+  }
+
+  Future<ApiResult<void>> unpinAll(String conversationId) async => _void(await api.sendJson('DELETE', '/api/chat/conversations/$conversationId/pins'));
+
+  /// The chat list's search: chats, people and messages in ONE request (the site decides what the person may find).
+  Future<ApiResult<ChatSearchResult>> searchChats(String q) async => _map(await api.getJson('/api/search', query: <String, String>{'scope': 'chat', 'q': q}), ChatSearchResult.new);
+
+  /// The messages of ONE conversation that carry the words, newest first.
+  Future<ApiResult<List<MessageHit>>> searchConversation(String conversationId, String q) async =>
+      _map(await api.getJson('/api/chat/conversations/$conversationId/search', query: <String, String>{'q': q}), (json) => listOfMaps(json, 'hits').map(MessageHit.new).toList(growable: false));
+
+  /// The topics of one space (the forum view).
+  Future<ApiResult<SpaceTopics>> spaceTopics(String spaceId) async => _map(await api.getJson('/api/chat/spaces/$spaceId/topics'), SpaceTopics.new);
+
+  /// The colleagues a chat can be started with (the viewer left out, a guest is refused by the site).
+  Future<ApiResult<List<DirectoryPerson>>> directory() async => _map(await api.getJson('/api/chat/directory'), (json) => listOfMaps(json, 'people').map(DirectoryPerson.new).toList(growable: false));
+
+  /// A private chat with [userId] (opened when it exists) → its id.
+  Future<ApiResult<String>> startDm(String userId) async => _id(await api.sendJson('POST', '/api/chat/conversations', body: <String, Object?>{'kind': 'DM', 'userId': userId}));
+
+  /// A new group of [memberIds] (the creator is added by the site) → its id.
+  Future<ApiResult<String>> createGroup(String title, List<String> memberIds, {String? emoji}) async =>
+      _id(await api.sendJson('POST', '/api/chat/conversations', body: <String, Object?>{'kind': 'GROUP', 'title': title.trim(), 'memberIds': memberIds, if (emoji != null && emoji.isNotEmpty) 'emoji': emoji}));
+
+  /// My saved chat (made on first use) → its id.
+  Future<ApiResult<String>> openSaved() async => _id(await api.sendJson('POST', '/api/chat/dm', body: <String, Object?>{'saved': true}));
+
+  /// A private chat with [userId] (made when it is the first) → its id.
+  Future<ApiResult<String>> openDm(String userId) async => _id(await api.sendJson('POST', '/api/chat/dm', body: <String, Object?>{'userId': userId}));
+
+  ApiResult<String> _id(ApiResult<Map<String, dynamic>> r) => switch (r) {
+        Ok(:final value) when value['id'] is String => Ok<String>(value['id'] as String),
+        Ok() => Err<String>(ApiFailure(tr('appshell.net.unreadable'), key: 'PARSE')),
+        Err(:final failure) => Err<String>(failure),
+      };
+
+  /// Every place I may write in (the forward sheet's list).
+  Future<ApiResult<ForwardTargets>> forwardTargets() async => _map(await api.getJson('/api/chat/forward-targets'), ForwardTargets.new);
+
+  /// Forward a selection into several conversations: how many of them took it.
+  Future<ApiResult<BulkResult>> forwardMany(List<String> messageIds, List<String> targetIds, {bool withoutAuthor = false, String? comment}) async {
+    final r = await api.sendJson('POST', '/api/chat/messages/forward', body: <String, Object?>{
+      'messageIds': messageIds,
+      'targetIds': targetIds,
+      if (withoutAuthor) 'withoutAuthor': true,
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+    });
+    return _map(r, (json) {
+      final results = listOfMaps(json, 'results');
+      return BulkResult(ok: results.where((e) => e['ok'] == true).length, total: results.length);
+    });
+  }
+
+  /// Delete a selection (for everybody the person may, or [forMe] for the person only): how many went.
+  Future<ApiResult<BulkResult>> deleteMany(List<String> ids, {bool forMe = false}) async {
+    final r = await api.sendJson('POST', '/api/chat/messages/delete', body: <String, Object?>{'ids': ids, if (forMe) 'forMe': true});
+    return _map(r, (json) {
+      final results = listOfMaps(json, 'results');
+      return BulkResult(ok: results.where((e) => e['ok'] == true).length, total: results.length);
+    });
+  }
+
+  /// «احفظ بالصور المتحركة»: keeps the GIF of a message I can read.
+  Future<ApiResult<void>> saveGif(String attachmentId) async => _void(await api.sendJson('POST', '/api/chat/gifs', body: <String, Object?>{'attachmentId': attachmentId}));
 
   /// «صور متحركة»: MY kept GIFs and the ones I sent lately (`GET /api/chat/gifs`).
   Future<ApiResult<GifList>> gifs() async => _map(await api.getJson('/api/chat/gifs'), GifList.new);
