@@ -1205,6 +1205,27 @@ export const FLUTTER_KEYS: readonly string[] = [
   "analytics.statWorkspaces",
   "analytics.statProjects",
   "analytics.formulaNote",
+  // F6q requests
+  "workreq.title",
+  "workreq.tab.waiting",
+  "workreq.tab.mine",
+  "workreq.section.approvals",
+  "workreq.section.assignments",
+  "workreq.section.tickets",
+  "workreq.section.cards",
+  "workreq.section.sheets",
+  "workreq.section.approvals.mine",
+  "workreq.section.assignments.mine",
+  "workreq.section.tickets.mine",
+  "workreq.section.cards.mine",
+  "workreq.count",
+  "workreq.more",
+  "workreq.row.by",
+  "workreq.error.load",
+  "workreq.empty.waiting.title",
+  "workreq.empty.waiting.hint",
+  "workreq.empty.mine.title",
+  "workreq.empty.mine.hint",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */
