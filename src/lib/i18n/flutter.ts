@@ -1162,6 +1162,15 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.filter.read",
   "appshell.filter.unread",
   "okr.quarterly",
+  // F6n daily routine
+  "prod.title",
+  "prod.prevDay",
+  "prod.nextDay",
+  "prod.doneRatio",
+  "prod.assignedTo",
+  "prod.unassigned",
+  "prod.dup.archived",
+  "prod.done",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

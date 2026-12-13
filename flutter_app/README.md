@@ -277,6 +277,10 @@ Three more places of the site, all through doors the site already has (no new ro
 
 The strong filter (F6e) on the lists that did not have it yet: approvals, ideas (next to their status chips), documents, product sheets (by category, next to the site search), campaigns, goals and notifications. Same sheet, same «⚠️ الفلتر شغّال / 🔧 امسح الفلتر» line, same «no result» note. ⚠️ What is typed on approvals, documents and notifications is never kept on the phone (they can name people and deals); 🔧 only the choices are kept, the text is empty at the next opening.
 
+## What F6n is
+
+«الروتين اليومي» (`/production`, `GET /api/production`, `POST /api/production/checklist`): the company's today (the site names the day in the company's zone; the phone only steps it by the calendar) with each recurring job, who it is for, a tick that the site checks again, the day before and after, and the done ratio. The old log of a routine that became a recurring task is shown and cannot be ticked. Managing the routines (create, edit, delete, turn into a task) stays on the site. A person without the section, or an external partner, gets the site's «not here» note.
+
 ## Layout
 
 ```
