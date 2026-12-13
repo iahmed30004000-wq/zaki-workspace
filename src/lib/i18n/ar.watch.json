@@ -75,5 +75,8 @@
   "watch.e.no_guests": "الشركاء من برّا ما بينعزموا على جلسات المشاهدة.",
   "notif.type.watch_invite": "في حدا بدّه يتفرّج معك",
   "chatc.sys.watch_started": "بلّش {name} جلسة «نتفرّج سوا»",
-  "chatc.sys.watch_ended": "خلّص {name} جلسة «نتفرّج سوا»"
+  "chatc.sys.watch_ended": "خلّص {name} جلسة «نتفرّج سوا»",
+  "watch.phone.warn": "مشغّل الفيديو والريموت المشترك ما إلهم مكان عالجوال لسا.",
+  "watch.phone.fix": "ادخل على كلام الجلسة من هون، وافتح الفيديو من الموقع.",
+  "watch.error.load": "ما قدرنا نحمّل الجلسات"
 }

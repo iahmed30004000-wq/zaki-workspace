@@ -40,7 +40,7 @@ Future<Rigged> openApp(WidgetTester tester, {void Function(FakeF6bServer s)? set
   final server = FakeF6bServer(api);
   setUp?.call(server);
   final r = rig(api: api, kv: kv);
-  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.physicalSize = const Size(800, 4400);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));

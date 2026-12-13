@@ -1226,6 +1226,17 @@ export const FLUTTER_KEYS: readonly string[] = [
   "workreq.empty.waiting.hint",
   "workreq.empty.mine.title",
   "workreq.empty.mine.hint",
+  // F6r watch
+  "watch.title",
+  "watch.live",
+  "watch.past",
+  "watch.empty",
+  "watch.by",
+  "watch.people",
+  "watch.default_title",
+  "watch.phone.warn",
+  "watch.phone.fix",
+  "watch.error.load",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */
