@@ -1,0 +1,89 @@
+import '../chat/chat_models.dart';
+import '../chat/json.dart';
+import '../crm/crm_models.dart';
+import '../files/files_models.dart';
+import '../i18n/i18n.dart';
+import '../projects/projects_models.dart';
+import '../tickets/tickets_models.dart';
+import '../work/work_models.dart';
+import 'list_filter.dart';
+
+/// How each list answers the filter's questions. One place, so «search + state + person + date + space» means the same on every screen.
+
+DateTime? _day(String? s) => s == null ? null : DateTime.tryParse(s);
+
+List<FilterOption> _priorities() => <FilterOption>[for (final p in const <String>['URGENT', 'HIGH', 'NORMAL', 'LOW']) FilterOption('prio:$p', tr('priority.$p'))];
+
+final FilterSpec<WorkRow> tasksSpec = FilterSpec<WorkRow>(
+  key: 'tasks',
+  text: (r) => <String>[r.task.title, r.task.key, r.task.projectName, r.task.columnName, ...r.task.assigneeNames].join(' '),
+  stateOptions: <FilterOption>[FilterOption('open', tr('milestones.open')), FilterOption('done', tr('milestones.done')), ..._priorities()],
+  states: (r) => <String>{r.task.done ? 'done' : 'open', 'prio:${r.task.priority}'},
+  people: (r) {
+    final ids = listOfStrings(r.task.json, 'assigneeIds');
+    final names = r.task.assigneeNames;
+    return <FilterOption>[for (var i = 0; i < ids.length; i++) FilterOption(ids[i], i < names.length ? names[i] : ids[i])];
+  },
+  space: (r) {
+    final id = strOf(r.task.json, 'workspaceId');
+    return id == null ? null : FilterOption(id, strOr(r.task.json, 'spaceName', id));
+  },
+  date: (r) => _day(r.task.dueDate) ?? _day(strOf(r.task.json, 'createdAt')),
+);
+
+final FilterSpec<ProjectRow> projectsSpec = FilterSpec<ProjectRow>(
+  key: 'projects',
+  text: (p) => p.name,
+  stateOptions: <FilterOption>[for (final s in const <String>['PLANNING', 'ACTIVE', 'AT_RISK', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']) FilterOption(s, tr('enum.ProjectStatus.$s'))],
+  states: (p) => <String>{p.status},
+  date: (p) => _day(p.targetDate),
+);
+
+final FilterSpec<FileRow> filesSpec = FilterSpec<FileRow>(
+  key: 'files',
+  text: (f) => '${f.name} ${f.uploader}',
+  stateOptions: <FilterOption>[FilterOption('image', tr('appshell.filter.k_image')), FilterOption('video', tr('appshell.filter.k_video')), FilterOption('audio', tr('appshell.filter.k_audio')), FilterOption('other', tr('appshell.filter.k_other'))],
+  states: (f) => <String>{f.isImage ? 'image' : f.isVideo ? 'video' : f.isAudio ? 'audio' : 'other'},
+  people: (f) => f.uploaderId.isEmpty ? const <FilterOption>[] : <FilterOption>[FilterOption(f.uploaderId, f.uploader)],
+  date: (f) => f.createdAt,
+);
+
+final FilterSpec<TicketRow> ticketsSpec = FilterSpec<TicketRow>(
+  key: 'tickets',
+  text: (t) => '#${t.number} ${t.title} ${t.department ?? ''} ${t.assignee ?? ''}',
+  stateOptions: <FilterOption>[for (final s in const <String>['open', 'in_progress', 'resolved', 'closed']) FilterOption(s.toUpperCase(), tr('ticket.status_$s')), ..._priorities()],
+  states: (t) => <String>{t.status, 'prio:${t.priority}'},
+  people: (t) => t.assignee == null ? const <FilterOption>[] : <FilterOption>[FilterOption(t.assignee!, t.assignee!)],
+  space: (t) => t.department == null ? null : FilterOption(t.department!, t.department!),
+  spaceLabelKey: 'desk.department',
+  date: (t) => t.createdAt,
+);
+
+/// ⚠️ A customer is private data: the search text and the people of this list never reach the phone's kept copies (see `keepsQuery`).
+final FilterSpec<Customer> customersSpec = FilterSpec<Customer>(
+  key: 'crm-customers',
+  text: (c) => '${c.name} ${c.company ?? ''} ${c.phone ?? ''} ${c.email ?? ''}',
+);
+
+final FilterSpec<Opportunity> opportunitiesSpec = FilterSpec<Opportunity>(
+  key: 'crm-opps',
+  text: (o) => '${o.title} ${o.customerName}',
+  stateOptions: <FilterOption>[for (final s in const <String>['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST']) FilterOption(s, tr('crm.stage_${s.toLowerCase()}'))],
+  states: (o) => <String>{o.stage},
+);
+
+final FilterSpec<ChatRow> chatsSpec = FilterSpec<ChatRow>(
+  key: 'chats',
+  text: (r) => '${r.title} ${r.lastMessage?.authorName ?? ''}',
+  stateOptions: <FilterOption>[
+    FilterOption('unread', tr('chatui.folder.unread')),
+    FilterOption('mentions', tr('chatui.folder.mentions')),
+    FilterOption('dm', tr('chatui.folder.dm')),
+    FilterOption('spaces', tr('chatui.folder.spaces')),
+    FilterOption('topics', tr('chatui.folder.topics')),
+  ],
+  states: (r) => <String>{if (r.hasUnread) 'unread', if (r.mentionsUnread > 0) 'mentions', if (r.isPrivate) 'dm' else 'spaces', if (r.kind == 'TOPIC') 'topics'},
+  people: (r) => r.lastMessage == null || r.lastMessage!.authorName.isEmpty ? const <FilterOption>[] : <FilterOption>[FilterOption(r.lastMessage!.authorName, r.lastMessage!.authorName)],
+  space: (r) => r.space == null ? null : FilterOption(r.space!.id, r.space!.name),
+  date: (r) => _day(r.lastMessage?.at),
+);

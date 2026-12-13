@@ -4,10 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
+import '../projects_models.dart';
 import '../projects_state.dart';
 import 'projects_widgets.dart';
 
@@ -43,10 +48,12 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final state = ref.watch(projectsProvider);
     final c = ref.zk;
     final a = state.data;
+    final shown = a == null ? const <ProjectRow>[] : applyFilter(a.projects, ref.watch(filterProvider(projectsSpec.key)), projectsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('projects-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.projects'))),
       floatingActionButton: a != null && a.canCreate ? FloatingActionButton(key: const Key('project-new'), tooltip: tr('proj.new'), onPressed: _create, child: const Icon(Icons.add)) : null,
       body: Column(children: <Widget>[
+        if (a != null && a.spaceId != null && a.projects.isNotEmpty) FilterBar<ProjectRow>(spec: projectsSpec, items: a.projects),
         if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
         Expanded(
           child: state.closed
@@ -59,6 +66,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('proj.noWorkspaces'), hint: tr('proj.noWorkspacesHint')))])
                           : a.projects.isEmpty && a.inboxes.isEmpty
                               ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('proj.emptyTitle'), hint: tr('proj.emptyHint')))])
+                              : shown.isEmpty && a.inboxes.isEmpty
+                              ? const FilterNoResult(filterKey: 'projects')
                               : ListView(key: const Key('projects-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
                                   if (a.spaceName != null) Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(a.spaceName!, style: TextStyle(fontSize: 13, color: c.fgMuted))),
                                   for (final p in a.inboxes)
@@ -70,7 +79,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                       trailing: Icon(Icons.push_pin, size: 14, color: c.fgMuted),
                                       onTap: () => context.push('/project/${p.id}'),
                                     ),
-                                  for (final p in a.projects)
+                                  for (final p in shown)
                                     ListRow(
                                       key: Key('project-${p.id}'),
                                       title: p.name,

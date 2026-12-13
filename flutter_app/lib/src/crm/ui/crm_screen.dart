@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
 import '../../theme/palettes.g.dart';
@@ -88,14 +92,20 @@ class _CustomersList extends ConsumerWidget {
     final items = state.data;
     if (state.closed) return CenterNote(tr('section.view_denied'));
     if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(customersProvider.notifier).refresh()) : CenterNote(tr('chath.loading'));
-    return RefreshIndicator(
+    final shown = applyFilter(items, ref.watch(filterProvider(customersSpec.key)), customersSpec);
+    return Column(children: <Widget>[
+      if (items.isNotEmpty) FilterBar<Customer>(spec: customersSpec, items: items),
+      Expanded(child: RefreshIndicator(
       onRefresh: () => ref.read(customersProvider.notifier).refresh(),
       child: items.isEmpty
           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('crm.emptyCustomers')))])
+          : shown.isEmpty
+          ? const FilterNoResult(filterKey: 'crm-customers')
           : ListView(key: const Key('customers-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-              for (final cu in items) ListRow(key: Key('customer-${cu.id}'), title: cu.name, sub: <String>[if (cu.company != null) cu.company!, if (cu.phone != null) cu.phone!].join(' · '), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/customer/${cu.id}')),
+              for (final cu in shown) ListRow(key: Key('customer-${cu.id}'), title: cu.name, sub: <String>[if (cu.company != null) cu.company!, if (cu.phone != null) cu.phone!].join(' · '), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/customer/${cu.id}')),
             ]),
-    );
+    )),
+    ]);
   }
 }
 
@@ -109,12 +119,17 @@ class _OpportunitiesList extends ConsumerWidget {
     if (state.closed) return CenterNote(tr('section.view_denied'));
     if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(opportunitiesProvider.notifier).refresh()) : CenterNote(tr('chath.loading'));
     final c = ref.zk;
-    return RefreshIndicator(
+    final shown = applyFilter(items, ref.watch(filterProvider(opportunitiesSpec.key)), opportunitiesSpec);
+    return Column(children: <Widget>[
+      if (items.isNotEmpty) FilterBar<Opportunity>(spec: opportunitiesSpec, items: items),
+      Expanded(child: RefreshIndicator(
       onRefresh: () => ref.read(opportunitiesProvider.notifier).refresh(),
       child: items.isEmpty
           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('crm.emptyOpportunities')))])
+          : shown.isEmpty
+          ? const FilterNoResult(filterKey: 'crm-opps')
           : ListView(key: const Key('opportunities-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-              for (final o in items)
+              for (final o in shown)
                 ListRow(
                   key: Key('opp-${o.id}'),
                   title: o.title,
@@ -128,6 +143,7 @@ class _OpportunitiesList extends ConsumerWidget {
                   },
                 ),
             ]),
-    );
+    )),
+    ]);
   }
 }

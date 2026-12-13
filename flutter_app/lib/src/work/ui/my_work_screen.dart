@@ -4,8 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
+import '../work_models.dart';
 import '../work_state.dart';
 import '../work_text.dart';
 import 'work_widgets.dart';
@@ -43,6 +48,9 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
     final answer = state.answer;
     final failure = state.failure;
     final loaded = state.loaded.contains(state.tab);
+    final filter = ref.watch(filterProvider(tasksSpec.key));
+    final all = answer?.rows ?? const <WorkRow>[];
+    final shown = applyFilter(all, filter, tasksSpec);
     return Scaffold(
       appBar: AppBar(title: Text(tr('mywork.title'))),
       body: Column(children: <Widget>[
@@ -66,6 +74,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
             ]),
           ),
         ),
+        if (answer != null) FilterBar<WorkRow>(spec: tasksSpec, items: all),
         if (failure != null && failure.offline && answer != null) QuietBar(failure.message),
         Expanded(
           child: state.closed
@@ -76,14 +85,16 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
                       ? FailedNote(title: tr('mytasks.error.load'), failure: failure!, onRetry: () => ref.read(myWorkProvider.notifier).refresh())
                       : RefreshIndicator(
                           onRefresh: () => ref.read(myWorkProvider.notifier).refresh(),
-                          child: answer.rows.isEmpty
+                          child: shown.isEmpty && all.isNotEmpty
+                              ? const FilterNoResult(filterKey: 'tasks')
+                              : shown.isEmpty
                               ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 300, child: CenterNote(tr('mytasks.empty.title'), hint: tr('mywork.empty')))])
                               : ListView.builder(
                                   key: const Key('mywork-rows'),
                                   physics: const AlwaysScrollableScrollPhysics(),
-                                  itemCount: answer.rows.length,
+                                  itemCount: shown.length,
                                   itemBuilder: (context, i) {
-                                    final row = answer.rows[i];
+                                    final row = shown[i];
                                     final t = row.task;
                                     final due = t.done ? null : dueChipOf(t.dueDate);
                                     return TaskTile(

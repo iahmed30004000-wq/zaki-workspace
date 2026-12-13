@@ -190,6 +190,21 @@ Two read-only sections from «المزيد», through the site's own doors; no n
 
 - Editing, approving or asking the supervisor on a sheet; pictures of a sheet; creating or editing a campaign and its items, and its status steps: the site's own screens for now.
 
+## What F7 is (the strong filter)
+
+One filter for every list — chats, tasks, tickets, projects, files and customers — `lib/src/filters/`:
+
+- `list_filter.dart`: `ListFilter` (search text, states, people, spaces, a date), `FilterSpec<T>` (how a list answers the questions), and one pure `applyFilter` with Arabic folding (alef/ya/ha forms, diacritics). Choices of one kind are «any of», and every kind that is set must hold. A date is a fixed range or a preset («اليوم / آخر 7 أيام / آخر 30 يوم») kept as its NAME, so a filter saved yesterday still means the last 7 days of today.
+- `filter_state.dart`: the filter of each list is kept between openings in the phone's kept copies (`filter:<list>`).
+- `filter_bar.dart`: the search box, the «فلتر» button with the number of choices on it, the sheet, and — while a choice hides things — the line «⚠️ … 🔧 …» with «امسح الفلتر». A list that the filter empties says so and clears.
+- `list_specs.dart`: one place where each list says what its state, person, space and date are.
+
+⚠️ What a person types may be a name from a private chat or a customer. 🔧 For chats and customers only the CHOICES are kept; the text is never written to the phone (`keepsQuery`, proven by a test).
+
+### Not in F7 (and why)
+
+The chat list keeps its own search box in the bar (it also asks the site); the filter adds the button and the choices next to its tabs. Customers have no state, person, space or date of their own, so their filter is the search. The weekly/monthly «last N days» filter uses the phone's calendar day.
+
 ## Layout
 
 ```

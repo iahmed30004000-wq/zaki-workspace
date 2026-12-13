@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../net/api_result.dart';
 import '../../theme/zk_theme.dart';
@@ -83,7 +87,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final state = ref.watch(chatListProvider);
     final tabs = tabsOf(state.folders, state.rows);
     final tab = tabs.contains(_tab) ? _tab : ListTab.all;
-    final rows = searchRows(ChatFilter.of(state.rows, tab), _query);
+    final byTab = ChatFilter.of(state.rows, tab);
+    final rows = searchRows(applyFilter(byTab, ref.watch(filterProvider(chatsSpec.key)), chatsSpec), _query);
     final pendingOut = ref.watch(outboxProvider);
     final searchQuery = _query.trim();
     return Scaffold(
@@ -117,6 +122,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       body: Column(
         children: <Widget>[
           _Tabs(tabs: tabs, current: tab, rows: state.rows, onPick: (t) => setState(() => _tab = t)),
+          if (state.loaded && state.rows.isNotEmpty) FilterBar<ChatRow>(spec: chatsSpec, items: byTab, search: false),
           if (state.failure != null && state.failure!.offline) _QuietBar(text: state.failure!.message, color: c.surface2, fg: c.fgMuted),
           if (pendingOut.isNotEmpty) _OutboxBar(items: pendingOut),
           Expanded(
