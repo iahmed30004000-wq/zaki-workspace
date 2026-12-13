@@ -111,6 +111,9 @@ void main() {
       expect(api.calls, contains('password:temp>Abcdefg1'));
       expect(find.text(tr('onboarding.notice_title')), findsOneWidget);
       expect(find.text(tr('onboarding.step', {'current': 1, 'total': 1})), findsOneWidget);
+      // the notice is long: under the door's logo and name its button is below the fold, and the person scrolls to it
+      await tester.ensureVisible(find.byType(FilledButton));
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(api.calls, contains('notice'));

@@ -104,7 +104,7 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     expect(worst, "the largest jump across the old outline").toBeLessThan(14);
   });
 
-  it("the script writes the web icons, the favicon, the Apple icon and the five launcher icons of the Flutter app", () => {
+  it("the script writes the web icons, the favicon, the Apple icon, the five launcher icons of the Flutter app and the logo inside it", () => {
     expect(OUTPUTS.map((o) => `${o.file}:${o.size}:${o.kind}`).sort()).toEqual(
       [
         "public/icons/icon-192.png:192:any",
@@ -117,6 +117,7 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
         "flutter_app/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png:96:launcher",
         "flutter_app/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png:144:launcher",
         "flutter_app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png:192:launcher",
+        "flutter_app/assets/brand/logo-192.png:192:any",
       ].sort(),
     );
     expect(script!.BACKGROUND).toMatch(/^#[0-9A-Fa-f]{6}$/);

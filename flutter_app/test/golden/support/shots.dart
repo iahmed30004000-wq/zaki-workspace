@@ -34,3 +34,16 @@ void asPhone(WidgetTester tester, {Size size = phoneSize}) {
 Future<void> shot(WidgetTester tester, String name, {Finder? of}) async {
   await expectLater(of ?? find.byType(WidgetsApp).first, matchesGoldenFile('goldens/$name.png'));
 }
+
+/// The pictures of the app's own assets on screen (the door's logo) are decoded off the test's clock: decode every one before a picture is taken, or
+/// the picture has a hole where the logo is. A picture from the network is left alone (a test has none).
+Future<void> settleAssetImages(WidgetTester tester) async {
+  final elements = find.byType(Image).evaluate().where((e) => (e.widget as Image).image is AssetBundleImageProvider).toList();
+  if (elements.isEmpty) return;
+  await tester.runAsync(() async {
+    for (final e in elements) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pump();
+}

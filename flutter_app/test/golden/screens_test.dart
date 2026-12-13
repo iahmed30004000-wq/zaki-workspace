@@ -14,7 +14,15 @@ void main() {
     group('[$theme]', () {
       screenTest('sign-in', (tester) async {
         await openTour(tester, theme: theme, signedIn: false);
+        await settleAssetImages(tester);
         await shot(tester, '$theme/sign_in');
+      });
+
+      screenTest('the onboarding: a new person changes the temporary password, on the door in their theme', (tester) async {
+        await openTour(tester, theme: theme, onboarding: true);
+        await settleAssetImages(tester);
+        expect(find.byKey(const Key('onboarding-step')), findsOneWidget);
+        await shot(tester, '$theme/onboarding');
       });
 
       screenTest('the chat list', (tester) async {

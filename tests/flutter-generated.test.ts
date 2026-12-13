@@ -7,6 +7,7 @@ import { FLUTTER_KEYS, FLUTTER_STRINGS_FILE, dartString, renderFlutterStrings } 
 import { FLUTTER_PALETTES_FILE, parseCardShadow, renderFlutterPalettes } from "@/lib/themes/flutter";
 import { COLOR_TOKENS, FX_COLORS, PALETTES } from "@/lib/themes/palettes";
 import { THEME_KEYS } from "@/lib/themes/registry";
+import { PATTERN } from "@/lib/themes/decor";
 import { MERIDIEM_AM, MERIDIEM_PM, MONTHS, WEEKDAYS_LONG, WEEKDAYS_SHORT } from "@/lib/calendar-names";
 import { fmtDMY, fmtLongDate, fmtTime12, monthName, weekdayLong, weekdayName } from "@/lib/format";
 
@@ -45,6 +46,19 @@ describe("the generated Dart files are the site's", () => {
       const layers = parseCardShadow(PALETTES[key].style["shadow-card"]);
       expect(layers.length).toBeGreaterThan(0);
       for (const l of layers) expect(own).toContain(`ZkShadow(color: Color(${l.color})`);
+    }
+  });
+  it("the door of the phone wears the site's stars: «ليل» and «نهار» carry their PATTERN's ink and tile, every other theme none", () => {
+    const dart = read(FLUTTER_PALETTES_FILE);
+    const patterns = PATTERN as Record<string, { ink: number; tile: number } | undefined>;
+    expect(Object.keys(patterns).sort()).toEqual(["day", "night"]);
+    for (const key of THEME_KEYS) {
+      const block = dart.slice(dart.indexOf(`key: '${key}'`));
+      const end = block.indexOf("  ),\n  ZkTheme(");
+      const own = end === -1 ? block : block.slice(0, end);
+      const p = patterns[key];
+      const num = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
+      expect(own, key).toContain(p ? `stars: ZkStars(ink: ${num(p.ink)}, tile: ${num(p.tile)}),` : "stars: null,");
     }
   });
   it("a card shadow is read layer by layer, with its colour's alpha, and a shape the phone cannot draw stops the generator", () => {

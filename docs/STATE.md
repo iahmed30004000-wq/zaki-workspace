@@ -17,7 +17,7 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 
 | Phase | State |
 |---|---|
-| F0 foundation | built (sign-in, onboarding, theme, RTL, fonts, lock, crash reports) |
+| F0 foundation | built (sign-in, onboarding, theme, RTL, fonts, lock, crash reports). The sign-in and the onboarding are on the site's door since 2026-12-13: the logo, the stars of «ليل», the form on a card of glass (`docs/flutter/REVIEW.md`, step 6). |
 | F0b the Android pieces (live line service, notifications while the app is closed, call ring, boot/decline receivers) | **not built.** ⚠️ Android host code that only a real phone can prove; without it the phone gets nothing while the app is closed. 🔧 Built with a phone at hand, together with F5; until then the Kotlin app keeps doing this beside the new one. |
 | F1a–F1c chat | built (list, folders, send/receive, outbox, menus, reactions, forward, pins, groups, topics, bots, search); a chat upload resumes only per file (see below) |
 | F2 today and tasks | built |

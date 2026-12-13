@@ -1,29 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n/i18n.dart';
+import '../theme/palettes.g.dart';
+import '../theme/zk_theme.dart';
 
-/// The width of a form on any screen: it never stretches across a tablet.
-const double formWidth = 420;
-
-class AuthColumn extends StatelessWidget {
-  const AuthColumn({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: formWidth),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-              ),
-            ),
-          ),
-        ),
-      );
-}
+/// The title of a door's card (the site's `h1 text-xl font-semibold`): the theme's title face (Reem Kufi where the theme wears it), with the site's
+/// wider word gap for titles — Reem Kufi's own space is so narrow that a title runs its words together.
+TextStyle doorTitle(BuildContext context, ZkColors c) =>
+    Theme.of(context).textTheme.headlineSmall!.copyWith(fontSize: 20, height: 1.4, fontWeight: FontWeight.w600, wordSpacing: 20 * 0.18, color: c.fg);
 
 class PasswordField extends StatelessWidget {
   const PasswordField({
@@ -85,13 +70,28 @@ class PrimaryButton extends StatelessWidget {
       );
 }
 
-class ErrorLine extends StatelessWidget {
+/// Why a step was refused: a solid note (`surface-2`, the danger colour on it) under the fields. Solid, not glass: the danger colour was measured on the
+/// theme's surfaces, not on glass (docs/flutter/GLASS.md). A reader hears it the moment it appears.
+class ErrorLine extends ConsumerWidget {
   const ErrorLine(this.text, {super.key});
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text(text, key: const Key('error-line'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: DecoratedBox(
+          key: const Key('error-note'),
+          decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(10)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text(text, key: const Key('error-line'), style: TextStyle(color: c.danger)),
+          ),
+        ),
+      ),
+    );
+  }
 }

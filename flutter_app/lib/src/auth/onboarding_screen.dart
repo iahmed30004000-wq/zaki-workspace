@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n/i18n.dart';
 import '../net/api_result.dart';
+import '../theme/door.dart';
+import '../theme/zk_theme.dart';
 import 'auth_widgets.dart';
 import 'password_rule.dart';
 import 'session.dart';
@@ -68,17 +70,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final owesPassword = me?.mustChangePassword == true;
     final total = (owesPassword ? 1 : 0) + (me?.transparencyPending == true ? 1 : 0);
     final theme = Theme.of(context);
-    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final step = Text(tr('onboarding.step', {'current': owesPassword ? 1 : total, 'total': total}), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary));
-    return AuthColumn(
+    final c = ref.zk;
+    final muted = TextStyle(fontSize: 14, height: 1.7, color: c.fgMuted);
+    final heading = TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.fg);
+    // the site's step line is `text-xs text-fg-muted`: on the card's glass the accent would not keep 4.5:1 (test/door_test.dart)
+    final step = Text(tr('onboarding.step', {'current': owesPassword ? 1 : total, 'total': total}), key: const Key('onboarding-step'), style: TextStyle(fontSize: 12, color: c.fgMuted));
+    return Door(
+      width: DoorLook.wide,
       children: <Widget>[
-        Text(tr('onboarding.welcome', {'name': me?.name ?? ''}), style: theme.textTheme.headlineMedium),
+        Text(tr('onboarding.welcome', {'name': me?.name ?? ''}), key: const Key('door-title'), style: doorTitle(context, c)),
         const SizedBox(height: 4),
         Text(tr(total > 1 ? 'onboarding.intro_two' : 'onboarding.intro_one'), style: muted),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         if (owesPassword) ...<Widget>[
           step,
-          Text(tr('onboarding.password_title'), style: theme.textTheme.titleLarge),
+          const SizedBox(height: 12),
+          Text(tr('onboarding.password_title'), style: heading),
           Text(tr('onboarding.password_hint'), style: muted),
           const SizedBox(height: 12),
           PasswordField(fieldKey: const Key('current'), controller: _current, label: tr('onboarding.current_password'), shown: _shown, onToggle: () => setState(() => _shown = !_shown)),
@@ -97,7 +104,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ] else ...<Widget>[
           step,
-          Text(tr('onboarding.notice_title'), style: theme.textTheme.titleLarge),
+          const SizedBox(height: 12),
+          Text(tr('onboarding.notice_title'), style: heading),
           const SizedBox(height: 8),
           for (final line in <String>[tr('onboarding.notice_intro'), '• ${tr('onboarding.notice_kept')}', '• ${tr('onboarding.notice_work')}', tr('onboarding.notice_record')])
             Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(line, style: theme.textTheme.bodyLarge)),

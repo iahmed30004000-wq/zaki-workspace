@@ -13,6 +13,7 @@
  *   src/app/apple-icon.png              180x180  the iPhone home screen (iOS rounds the corners)
  *   src/app/icon.png                    512x512  the favicon of the tab (Next links it)
  *   flutter_app/.../mipmap-*\/ic_launcher.png      the launcher icon of the Flutter app, five densities
+ *   flutter_app/assets/brand/logo-192.png 192x192  the logo inside the Flutter app (its sign-in door draws it at 56)
  *
  * "Maskable": Android may cut an icon to a circle, a squircle or a rounded square. Everything that matters
  * must lie inside the SAFE ZONE, a circle of 80% of the icon's width in the middle (radius 40% of the size).
@@ -55,6 +56,7 @@ export const OUTPUTS = [
   { file: `${ANDROID_RES}/mipmap-xhdpi/ic_launcher.png`, size: 96, kind: "launcher" },
   { file: `${ANDROID_RES}/mipmap-xxhdpi/ic_launcher.png`, size: 144, kind: "launcher" },
   { file: `${ANDROID_RES}/mipmap-xxxhdpi/ic_launcher.png`, size: 192, kind: "launcher" },
+  { file: "flutter_app/assets/brand/logo-192.png", size: 192, kind: "any" },
 ];
 
 /** The logo as raw RGB at its own size, with the farthest distance of its drawing from the centre (a fraction of the size). */

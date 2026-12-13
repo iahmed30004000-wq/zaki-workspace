@@ -70,6 +70,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   top; at the bottom each control its own round `GlassButton` of 56, the accent when on (the microphone, the camera, the loudspeaker), and «اطلع»
   64 in the danger tone; the host's «إنهاء للكل» a pill in the danger tone. A notice there is solid `surface-2`, never glass: its warning colour was
   not measured on glass.
+- The door (`door.dart`): the sign-in's and the onboarding's form on ONE clear `Glass` card (radius 16, padding 20) over the theme's stars. Only
+  the text and the quiet text are written on it — the labels stay quiet when a field is focused — and a refusal is a solid `surface-2` note.
 - The ring (`call_ring_view.dart`): a private call is a solid `surface` page (the caller's picture with two soft rings in `ok`, the words, then
   «رفض» in the danger tone and «ردّ» in the ok tone as 72 round `GlassButton`s with their word under them); any other call is a clear `Glass` card
   at the top, 12 from the sides and at most 448 wide, with the same two buttons at 44. The two tones keep 3:1 for their icons in all eight themes.
