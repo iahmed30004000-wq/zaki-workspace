@@ -11,9 +11,10 @@ import '../chat_state.dart';
 import 'avatar.dart';
 
 /// «رسالة جديدة» and «مجموعة جديدة» (F1c): the people of the chat directory, one tap opens a private chat; «مجموعة جديدة» picks several, asks for a name and creates the group.
-/// Pops with the id of the conversation to open, or null.
+/// Pops with the id of the conversation to open, or null. Over the whole app, above the bar (see `showFilterSheet`).
 Future<String?> showNewChatSheet(BuildContext context) => showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => const NewChatSheet(),

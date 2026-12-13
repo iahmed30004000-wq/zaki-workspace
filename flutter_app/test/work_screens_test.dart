@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,7 +132,7 @@ void main() {
       expect(iconOf('nav-chat').color, c.fgMuted);
     });
 
-    testWidgets('a sheet of the four places is never under the bar: the bar steps aside while it is open, keeps its room, and comes back', (tester) async {
+    testWidgets('a sheet of the four places is never under the bar: it opens over the whole app, measured against the screen, and the bar is back after', (tester) async {
       final app = await openApp(tester, setUp: (w) => w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]));
       final bar = find.byKey(const Key('nav-bar'));
       final room = tester.getRect(bar);
@@ -141,8 +143,10 @@ void main() {
       await tester.tap(find.byKey(const Key('new-chat')));
       await tester.pumpAndSettle();
       expect(bar.hitTestable(), findsNothing, reason: 'the bar does not catch the taps meant for the sheet');
-      expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isFalse, reason: 'and it is not drawn over the sheet');
-      expect(tester.getRect(bar), room, reason: 'its room is kept: nothing behind the sheet moves');
+      // the review of step 7a: on the places' own navigator a sheet was measured against the bar it hid, and kept its room as an empty band at its foot
+      // (read on the sheet itself: inside it a SafeArea has already taken the padding it was given)
+      expect(MediaQuery.paddingOf(tester.element(find.byType(BottomSheet))).bottom, 0, reason: 'no room of the bar inside the sheet');
+      expect(tester.getRect(bar), room, reason: 'nothing behind the sheet moves');
       await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
       expect(bar.hitTestable(), findsOneWidget, reason: 'the sheet is gone: the bar is back');
@@ -152,10 +156,27 @@ void main() {
       await go(tester, 'nav-tasks');
       await tapKey(tester, 'filter-button-tasks');
       expect(bar.hitTestable(), findsNothing);
+      expect(MediaQuery.paddingOf(tester.element(find.byType(BottomSheet))).bottom, 0, reason: 'no room of the bar inside the sheet');
       await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
       expect(bar.hitTestable(), findsOneWidget);
       expect(app.api.calls, contains('GET /api/my-work'), reason: 'the filter came from the screen that was read');
+    });
+
+    testWidgets('a popup that still opens on the places\' own navigator (a menu, a dialog): the bar steps aside, keeps its room, and comes back', (tester) async {
+      await openApp(tester);
+      final bar = find.byKey(const Key('nav-bar'));
+      final room = tester.getRect(bar);
+      unawaited(showDialog<void>(context: tester.element(find.byKey(const Key('new-chat'))), useRootNavigator: false, builder: (_) => const AlertDialog(content: SizedBox(key: Key('places-popup'), height: 40))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('places-popup')), findsOneWidget);
+      expect(bar.hitTestable(), findsNothing);
+      expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isFalse, reason: 'not drawn over the popup');
+      expect(tester.getRect(bar), room, reason: 'its room is kept: nothing behind moves');
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isTrue);
+      expect(bar.hitTestable(), findsOneWidget);
     });
 
     testWidgets('more than nine chats waiting: the chat says «9+», as the Kotlin app', (tester) async {

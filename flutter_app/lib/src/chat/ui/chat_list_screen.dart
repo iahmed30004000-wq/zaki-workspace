@@ -291,8 +291,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final pin = row.pinnedByMe;
     final archived = row.archivedByMe;
     final read = row.hasUnread;
+    // over the whole app, above the bar (see `showFilterSheet`)
     final result = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
           ListTile(key: const Key('row-pin'), leading: Icon(pin ? Icons.push_pin_outlined : Icons.push_pin), title: Text(tr(pin ? 'chatui.menu.unpin' : 'chatui.menu.pin')), onTap: () => Navigator.of(ctx).pop('pin')),
@@ -317,6 +319,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       case 'mute':
         final preset = await showModalBottomSheet<MutePreset>(
           context: context,
+          useRootNavigator: true,
           builder: (ctx) => SafeArea(
             child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
               for (final p in mutePresets) ListTile(key: Key('mute-${p.key}'), title: Text(tr(p.labelKey)), onTap: () => Navigator.of(ctx).pop(p)),

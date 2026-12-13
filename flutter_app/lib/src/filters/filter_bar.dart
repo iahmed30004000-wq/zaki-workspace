@@ -83,9 +83,12 @@ class _FilterBarState<T> extends ConsumerState<FilterBar<T>> {
   }
 }
 
-/// The sheet of a list's filter: its states, people, space and dates, offering only what the list really holds.
+/// The sheet of a list's filter: its states, people, space and dates, offering only what the list really holds. It opens over the whole app (the root
+/// navigator): from one of the four places under the bar, a sheet on their own navigator was measured against the bar it hid, and kept its room as
+/// an empty band at its foot (the review of step 7a).
 Future<void> showFilterSheet<T>(BuildContext context, FilterSpec<T> spec, List<T> items) => showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => _FilterSheet<T>(spec: spec, items: items),

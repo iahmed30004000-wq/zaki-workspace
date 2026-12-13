@@ -63,6 +63,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   Future<void> _newTask(QuickAdd quick) async {
     final landed = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => QuickAddSheet(quick: quick),
