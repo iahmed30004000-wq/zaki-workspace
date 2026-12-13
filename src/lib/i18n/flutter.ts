@@ -1125,6 +1125,15 @@ export const FLUTTER_KEYS: readonly string[] = [
   "guide.search.empty",
   "guide.subtitle",
   "guide.title",
+  // F6k last seen
+  "settingsMe.p.lastseen.title",
+  "lastSeen.hide.title",
+  "lastSeen.hide.hint",
+  "lastSeen.hide.warning",
+  "lastSeen.hide.fix",
+  "lastSeen.hide.saved",
+  "lastSeen.hide.failed",
+  "lastSeen.e.invalid",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

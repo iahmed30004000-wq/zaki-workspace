@@ -37,7 +37,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(Future<void>.microtask(() => ref.read(sessionsProvider.notifier).refresh()));
+    unawaited(Future<void>.microtask(() {
+      ref.read(sessionsProvider.notifier).refresh();
+      ref.read(lastSeenProvider.notifier).refresh();
+    }));
   }
 
   @override
@@ -106,6 +109,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (mounted && !out.ok) toast(context, tr('settingsMe.v.everywhere.failed'));
   }
 
+  Future<void> _setHide(bool v) async {
+    final out = await ref.read(lastSeenProvider.notifier).set(v);
+    if (!mounted) return;
+    if (out.failure != null) {
+      toastFailure(context, out.failure!);
+    } else {
+      toast(context, tr('lastSeen.hide.saved'));
+    }
+  }
+
   String _when(DateTime? t) => t == null ? '' : fmtListTime(t.toLocal());
 
   @override
@@ -138,6 +151,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(key: const Key('pw-save'), onPressed: _busy ? null : _savePassword, child: Text(tr('common.save')))),
               ]),
             ),
+          if (ref.watch(lastSeenProvider).data != null && !ref.watch(lastSeenProvider).closed) ...<Widget>[
+            SectionHeading(tr('settingsMe.p.lastseen.title')),
+            SwitchListTile(key: const Key('last-seen-hide'), value: ref.watch(lastSeenProvider).data!, title: Text(tr('lastSeen.hide.title')), subtitle: Text(tr('lastSeen.hide.hint')), onChanged: _setHide),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(tr('lastSeen.hide.warning'), key: const Key('last-seen-warning'), style: TextStyle(fontSize: 12, color: c.warn)), Text(tr('lastSeen.hide.fix'), key: const Key('last-seen-fix'), style: TextStyle(fontSize: 12, color: c.fgMuted))])),
+          ],
           SectionHeading(tr('settingsMe.v.sessions')),
           Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('settingsMe.v.sessions.hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
           if (sessions.closed)
