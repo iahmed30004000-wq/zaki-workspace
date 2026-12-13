@@ -27,3 +27,15 @@
 ### F1b — recording a round video message
 
 - Needs a camera preview plugin and a real camera; it cannot be proven in CI. Playing a round video is built. 🔧 Built in F0b/F5 together with the other camera work, once a phone is at hand.
+
+### Sections of the site the phone app does not have, and why (not built on purpose)
+
+None of these needs a new server route or a migration to be built later; each waits for a decision or for a real phone, so they are listed rather than guessed.
+
+- **Archive («الأرشيف») and silent oversight** — reads every private topic and DM with no trace. ⚠️ A phone that is lost would carry that reach. 🔧 Ahmad decides if the phone gets it at all; if yes, behind the fingerprint lock only.
+- **Owner's assistant and the owner's board** — hold the owner's own AI key and company-wide figures. ⚠️ Same risk as above. 🔧 Ahmad's word; the key stays write-only on the site.
+- **Automation, Telegram and integrations** — they carry integration secrets and the owner's switches. ⚠️ A secret on a phone is a secret that can be lost. 🔧 They stay on the site until Ahmad says otherwise.
+- **Manufacturing stock and cost** («مخزون التصنيع») — cost data under `manufacturing.cost`. ⚠️ A phone screen would need the same cutting of prices as the site, proven again. 🔧 Ahmad decides; the daily routine («الروتين اليومي») is built.
+- **Structure and member management** (creating people, ranks, capabilities, suspending, offboarding) — a mistake here locks people out or hands out reach. 🔧 Stays on the site; the phone shows people (read only).
+- **Calls (F5)** and the **round video message** — need a microphone, a camera and a real phone to prove; «مش مفحوص على جوال حقيقي» cannot be changed by CI.
+- **F7 — replacing the Kotlin app** and the **signed release** — Ahmad's word only. The Kotlin app in `android/` stays untouched.
