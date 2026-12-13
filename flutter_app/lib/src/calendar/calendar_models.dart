@@ -18,6 +18,9 @@ class CalendarAnswer {
 
   String get month => strOr(json, 'month');
   String get todayIso => strOr(json, 'todayIso');
+
+  /// The company's time zone (IANA name): the day of a task is cut in it.
+  String? get timeZone => strOf(json, 'timeZone');
   String? get spaceName => strOf(mapOf(json, 'space') ?? const <String, dynamic>{}, 'name');
   bool get hasSpace => mapOf(json, 'space') != null;
   bool get mine => boolOf(json, 'mine');

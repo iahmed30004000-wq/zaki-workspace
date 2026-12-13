@@ -1,3 +1,4 @@
+import '../i18n/company_day.dart';
 import 'calendar_models.dart';
 
 /// The month grid, pure: Sunday first, like the site's grid (`calendar-grid.tsx`). A cell is a day number or null (a blank before the 1st / after the last).
@@ -34,14 +35,13 @@ class CalendarLogic {
   /// "YYYY-MM-DD" of a day of [ym].
   static String dayKey(String ym, int day) => '$ym-${day.toString().padLeft(2, '0')}';
 
-  /// The tasks by day ("YYYY-MM-DD"). The day is cut in the phone's own zone (the company's zone is the same one for the team that carries the phone).
-  static Map<String, List<CalendarTask>> byDay(List<CalendarTask> tasks) {
+  /// The tasks by day ("YYYY-MM-DD"). The day is cut in the COMPANY's time zone, as the site's grid does, never the phone's.
+  static Map<String, List<CalendarTask>> byDay(List<CalendarTask> tasks, {String? zone}) {
     final out = <String, List<CalendarTask>>{};
     for (final t in tasks) {
       final d = t.due;
       if (d == null) continue;
-      final key = '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      (out[key] ??= <CalendarTask>[]).add(t);
+      (out[dayInCompanyZone(d, zone)] ??= <CalendarTask>[]).add(t);
     }
     return out;
   }

@@ -60,7 +60,7 @@ class FakeF6bServer {
     if (path == '/api/calendar') {
       final month = query['month'] ?? '2026-12';
       final list = calendarByMonth[month] ?? (month == '2026-12' ? calendarTasks : <Map<String, dynamic>>[]);
-      return Ok(<String, dynamic>{'month': month, 'todayIso': '2026-12-13', 'space': <String, dynamic>{'id': 's1', 'name': 'المبيعات'}, 'mine': query['mine'] == '1', 'tasks': list});
+      return Ok(<String, dynamic>{'month': month, 'todayIso': '2026-12-13', 'timeZone': 'Asia/Amman', 'space': <String, dynamic>{'id': 's1', 'name': 'المبيعات'}, 'mine': query['mine'] == '1', 'tasks': list});
     }
     if (path == '/api/checkins/today') return Ok(today);
     if (path == '/api/checkins/history') return Ok(<String, dynamic>{'timeZone': 'Asia/Amman', 'from': '2026-11-13', 'to': '2026-12-13', 'people': <Object>[], 'rounds': history});
