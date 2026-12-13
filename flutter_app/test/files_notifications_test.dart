@@ -69,7 +69,8 @@ void main() {
       expect(appRouteOf('/boards/b2'), '/board/b2');
       expect(appRouteOf('/goals'), '/goals');
       expect(appRouteOf('/files'), '/files');
-      expect(appRouteOf('/crm'), isNull);
+      expect(appRouteOf('/crm'), '/crm');
+      expect(appRouteOf('/documents'), isNull);
     });
   });
 
