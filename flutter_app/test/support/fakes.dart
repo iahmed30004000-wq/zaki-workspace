@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:zaki_workspace/src/calls/call_keeper.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
+import 'package:zaki_workspace/src/calls/call_ring.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/crash/crash_reporter.dart';
@@ -127,6 +129,23 @@ class FakeApi implements WorkspaceApi {
     return true;
   }
 
+  /// The live line (`/api/rt`), scripted: every line the app opens is kept here, for a test to write the site's frames on and to end. While
+  /// [streamRefusal] is set, an opening is refused with it instead (a 401, the network gone). A line nobody writes on stays open and silent.
+  final List<FakeLine> lines = <FakeLine>[];
+  ApiFailure? streamRefusal;
+
+  /// The open line, the newest.
+  FakeLine get line => lines.lastWhere((l) => !l.refused);
+
+  @override
+  Future<ApiResult<LiveStream>> openStream(String path, {Map<String, String>? query, Map<String, String>? headers}) async {
+    final refusal = streamRefusal;
+    final line = FakeLine(path, query ?? const <String, String>{}, headers ?? const <String, String>{}, refused: refusal != null);
+    lines.add(line);
+    if (refusal != null) return Err(refusal);
+    return Ok(LiveStream(line.bytes, line.cancel));
+  }
+
   @override
   Future<bool> hasSession() async => signedIn;
 
@@ -179,11 +198,15 @@ class Rig {
     required this.media,
     required this.rooms,
     required this.keeper,
+    required this.tone,
   });
 
   /// The call's rooms and its foreground service (F5): never the real LiveKit or Android in a test.
   final FakeRooms rooms;
   final FakeKeeper keeper;
+
+  /// The ring's sound (F5b): what would sound, never the phone's ringtone.
+  final FakeRingTone tone;
   final FakePicker picker;
   final FakeRecorder recorder;
   final FakePlayback playback;
@@ -212,9 +235,11 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
   final store = CrashStore(dir);
   final rooms = FakeRooms();
   final keeper = FakeKeeper();
+  final tone = FakeRingTone();
   return Rig(
     rooms: rooms,
     keeper: keeper,
+    tone: tone,
     api: fake,
     auth: authenticator,
     lock: lockStore,
@@ -240,8 +265,47 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
       authenticatorProvider.overrideWithValue(authenticator),
       callMediaFactoryProvider.overrideWithValue(rooms.make),
       callKeeperProvider.overrideWithValue(keeper),
+      ringToneProvider.overrideWithValue(tone),
     ],
   );
+}
+
+/// One opening of the live line in a test: what the app asked, and the site's side of it.
+class FakeLine {
+  FakeLine(this.path, this.query, this.headers, {this.refused = false});
+  final String path;
+  final Map<String, String> query;
+  final Map<String, String> headers;
+  final bool refused;
+  final StreamController<List<int>> _out = StreamController<List<int>>();
+
+  /// The app ended this line itself.
+  bool cancelled = false;
+
+  Stream<List<int>> get bytes => _out.stream;
+  bool get open => !refused && !cancelled && !_out.isClosed;
+
+  /// The site writes raw text (a frame ends with an empty line).
+  void write(String text) {
+    if (!_out.isClosed) _out.add(utf8.encode(text));
+  }
+
+  /// An event as the site's hub frames it: ids only.
+  void event(Map<String, Object?> data, {String? id}) => write('${id == null ? '' : 'id: $id\n'}data: ${jsonEncode(data)}\n\n');
+  void ring(String callId, {String? id}) => event(<String, Object?>{'kind': 'call.ring', 'callId': callId, 'userId': 'u2'}, id: id);
+  void changed(String callId, {String? id}) => event(<String, Object?>{'kind': 'call.changed', 'callId': callId}, id: id);
+  void ping() => write('event: ping\ndata: 1\n\n');
+  void bye(String reason) => write('event: bye\ndata: {"reason":"$reason"}\n\n');
+
+  /// The site (or the network) ends the line.
+  void end() {
+    if (!_out.isClosed) unawaited(_out.close());
+  }
+
+  void cancel() {
+    cancelled = true;
+    end();
+  }
 }
 
 /// A Dio adapter that answers from a script and records what was asked.

@@ -32,9 +32,21 @@ abstract class WorkspaceApi {
   /// Streams the answer of a `GET` to [savePath] (a big video never sits whole in memory). True when the whole file was saved; a partial file is never left behind.
   Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress});
 
+  /// A `GET` the site keeps open and writes to as things happen (the live line, `/api/rt`): its bytes as they come. Ok once the answer's head says 200;
+  /// otherwise the failure (a 401 is a person signed out). [headers] are added to the app's own (`Last-Event-ID`). [LiveStream.close] ends it from
+  /// this side; the server ending it, or the line breaking, ends [LiveStream.bytes].
+  Future<ApiResult<LiveStream>> openStream(String path, {Map<String, String>? query, Map<String, String>? headers});
+
   /// Is there a session cookie on this phone (it may still be refused by the server: that is learned by `me`).
   Future<bool> hasSession();
 
   /// Forgets every cookie: the person is signed out on this phone.
   Future<void> clearSession();
+}
+
+/// An answer that stays open: its bytes as they come, and the way to end it from this side.
+class LiveStream {
+  LiveStream(this.bytes, this.close);
+  final Stream<List<int>> bytes;
+  final void Function() close;
 }

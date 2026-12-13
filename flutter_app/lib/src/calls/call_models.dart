@@ -31,6 +31,9 @@ class CallDetail {
   String? get endedHow => strOf(json, 'endedHow');
   String? get endedAt => strOf(json, 'endedAt');
   bool get ended => endedAt != null;
+
+  /// I really got into this call, on any device: a ring of it on this phone is over (the site's `ringIsOver`).
+  bool get answered => boolOf(json, 'answered');
   String get startedByName => strOr(mapOf(json, 'startedBy') ?? const <String, dynamic>{}, 'name');
   String? get startedByAvatar => strOf(mapOf(json, 'startedBy') ?? const <String, dynamic>{}, 'avatarUrl');
   List<CallPerson> get people => listOfMaps(json, 'people').map(CallPerson.new).toList(growable: false);
