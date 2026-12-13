@@ -11,6 +11,11 @@
 - **What is missing:** a resumable (chunked) protocol for `POST /api/chat/uploads` — the site only has the one-shot multipart. ⚠️ On a weak line a big video may never get through. 🔧 A new route pair (open an upload → send ranges → finish) in `src/server/chat/` that stores the parts under `UPLOAD_DIR` and ends in the same `createChatUpload`; no migration if the partial state lives in a temp file next to the upload, one additive table if it must survive a restart.
 - **Decision for Ahmad:** build the chunked route (a server PR, then the phone uses it) or keep the one-shot for chat and only chunk the library's files (F4 has the same need).
 
+### F4 — the library's upload resumes in the middle of a file (same need as the chat's)
+
+- **What is built:** the library sends each picked file once, one after the other; a lost connection fails that file with its reason on its own line and the person sends it again (the whole file). The notification centre and the library need no server change.
+- **What is missing:** the chunked protocol above for `POST /api/files` as well. ⚠️ On a weak line a big file may never get through. 🔧 The same route pair (open → send ranges → finish) ending in `ingest`, shared by the chat and the library.
+
 ### F1b — recording a round video message
 
 - Needs a camera preview plugin and a real camera; it cannot be proven in CI. Playing a round video is built. 🔧 Built in F0b/F5 together with the other camera work, once a phone is at hand.

@@ -130,6 +130,20 @@ Menus, groups and finding things — all on routes the site already has (no new 
 - Editing a project's head, deleting a board or a column, reordering columns: the site's settings screens; the phone reads and moves work, it does not restructure.
 - A drag on a real phone (long-press timing, edge scrolling) is «مش مفحوص على جوال حقيقي»; the tests prove the drop, the order sent and the rollback, not the feel.
 
+## What F4 is (the library and the notification centre)
+
+«مكتبة مساحة العمل» and «الإشعارات» open from «المزيد» (the bell shows its unread number there). Everything goes through the site's own doors; no new server route, no migration.
+
+- **Library**: the space's files, newest first, a name filter, the cached list while the network is down. A tap opens a picture in the viewer and anything else after it is downloaded once (the copy on the phone is reused) and handed to the phone's own app. «رفع ملف» sends the picked files one after the other, each with its own progress line; a refused or lost one stays on its line with the site's reason until dismissed. The menu has the versions (each one opens) and the delete (asks first; the site decides who may).
+- ⚠️ While Drive is not connected the server's disk takes the files. 🔧 The site's own warning and its fix sit together under the title.
+- **Notification centre**: the bell as a list (unread bold with a dot); a tap marks it read and opens the task or chat it is about when the phone has that screen; «تحديد الكل كمقروء», mark one read, delete — drawn at once and put back when the site refuses.
+
+### Not in F4 (and why)
+
+- A resumable (chunked) upload: the site only has the one-shot multipart. A file cut at 90 % is sent again whole. Written in `docs/STATE.md` under «بيستنى أحمد» (the same need as the chat's).
+- Preview of a PDF or text inside the app: the phone's own app opens it (the site's page renderer has no phone equivalent yet).
+- Push notifications arriving while the app is closed: F0b (Android host), only provable on a real phone: «مش مفحوص على جوال حقيقي».
+
 ## Layout
 
 ```
@@ -150,6 +164,8 @@ lib/src/work/             «اليوم», «مهامي» and one task: models (t
 lib/src/work/ui/          the day, my tasks, the task and its pickers
 lib/src/projects/         projects, one project, one board (pure `BoardLogic`), goals: models, repository, state
 lib/src/projects/ui/      the screens of the above
+lib/src/files/            the library: models, repository, state (uploads with their own lines)
+lib/src/notifications/    the bell: models, repository, state (read marks and deletes drawn at once)
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)
 test/                     unit and widget tests (no phone, no network)
 ```

@@ -37,5 +37,8 @@
   "appshell.chat.voice_failed": "ما قدرنا نشغّل الرسالة الصوتية",
   "appshell.work.status": "الحالة",
   "appshell.work.tonight": "الساعة 6 المسا",
-  "appshell.work.waiting": "بانتظار قرارك"
+  "appshell.work.waiting": "بانتظار قرارك",
+  "appshell.files.drive_unavailable": "تعذّر جلب الملف من الدرايف الآن — حاول بعد قليل",
+  "appshell.files.fix_feature_off": "🔧 المالك بيشغّل «المكتبة على الدرايف» من «الميزات».",
+  "appshell.files.fix_not_configured": "🔧 المالك بيدخل مفاتيح جوجل من «الأتمتة والتكاملات» وبيربط الدرايف، وبعدها الملفات الجديدة بتروح عالدرايف."
 }

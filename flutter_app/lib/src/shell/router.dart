@@ -9,7 +9,9 @@ import '../chat/chat_shell.dart';
 import '../chat/ui/chat_list_screen.dart';
 import '../chat/ui/conversation_screen.dart';
 import '../chat/ui/space_screen.dart';
+import '../files/ui/library_screen.dart';
 import '../home/home_screen.dart';
+import '../notifications/ui/notifications_screen.dart';
 import '../projects/ui/board_screen.dart';
 import '../projects/ui/goals_screen.dart';
 import '../projects/ui/project_screen.dart';
@@ -72,6 +74,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
             ],
           ),
+          GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
+          GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
           GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),
           GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
           GoRoute(path: '/project/:id', builder: (context, state) => ProjectScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),

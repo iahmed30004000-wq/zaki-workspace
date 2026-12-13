@@ -49,6 +49,11 @@ String? appRouteOf(String? href) {
   if (task != null) return '/task/${task.group(1)}';
   final space = RegExp(r'^/chat/s/([^/]+)$').firstMatch(path);
   if (space != null) return '/space/${space.group(1)}';
+  final project = RegExp(r'^/projects/([^/]+)$').firstMatch(path);
+  if (project != null) return '/project/${project.group(1)}';
+  final board = RegExp(r'^/boards/([^/]+)$').firstMatch(path);
+  if (board != null) return '/board/${board.group(1)}';
+  if (path == '/goals' || path == '/projects' || path == '/files') return path;
   final chat = RegExp(r'^/chat/([^/]+)$').firstMatch(path);
   if (chat != null) return '/chat/${chat.group(1)}';
   return null;
