@@ -5,6 +5,19 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- voice messages (F1b): asked at the first recording, never before -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- a call (F5), as the Kotlin app and LiveKit ask: the camera is asked the first time it opens, never before; the sound's route (the
+         loudspeaker, a headset); the network's state for the call's connection -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <!-- a running call keeps the microphone (and the camera) while the screen is off: a foreground service with its notification -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     <!-- HTTPS only: the local copy of the site (a debug build) has its own switch in src/debug -->
     <application
         android:allowBackup="false"
@@ -35,6 +48,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- the call's foreground service (CallService.kt): started only while the microphone or the camera is allowed, stopped with the call -->
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -111,12 +111,41 @@ void main() {
       expect(gradle, contains('never debug-signed'));
       expect(gradle, isNot(contains('storePassword = "')));
     });
-    test('the manifest: internet, the fingerprint and the microphone only, no backup, https only', () {
+    test('the manifest: internet, the fingerprint, the microphone, and what a call needs (as the Kotlin app) — nothing else; no backup, https only', () {
       final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-      expect(RegExp(r'uses-permission android:name="([^"]+)"').allMatches(manifest).map((m) => m.group(1)), unorderedEquals(['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC', 'android.permission.RECORD_AUDIO']));
+      expect(RegExp(r'uses-permission android:name="([^"]+)"').allMatches(manifest).map((m) => m.group(1)), unorderedEquals([
+        'android.permission.INTERNET',
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.RECORD_AUDIO',
+        // a call (F5): the camera, the sound's route and headsets, the network's state, and the service that keeps a call while the screen is off
+        'android.permission.CAMERA',
+        'android.permission.MODIFY_AUDIO_SETTINGS',
+        'android.permission.ACCESS_NETWORK_STATE',
+        'android.permission.CHANGE_NETWORK_STATE',
+        'android.permission.BLUETOOTH',
+        'android.permission.BLUETOOTH_CONNECT',
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+        'android.permission.FOREGROUND_SERVICE_CAMERA',
+      ]));
+      expect(manifest, contains('android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"'), reason: 'the old Bluetooth permission only where BLUETOOTH_CONNECT does not exist');
+      expect(manifest, contains('android:name="android.hardware.camera" android:required="false"'), reason: 'a phone without a camera still installs the app');
       expect(manifest, contains('android:allowBackup="false"'));
       expect(manifest, contains('android:usesCleartextTraffic="false"'));
       expect(manifest, contains('@string/app_name'));
+    });
+
+    test('the call\'s service is the app\'s own, of the microphone and the camera, and writes no sentence: its words come from the app', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest, contains('android:name=".CallService"'));
+      expect(manifest, contains('android:exported="false"'));
+      expect(manifest, contains('android:foregroundServiceType="microphone|camera"'));
+      final service = File('android/app/src/main/kotlin/io/zakiai/workspace/CallService.kt').readAsStringSync();
+      final activity = File('android/app/src/main/kotlin/io/zakiai/workspace/MainActivity.kt').readAsStringSync();
+      String code(String s) => s.split('\n').where((l) => !l.trimLeft().startsWith('*') && !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('/**')).join('\n');
+      expect(RegExp('[\u0600-\u06FF]').hasMatch(code(service) + code(activity)), isFalse, reason: 'no Arabic sentence written by hand outside the generated words');
+      expect(service, contains('"io.zakiai.workspace/call"'));
+      expect(File('lib/src/calls/call_keeper.dart').readAsStringSync(), contains("MethodChannel('io.zakiai.workspace/call')"), reason: 'the two ends of the channel have the same name');
     });
   });
 }
