@@ -1,0 +1,137 @@
+# The Flutter app, screen by screen — review of 13/12/2026
+
+The owner installed «زاكي — تجريبي» from `main` (artifact `zaki-next-debug`, run 49144139025) on his phone and rejected it: «المنظر بخر
+كتير ومش نفس الشي اللي بنيناه». This review compares every screen with the Kotlin app (`android/`) and the site (D1,
+`docs/restructure/D1-design-system.md`; the phone look of `src/app/tg-phone.css`). The glass system that answers it is in
+[`GLASS.md`](GLASS.md).
+
+⚠️ No emulator could run where this review was made (no KVM, and Google's download host is closed to the build machine).
+🔧 Every picture below is a golden screenshot of the REAL app: `flutter_app/test/golden/` pumps the whole signed-in app with a company's data, at a
+phone's size (392×850, density 2) with the app's own fonts, a status bar and a gesture bar. They are checked on every pull request, so they cannot
+drift from the code. Left of each picture: the theme «ليل» (the default); right: «تيليجرام نهاري». «مش مفحوص على جوال حقيقي».
+
+## للمالك — الخلاصة
+
+| الشاشة | شو الغلط | الحل |
+|---|---|---|
+| المحادثة | زر «لآخر الرسائل» بيطلع فوق زر المايك بالزبط: المايك بيختفي وبيبان كأنه زرّين | زر وحيد فوق خانة الكتابة، والمايك ظاهر دايماً |
+| المحادثة | راس الشاشة عادي بدون زجاج، ما في زر اتصال ولا فيديو، ولا «آخر ظهور» | راس زجاجي: رجوع، الصورة والاسم وآخر ظهور، واتصال وفيديو |
+| المحادثة | سهم الرجوع بيأشّر للجهة الغلط | سهم بيأشّر لليمين زي تطبيق الكوتلن |
+| المحادثة | خانة الكتابة: المشبك برّا والوجه جوّا بالجهة الثانية | حبّة زجاج وحدة: الوجه يمين، المشبك يسار، والمايك جنبها |
+| المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها |
+| المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي |
+| المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها |
+| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | زر الاتصال بيشتغل على أبواب السيرفر الموجودة؛ شاشة المكالمة جاي بخطوة لحالها |
+| قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
+| قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | شريط زجاجي واحد للمجلدات، واللون المختار لون الثيم |
+| الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم، والمختار بلون الثيم |
+| الدخول | مكتوب «Zaki Team» بحروف لاتينية، وما في شعار ولا زينة | اسم «زاكي» بخطه، والزينة المسموحة على باب الدخول |
+| المهام والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | نفس نظام الزجاج والألوان، شاشة شاشة |
+
+## Per screen
+
+Each entry: what is wrong (position · size · glass · broken · missing), the Kotlin app's or the site's answer, and where it is fixed.
+
+### Conversation — `before/conversation.png`, `before/conversation_scrolled.png`, `before/composer_typing.png`
+
+![conversation](review/before/conversation.png)
+![conversation, scrolled up](review/before/conversation_scrolled.png)
+
+- **Broken — the mic and the «doubled» down button are one bug.** `conversation_screen.dart` shows the jump-to-newest button as a Scaffold
+  `FloatingActionButton.small` at `endFloat`, which in RTL is the bottom LEFT corner: exactly where the composer's 48 accent mic circle stands. Two
+  accent circles are drawn on top of each other: the mic disappears («ما في زر مايك») and the pair reads as one button drawn twice («زر النزول
+  مرسوم مرتين»). It shows whenever the list is more than 400 px from the newest message or opened at an unread mark, so it is there most of the
+  time. Kotlin: one 44 circle (surface, border, accent arrow) at the bottom end of the MESSAGES box, 12 in, above the composer, never over it.
+- **Missing — the call and video buttons.** The header has search only. Kotlin: video and call `RoundIcon`s tinted with the accent when
+  `calls != false && me.canCall != false` (a topic only with `me.canCall`). The Flutter app has no call code at all: phase F5 (LiveKit) is not
+  built. The server doors exist (`POST /api/calls`, `/api/calls/[id]/token|joined|leave|decline|end|…`), so no new door is needed for the button.
+- **Missing — the subtitle.** A private chat shows no «آخر ظهور»; Kotlin shows the last seen time, or the typing line in the accent, or the member count.
+- **Position — the back arrow points the wrong way.** Five back buttons (`conversation_screen.dart` ×2, `space_screen.dart`, `task_screen.dart`,
+  `projects_widgets.dart`) draw `Icons.arrow_forward`, which Flutter mirrors in RTL into «←». Kotlin's `AutoMirrored.ArrowBack` draws «→».
+- **Glass — none.** A plain Material AppBar on a solid surface. Kotlin and the site float the header (the site: round surface-1 buttons at 94% with
+  the card shadow, a pill for the picture and the name, the call buttons sharing one pill).
+- **Position — the composer.** Attach sits outside the field at the right, emoji inside it at the left. Kotlin: ONE pill (radius 23, surface-1,
+  card shadow) with ☺ at the start and 📎 at the end, and beside it a 46 round button: the mic while empty, send with content, ✓ while editing.
+- **Broken — call lines.** Five call events are five grey pills. The site folds a run of three or more call lines of one day into one chip with a
+  phone icon and «N مكالمات» (`src/lib/chat/viewport/calls.ts`, `CallsChip`), which opens the list (`CallsDialog`).
+- **Broken — a reply inside my own bubble, night themes.** `_ReplyBlock` draws the quoted author and its bar in the accent; on «ليل» my bubble IS
+  the accent, so the name and the bar vanish and leave an empty gap (`before/conversation.png`, left; visible on the right).
+- **Missing — the wallpaper.** A flat `chat-wallpaper`; Kotlin draws its boxes pattern in `chat-pattern` (`Modifier.chatWallpaper`).
+- Voice notes: recording works (hold the mic, slide to cancel) and goes through the existing upload door; it was simply hidden by the button above.
+
+⚠️ The site's PHONE look (`tg-phone.css`, the switch `tgPhone`, measured on the owner's pictures) runs its bars left to right: back at the left,
+the mic at the right. The Kotlin app runs right to left: back at the right, the mic at the left. 🔧 This review follows the Kotlin app, as the task
+asks («buttons where the Kotlin app has them»); the glass pieces are direction-free, so the other order is one line per bar if the owner prefers it.
+
+### Chat list — `before/chat_list.png`
+
+![chat list](review/before/chat_list.png)
+
+- **Position — the times wander.** The name's `Flexible` and a `Spacer` split the free space, so every row's time stands somewhere else. **Fixed in
+  this pull request** (`chat_row_tile.dart`, test «every row's time stands at the row's end edge»).
+- **Glass / colour — the tabs.** Material `ChoiceChip`s filled with the accent, and a lone gold filter circle under them (the Material scheme's
+  `secondary` is `accent-2`, the gold: D1 wants one accent for selection). Kotlin: `PillStrip`, one pill holding the tabs, the chosen one the accent
+  at 15% with the accent's text, counts as small pills.
+- **Size — the new-chat button** is a square Material FAB that covers the last row; Kotlin and the site: a round button above the floating bar.
+
+### The bar at the bottom (every top screen)
+
+- **Glass / colour.** A Material 3 `NavigationBar`: a solid strip with a GOLD pill under the chosen place. Kotlin `FloatingTabBar` and the site's
+  `telegram-tab-bar.tsx`: a floating pill (radius 24, surface-1 at 85–95%, a hairline, the card shadow) above the system bar, the chosen tab the
+  accent at 15%.
+
+### Sign-in — `before/sign_in.png`
+
+![sign in](review/before/sign_in.png)
+
+- **Broken — Latin on screen.** The title is `appshell.name` = «Zaki Team». The brand is «زاكي» in Lalezar (`font-brand`).
+- **Missing — the door.** The login door is one of the four places D1 allows decoration, and the page is bare. It is always «ليل» while signed out.
+
+### Today · My tasks · Task — `before/today.png`, `before/my_tasks.png`, `before/task.png`
+
+![today](review/before/today.png)
+![my tasks](review/before/my_tasks.png)
+![task](review/before/task.png)
+
+- Plain Material lists; the gold of `accent-2` on the selected filter and the bar; the task's back arrow points the wrong way (above).
+- Today's mission card is the one allowed decoration and it is flat.
+
+### Projects · Project · Board — `before/projects.png`, `before/project.png`, `before/board.png`
+
+![projects](review/before/projects.png)
+![project](review/before/project.png)
+![board](review/before/board.png)
+
+- Plain lists and cards; the board's columns are flat boxes; back arrows point the wrong way (`backButton` of `projects_widgets.dart`).
+
+### Library · More · Account · Notifications — `before/library.png`, `before/more.png`, `before/account.png`, `before/account_themes.png`, `before/notifications.png`
+
+![library](review/before/library.png)
+![more](review/before/more.png)
+![account](review/before/account.png)
+![themes](review/before/account_themes.png)
+![notifications](review/before/notifications.png)
+
+- Plain Material lists; nothing floating, so nothing glass; the gold bar. The rows' chevrons point the right way («‹»).
+
+## The glass, before it is applied — mock screens
+
+Made of the real glass pieces (`lib/src/theme/glass.dart`), the real bubbles, rows and wallpaper, at the phone's size
+(`test/golden/glass_mocks_test.dart`). Left «ليل», right «تيليجرام نهاري».
+
+![conversation in glass](review/glass/conversation.png)
+![chat list in glass](review/glass/chat_list.png)
+
+Every theme, the header and the composer over its own wallpaper:
+
+![every theme](review/glass/every_theme.png)
+
+## Order of the fixes
+
+1. This pull request: the review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the
+   chat list's wandering times.
+2. The conversation: the glass header (back «→», picture, name, last seen, video and call), the composer pill with the mic always there, recording
+   and playing voice notes, ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper.
+3. The calls: the button starts a call through the existing doors; the call screen itself needs the LiveKit package (F5).
+4. The chat list and the bar at the bottom in glass; the selection colour back to the accent.
+5. Sign-in, then the work screens, one pull request each, each with its before and after pictures.
