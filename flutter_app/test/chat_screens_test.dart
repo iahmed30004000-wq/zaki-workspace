@@ -47,7 +47,7 @@ void main() {
   group('the chat list', () {
     testWidgets('opens the app: the person\'s chats, pins first, then the newest', (tester) async {
       await start(tester);
-      expect(find.text(tr('chath.title')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
       final titles = tester.widgetList<Text>(find.descendant(of: find.byType(ChatRowTile), matching: find.byType(Text))).map((t) => t.data).whereType<String>().toList();
       expect(titles.indexOf('إعلانات'), lessThan(titles.indexOf('سارة')), reason: 'my pin is first');
       expect(titles.indexOf('سارة'), lessThan(titles.indexOf('فريق المبيعات')));
@@ -263,7 +263,7 @@ void main() {
       expect(find.text(tr('appshell.net.not_found')), findsOneWidget);
       await tester.tap(find.byKey(const Key('conv-back')));
       await tester.pumpAndSettle();
-      expect(find.text(tr('chath.title')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
     });
 
     testWidgets('a failed send shows the site\'s reason with retry, edit and delete; retry sends it', (tester) async {

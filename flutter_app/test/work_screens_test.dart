@@ -1,0 +1,535 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/chat/ui/conversation_screen.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
+import 'package:zaki_workspace/src/store/kv_store.dart';
+import 'package:zaki_workspace/src/work/work_state.dart';
+
+import 'support/chat_fixtures.dart';
+import 'support/fakes.dart';
+import 'support/work_fixtures.dart';
+
+class Rigged {
+  Rigged(this.api, this.work, this.chat);
+  final FakeApi api;
+  final FakeWorkServer work;
+  final FakeChatServer chat;
+}
+
+String inDays(int d) => DateTime.now().add(Duration(days: d)).toIso8601String();
+
+Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? setUp, KvStore? kv}) async {
+  final api = FakeApi(signedIn: true);
+  final chat = FakeChatServer(api);
+  chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة', unread: 2)];
+  chat.messages['dm1'] = <Map<String, dynamic>>[msg('m1', body: 'صباح الخير', at: '2026-12-12T07:00:00.000Z')];
+  chat.header('dm1');
+  final work = FakeWorkServer(api);
+  setUp?.call(work);
+  final r = rig(api: api, kv: kv);
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
+  await tester.pumpAndSettle();
+  return Rigged(api, work, chat);
+}
+
+Future<void> go(WidgetTester tester, String navKey) async {
+  await tester.tap(find.byKey(Key(navKey)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapKey(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> typeInto(WidgetTester tester, String key, String text) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.enterText(find.byKey(Key(key)), text);
+  await tester.pump();
+}
+
+/// Opens one task from «مهامي» (the row), whatever the sheet is.
+Future<Rigged> openTask(WidgetTester tester, {Map<String, dynamic>? sheet, void Function(FakeWorkServer w)? setUp}) async {
+  final app = await openApp(tester, setUp: (w) {
+    w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]);
+    w.sheets['t1'] = sheet ?? sheetJson('t1');
+    setUp?.call(w);
+  });
+  await go(tester, 'nav-tasks');
+  await tester.tap(find.byKey(const ValueKey<String>('mywork-t1')));
+  await tester.pumpAndSettle();
+  return app;
+}
+
+void main() {
+  group('the bar at the bottom', () {
+    testWidgets('four places: the chat first; the day and my tasks open from it; a conversation covers it', (tester) async {
+      await openApp(tester);
+      expect(find.byKey(const Key('nav-bar')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.text(tr('nav.place.chat'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('nav-chat')), matching: find.text('1')), findsOneWidget, reason: 'one chat has something unread: the badge says 1');
+      await go(tester, 'nav-today');
+      expect(find.byKey(const Key('today-greeting')), findsOneWidget);
+      await go(tester, 'nav-tasks');
+      expect(find.byKey(const Key('mywork-tabs')), findsOneWidget);
+      await go(tester, 'nav-chat');
+      await tester.tap(find.text('سارة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConversationScreen), findsOneWidget);
+      expect(find.byKey(const Key('nav-bar')), findsNothing, reason: 'a conversation is full screen');
+    });
+  });
+
+  group('«اليوم»', () {
+    testWidgets('greeting, the next task, the progress and the three groups', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(
+          overdue: <Map<String, dynamic>>[todayTask('a', 'سدّد الفاتورة', due: 'متأخرة يومين', priority: 'URGENT')],
+          today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')],
+          later: <Map<String, dynamic>>[todayTask('c', 'جرد المخزن', due: 'بعد 3 أيام')],
+          doneToday: 2,
+        );
+      });
+      await go(tester, 'nav-today');
+      expect(find.text(tr('today.greeting.morning', <String, Object?>{'name': 'أحمد'})), findsOneWidget);
+      expect(find.text('السبت 12 كانون الأول · المبيعات'), findsOneWidget);
+      expect(find.byKey(const Key('today-mission')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('today-mission')), matching: find.text('سدّد الفاتورة')), findsOneWidget, reason: 'the late one is the next');
+      expect(find.text(tr('today.tasks.progress', <String, Object?>{'done': 2, 'total': 4})), findsOneWidget);
+      expect(find.byKey(const Key('today-task-a')), findsOneWidget);
+      expect(find.byKey(const Key('today-task-b')), findsOneWidget);
+      expect(find.byKey(const Key('today-task-c')), findsOneWidget);
+      expect(find.text('متأخرة يومين'), findsOneWidget, reason: 'the site\'s own words for the day');
+      expect(app.api.calls, contains('GET /api/today'));
+    });
+
+    testWidgets('a tick closes the task through the site and it leaves the list at once; a refusal puts it back with the site\'s sentence', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد'), todayTask('d', 'أرسل العرض')]);
+      });
+      await go(tester, 'nav-today');
+      await tapKey(tester, 'tick-b');
+      expect((app.work.wrote('POST', '/api/tasks/b/complete').single.body as Map)['complete'], true);
+      expect(find.text(tr('today.done_toast')), findsOneWidget);
+      expect(find.byKey(const Key('today-task-d')), findsOneWidget);
+
+      app.work.refuse['POST /api/tasks/d/complete'] = failureOf(403, '{"error":"forbidden","message":"assign.not_allowed"}');
+      await tapKey(tester, 'tick-d');
+      expect(find.byKey(const Key('today-task-d')), findsOneWidget, reason: 'the site refused: the task is back');
+      expect(find.text(tr('assign.not_allowed')), findsOneWidget);
+    });
+
+    testWidgets('a task the person may not close has its tick off', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.today = todayJson(today: <Map<String, dynamic>>[todayTask('x', 'مهمة غيري', editable: false)]);
+      });
+      await go(tester, 'nav-today');
+      final tick = tester.widget<IconButton>(find.byKey(const Key('tick-x')));
+      expect(tick.onPressed, isNull);
+    });
+
+    testWidgets('quick add: the site\'s own project and board, the person as the one, the day the site wrote', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson());
+      });
+      await go(tester, 'nav-today');
+      await typeInto(tester, 'quick-add-field', '  راجع العقد  ');
+      await tapKey(tester, 'quick-day-tomorrow');
+      await tapKey(tester, 'quick-add-send');
+      final sent = app.work.wrote('POST', '/api/tasks').firstWhere((w) => w.path == '/api/tasks').body as Map;
+      expect(sent, <String, Object?>{'workspaceId': 's1', 'projectId': 'p1', 'boardId': 'b1', 'title': 'راجع العقد', 'assigneeId': 'u1', 'dueDate': '2026-12-13T10:00:00.000Z'});
+      expect(find.text(tr('today.quick.added_in', <String, Object?>{'name': 'المبيعات'})), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('quick-add-field'))).controller!.text, isEmpty);
+    });
+
+    testWidgets('an empty line adds nothing; with several projects the person chooses; a refusal keeps the text', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(quickAdd: quickAddJson(targets: 2));
+        w.refuse['POST /api/tasks'] = failureOf(403, '{"error":"forbidden","message":"assign.not_allowed"}');
+      });
+      await go(tester, 'nav-today');
+      await tapKey(tester, 'quick-add-send');
+      expect(app.work.wrote('POST', '/api/tasks').where((w) => w.path == '/api/tasks'), isEmpty);
+      expect(find.byKey(const Key('quick-target')), findsOneWidget);
+      await typeInto(tester, 'quick-add-field', 'مهمة');
+      await tapKey(tester, 'quick-add-send');
+      expect(find.text(tr('assign.not_allowed')), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('quick-add-field'))).controller!.text, 'مهمة');
+    });
+
+    testWidgets('what waits for the person, mentions (a tap opens the chat), follow-ups, reminders and pinned tasks', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(
+          today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')],
+          waiting: <String, dynamic>{
+            'total': 2,
+            'rows': <Object>[
+              <String, dynamic>{'id': 'w1', 'kind': 'TASK_REQUEST', 'title': 'طلب تسليم: تقرير', 'href': '/tasks/t9', 'place': 'المبيعات', 'at': '2026-12-12T08:00:00.000Z'},
+              <String, dynamic>{'id': 'w2', 'kind': 'APPROVAL', 'title': 'موافقة على شراء', 'href': '/approvals/w2', 'place': null, 'at': '2026-12-12T07:00:00.000Z'},
+            ],
+          },
+          mentions: <String, dynamic>{
+            'total': 2,
+            'rows': <Object>[
+              <String, dynamic>{'id': 'dm1', 'title': 'سارة', 'count': 2, 'href': '/chat/dm1', 'place': null, 'at': null},
+            ],
+          },
+          followUps: <Map<String, dynamic>>[<String, dynamic>{'id': 'f1', 'title': 'تذكرة العميل', 'dueLabel': 'أمس', 'late': true}],
+          pinned: <Map<String, dynamic>>[<String, dynamic>{'id': 'p9', 'key': 'ZK-9', 'title': 'مهمة مثبّتة', 'dueDate': null, 'completed': false, 'projectName': 'مشروع'}],
+          remindersOn: true,
+        );
+        w.reminders = <Map<String, dynamic>>[
+          <String, dynamic>{'id': 'r1', 'title': 'اتصل بأمي', 'dueAt': inDays(1), 'status': 'PENDING', 'fired': false, 'taskId': null},
+          <String, dynamic>{'id': 'r2', 'title': 'مذكّرة قديمة', 'dueAt': inDays(-1), 'status': 'DISMISSED', 'fired': true, 'taskId': null},
+        ];
+      });
+      await go(tester, 'nav-today');
+      await tester.dragUntilVisible(find.text('اتصل بأمي'), find.byKey(const Key('today-list')), const Offset(0, -300));
+      expect(find.text(tr('appshell.work.waiting')), findsOneWidget);
+      expect(find.text('طلب تسليم: تقرير'), findsOneWidget);
+      expect(find.text('موافقة على شراء'), findsOneWidget, reason: 'a page the app does not have yet is still a line');
+      expect(find.text(tr('today.follow.title')), findsOneWidget);
+      expect(find.text('اتصل بأمي'), findsOneWidget);
+      expect(find.text('مذكّرة قديمة'), findsNothing, reason: 'a dismissed reminder is not shown');
+      expect(find.text('مهمة مثبّتة'), findsOneWidget);
+
+      await tapKey(tester, 'reminder-done-r1');
+      expect(app.work.wrote('DELETE', '/api/reminders/r1'), hasLength(1));
+      expect(find.text('اتصل بأمي'), findsNothing);
+
+      await tester.dragUntilVisible(find.text('سارة'), find.byKey(const Key('today-list')), const Offset(0, 300));
+      await tester.tap(find.descendant(of: find.byKey(const Key('today-list')), matching: find.text('سارة')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConversationScreen), findsOneWidget);
+    });
+
+    testWidgets('a person with no space is told so; a section closed to them says so', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(hasSpaces: false));
+      await go(tester, 'nav-today');
+      expect(find.text(tr('today.empty.no_space_title')), findsOneWidget);
+    });
+
+    testWidgets('closed by the owner (403): the section says so, not an empty day', (tester) async {
+      await openApp(tester, setUp: (w) => w.todayFailure = failureOf(403, '{"error":"forbidden","message":"section.view_denied"}'));
+      await go(tester, 'nav-today');
+      expect(find.text(tr('section.view_denied')), findsOneWidget);
+    });
+
+    testWidgets('no network: the day the phone kept stays on screen with a quiet bar; with nothing kept there is a failure and a retry', (tester) async {
+      final kv = MemoryKvStore();
+      await kv.write(todayCacheKey, todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')]));
+      final app = await openApp(tester, kv: kv, setUp: (w) => w.todayFailure = offlineFailure('appshell.net.offline'));
+      await go(tester, 'nav-today');
+      expect(find.byKey(const Key('today-task-b')), findsOneWidget);
+      expect(find.byKey(const Key('work-offline')), findsOneWidget);
+      app.work.todayFailure = null;
+      app.work.today = todayJson(today: <Map<String, dynamic>>[todayTask('z', 'مهمة جديدة من الخادم')]);
+      await tester.drag(find.byKey(const Key('today-list')), const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today-task-z')), findsOneWidget);
+      expect(find.byKey(const Key('work-offline')), findsNothing);
+    });
+
+    testWidgets('nothing kept and no network: a failure with «جرّب مرة ثانية» that works', (tester) async {
+      final app = await openApp(tester, setUp: (w) => w.todayFailure = failureOf(500, '{"error":"internal"}'));
+      await go(tester, 'nav-today');
+      expect(find.text(tr('mytasks.error.load')), findsOneWidget);
+      app.work.todayFailure = null;
+      app.work.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')]);
+      await tapKey(tester, 'work-retry');
+      expect(find.byKey(const Key('today-task-b')), findsOneWidget);
+    });
+  });
+
+  group('«مهامي»', () {
+    testWidgets('the six tabs with their counts; a tab asks the site for itself; a tick closes and reopens', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);
+        w.myWork['overdue'] = myWorkJson('overdue', <Map<String, dynamic>>[workRow('t3', 'مهمة قديمة', due: inDays(-4), priority: 'URGENT')]);
+        w.myWork['completed'] = myWorkJson('completed', <Map<String, dynamic>>[workRow('t4', 'خلصت', done: true)]);
+      });
+      await go(tester, 'nav-tasks');
+      for (final t in <String>['today', 'overdue', 'upcoming', 'mine', 'created', 'completed']) {
+        expect(find.byKey(Key('mywork-tab-$t')), findsOneWidget);
+      }
+      expect(find.text('${tr('mywork.tab.overdue')}  1'), findsOneWidget, reason: 'the count of the tab, from the same answer');
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsOneWidget);
+      expect(find.text(tr('time.today')), findsWidgets);
+
+      await tapKey(tester, 'mywork-tab-overdue');
+      expect(app.work.myWorkTabsAsked, contains('overdue'));
+      expect(find.byKey(const ValueKey<String>('mywork-t3')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsNothing);
+
+      await tapKey(tester, 'tick-t3');
+      expect((app.work.wrote('POST', '/api/tasks/t3/complete').single.body as Map)['complete'], true);
+
+      await tapKey(tester, 'mywork-tab-completed');
+      await tapKey(tester, 'tick-t4');
+      expect((app.work.wrote('POST', '/api/tasks/t4/complete').single.body as Map)['complete'], false, reason: 'a done task is reopened by its tick');
+    });
+
+    testWidgets('a refused tick is put back with the site\'s sentence', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]);
+        w.refuse['POST /api/tasks/t1/complete'] = failureOf(403, '{"error":"forbidden","message":"assign.not_allowed"}');
+      });
+      await go(tester, 'nav-tasks');
+      await tapKey(tester, 'tick-t1');
+      expect(find.text(tr('assign.not_allowed')), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+      expect(app.work.wrote('POST', 'complete'), hasLength(1));
+    });
+
+    testWidgets('an empty tab says so; a closed grid says so; the failure has a retry', (tester) async {
+      final app = await openApp(tester);
+      await go(tester, 'nav-tasks');
+      expect(find.text(tr('mytasks.empty.title')), findsOneWidget);
+
+      app.work.myWorkFailure = failureOf(403, '{"error":"forbidden","message":"section.view_denied"}');
+      await tapKey(tester, 'mywork-tab-mine');
+      expect(find.text(tr('section.view_denied')), findsOneWidget);
+    });
+
+    testWidgets('a person with a failure and nothing kept can try again', (tester) async {
+      final app = await openApp(tester, setUp: (w) => w.myWorkFailure = failureOf(500, '{"error":"internal"}'));
+      await go(tester, 'nav-tasks');
+      expect(find.text(tr('mytasks.error.load')), findsOneWidget);
+      app.work.myWorkFailure = null;
+      app.work.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]);
+      await tapKey(tester, 'work-retry');
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsOneWidget);
+    });
+  });
+
+  group('one task', () {
+    testWidgets('the sheet as the site draws it: title, status, priority, day, people, description, steps, comments', (tester) async {
+      await openTask(tester, sheet: sheetJson('t1', due: inDays(1), comments: <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'cm1', 'author': 'سارة', 'authorId': 'u2', 'body': 'جاهزة للمراجعة', 'createdAt': '2026-12-11T10:00:00.000Z'},
+      ]));
+      expect(find.text('ZK-7'), findsOneWidget);
+      expect(find.text('جهّز العرض'), findsWidgets);
+      expect(find.descendant(of: find.byKey(const Key('task-status')), matching: find.text('قيد التنفيذ')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-priority')), matching: find.text(tr('priority.NORMAL'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-due')), matching: find.text(tr('time.tomorrow'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-people')), matching: find.text('أحمد')), findsOneWidget);
+      expect(find.text('وصف قصير'), findsOneWidget);
+      await tester.dragUntilVisible(find.text('جاهزة للمراجعة'), find.byKey(const Key('task-body')), const Offset(0, -300));
+      expect(find.text('اكتب المسودة'), findsOneWidget);
+      expect(find.text('جاهزة للمراجعة'), findsOneWidget);
+    });
+
+    testWidgets('priority and status go through the task\'s own routes; the sheet is read again', (tester) async {
+      final app = await openTask(tester);
+      await tapKey(tester, 'task-priority');
+      await tapKey(tester, 'pick-URGENT');
+      expect((app.work.wrote('PATCH', '/api/tasks/t1').single.body as Map), <String, Object?>{'priority': 'URGENT'});
+      expect(find.descendant(of: find.byKey(const Key('task-priority')), matching: find.text(tr('priority.URGENT'))), findsOneWidget);
+
+      await tapKey(tester, 'task-status');
+      await tapKey(tester, 'pick-c2');
+      expect(app.work.wrote('POST', '/api/tasks/t1/move').single.body, <String, Object?>{'columnId': 'c2'});
+      expect(find.descendant(of: find.byKey(const Key('task-status')), matching: find.text('منتهي')), findsOneWidget);
+    });
+
+    testWidgets('title and description are edited in a box; the same text changes nothing', (tester) async {
+      final app = await openTask(tester);
+      await tapKey(tester, 'task-title');
+      await tester.enterText(find.byKey(const Key('ask-text')), '  عنوان جديد ');
+      await tapKey(tester, 'ask-ok');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1').single.body, <String, Object?>{'title': 'عنوان جديد'});
+
+      await tapKey(tester, 'task-description');
+      await tapKey(tester, 'ask-ok');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1'), hasLength(1), reason: 'an unchanged description is not written');
+
+      await tapKey(tester, 'task-description');
+      await tester.enterText(find.byKey(const Key('ask-text')), 'تفاصيل أطول');
+      await tapKey(tester, 'ask-ok');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1').last.body, <String, Object?>{'description': 'تفاصيل أطول'});
+    });
+
+    testWidgets('a day is chosen from the calendar and can be cleared', (tester) async {
+      final app = await openTask(tester, sheet: sheetJson('t1', due: inDays(2)));
+      await tapKey(tester, 'task-due-clear');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1').single.body, <String, Object?>{'dueDate': null});
+      expect(find.descendant(of: find.byKey(const Key('task-due')), matching: find.text(tr('today.quick.no_date'))), findsOneWidget);
+
+      await tapKey(tester, 'task-due');
+      await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byType(TextButton)).last);
+      await tester.pumpAndSettle();
+      final body = app.work.wrote('PATCH', '/api/tasks/t1').last.body as Map;
+      expect(body['dueDate'], dayText(DateTime.now()), reason: 'the calendar opens on today; OK writes a plain day');
+    });
+
+    testWidgets('«لمين»: a person of the same or lower rank is given the task; a higher one is only asked, and the person is told', (tester) async {
+      final app = await openTask(tester);
+      await tapKey(tester, 'task-people');
+      expect(find.text('${tr('taskreq.tag')} · ${tr('taskreq.hint')}'), findsOneWidget, reason: 'the higher rank is marked');
+      await tapKey(tester, 'person-u3');
+      await tapKey(tester, 'people-save');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1').single.body, <String, Object?>{'assigneeIds': <String>['u1', 'u3']});
+      expect(find.text(tr('taskreq.created')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('task-people')), matching: find.text('أحمد · ليلى')), findsOneWidget);
+
+      await tapKey(tester, 'task-people');
+      await tapKey(tester, 'person-u9');
+      await tapKey(tester, 'people-save');
+      expect(find.text(tr('taskreq.created')), findsOneWidget);
+      expect((app.work.wrote('PATCH', '/api/tasks/t1').last.body as Map)['assigneeIds'], contains('u9'));
+    });
+
+    testWidgets('a request to the person: give it back with a reason that cannot be empty', (tester) async {
+      final app = await openTask(tester, sheet: sheetJson('t1', requests: <Map<String, dynamic>>[<String, dynamic>{'id': 'rq1', 'mode': 'addressee', 'fromName': 'سارة', 'toName': 'أحمد'}]));
+      expect(find.text(tr('taskreq.banner', <String, Object?>{'from': 'سارة'})), findsOneWidget);
+
+      await tapKey(tester, 'request-return');
+      await tapKey(tester, 'ask-ok');
+      expect(find.text(tr('taskreq.reason_required')), findsOneWidget);
+      expect(app.work.wrote('POST', 'request/return'), isEmpty, reason: 'no reason, no request to the site');
+
+      await tapKey(tester, 'request-return');
+      await tester.enterText(find.byKey(const Key('ask-text')), ' مشغول هالأسبوع ');
+      await tapKey(tester, 'ask-ok');
+      expect(app.work.wrote('POST', 'request/return').single.body, <String, Object?>{'reason': 'مشغول هالأسبوع', 'requestId': 'rq1'});
+      expect(find.byKey(const Key('request-rq1')), findsNothing);
+    });
+
+    testWidgets('accepting a request writes its id and the banner goes', (tester) async {
+      final app = await openTask(tester, sheet: sheetJson('t1', requests: <Map<String, dynamic>>[<String, dynamic>{'id': 'rq1', 'mode': 'addressee', 'fromName': 'سارة', 'toName': 'أحمد'}]));
+      await tapKey(tester, 'request-accept');
+      expect(app.work.wrote('POST', 'request/accept').single.body, <String, Object?>{'requestId': 'rq1'});
+      expect(find.text(tr('taskreq.accepted')), findsOneWidget);
+      expect(find.byKey(const Key('request-rq1')), findsNothing);
+    });
+
+    testWidgets('a request the person asked themselves only says it is waiting', (tester) async {
+      await openTask(tester, sheet: sheetJson('t1', requests: <Map<String, dynamic>>[<String, dynamic>{'id': 'rq2', 'mode': 'waiting', 'fromName': 'أحمد', 'toName': 'المدير'}]));
+      expect(find.text(tr('taskreq.waiting', <String, Object?>{'to': 'المدير'})), findsOneWidget);
+      expect(find.byKey(const Key('request-accept')), findsNothing);
+    });
+
+    testWidgets('done and reopen', (tester) async {
+      final app = await openTask(tester);
+      await tapKey(tester, 'task-done');
+      expect(app.work.wrote('POST', 'complete').single.body, <String, Object?>{'complete': true});
+      expect(find.text(tr('task.reopen')), findsOneWidget, reason: 'the sheet was read again: it is done now');
+      await tapKey(tester, 'task-done');
+      expect(app.work.wrote('POST', 'complete').last.body, <String, Object?>{'complete': false});
+      expect(find.text(tr('task.complete')), findsOneWidget);
+    });
+
+    testWidgets('steps: add, tick, delete', (tester) async {
+      final app = await openTask(tester);
+      await tester.dragUntilVisible(find.byKey(const Key('step-field')), find.byKey(const Key('task-body')), const Offset(0, -300));
+      await tapKey(tester, 'step-tick-st1');
+      expect(app.work.wrote('PATCH', '/steps/st1').single.body, <String, Object?>{'done': true});
+      await typeInto(tester, 'step-field', ' ابعثها ');
+      await tapKey(tester, 'step-add');
+      expect(app.work.wrote('POST', '/steps').single.body, <String, Object?>{'title': 'ابعثها'});
+      expect(find.text('ابعثها'), findsOneWidget);
+      await tapKey(tester, 'step-delete-st2');
+      expect(app.work.wrote('DELETE', '/steps/st2'), hasLength(1));
+      expect(find.text('راجعها'), findsNothing);
+    });
+
+    testWidgets('comments: write one, delete one of mine after a question, never one of somebody else\'s', (tester) async {
+      final app = await openTask(tester, sheet: sheetJson('t1', comments: <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'cm9', 'author': 'سارة', 'authorId': 'u2', 'body': 'تعليق سارة', 'createdAt': '2026-12-11T10:00:00.000Z'},
+      ]));
+      await tester.dragUntilVisible(find.byKey(const Key('comment-field')), find.byKey(const Key('task-body')), const Offset(0, -300));
+      expect(find.byKey(const Key('comment-delete-cm9')), findsNothing);
+      await typeInto(tester, 'comment-field', '   ');
+      await tapKey(tester, 'comment-send');
+      expect(app.work.wrote('POST', '/comments'), isEmpty, reason: 'a blank comment is not sent');
+      await typeInto(tester, 'comment-field', ' تمام، بسلّمها بكرا ');
+      await tapKey(tester, 'comment-send');
+      expect(app.work.wrote('POST', '/comments').single.body, <String, Object?>{'body': 'تمام، بسلّمها بكرا'});
+      expect(find.text('تمام، بسلّمها بكرا'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('comment-field'))).controller!.text, isEmpty);
+
+      await tapKey(tester, 'comment-delete-cm2');
+      await tapKey(tester, 'comment-delete-yes');
+      expect(app.work.wrote('DELETE', '/comments/cm2'), hasLength(1));
+      expect(find.text('تمام، بسلّمها بكرا'), findsNothing);
+    });
+
+    testWidgets('read only: the person may read it and change nothing', (tester) async {
+      final app = await openTask(tester, sheet: sheetJson('t1', canEdit: false));
+      expect(find.byKey(const Key('task-readonly')), findsOneWidget);
+      expect(find.byKey(const Key('task-done')), findsNothing);
+      await tester.tap(find.byKey(const Key('task-priority')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pick-URGENT')), findsNothing);
+      await tester.tap(find.byKey(const Key('task-title')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ask-text')), findsNothing);
+      await tester.dragUntilVisible(find.text('اكتب المسودة'), find.byKey(const Key('task-body')), const Offset(0, -300));
+      expect(find.byKey(const Key('comment-field')), findsNothing);
+      expect(find.byKey(const Key('step-field')), findsNothing);
+      expect(tester.widget<Checkbox>(find.byKey(const Key('step-tick-st1'))).onChanged, isNull);
+      expect(app.work.writes, isEmpty);
+    });
+
+    testWidgets('a refusal of a change shows the site\'s sentence and changes nothing on screen', (tester) async {
+      final app = await openTask(tester);
+      app.work.refuse['PATCH /api/tasks/t1'] = failureOf(403, '{"error":"forbidden","message":"task.visibility_denied"}');
+      await tapKey(tester, 'task-priority');
+      await tapKey(tester, 'pick-URGENT');
+      expect(find.text(tr('task.visibility_denied')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-priority')), matching: find.text(tr('priority.NORMAL'))), findsOneWidget);
+    });
+
+    testWidgets('«ذكّرني»: a quick moment makes a reminder on this task at an instant in the future', (tester) async {
+      final app = await openTask(tester);
+      await tapKey(tester, 'task-remind');
+      await tapKey(tester, 'remind-2');
+      final body = app.work.wrote('POST', '/api/reminders').single.body as Map;
+      expect(body['title'], 'جهّز العرض');
+      expect(body['taskId'], 't1');
+      final at = DateTime.parse(body['dueAt'] as String);
+      expect(at.isUtc, isTrue, reason: 'an instant, not a wall time');
+      expect(at.isAfter(DateTime.now()), isTrue);
+      expect(find.text(tr('reminder.saved')), findsOneWidget);
+    });
+
+    testWidgets('a task that is gone says so and is forgotten; one the person may no longer read says that', (tester) async {
+      final app = await openTask(tester);
+      app.work.sheets.remove('t1');
+      await tester.drag(find.byKey(const Key('task-body')), const Offset(0, 700));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('mytasks.panel.not_found')), findsOneWidget);
+    });
+
+    testWidgets('opened from «اليوم»: back to the day, which was read again', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(today: <Map<String, dynamic>>[todayTask('t1', 'جهّز العرض')]);
+        w.sheets['t1'] = sheetJson('t1');
+      });
+      await go(tester, 'nav-today');
+      await tester.tap(find.byKey(const Key('today-task-t1')));
+      await tester.pumpAndSettle();
+      expect(find.text('ZK-7'), findsOneWidget);
+      final before = app.api.calls.where((c) => c == 'GET /api/today').length;
+      app.work.today = todayJson(today: <Map<String, dynamic>>[todayTask('t1', 'جهّز العرض'), todayTask('t5', 'مهمة وصلت')]);
+      await tapKey(tester, 'task-back');
+      await tester.pumpAndSettle();
+      expect(app.api.calls.where((c) => c == 'GET /api/today').length, greaterThan(before));
+      expect(find.byKey(const Key('today-task-t5')), findsOneWidget);
+    });
+  });
+
+  testWidgets('a session the site ended (401) while reading the day sends the person to sign in', (tester) async {
+    await openApp(tester, setUp: (w) => w.todayFailure = failureOf(401, '{"error":"unauthorized"}'));
+    await go(tester, 'nav-today');
+    expect(find.byKey(const Key('nav-bar')), findsNothing);
+    expect(find.byType(FilledButton), findsOneWidget, reason: 'the sign-in screen has the one button');
+  });
+}

@@ -34,5 +34,8 @@
   "appshell.chat.emoji_button": "رموز وصور متحركة",
   "appshell.chat.mic.denied": "التطبيق ما معه إذن المايكروفون. افتح إعدادات التلفون وسمح له.",
   "appshell.chat.file_open_failed": "ما قدرنا نفتح الملف. يمكن ما في تطبيق بيفتح هالنوع.",
-  "appshell.chat.voice_failed": "ما قدرنا نشغّل الرسالة الصوتية"
+  "appshell.chat.voice_failed": "ما قدرنا نشغّل الرسالة الصوتية",
+  "appshell.work.status": "الحالة",
+  "appshell.work.tonight": "الساعة 6 المسا",
+  "appshell.work.waiting": "بانتظار قرارك"
 }

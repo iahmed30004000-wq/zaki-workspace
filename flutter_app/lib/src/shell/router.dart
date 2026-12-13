@@ -11,6 +11,10 @@ import '../chat/ui/conversation_screen.dart';
 import '../chat/ui/space_screen.dart';
 import '../home/home_screen.dart';
 import '../providers.dart';
+import '../work/ui/my_work_screen.dart';
+import '../work/ui/task_screen.dart';
+import '../work/ui/today_screen.dart';
+import 'nav_shell.dart';
 import 'splash.dart';
 
 /// Which address a person may be on, by where they stand. Pure: a test pins every row.
@@ -54,10 +58,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => ChatLifecycle(child: child),
         routes: <RouteBase>[
-          GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
+          // the four places of the bar at the bottom
+          ShellRoute(
+            builder: (context, state, child) => NavShell(path: state.uri.path, child: child),
+            routes: <RouteBase>[
+              GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
+              GoRoute(path: '/today', builder: (context, state) => const TodayScreen()),
+              GoRoute(path: '/tasks', builder: (context, state) => const MyWorkScreen()),
+              GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
+            ],
+          ),
+          GoRoute(path: '/task/:id', builder: (context, state) => TaskScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/space/:id', builder: (context, state) => SpaceScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!, jumpTo: state.uri.queryParameters['m'])),
-          GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
         ],
       ),
     ],
