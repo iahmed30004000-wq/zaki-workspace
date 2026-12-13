@@ -97,7 +97,7 @@ class _TodayView extends ConsumerWidget {
     final state = ref.watch(checkinsProvider);
     final today = state.data;
     if (state.closed) return CenterNote(tr('section.view_denied'));
-    if (today == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(checkinsProvider.notifier).refresh()) : CenterNote(tr('checkins.loading'));
+    if (today == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(checkinsProvider.notifier).refresh()) : LoadingNote(text: tr('checkins.loading'));
     final c = ref.zk;
     final days = <String>[for (final d in <int>[...today.weekdays]..sort()) tr('format.weekday_long.$d')].join(' · ');
     return RefreshIndicator(
@@ -277,7 +277,7 @@ class _HistoryView extends ConsumerWidget {
     final state = ref.watch(checkinsHistoryProvider);
     final rounds = state.data;
     if (state.closed) return CenterNote(tr('section.view_denied'));
-    if (rounds == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(checkinsHistoryProvider.notifier).refresh()) : CenterNote(tr('checkins.loading'));
+    if (rounds == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(checkinsHistoryProvider.notifier).refresh()) : LoadingNote(text: tr('checkins.loading'));
     final c = ref.zk;
     return RefreshIndicator(
       onRefresh: () => ref.read(checkinsHistoryProvider.notifier).refresh(),

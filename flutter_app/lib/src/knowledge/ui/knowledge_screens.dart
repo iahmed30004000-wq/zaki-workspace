@@ -5,10 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
+import '../knowledge_models.dart';
 import '../knowledge_state.dart';
 
 String moneyText(num value, String? currency) {
@@ -54,21 +59,25 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     final state = ref.watch(sheetsProvider);
     final c = ref.zk;
     final list = state.data;
+    final shown = list == null ? const <SheetRow>[] : applyFilter(list.sheets, ref.watch(filterProvider(sheetsSpec.key)), sheetsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('knowledge-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('knowledge.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : Column(children: <Widget>[
               Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: TextField(key: const Key('knowledge-search'), controller: _q, onChanged: _search, decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('knowledge.search'), border: const OutlineInputBorder(), isDense: true))),
+              if (list != null && list.sheets.isNotEmpty) FilterBar<SheetRow>(spec: sheetsSpec, items: list.sheets, search: false),
               Expanded(
                 child: list == null
-                    ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text)) : CenterNote(tr('chath.loading')))
+                    ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text)) : const LoadingNote())
                     : RefreshIndicator(
                         onRefresh: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text),
                         child: list.sheets.isEmpty
                             ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(_q.text.trim().isEmpty ? tr('knowledge.empty') : tr('knowledge.no_match')))])
-                            : ListView(key: const Key('sheets-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-                                for (final s in list.sheets)
+                            : shown.isEmpty
+                                ? const FilterNoResult(filterKey: 'sheets')
+                                : ListView(key: const Key('sheets-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+                                for (final s in shown)
                                   ListRow(
                                     key: Key('sheet-${s.id}'),
                                     title: s.name,
@@ -122,7 +131,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('sheet-back'), () => context.canPop() ? context.pop() : context.go('/knowledge')), title: Text(s?.name ?? tr('knowledge.title'))),
       body: s == null
-          ? (state.closed ? CenterNote(tr('section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetProvider(widget.id).notifier).refresh()) : CenterNote(tr('chath.loading')))
+          ? (state.closed ? CenterNote(tr('section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetProvider(widget.id).notifier).refresh()) : const LoadingNote())
           : RefreshIndicator(
               onRefresh: () => ref.read(sheetProvider(widget.id).notifier).refresh(),
               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: <Widget>[

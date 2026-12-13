@@ -22,4 +22,15 @@ class AccountRepository {
     final r = await api.sendJson('POST', '/api/me/logout-everywhere');
     return switch (r) { Ok() => const Ok<void>(null), Err(:final failure) => Err<void>(failure) };
   }
+
+  /// «إخفاء آخر ظهوري»: null when the company switched the feature off or the person is an external partner (the site answers 404 / 403).
+  Future<ApiResult<bool>> hideLastSeen() async {
+    final r = await api.getJson('/api/me/last-seen');
+    return switch (r) { Ok(:final value) => Ok<bool>(boolOf(value, 'hide')), Err(:final failure) => Err<bool>(failure) };
+  }
+
+  Future<ApiResult<bool>> setHideLastSeen(bool hide) async {
+    final r = await api.sendJson('PATCH', '/api/me/last-seen', body: <String, Object?>{'hide': hide});
+    return switch (r) { Ok(:final value) => Ok<bool>(boolOf(value, 'hide', hide)), Err(:final failure) => Err<bool>(failure) };
+  }
 }

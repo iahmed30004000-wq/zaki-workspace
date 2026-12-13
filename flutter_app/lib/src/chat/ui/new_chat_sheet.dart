@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
+import '../../work/ui/work_widgets.dart' show LoadingNote;
 import '../../net/api_result.dart';
 import '../../theme/palettes.g.dart' show ZkColors;
 import '../../theme/zk_theme.dart';
@@ -168,7 +169,7 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
   }
 
   Widget _list(ZkColors c) {
-    if (_loading) return Center(child: Text(tr('chath.loading'), style: TextStyle(color: c.fgMuted)));
+    if (_loading) return const LoadingNote();
     final people = _people;
     if (_failed || people == null) {
       return Center(

@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
@@ -31,20 +35,24 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(goalsProvider);
     final a = state.data;
+    final shown = a == null ? const <Goal>[] : applyFilter(a.goals, ref.watch(filterProvider(goalsSpec.key)), goalsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('goals-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.goals'))),
       body: Column(children: <Widget>[
+        if (a != null && a.goals.isNotEmpty) FilterBar<Goal>(spec: goalsSpec, items: a.goals),
         if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
         Expanded(
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : a == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(goalsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(goalsProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(goalsProvider.notifier).refresh(),
                       child: a.goals.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('goal.none')))])
-                          : ListView(key: const Key('goals-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[for (final g in a.goals) _GoalTile(goal: g)]),
+                          : shown.isEmpty
+                              ? const FilterNoResult(filterKey: 'goals')
+                              : ListView(key: const Key('goals-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[for (final g in shown) _GoalTile(goal: g)]),
                     ),
         ),
       ]),

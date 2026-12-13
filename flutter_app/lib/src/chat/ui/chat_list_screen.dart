@@ -9,6 +9,7 @@ import '../../filters/filter_state.dart';
 import '../../filters/list_filter.dart';
 import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
+import '../../work/ui/work_widgets.dart' show LoadingNote;
 import '../../net/api_result.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
@@ -127,7 +128,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           if (pendingOut.isNotEmpty) _OutboxBar(items: pendingOut),
           Expanded(
             child: !state.loaded
-                ? Center(child: Text(tr('chath.loading'), style: TextStyle(color: c.fgMuted)))
+                ? const LoadingNote()
                 : (state.failure != null && !state.failure!.offline && state.rows.isEmpty)
                     ? _Failed(failure: state.failure!, onRetry: () => ref.read(chatListProvider.notifier).refresh())
                     : RefreshIndicator(

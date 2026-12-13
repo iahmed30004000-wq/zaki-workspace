@@ -94,4 +94,5 @@ jobs:
         with:
           name: zaki-next-debug
           path: flutter_app/build/app/outputs/flutter-apk/app-next-debug.apk
-          retention-days: 7
+          # a run on main is the one the owner installs from: keep it long enough to still be there when he looks (flutter_app/README.md, «How to install»)
+          retention-days: 30

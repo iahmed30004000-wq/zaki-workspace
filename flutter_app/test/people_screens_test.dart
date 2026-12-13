@@ -41,7 +41,7 @@ Future<({FakeApi api, FakePeopleServer server, FakeChatServer chat})> openApp(Wi
   chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
   final server = FakePeopleServer(api);
   final r = rig(api: api);
-  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));

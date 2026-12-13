@@ -60,7 +60,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : items == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(ticketsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(ticketsProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(ticketsProvider.notifier).refresh(),
                       child: items.isEmpty
@@ -136,7 +136,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       body: state.closed
           ? CenterNote(tr('ticket.not_found'))
           : t == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : Column(children: <Widget>[
                   Expanded(
                     child: RefreshIndicator(

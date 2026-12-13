@@ -7,6 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../chat/media_state.dart';
 import '../../chat/platform.dart';
 import '../../chat/ui/attachments.dart' show extensionOf;
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/projects_state.dart' show projectsProvider;
@@ -90,7 +94,8 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(approvalsProvider(_view));
     final c = ref.zk;
-    final items = state.data;
+    final all = state.data;
+    final items = all == null ? null : applyFilter(all, ref.watch(filterProvider(approvalsSpec.key)), approvalsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('approvals-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('approvals.title'))),
       floatingActionButton: FloatingActionButton(key: const Key('approval-new'), tooltip: tr('approvals.new'), onPressed: _create, child: const Icon(Icons.add)),
@@ -103,16 +108,19 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(key: Key('approvals-view-$v'), label: Text(tr('approvals.view.$v')), selected: _view == v, onSelected: (_) => setState(() => _view = v))),
           ]),
         ),
-        if (state.failure != null && state.failure!.offline && items != null) QuietBar(state.failure!.message),
+        if (all != null && all.isNotEmpty) FilterBar<ApprovalItem>(spec: approvalsSpec, items: all),
+        if (state.failure != null && state.failure!.offline && all != null) QuietBar(state.failure!.message),
         Expanded(
           child: state.closed
               ? CenterNote(tr(_view == 'all' ? 'approvals.e.all_denied' : 'section.view_denied'))
-              : items == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(approvalsProvider(_view).notifier).refresh()) : CenterNote(tr('chath.loading')))
+              : items == null || all == null
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(approvalsProvider(_view).notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(approvalsProvider(_view).notifier).refresh(),
-                      child: items.isEmpty
+                      child: all.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('approvals.empty.$_view.title'), hint: tr('approvals.empty.$_view.hint')))])
+                          : items.isEmpty
+                          ? const FilterNoResult(filterKey: 'approvals')
                           : ListView(key: const Key('approvals-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
                               for (final a in items)
                                 ListRow(
@@ -235,7 +243,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
       body: state.closed
           ? CenterNote(tr('approvals.not_found'))
           : a == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : RefreshIndicator(
                   onRefresh: () => _ctl.refresh(),
                   child: ListView(key: const Key('approval-detail'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: <Widget>[

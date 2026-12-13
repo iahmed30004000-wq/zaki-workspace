@@ -63,3 +63,39 @@ class SessionsController extends Notifier<Loaded<List<DeviceSession>>> {
 }
 
 final sessionsProvider = NotifierProvider<SessionsController, Loaded<List<DeviceSession>>>(SessionsController.new);
+
+/// «إخفاء آخر ظهوري». ⚠️ Hiding one's own also hides everybody else's; 🔧 it is undone here at any time. `closed` = the feature is off for this person (nothing is drawn).
+class LastSeenController extends Notifier<Loaded<bool>> {
+  @override
+  Loaded<bool> build() {
+    ref.watch(sessionProvider.select((s) => s.me?.id));
+    return const Loaded<bool>();
+  }
+
+  Future<void> refresh() async {
+    final r = await ref.read(accountRepositoryProvider).hideLastSeen();
+    if (!ref.mounted) return;
+    switch (r) {
+      case Ok(:final value):
+        state = state.copyWith(data: value, loaded: true, clearFailure: true, closed: false);
+      case Err(:final failure):
+        reportIfSignedOut(ref, failure);
+        state = state.copyWith(loaded: true, failure: failure, closed: failure.status == 403 || failure.status == 404);
+    }
+  }
+
+  Future<WriteOutcome> set(bool hide) async {
+    final r = await ref.read(accountRepositoryProvider).setHideLastSeen(hide);
+    if (!ref.mounted) return const WriteOutcome();
+    switch (r) {
+      case Ok(:final value):
+        state = state.copyWith(data: value, loaded: true, clearFailure: true);
+        return const WriteOutcome();
+      case Err(:final failure):
+        reportIfSignedOut(ref, failure);
+        return WriteOutcome(failure);
+    }
+  }
+}
+
+final lastSeenProvider = NotifierProvider<LastSeenController, Loaded<bool>>(LastSeenController.new);

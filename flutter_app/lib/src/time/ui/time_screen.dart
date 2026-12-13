@@ -103,7 +103,7 @@ class _TimeScreenState extends ConsumerState<TimeScreen> {
       body: mine.closed
           ? CenterNote(tr('section.view_denied'))
           : my == null
-              ? (mine.loaded && mine.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: mine.failure!, onRetry: () => ref.read(myTimeProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+              ? (mine.loaded && mine.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: mine.failure!, onRetry: () => ref.read(myTimeProvider.notifier).refresh()) : const LoadingNote())
               : RefreshIndicator(
                   onRefresh: () async {
                     await ref.read(myTimeProvider.notifier).refresh();
@@ -136,7 +136,7 @@ class _TimeScreenState extends ConsumerState<TimeScreen> {
                       ]),
                     ),
                     if (rep == null)
-                      Padding(padding: const EdgeInsets.all(24), child: report.loaded && report.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: report.failure!, onRetry: () => ref.read(timeReportProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                      Padding(padding: const EdgeInsets.all(24), child: report.loaded && report.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: report.failure!, onRetry: () => ref.read(timeReportProvider.notifier).refresh()) : const LoadingNote())
                     else ...<Widget>[
                       SectionHeading(tr('tt.report.total')),
                       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text('${formatHm(rep.totalSeconds)}   ${rep.from} → ${rep.to}', key: const Key('time-total'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.fg))),

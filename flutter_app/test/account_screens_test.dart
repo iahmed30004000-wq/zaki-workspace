@@ -26,6 +26,12 @@ class FakeAccountServer {
         }
         return Ok(<String, dynamic>{'ok': true});
       }
+      if (path == '/api/me/last-seen') {
+        calls.add('$method $path');
+        if (lastSeenOff) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"features.off"}'));
+        if (method == 'PATCH') hide = (body as Map)['hide'] == true;
+        return Ok(<String, dynamic>{'hide': hide});
+      }
       if (next == null) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
       return next(method, path, query, body);
     };
@@ -33,6 +39,8 @@ class FakeAccountServer {
 
   final FakeApi api;
   ApiFailure? refuse;
+  bool hide = false;
+  bool lastSeenOff = false;
   final List<String> calls = <String>[];
   List<Map<String, dynamic>> sessions = <Map<String, dynamic>>[sessionJson('s1', current: true, ua: 'Dart/3.14 (dart:io)'), sessionJson('s2')];
 }
@@ -52,7 +60,14 @@ Future<({FakeApi api, FakeAccountServer server})> openApp(WidgetTester tester) a
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
+  if (key == 'everywhere' && find.byKey(Key(key)).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(find.byKey(Key(key)), 300, scrollable: find.descendant(of: find.byKey(const Key('account-body')), matching: find.byType(Scrollable)).first);
+  }
   await tester.ensureVisible(find.byKey(Key(key)));
+  if (key == 'everywhere') {
+    await tester.drag(find.byKey(const Key('account-body')), const Offset(0, -300));
+    await tester.pump();
+  }
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }
@@ -146,6 +161,27 @@ void main() {
       expect(app.api.calls, contains('password:old-pass-1>newpass123'));
       expect(find.text(tr('profile.passwordChanged')), findsOneWidget);
       expect(find.byKey(const Key('pw-current')), findsNothing, reason: 'the form closes and forgets what was typed');
+    });
+  });
+
+  group('last seen', () {
+    testWidgets('the switch is the person\'s own choice, the warning and its fix are drawn with it, and it is sent to the site', (tester) async {
+      final o = await openApp(tester);
+      await openAccount(tester);
+      expect(find.byKey(const Key('last-seen-warning')), findsOneWidget);
+      expect(find.byKey(const Key('last-seen-fix')), findsOneWidget);
+      await tapKey(tester, 'last-seen-hide');
+      expect(o.server.hide, isTrue);
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('last-seen-hide'))).value, isTrue);
+      expect(find.text(tr('lastSeen.hide.saved')), findsOneWidget);
+    });
+
+    testWidgets('when the company switched the feature off nothing about it is drawn', (tester) async {
+      final o = await openApp(tester);
+      o.server.lastSeenOff = true;
+      await openAccount(tester);
+      expect(find.byKey(const Key('last-seen-hide')), findsNothing);
+      expect(find.byKey(const Key('last-seen-warning')), findsNothing);
     });
   });
 }

@@ -4,6 +4,18 @@ The new Zaki Workspace phone app (decision of the owner, 2026-12-05). It replace
 switch (phase F7) the Kotlin app keeps shipping and this one is a separate app, **«زاكي — تجريبي»** (`io.zakiai.workspace.next`), installed beside it.
 The plan is `docs/restructure/M3-flutter-app.md` (agents) and `docs/app/FLUTTER-APP-PLAN.pdf` (owner).
 
+## How to install it on a phone (for Ahmad)
+
+The app is built on GitHub, never on a computer of ours, from the last merge to `main`. ⚠️ **مش مفحوص على جوال حقيقي** — nobody has run it on a real phone yet; the tests prove the logic and the screens, not the fingerprint, the camera, the keyboard feel or notifications. 🔧 Try it for a day beside the old app before anything is switched.
+
+1. On GitHub open the repository `iahmed30004000-wq/zaki-workspace` → **Actions** → the workflow **Flutter** → the newest run whose branch is `main` and whose mark is green.
+2. At the bottom of that run, under **Artifacts**, download **zaki-next-debug** (a zip; it is kept 30 days — if the run is older, press **Run workflow** on `main` to build a new one). You must be signed in to GitHub as a member of the repository.
+3. Unzip it: inside is `app-next-debug.apk`. Send it to the phone (cable, Drive, or open the download page from the phone itself).
+4. On the phone open the file; Android asks once to allow installing from this source — allow it for that app (the browser or the files app) only.
+5. It installs as **«زاكي — تجريبي»** (`io.zakiai.workspace.next`) **beside** the old app, which is not touched. Sign in with the same account as the site.
+
+⚠️ The file is signed with a debug key (the repository holds no release key), so Android may show «غير معروف المصدر» and the app updates only by installing a newer file over it. 🔧 A signed release comes with the switch (F7), by the owner's word.
+
 ## What F0 is (and what it is not)
 
 In: the project and its two flavours · sign-in and the one-time onboarding (temporary password, transparency notice) against the site's own routes · the
@@ -234,6 +246,36 @@ Changing the sign-in name, the picture, the theme, the digits style and the noti
 ### Not in F6h (and why)
 
 Managing accounts (create, suspend, reset a password) stays on the site's People screen: it needs the rank rules and is the owner's to hand out.
+
+## What F6i is (the guide)
+
+«الدليل» — `lib/src/guide/`: the site's short Arabic articles (`GET /api/guide`, `GET /api/guide/[slug]`, made for the phone) with the strong filter's search (title, summary, text, keywords), and an article page that draws headings, paragraphs, numbered steps, lists, tips and warnings (⚠️ with its 🔧), the article's own button, and the neighbouring articles. The words are the site's own; an article above the person's level is «not found» exactly as on the site.
+
+### Not in F6i (and why)
+
+The first-steps checklist and the guided tours of the site are tied to the browser's pages and are not built.
+
+## What F6j is
+
+Beauty and smoothness, no new screen. Every list now says what it is doing in the same three ways:
+
+- **Loading** is a small spinner with the site's own word (`LoadingNote`), never a bare line of text; a first answer that never comes leaves the back button working.
+- **Failure** is `FailedNote`: an icon (a cloud when the phone is offline), the reason, and a retry that reads again.
+- **Empty** keeps its own note, and a filter that hides everything says so with a clear button (`FilterNoResult`).
+
+`test/polish_test.dart` proves it for tickets, customers, ideas, approvals and projects: a server that never answers shows `loading-note` and the back key still leaves, and a lost connection shows `work-retry` that recovers once the site answers.
+
+## What F6k is
+
+Three more places of the site, all through doors the site already has (no new route, no migration):
+
+- **«إخفاء آخر ظهوري»** on «حسابي» (`/api/me/last-seen`): the switch, with ⚠️ «لو خبّيت آخر ظهورك ما رح تشوف آخر ظهور حدا» and its fix 🔧 drawn together. Nothing is drawn when the company switched the feature off or the person is an external partner.
+- **«كل المساحات»** (`/spaces`, `GET /api/spaces/overview`): one row per space with open, overdue, waiting messages and people; «إنت هون» on the current one; a tap opens the space's topics. Owner and admins only (the site answers 404 to anybody else and the screen says so). Arranging, archiving and deleting stay on the site.
+- **«الأداء والتطوير»** (`/team-development`, `GET /api/team-development/people`): the people the viewer reads with score, band and light for the current period. Read only; a light the system suggested is marked «اقتراح النظام». ⚠️ Scores are about people, so they are read live and never kept on the phone.
+
+## What F6l is
+
+The strong filter (F6e) on the lists that did not have it yet: approvals, ideas (next to their status chips), documents, product sheets (by category, next to the site search), campaigns, goals and notifications. Same sheet, same «⚠️ الفلتر شغّال / 🔧 امسح الفلتر» line, same «no result» note. ⚠️ What is typed on approvals, documents and notifications is never kept on the phone (they can name people and deals); 🔧 only the choices are kept, the text is empty at the next opening.
 
 ## Layout
 

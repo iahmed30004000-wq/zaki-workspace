@@ -1,8 +1,15 @@
+import '../approvals/approvals_models.dart' show ApprovalItem;
+import '../campaigns/campaigns_models.dart' show CampaignRow, campaignStatusWord;
 import '../chat/chat_models.dart';
 import '../chat/json.dart';
 import '../crm/crm_models.dart';
+import '../documents/documents_models.dart' show DocListItem;
 import '../files/files_models.dart';
+import '../guide/guide_models.dart';
 import '../i18n/i18n.dart';
+import '../ideas/ideas_models.dart' show Idea;
+import '../knowledge/knowledge_models.dart' show SheetRow;
+import '../notifications/notifications_models.dart' show NotificationItem;
 import '../people/people_models.dart';
 import '../projects/projects_models.dart';
 import '../tickets/tickets_models.dart';
@@ -95,4 +102,68 @@ final FilterSpec<Person> peopleSpec = FilterSpec<Person>(
   stateOptions: <FilterOption>[for (final r in const <String>['owner', 'admin', 'lead', 'member', 'guest']) FilterOption(r, tr('role.$r'))],
   states: (p) => <String>{if (p.role != null) p.role!.toLowerCase()},
   stateLabelKey: 'appshell.filter.rank',
+);
+
+final FilterSpec<GuideEntry> guideSpec = FilterSpec<GuideEntry>(
+  key: 'guide',
+  text: (e) => '${e.title} ${e.summary} ${e.keywords.join(' ')} ${e.text}',
+);
+
+final FilterSpec<ApprovalItem> approvalsSpec = FilterSpec<ApprovalItem>(
+  key: 'approvals',
+  text: (a) => '${a.title} ${a.requester} ${a.waitingOn ?? ''}',
+  stateOptions: <FilterOption>[for (final s in const <String>['PENDING', 'APPROVED', 'REJECTED', 'CHANGES_REQUESTED', 'CANCELLED']) FilterOption(s, tr('approvals.status.$s'))],
+  states: (a) => <String>{a.status},
+  people: (a) => a.requester.isEmpty ? const <FilterOption>[] : <FilterOption>[FilterOption(a.requester, a.requester)],
+  space: (a) => a.workspaceId.isEmpty ? null : FilterOption(a.workspaceId, a.workspaceName.isEmpty ? a.workspaceId : a.workspaceName),
+  date: (a) => a.createdAt,
+);
+
+final FilterSpec<Idea> ideasSpec = FilterSpec<Idea>(
+  key: 'ideas',
+  text: (i) => '${i.title} ${i.description ?? ''} ${i.creatorName}',
+  people: (i) => i.creatorName.isEmpty ? const <FilterOption>[] : <FilterOption>[FilterOption(i.creatorName, i.creatorName)],
+  space: (i) => i.spaceName == null ? null : FilterOption(i.spaceName!, i.spaceName!),
+  date: (i) => i.createdAt,
+);
+
+/// ⚠️ A document's title can name a person or a deal: its search text is never kept on the phone (see `keepsQuery`).
+final FilterSpec<DocListItem> documentsSpec = FilterSpec<DocListItem>(
+  key: 'documents',
+  text: (d) => '${d.title} ${d.excerpt} ${d.authorName ?? ''}',
+  people: (d) => d.authorName == null ? const <FilterOption>[] : <FilterOption>[FilterOption(d.authorName!, d.authorName!)],
+  date: (d) => d.updatedAt,
+);
+
+final FilterSpec<SheetRow> sheetsSpec = FilterSpec<SheetRow>(
+  key: 'sheets',
+  text: (r) => '${r.name} ${r.tagline} ${r.category ?? ''}',
+  space: (r) => r.category == null || r.category!.isEmpty ? null : FilterOption(r.category!, r.category!),
+  spaceLabelKey: 'appshell.filter.category',
+);
+
+final FilterSpec<CampaignRow> campaignsSpec = FilterSpec<CampaignRow>(
+  key: 'campaigns',
+  text: (r) => '${r.title} ${r.departmentName}',
+  stateOptions: <FilterOption>[for (final s in const <String>['DRAFT', 'SCHEDULED', 'RUNNING', 'DONE', 'CANCELLED']) FilterOption(s, tr(campaignStatusWord(s)))],
+  states: (r) => <String>{r.status},
+  space: (r) => r.departmentName.isEmpty ? null : FilterOption(r.departmentName, r.departmentName),
+  spaceLabelKey: 'desk.department',
+  date: (r) => r.start,
+);
+
+final FilterSpec<NotificationItem> notificationsSpec = FilterSpec<NotificationItem>(
+  key: 'notifications',
+  text: (n) => '${n.title} ${n.body ?? ''}',
+  stateOptions: <FilterOption>[FilterOption('unread', tr('appshell.filter.unread')), FilterOption('read', tr('appshell.filter.read'))],
+  states: (n) => <String>{n.unread ? 'unread' : 'read'},
+  date: (n) => n.createdAt,
+);
+
+final FilterSpec<Goal> goalsSpec = FilterSpec<Goal>(
+  key: 'goals',
+  text: (g) => '${g.title} ${g.ownerName ?? ''}',
+  stateOptions: <FilterOption>[FilterOption('WEEKLY', tr('goal.weekly')), FilterOption('MONTHLY', tr('goal.monthly')), FilterOption('QUARTERLY', tr('okr.quarterly'))],
+  states: (g) => <String>{g.period},
+  people: (g) => g.ownerName == null ? const <FilterOption>[] : <FilterOption>[FilterOption(g.ownerName!, g.ownerName!)],
 );

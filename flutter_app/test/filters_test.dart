@@ -2,6 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/approvals/approvals_models.dart';
+import 'package:zaki_workspace/src/campaigns/campaigns_models.dart';
+import 'package:zaki_workspace/src/documents/documents_models.dart';
+import 'package:zaki_workspace/src/knowledge/knowledge_models.dart';
+import 'package:zaki_workspace/src/notifications/notifications_models.dart';
+import 'package:zaki_workspace/src/projects/projects_models.dart' show Goal;
 import 'package:zaki_workspace/src/filters/filter_state.dart';
 import 'package:zaki_workspace/src/filters/list_filter.dart';
 import 'package:zaki_workspace/src/filters/list_specs.dart';
@@ -12,7 +18,10 @@ import 'package:zaki_workspace/src/work/work_models.dart';
 
 import 'support/chat_fixtures.dart';
 import 'support/desk_fixtures.dart';
+import 'support/docs_fixtures.dart';
 import 'support/f6b_fixtures.dart';
+import 'support/f6d_fixtures.dart';
+import 'support/files_fixtures.dart' show notificationJson;
 import 'support/fakes.dart';
 import 'support/projects_fixtures.dart';
 import 'support/work_fixtures.dart' hide todayJson;
@@ -152,6 +161,37 @@ void main() {
     });
   });
 
+  group('the remaining lists answer the same questions', () {
+    final now = DateTime.utc(2026, 12, 13);
+
+    test('approvals: search by title or requester, and the status', () {
+      final items = <ApprovalItem>[ApprovalItem(approvalJson('a1', 'شراء لابتوب')), ApprovalItem(approvalJson('a2', 'إجازة', status: 'APPROVED', requester: 'خالد', waitingOn: null))];
+      expect(applyFilter(items, const ListFilter(query: 'خالد'), approvalsSpec, now: now).map((a) => a.id), <String>['a2']);
+      expect(applyFilter(items, const ListFilter(states: <String>{'PENDING'}), approvalsSpec, now: now).map((a) => a.id), <String>['a1']);
+      expect(applyFilter(items, const ListFilter(people: <String>{'خالد'}), approvalsSpec, now: now).map((a) => a.id), <String>['a2']);
+    });
+
+    test('documents, sheets, campaigns, notifications and goals', () {
+      final docs = <DocListItem>[DocListItem(docListJson('d1', 'خطة التسويق')), DocListItem(docListJson('d2', 'محضر اجتماع'))];
+      expect(applyFilter(docs, const ListFilter(query: 'محضر'), documentsSpec, now: now).map((d) => d.id), <String>['d2']);
+      final sheets = <SheetRow>[SheetRow(sheetRowJson('p1', 'كريم')), SheetRow(sheetRowJson('p2', 'شامبو', category: 'شعر'))];
+      expect(applyFilter(sheets, const ListFilter(spaces: <String>{'شعر'}), sheetsSpec, now: now).map((r) => r.id), <String>['p2']);
+      final camps = <CampaignRow>[CampaignRow(campaignRowJson('c1', 'عرض الشتاء')), CampaignRow(campaignRowJson('c2', 'إطلاق', status: 'DRAFT'))];
+      expect(applyFilter(camps, const ListFilter(states: <String>{'DRAFT'}), campaignsSpec, now: now).map((r) => r.id), <String>['c2']);
+      final notes = <NotificationItem>[NotificationItem(notificationJson('n1', 'مهمة جديدة')), NotificationItem(notificationJson('n2', 'تذكير', read: true))];
+      expect(applyFilter(notes, const ListFilter(states: <String>{'unread'}), notificationsSpec, now: now).map((n) => n.id), <String>['n1']);
+      final goals = <Goal>[Goal(<String, dynamic>{'id': 'g1', 'title': 'مبيعات', 'period': 'MONTHLY', 'ownerName': 'سارة'}), Goal(<String, dynamic>{'id': 'g2', 'title': 'جودة', 'period': 'WEEKLY'})];
+      expect(applyFilter(goals, const ListFilter(states: <String>{'MONTHLY'}), goalsSpec, now: now).map((g) => g.id), <String>['g1']);
+    });
+
+    test('what is typed on approvals, documents and notifications is never kept (they can name people and deals)', () {
+      for (final k in <String>['approvals', 'documents', 'notifications']) {
+        expect(keepsQuery(k), isFalse, reason: k);
+      }
+      expect(keepsQuery('goals'), isTrue);
+    });
+  });
+
   group('on a screen', () {
     List<Map<String, dynamic>> tickets() => <Map<String, dynamic>>[
           ticketRowJson('t1', 7, 'الطلب ما وصل'),
@@ -214,6 +254,24 @@ void main() {
       await tapKey(tester, 'filter-none-clear-tickets');
       expect(find.text(tr('appshell.filter.none')), findsNothing);
       expect(find.byKey(const Key('ticket-t1')), findsOneWidget);
+    });
+
+    testWidgets('approvals and ideas: the search narrows the list', (tester) async {
+      await openApp(tester, setUp: (s) {
+        s.approvals['waiting'] = <Map<String, dynamic>>[approvalJson('a1', 'شراء لابتوب'), approvalJson('a2', 'إجازة سنوية')];
+        s.ideas = <Map<String, dynamic>>[ideaJson('i1', 'تطبيق للموظفين'), ideaJson('i2', 'خصم للعملاء')];
+      });
+      await openSection(tester, 'home-approvals');
+      await tester.enterText(find.byKey(const Key('filter-search-approvals')), 'اجازه');
+      await tester.pump();
+      expect(find.byKey(const Key('approval-a2')), findsOneWidget);
+      expect(find.byKey(const Key('approval-a1')), findsNothing);
+      await tapKey(tester, 'approvals-back');
+      await openSection(tester, 'home-ideas');
+      await tester.enterText(find.byKey(const Key('filter-search-ideas')), 'خصم');
+      await tester.pump();
+      expect(find.byKey(const Key('idea-i2')), findsOneWidget);
+      expect(find.byKey(const Key('idea-i1')), findsNothing);
     });
 
     testWidgets('customers: what is typed is never written to the phone', (tester) async {
