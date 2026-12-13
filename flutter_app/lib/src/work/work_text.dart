@@ -57,7 +57,7 @@ String? appRouteOf(String? href) {
   if (board != null) return '/board/${board.group(1)}';
   if (path == '/goals' || path == '/projects' || path == '/files' || path == '/approvals' || path == '/tickets' || path == '/ideas' || path == '/calendar' || path == '/checkins' || path == '/crm' || path == '/documents' || path == '/knowledge' || path == '/campaigns' || path == '/time' || path == '/teams') return path == '/teams' ? '/people' : path;
   if (path == '/profile' || path == '/settings') return '/account';
-  if (path == '/guide' || path == '/spaces') return path;
+  if (path == '/guide' || path == '/spaces' || path == '/production') return path;
   if (path == '/development') return '/team-development';
   final guideArticle = RegExp(r'^/guide/([^/]+)$').firstMatch(path);
   if (guideArticle != null) return path;

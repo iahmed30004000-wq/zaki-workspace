@@ -32,6 +32,7 @@ import '../checkins/ui/checkins_screen.dart';
 import '../account/ui/account_screen.dart';
 import '../guide/ui/guide_screens.dart';
 import '../people/ui/people_screen.dart';
+import '../production/ui/production_screen.dart';
 import '../spaces/ui/spaces_screen.dart';
 import '../teamdev/ui/teamdev_screen.dart';
 import '../time/ui/time_screen.dart';
@@ -102,6 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/guide', builder: (context, state) => const GuideScreen()),
           GoRoute(path: '/guide/:slug', builder: (context, state) => GuideArticleScreen(key: ValueKey<String>(state.pathParameters['slug']!), slug: state.pathParameters['slug']!)),
           GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
+          GoRoute(path: '/production', builder: (context, state) => const ProductionScreen()),
           GoRoute(path: '/spaces', builder: (context, state) => const SpacesScreen()),
           GoRoute(path: '/team-development', builder: (context, state) => const TeamDevScreen()),
           GoRoute(path: '/account', builder: (context, state) => const AccountScreen()),
