@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/session.dart';
 import '../i18n/i18n.dart';
 import '../lock/app_lock.dart';
+import '../notifications/notifications_state.dart';
 import '../providers.dart';
 
 /// Where a signed-in person lands in F0: who they are, the lock switch, sign-out. The chat is F1; nothing here pretends to be more.
@@ -17,6 +18,7 @@ class HomeScreen extends ConsumerWidget {
     final lock = ref.watch(appLockProvider);
     final config = ref.watch(appConfigProvider);
     final theme = Theme.of(context);
+    final unread = ref.watch(notificationsProvider.select((s) => s.data?.unreadCount ?? 0));
     return Scaffold(
       appBar: AppBar(title: Text(tr('appshell.home_title'))),
       body: ListView(
@@ -31,6 +33,8 @@ class HomeScreen extends ConsumerWidget {
             ),
           ListTile(title: Text(me?.name ?? ''), subtitle: Text(me?.jobTitle ?? me?.username ?? me?.email ?? '')),
           const Divider(),
+          ListTile(key: const Key('home-notifications'), leading: unread > 0 ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications_outlined)) : const Icon(Icons.notifications_outlined), title: Text(tr('notif.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/notifications')),
+          ListTile(key: const Key('home-files'), leading: const Icon(Icons.folder_open_outlined), title: Text(tr('nav.files')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/files')),
           ListTile(key: const Key('home-projects'), leading: const Icon(Icons.folder_outlined), title: Text(tr('nav.projects')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/projects')),
           ListTile(key: const Key('home-goals'), leading: const Icon(Icons.flag_outlined), title: Text(tr('nav.goals')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/goals')),
           const Divider(),

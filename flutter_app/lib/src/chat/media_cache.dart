@@ -15,7 +15,10 @@ class MediaCache {
 
   /// A name that is the same for the same attachment and safe on any disk: its id, from the end of its address.
   static String keyOf(String url) {
-    final tail = Uri.tryParse(url)?.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? url;
+    final parts = Uri.tryParse(url)?.pathSegments.where((s) => s.isNotEmpty).toList(growable: false) ?? const <String>[];
+    var tail = parts.lastOrNull ?? url;
+    // a library file's bytes are `/api/files/<id>/raw`: the id, not the word «raw», is what tells two files apart
+    if ((tail == 'raw' || tail == 'thumb') && parts.length > 1) tail = '${parts[parts.length - 2]}_$tail';
     return tail.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
   }
 
