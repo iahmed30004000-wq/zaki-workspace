@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:zaki_workspace/src/calls/call_keeper.dart';
+import 'package:zaki_workspace/src/calls/call_media.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/crash/crash_reporter.dart';
@@ -17,6 +19,7 @@ import 'package:zaki_workspace/src/net/workspace_api.dart';
 import 'package:zaki_workspace/src/providers.dart';
 import 'package:zaki_workspace/src/store/kv_store.dart';
 
+import 'call_fakes.dart';
 import 'platform_fakes.dart';
 
 /// A stand-in for the site: every call is recorded, every answer is set by the test.
@@ -174,8 +177,13 @@ class Rig {
     required this.playback,
     required this.opener,
     required this.media,
+    required this.rooms,
+    required this.keeper,
   });
 
+  /// The call's rooms and its foreground service (F5): never the real LiveKit or Android in a test.
+  final FakeRooms rooms;
+  final FakeKeeper keeper;
   final FakePicker picker;
   final FakeRecorder recorder;
   final FakePlayback playback;
@@ -202,7 +210,11 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
   final play = playback ?? FakePlayback();
   final open = opener ?? FakeOpener();
   final store = CrashStore(dir);
+  final rooms = FakeRooms();
+  final keeper = FakeKeeper();
   return Rig(
+    rooms: rooms,
+    keeper: keeper,
     api: fake,
     auth: authenticator,
     lock: lockStore,
@@ -226,6 +238,8 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
       fileOpenerProvider.overrideWithValue(open),
       lockStoreProvider.overrideWithValue(lockStore),
       authenticatorProvider.overrideWithValue(authenticator),
+      callMediaFactoryProvider.overrideWithValue(rooms.make),
+      callKeeperProvider.overrideWithValue(keeper),
     ],
   );
 }

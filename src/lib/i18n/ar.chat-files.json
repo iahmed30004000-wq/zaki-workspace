@@ -43,7 +43,5 @@
   "chat.f.record": "تسجيل رسالة صوتية",
   "chat.f.hold_to_record": "اضغط مطوّلًا للتسجيل، وارفع إصبعك للإرسال",
   "chat.f.remove": "إزالة {name}",
-  "chat.f.progress": "{name}: {percent}٪",
-  "chat.f.calls_soon": "⚠️ المكالمات لسا مش جاهزة بهالتطبيق التجريبي.",
-  "chat.f.calls_soon_fix": "🔧 للمكالمة هلّق استعمل تطبيق زاكي الأساسي أو الموقع، وشاشة المكالمة جاية هون بخطوة لحالها."
+  "chat.f.progress": "{name}: {percent}٪"
 }

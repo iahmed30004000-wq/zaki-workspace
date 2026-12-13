@@ -17,6 +17,8 @@ import '../items.dart';
 import '../outbox.dart';
 import '../../theme/glass.dart';
 import '../../theme/size_reporter.dart';
+import '../../auth/session.dart' show sessionProvider;
+import '../../calls/call_engine.dart' show callRepositoryProvider;
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
@@ -46,6 +48,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Message? _editing;
   bool _showToNewest = false;
   bool _joining = false;
+
+  /// A call is being started (its buttons wait, as the Kotlin app's).
+  bool _calling = false;
   late final ConversationRegistry _registry = ref.read(conversationRegistryProvider);
 
   /// Selection mode (F1c): the ticked messages in the order they were ticked.
@@ -168,8 +173,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               onBack: () => context.canPop() ? context.pop() : context.go('/'),
                               onSearch: () => setState(() => _searching = true),
                               showCalls: header?.callable ?? false,
-                              onCall: _callsSoon,
-                              onVideo: _callsSoon,
+                              onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                              onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
                             ),
                             if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
                             for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
@@ -202,14 +207,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
   }
 
-  /// ⚠️ The call screen is not built in this app yet (F5); the buttons stand where the Kotlin app has them and say so, with the fix. 🔧
-  void _callsSoon() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        key: const Key('calls-soon'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(tr('chat.f.calls_soon')), Text(tr('chat.f.calls_soon_fix'))]),
-      ));
+  /// The conversation's call, started now or the one going on, and its screen (F5). As the site's call button and the Kotlin app: a private chat rings,
+  /// a group or a topic does not ring everybody (its people see the call in it). A refusal is said where the conversation says things.
+  Future<void> _startCall({required bool video, required bool dm, required String name}) async {
+    if (_calling) return;
+    setState(() => _calling = true);
+    final r = await ref.read(callRepositoryProvider).start(widget.id, video: video, ring: dm);
+    if (!mounted) return;
+    setState(() => _calling = false);
+    switch (r) {
+      case Ok(:final value):
+        unawaited(context.push('/call/$value?n=${Uri.encodeQueryComponent(name)}'));
+      case Err(:final failure):
+        if (failure.signedOut) {
+          unawaited(ref.read(sessionProvider.notifier).expired(failure));
+        } else {
+          _toast(failure.message);
+        }
+    }
   }
 
   String? _subtitle(ConversationHeader? h, ChatRow? row) {

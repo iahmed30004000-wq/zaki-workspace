@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
 import '../auth/sign_in_screen.dart';
+import '../calls/ui/call_screen.dart';
 import '../analytics/ui/analytics_screen.dart';
 import '../approvals/ui/approvals_screens.dart';
 import '../chat/chat_shell.dart';
@@ -132,6 +133,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/task/:id', builder: (context, state) => TaskScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/space/:id', builder: (context, state) => SpaceScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!, jumpTo: state.uri.queryParameters['m'])),
+          // the call (F5): over everything, without the bar; `n` is the name the conversation showed, until the site's own title is known
+          GoRoute(path: '/call/:id', builder: (context, state) => CallScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!, name: state.uri.queryParameters['n'])),
         ],
       ),
     ],
