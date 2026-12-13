@@ -117,7 +117,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     final c = ref.zk;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(key: const Key('task-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: () => context.canPop() ? context.pop() : context.go('/today')),
+        leading: IconButton(key: const Key('task-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/today')),
         title: Text(s?.key ?? ''),
         actions: <Widget>[
           if (s != null && s.remind) IconButton(key: const Key('task-remind'), tooltip: tr('reminder.add'), icon: const Icon(Icons.alarm_add), onPressed: () => _remind(s)),

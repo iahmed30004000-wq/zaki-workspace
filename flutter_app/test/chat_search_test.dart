@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 
+import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
 
@@ -56,6 +57,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('💼 المبيعات'), findsOneWidget);
       expect(find.byKey(const Key('space-topics')), findsOneWidget);
+      expectBackArrow(tester, 'space-back');
       await tester.tap(find.byKey(const ValueKey<String>('t1')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('conv-back')), findsOneWidget);

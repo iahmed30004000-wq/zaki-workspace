@@ -45,7 +45,67 @@ class PendingItem extends ChatItem {
   String get key => 'p-${item.clientId}';
 }
 
+/// A run of call lines folded into one row («5 مكالمات», the site's `CallsChip`): a tap opens the list. See [foldCalls].
+class CallsItem extends ChatItem {
+  const CallsItem(this.lines);
+  final List<Message> lines;
+
+  /// How many calls the run holds ([callCount]).
+  int get count => callCount(lines);
+  @override
+  String get key => 'calls-${lines.first.id}';
+}
+
 const Duration runGap = Duration(minutes: 5);
+
+/// The system lines a call writes (the site's `CALL_KEYS`, src/lib/chat/viewport/calls.ts).
+const Set<String> callKeys = <String>{'call_started', 'call_ended', 'call_missed'};
+
+/// A run folds from this many lines on: one call is a start and an end, and two quiet lines stay two quiet lines.
+const int foldMinLines = 3;
+
+bool isCallLine(Message m) => m.isSystem && callKeys.contains(m.systemKey);
+
+/// How many calls a run holds: the starts and the missed ones, or the ends when their starts are above the window — whichever is larger (the site's
+/// `callCount`). Pure.
+int callCount(Iterable<Message> lines) {
+  var started = 0;
+  var ended = 0;
+  for (final m in lines) {
+    if (m.systemKey == 'call_started' || m.systemKey == 'call_missed') {
+      started++;
+    } else if (m.systemKey == 'call_ended') {
+      ended++;
+    }
+  }
+  return started > ended ? started : ended;
+}
+
+/// Folds every run of [foldMinLines] or more call lines in a row into one [CallsItem], as the site does. A run never crosses a day heading or the unread
+/// line: they are items of their own between the lines. Pure.
+List<ChatItem> foldCalls(List<ChatItem> items) {
+  final out = <ChatItem>[];
+  final run = <MessageItem>[];
+  void close() {
+    if (run.length >= foldMinLines) {
+      out.add(CallsItem(<Message>[for (final r in run) r.message]));
+    } else {
+      out.addAll(run);
+    }
+    run.clear();
+  }
+
+  for (final it in items) {
+    if (it is MessageItem && isCallLine(it.message)) {
+      run.add(it);
+      continue;
+    }
+    close();
+    out.add(it);
+  }
+  close();
+  return out;
+}
 
 /// The items of a conversation: a heading for every day, an unread divider before the first unread message, runs of the same author, and the person's own
 /// unsent messages at the end. A pending message the server already confirmed (its `clientId` is in the window) is not drawn twice.
@@ -91,7 +151,7 @@ List<ChatItem> buildItems({
     out.add(PendingItem(p, firstInRun: firstPending && !(prev != null && prev.mine && p.createdAt.difference(prev.createdAt) < runGap)));
     firstPending = false;
   }
-  return out;
+  return foldCalls(out);
 }
 
 bool _sameRun(Message a, Message b) {

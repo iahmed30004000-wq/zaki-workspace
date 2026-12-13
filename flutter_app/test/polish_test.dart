@@ -7,6 +7,7 @@ import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
+import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
 import 'support/desk_fixtures.dart';
 import 'support/f6b_fixtures.dart';
@@ -85,6 +86,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.byKey(const Key('loading-note')), findsOneWidget);
       expect(find.text(tr('chath.loading')), findsOneWidget);
+      expectBackArrow(tester, s.back);
       await tester.tap(find.byKey(Key(s.back)));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(seconds: 1));

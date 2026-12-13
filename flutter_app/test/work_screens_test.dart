@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineF
 import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'package:zaki_workspace/src/work/work_state.dart';
 
+import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
 import 'support/work_fixtures.dart';
@@ -519,6 +520,7 @@ void main() {
       expect(find.text('ZK-7'), findsOneWidget);
       final before = app.api.calls.where((c) => c == 'GET /api/today').length;
       app.work.today = todayJson(today: <Map<String, dynamic>>[todayTask('t1', 'جهّز العرض'), todayTask('t5', 'مهمة وصلت')]);
+      expectBackArrow(tester, 'task-back');
       await tapKey(tester, 'task-back');
       await tester.pumpAndSettle();
       expect(app.api.calls.where((c) => c == 'GET /api/today').length, greaterThan(before));

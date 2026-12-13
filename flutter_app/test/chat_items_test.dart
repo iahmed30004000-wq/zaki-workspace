@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/chat/chat_models.dart';
 import 'package:zaki_workspace/src/chat/items.dart';
 import 'package:zaki_workspace/src/chat/outbox.dart';
@@ -14,8 +17,91 @@ import 'support/chat_fixtures.dart';
 Message m(String id, {required String at, bool mine = false, String author = 'u2', Map<String, dynamic>? extra, String? clientId}) =>
     Message(msg(id, at: at, mine: mine, author: author, extra: extra, clientId: clientId));
 
+Message call(String id, String k, {required DateTime at}) =>
+    m(id, at: at.toUtc().toIso8601String(), extra: <String, dynamic>{'kind': 'SYSTEM', 'body': '', 'system': <String, dynamic>{'k': k, 'p': <String, dynamic>{}}});
+
 void main() {
+  group('the last seen of a person, as the site says it (last-seen.ts), on the phone\'s clock', () {
+    final now = DateTime(2026, 12, 13, 15, 0);
+    String ago(Duration d) => now.subtract(d).toUtc().toIso8601String();
+    test('online, under a minute, minutes, hours', () {
+      expect(lastSeenText(ago(const Duration(minutes: 3)), online: true, now: now), tr('lastSeen.online'));
+      expect(lastSeenText(ago(const Duration(seconds: 20)), now: now), tr('lastSeen.now'));
+      expect(lastSeenText(now.add(const Duration(minutes: 2)).toUtc().toIso8601String(), now: now), tr('lastSeen.now'), reason: 'a clock that runs ahead is «now»');
+      expect(lastSeenText(ago(const Duration(minutes: 1)), now: now), tr('lastSeen.minute.one'));
+      expect(lastSeenText(ago(const Duration(minutes: 7)), now: now), trPlural('lastSeen.minute', 7));
+      expect(lastSeenText(ago(const Duration(hours: 2)), now: now), tr('lastSeen.hour.two'));
+      expect(lastSeenText(ago(const Duration(hours: 5, minutes: 59)), now: now), trPlural('lastSeen.hour', 5));
+    });
+    test('today and yesterday with the clock, a weekday within six days, then the date; nothing is «unknown»', () {
+      expect(lastSeenText(DateTime(2026, 12, 13, 8, 5).toUtc().toIso8601String(), now: now), tr('lastSeen.today', <String, Object?>{'time': tr('lastSeen.time.am', <String, Object?>{'h': 8, 'm': '05'})}));
+      expect(lastSeenText(DateTime(2026, 12, 12, 21, 40).toUtc().toIso8601String(), now: now), tr('lastSeen.yesterday', <String, Object?>{'time': tr('lastSeen.time.pm', <String, Object?>{'h': 9, 'm': '40'})}));
+      final wed = DateTime(2026, 12, 9, 10);
+      expect(lastSeenText(wed.toUtc().toIso8601String(), now: now), tr('lastSeen.weekday', <String, Object?>{'day': tr('format.weekday_long.${wed.weekday % 7}')}));
+      expect(lastSeenText(DateTime(2026, 11, 2, 10).toUtc().toIso8601String(), now: now), tr('lastSeen.date', <String, Object?>{'date': fmtShort(DateTime(2026, 11, 2, 10), now: now)}));
+      expect(lastSeenText(null, now: now), tr('lastSeen.unknown'));
+      expect(lastSeenText('not a time', now: now), tr('lastSeen.unknown'));
+    });
+  });
+
+  group('a quoted reply reads on every bubble of every theme', () {
+    test('on a bubble that is the accent («ليل»), the quote takes the bubble\'s own text colour; elsewhere the accent', () {
+      final night = themeOf('night').colors;
+      expect(replyInk(accent: night.accent, bubble: night.bubbleOut, text: night.bubbleOutFg), night.bubbleOutFg);
+      final day = themeOf('tg-day').colors;
+      expect(replyInk(accent: day.accent, bubble: day.bubbleOut, text: day.bubbleOutFg), day.accent);
+    });
+    test('whatever it picks keeps 3:1 against the bubble, in all eight themes, mine and theirs', () {
+      double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+      for (final t in zkThemes) {
+        final c = t.colors;
+        for (final (bubble, text) in <(Color, Color)>[(c.bubbleOut, c.bubbleOutFg), (c.bubbleIn, c.bubbleInFg)]) {
+          final ink = replyInk(accent: c.accent, bubble: bubble, text: text);
+          expect(contrastOf(lum(ink), lum(bubble)), greaterThanOrEqualTo(3), reason: t.key);
+        }
+      }
+    });
+  });
+
   group('the items of a conversation', () {
+    group('call lines fold as on the site (calls.ts): three or more in a row become one row', () {
+      final day = DateTime(2026, 12, 10, 9);
+      test('five call lines in a row are ONE row of three calls; a lone start and end stay two lines', () {
+        final items = buildItems(messages: <Message>[
+          m('a', at: day.toUtc().toIso8601String()),
+          call('c1', 'call_started', at: day.add(const Duration(minutes: 1))),
+          call('c2', 'call_ended', at: day.add(const Duration(minutes: 9))),
+          call('c3', 'call_missed', at: day.add(const Duration(minutes: 20))),
+          call('c4', 'call_started', at: day.add(const Duration(minutes: 30))),
+          call('c5', 'call_ended', at: day.add(const Duration(minutes: 41))),
+          m('b', at: day.add(const Duration(minutes: 50)).toUtc().toIso8601String()),
+          call('d1', 'call_started', at: day.add(const Duration(minutes: 55))),
+          call('d2', 'call_ended', at: day.add(const Duration(minutes: 58))),
+        ]);
+        expect(items.map((e) => e.runtimeType.toString()), <String>['DayItem', 'MessageItem', 'CallsItem', 'MessageItem', 'MessageItem', 'MessageItem']);
+        final folded = items.whereType<CallsItem>().single;
+        expect(folded.lines.map((x) => x.id), <String>['c1', 'c2', 'c3', 'c4', 'c5']);
+        expect(folded.count, 3, reason: 'two starts and a missed call: three calls, whatever the ends say');
+      });
+      test('a run never crosses a day: two days of calls are two runs, or no run when a day has fewer than three', () {
+        final items = buildItems(messages: <Message>[
+          call('c1', 'call_started', at: DateTime(2026, 12, 9, 23, 50)),
+          call('c2', 'call_ended', at: DateTime(2026, 12, 9, 23, 55)),
+          call('c3', 'call_started', at: DateTime(2026, 12, 10, 0, 5)),
+          call('c4', 'call_ended', at: DateTime(2026, 12, 10, 0, 9)),
+          call('c5', 'call_missed', at: DateTime(2026, 12, 10, 0, 30)),
+        ]);
+        expect(items.map((e) => e.runtimeType.toString()), <String>['DayItem', 'MessageItem', 'MessageItem', 'DayItem', 'CallsItem']);
+      });
+      test('the count is the larger of the starts and the ends (an end whose start is above the window still counts)', () {
+        Message k(String key) => call(key, key, at: day);
+        expect(callCount(<Message>[k('call_ended'), k('call_ended'), k('call_ended'), k('call_started')]), 3);
+        expect(callCount(<Message>[k('call_started'), k('call_ended'), k('call_missed')]), 2);
+        expect(isCallLine(k('call_missed')), isTrue);
+        expect(isCallLine(m('x', at: day.toUtc().toIso8601String())), isFalse);
+      });
+    });
+
     test('a heading for each day, runs of one author within five minutes, and the unread divider before the first unread message', () {
       final items = buildItems(
         messages: <Message>[

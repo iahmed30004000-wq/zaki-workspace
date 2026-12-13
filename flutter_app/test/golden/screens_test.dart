@@ -29,8 +29,12 @@ void main() {
       screenTest('a conversation scrolled up: the call lines and the button back to the newest', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/chat/dm1');
-        await tester.drag(find.byKey(const Key('messages')), const Offset(0, 700));
+        // far enough up for the way back (400 px), not so far that the folded call lines leave the screen
+        await tester.drag(find.byKey(const Key('messages')), const Offset(0, 450));
         await tester.pumpAndSettle();
+        // the picture is of the way back: it must be in it (once), and the call lines folded into one row
+        expect(find.byKey(const Key('to-newest')), findsOneWidget);
+        expect(find.byKey(const Key('calls-chip')), findsOneWidget);
         await shot(tester, '$theme/conversation_scrolled');
       });
 

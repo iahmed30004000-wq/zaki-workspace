@@ -183,6 +183,9 @@ class ConversationMe {
   bool get muted => boolOf(json, 'muted');
   bool get canJoin => boolOf(json, 'canJoin');
   bool get oversight => boolOf(json, 'oversight');
+
+  /// May start a call here (the calls row of the section grid); absent: yes, the server decides again.
+  bool? get canCall => json['canCall'] is bool ? json['canCall'] as bool : null;
 }
 
 /// `GET /api/chat/conversations/[id]/header`: who, what, and what I may do here: no messages.
@@ -202,6 +205,16 @@ class ConversationHeader {
   String? get peerAvatarUrl => mapOf(json, 'peer') == null ? null : strOf(mapOf(json, 'peer')!, 'avatarUrl');
   ConversationMe get me => ConversationMe(mapOf(json, 'me') ?? const <String, dynamic>{});
   List<PinnedRef> get pinnedMessages => listOfMaps(json, 'pinnedMessages').map(PinnedRef.new).toList(growable: false);
+
+  /// The company's switches as the header carries them: off is `false`, absent is on.
+  bool? get calls => json['calls'] is bool ? json['calls'] as bool : null;
+  bool? get voiceNotes => json['voiceNotes'] is bool ? json['voiceNotes'] as bool : null;
+
+  /// The call buttons stand in the header (the Kotlin app's rule): the company's calls are on, and I may call — in a topic only when the server says so.
+  bool get callable {
+    if (calls == false) return false;
+    return kind == 'TOPIC' ? me.canCall == true : me.canCall != false;
+  }
 }
 
 class ReadMark {

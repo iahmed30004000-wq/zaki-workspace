@@ -111,6 +111,26 @@ void main() {
       expect(tester.widget<Icon>(find.byIcon(Icons.mic_rounded)).color, t.colors.accentFg);
     });
 
+    testWidgets('the danger glass (a recording about to be thrown away) is the danger colour with its own text colour; a disabled filled button keeps its fill', (tester) async {
+      final t = themeOf('night');
+      await tester.pumpWidget(host(GlassButton(icon: Icons.mic_rounded, label: 'x', tone: GlassTone.danger, onPressed: () {})));
+      expect((tester.widget<DecoratedBox>(find.byKey(const Key('glass-fill'))).decoration as ShapeDecoration).color, t.colors.danger);
+      expect(tester.widget<Icon>(find.byIcon(Icons.mic_rounded)).color, t.colors.dangerFg);
+      expect(find.byKey(const Key('glass-blur')), findsNothing, reason: 'a filled button has nothing to blur');
+
+      // send with nothing written: still the accent, its arrow faded (a muted grey on the accent would not read)
+      await tester.pumpWidget(host(const GlassButton(icon: Icons.send_rounded, label: 'send', tone: GlassTone.accent, onPressed: null)));
+      expect((tester.widget<DecoratedBox>(find.byKey(const Key('glass-fill'))).decoration as ShapeDecoration).color, t.colors.accent);
+      expect(tester.widget<Icon>(find.byIcon(Icons.send_rounded)).color, t.colors.accentFg.withValues(alpha: 0.6));
+    });
+
+    testWidgets('a button whose long press is its own (the mic records) shows no label on a long press; the others do', (tester) async {
+      await tester.pumpWidget(host(GlassButton(icon: Icons.mic_rounded, label: 'record', tooltip: false, onPressed: () {})));
+      expect(find.byType(Tooltip), findsNothing);
+      await tester.pumpWidget(host(GlassButton(icon: Icons.call_outlined, label: 'call', onPressed: () {})));
+      expect(find.byType(Tooltip), findsOneWidget);
+    });
+
     testWidgets('a round glass button: 44 round, says its label, answers a tap, tints its icon, shows its count', (tester) async {
       final handle = tester.ensureSemantics();
       var taps = 0;

@@ -146,8 +146,9 @@ double glassTintAlpha(ZkTheme t, {GlassContent content = GlassContent.words}) {
 
 // ───────── the pieces ─────────
 
-/// What a piece of glass is filled with: the clear glass, or the accent (the primary round button: the mic, send).
-enum GlassTone { clear, accent }
+/// What a piece of glass is filled with: the clear glass, the accent (the primary round button: the mic, send), or the danger colour (a recording about
+/// to be thrown away).
+enum GlassTone { clear, accent, danger }
 
 /// A piece of glass of any shape, holding `child`. `circle` makes a round one, otherwise a rounded rectangle of `radius` (a pill when the radius is half
 /// the height).
@@ -169,8 +170,12 @@ class Glass extends ConsumerWidget {
     final look = GlassLook.of(t, content: content);
     final solid = MediaQuery.highContrastOf(context);
     final ShapeBorder shape = circle ? const CircleBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
-    final accent = tone == GlassTone.accent;
-    final fill = accent ? t.colors.accent : (solid ? look.solid : look.tint);
+    final accent = tone != GlassTone.clear;
+    final fill = switch (tone) {
+      GlassTone.accent => t.colors.accent,
+      GlassTone.danger => t.colors.danger,
+      GlassTone.clear => solid ? look.solid : look.tint,
+    };
 
     final sheen = accent ? look.sheen.withValues(alpha: look.sheen.a * 0.6) : look.sheen;
     Widget body = Padding(padding: padding, child: child);
@@ -261,7 +266,7 @@ class _RimPainter extends CustomPainter {
 /// the icon (the call buttons are the accent); `badge` is a count on its top corner (the newest-message button). A press shrinks it a little, except
 /// under reduced motion.
 class GlassButton extends ConsumerStatefulWidget {
-  const GlassButton({super.key, required this.icon, required this.label, required this.onPressed, this.size = GlassSpec.button, this.iconSize = 22, this.color, this.tone = GlassTone.clear, this.badge = 0});
+  const GlassButton({super.key, required this.icon, required this.label, required this.onPressed, this.size = GlassSpec.button, this.iconSize = 22, this.color, this.tone = GlassTone.clear, this.badge = 0, this.tooltip = true});
 
   final IconData icon;
   final String label;
@@ -271,6 +276,9 @@ class GlassButton extends ConsumerStatefulWidget {
   final Color? color;
   final GlassTone tone;
   final int badge;
+
+  /// A long press shows the label. Off for a button whose long press is its own (the mic records).
+  final bool tooltip;
 
   @override
   ConsumerState<GlassButton> createState() => _GlassButtonState();
@@ -287,9 +295,10 @@ class _GlassButtonState extends ConsumerState<GlassButton> {
   Widget build(BuildContext context) {
     final c = ref.zkTheme.colors;
     final still = MediaQuery.disableAnimationsOf(context);
-    final accent = widget.tone == GlassTone.accent;
+    final accent = widget.tone != GlassTone.clear;
     final enabled = widget.onPressed != null;
-    final iconColor = !enabled ? c.fgMuted : (accent ? c.accentFg : (widget.color ?? c.fg));
+    final onTone = widget.tone == GlassTone.danger ? c.dangerFg : c.accentFg;
+    final iconColor = !enabled ? (accent ? onTone.withValues(alpha: 0.6) : c.fgMuted) : (accent ? onTone : (widget.color ?? c.fg));
     final button = Glass(
       circle: true,
       tone: widget.tone,
@@ -300,10 +309,20 @@ class _GlassButtonState extends ConsumerState<GlassButton> {
           customBorder: const CircleBorder(),
           onTap: widget.onPressed,
           onHighlightChanged: _set,
-          splashColor: (accent ? c.accentFg : c.fg).withValues(alpha: 0.10),
-          highlightColor: (accent ? c.accentFg : c.fg).withValues(alpha: 0.06),
+          splashColor: (accent ? onTone : c.fg).withValues(alpha: 0.10),
+          highlightColor: (accent ? onTone : c.fg).withValues(alpha: 0.06),
           child: SizedBox.square(dimension: widget.size, child: Center(child: Icon(widget.icon, size: widget.iconSize, color: iconColor))),
         ),
+      ),
+    );
+    final body = SizedBox.square(
+      dimension: widget.size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedScale(scale: _down && !still ? GlassSpec.pressScale : 1, duration: still ? Duration.zero : GlassSpec.press, curve: Curves.easeOut, child: button),
+          if (widget.badge > 0) PositionedDirectional(top: -6, start: -4, child: CountBadge(count: widget.badge)),
+        ],
       ),
     );
     return Semantics(
@@ -312,20 +331,7 @@ class _GlassButtonState extends ConsumerState<GlassButton> {
       label: widget.label,
       excludeSemantics: true,
       onTap: widget.onPressed,
-      child: Tooltip(
-        message: widget.label,
-        excludeFromSemantics: true,
-        child: SizedBox.square(
-          dimension: widget.size,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              AnimatedScale(scale: _down && !still ? GlassSpec.pressScale : 1, duration: still ? Duration.zero : GlassSpec.press, curve: Curves.easeOut, child: button),
-              if (widget.badge > 0) PositionedDirectional(top: -6, start: -4, child: CountBadge(count: widget.badge)),
-            ],
-          ),
-        ),
-      ),
+      child: widget.tooltip ? Tooltip(message: widget.label, excludeFromSemantics: true, child: body) : body,
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
+import '../../theme/glass.dart' show contrastOf, luminanceOf;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart' show uploadProgressProvider;
@@ -188,7 +189,7 @@ class _Content extends ConsumerWidget {
       children: <Widget>[
         if (showAuthor) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(m.authorName, style: TextStyle(fontSize: BubbleMetrics.senderName, fontWeight: FontWeight.w700, color: avatarColor(c, m.authorName)))),
         if (m.forwardedFrom != null) Text('${m.forwardedFrom}', style: TextStyle(fontSize: 13, color: c.accent, fontWeight: FontWeight.w600)),
-        if (reply != null) _ReplyBlock(reply: reply, fg: fg, onTap: onReplyTap),
+        if (reply != null) _ReplyBlock(reply: reply, fg: fg, bg: mine ? c.bubbleOut : c.bubbleIn, onTap: onReplyTap),
         if (m.poll != null && !m.deleted) ...<Widget>[
           Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m.body ?? '', style: TextStyle(fontSize: BubbleMetrics.text, fontWeight: FontWeight.w700, color: fg))),
           PollCard(message: m, fg: fg, onVote: (msg, ids) => onVote?.call(msg, ids)),
@@ -232,25 +233,34 @@ class _StatusIcon extends StatelessWidget {
   Widget build(BuildContext context) => Icon(status == 'sent' ? Icons.done : Icons.done_all, size: 15, color: fg.withValues(alpha: status == 'read' ? 1 : 0.65), semanticLabel: tr(status == 'read' ? 'chatc.tick.read' : (status == 'sent' ? 'chatc.tick.sent' : 'chatc.tick.delivered')));
 }
 
+/// The colour of a quoted reply inside a bubble: the accent where it reads on the bubble (3:1), else the bubble's own text colour — on a theme whose
+/// own bubble IS the accent («ليل»), an accent name vanished and left an empty gap (the owner's phone, 13/12). Pure.
+Color replyInk({required Color accent, required Color bubble, required Color text}) {
+  double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+  return contrastOf(lum(accent), lum(bubble)) >= 3 ? accent : text;
+}
+
 class _ReplyBlock extends ConsumerWidget {
-  const _ReplyBlock({required this.reply, required this.fg, this.onTap});
+  const _ReplyBlock({required this.reply, required this.fg, required this.bg, this.onTap});
   final ReplyRef reply;
   final Color fg;
+  final Color bg;
   final void Function(String id)? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
     final preview = reply.deleted ? tr('chatc.deleted') : (reply.quote ?? reply.preview ?? tr('chatc.message_fallback'));
+    final ink = replyInk(accent: c.accent, bubble: bg, text: fg);
     return GestureDetector(
       onTap: onTap == null ? null : () => onTap!(reply.id),
       child: Container(
         key: const Key('reply-block'),
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsetsDirectional.only(start: 8, top: 3, bottom: 3, end: 6),
-        decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.12), border: BorderDirectional(start: BorderSide(color: c.accent, width: 3)), borderRadius: BorderRadius.circular(4)),
+        decoration: BoxDecoration(color: ink.withValues(alpha: 0.12), border: BorderDirectional(start: BorderSide(color: ink, width: 3)), borderRadius: BorderRadius.circular(4)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: <Widget>[
-          Text(reply.authorName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent)),
+          Text(reply.authorName, key: const Key('reply-author'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
           Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: fg)),
         ]),
       ),
