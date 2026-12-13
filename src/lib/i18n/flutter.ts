@@ -332,6 +332,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "today.mission.done",
   "today.mission.start",
   "today.mission.empty_body",
+  "today.mission.done_aria",
   "today.mentions.title",
   "today.follow.title",
   "today.dash.week",

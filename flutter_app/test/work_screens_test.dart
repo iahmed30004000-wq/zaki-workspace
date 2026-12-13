@@ -258,6 +258,12 @@ void main() {
       expect(appFont, isNotNull);
       expect(fontOf('mission-start', tr('today.mission.start')), appFont);
       expect(fontOf('mission-done', tr('today.mission.done')), appFont);
+      // the site's `aria-label`: a reader hears which task «خلّصتها» finishes, as a button of its own; the card around it is not a button
+      expect(
+        tester.getSemantics(find.byKey(const Key('mission-done'))),
+        isSemantics(label: tr('today.mission.done_aria', <String, Object?>{'title': 'سدّد الفاتورة'}), isButton: true, hasTapAction: true),
+      );
+      expect(tester.getSemantics(find.byKey(const Key('mission-title'))), isSemantics(isButton: false));
 
       // «ابدأ المهمّة» opens its page
       await tapKey(tester, 'mission-start');

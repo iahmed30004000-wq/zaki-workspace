@@ -129,21 +129,31 @@ class TodayHero extends ConsumerWidget {
           child: Text(tr('today.mission.start')),
         ),
         if (m.editable)
-          OutlinedButton.icon(
-            key: const Key('mission-done'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, HeroLook.button),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              // solid, not glass: the gold of the tick keeps 3:1 on surface-1 in every theme (the palette gate), not on glass
-              backgroundColor: c.surface1,
-              foregroundColor: c.fg,
-              side: BorderSide(color: c.accent2),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HeroLook.buttonRadius)),
-              textStyle: label,
+          // the site's `aria-label`: a reader hears which task is finished, not «خلّصتها» alone. Its own node (container): without it the label
+          // and the tap would melt into the card's, and the whole card would be read as one button
+          Semantics(
+            container: true,
+            label: tr('today.mission.done_aria', <String, Object?>{'title': m.title}),
+            button: true,
+            enabled: true,
+            excludeSemantics: true,
+            onTap: onDone,
+            child: OutlinedButton.icon(
+              key: const Key('mission-done'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, HeroLook.button),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                // solid, not glass: the gold of the tick keeps 3:1 on surface-1 in every theme (the palette gate), not on glass
+                backgroundColor: c.surface1,
+                foregroundColor: c.fg,
+                side: BorderSide(color: c.accent2),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HeroLook.buttonRadius)),
+                textStyle: label,
+              ),
+              onPressed: onDone,
+              icon: Icon(Icons.check_rounded, size: 18, color: c.accent2),
+              label: Text(tr('today.mission.done')),
             ),
-            onPressed: onDone,
-            icon: Icon(Icons.check_rounded, size: 18, color: c.accent2),
-            label: Text(tr('today.mission.done')),
           ),
       ]),
     ]);

@@ -1150,6 +1150,7 @@ const Map<String, String> zkStrings = <String, String>{
   'today.greeting.morning': 'صباح الخير يا {name}',
   'today.mentions.title': 'ذكروك',
   'today.mission.done': 'خلّصتها',
+  'today.mission.done_aria': 'خلّصتها: {title}',
   'today.mission.empty_body': 'ما في مهمّة مستحقّة اليوم. اكتب أول مهمّة تحت، وبتصير هي مهمّتك الجاية.',
   'today.mission.ribbon': 'المهمّة الجاية',
   'today.mission.start': 'ابدأ المهمّة',
