@@ -41,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
           ListTile(key: const Key('home-calendar'), leading: const Icon(Icons.calendar_month_outlined), title: Text(tr('nav.calendar')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/calendar')),
           ListTile(key: const Key('home-checkins'), leading: const Icon(Icons.event_available_outlined), title: Text(tr('checkins.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/checkins')),
           ListTile(key: const Key('home-crm'), leading: const Icon(Icons.people_outline), title: Text(tr('nav.crm')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/crm')),
+          ListTile(key: const Key('home-documents'), leading: const Icon(Icons.description_outlined), title: Text(tr('docs.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/documents')),
           ListTile(key: const Key('home-projects'), leading: const Icon(Icons.folder_outlined), title: Text(tr('nav.projects')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/projects')),
           ListTile(key: const Key('home-goals'), leading: const Icon(Icons.flag_outlined), title: Text(tr('nav.goals')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/goals')),
           const Divider(),

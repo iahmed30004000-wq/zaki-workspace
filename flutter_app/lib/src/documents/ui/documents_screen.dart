@@ -1,0 +1,74 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../i18n/dates.dart';
+import '../../i18n/i18n.dart';
+import '../../projects/ui/projects_widgets.dart';
+import '../../theme/zk_theme.dart';
+import '../../work/ui/task_sheets.dart';
+import '../../work/ui/work_widgets.dart';
+import '../documents_state.dart';
+
+/// «المستندات» (F6c): the text documents of the space the person is in, the freshest first; a new one asks for its title and opens it.
+class DocumentsScreen extends ConsumerStatefulWidget {
+  const DocumentsScreen({super.key});
+
+  @override
+  ConsumerState<DocumentsScreen> createState() => _DocumentsScreenState();
+}
+
+class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Future<void>.microtask(() => ref.read(documentsProvider.notifier).refresh()));
+  }
+
+  Future<void> _add() async {
+    final title = await askText(context, title: tr('docs.new_title_label'), hint: tr('docs.new_title_ph'), confirm: tr('docs.create'));
+    if (title == null || title.trim().isEmpty || !mounted) return;
+    final out = await ref.read(documentsProvider.notifier).create(title);
+    if (!mounted) return;
+    if (!out.ok) {
+      toastFailure(context, out.failure!);
+      return;
+    }
+    if (out.id != null && out.id!.isNotEmpty) unawaited(context.push('/document/${out.id}'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(documentsProvider);
+    final c = ref.zk;
+    final list = state.list;
+    return Scaffold(
+      appBar: AppBar(leading: backButton(context, const Key('documents-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('docs.title'))),
+      floatingActionButton: list != null && list.canCreate ? FloatingActionButton(key: const Key('document-new'), tooltip: tr('docs.new'), onPressed: _add, child: const Icon(Icons.add)) : null,
+      body: state.closed
+          ? CenterNote(tr('section.view_denied'))
+          : state.noSpace
+              ? CenterNote(tr('docs.no_space'), key: const Key('documents-no-space'))
+              : list == null
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(documentsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  : RefreshIndicator(
+                      onRefresh: () => ref.read(documentsProvider.notifier).refresh(),
+                      child: list.items.isEmpty
+                          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('docs.empty'), hint: list.canCreate ? tr('docs.empty_hint') : null))])
+                          : ListView(key: const Key('documents-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+                              if (state.space != null && state.space!.name.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: Text(tr('docs.subtitle', <String, Object?>{'space': state.space!.name}), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+                              for (final d in list.items)
+                                ListRow(
+                                  key: Key('doc-${d.id}'),
+                                  title: d.title.isEmpty ? tr('docs.untitled') : d.title,
+                                  sub: <String>[if (d.excerpt.isNotEmpty) d.excerpt, if (d.shared) tr('docs.badge_shared'), if (d.updatedAt != null) tr('docs.updated', <String, Object?>{'when': fmtListTime(d.updatedAt!)})].join(' · '),
+                                  trailing: const Icon(Icons.chevron_left),
+                                  onTap: () => context.push('/document/${d.id}'),
+                                ),
+                            ]),
+                    ),
+    );
+  }
+}
