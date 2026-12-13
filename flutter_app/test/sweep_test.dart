@@ -47,7 +47,7 @@ Future<void> openApp(WidgetTester tester, String gated, Mode mode) async {
     return inner(method, path, query, body);
   };
   final r = rig(api: api);
-  tester.view.physicalSize = const Size(800, 2600);
+  tester.view.physicalSize = const Size(800, 4400);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));

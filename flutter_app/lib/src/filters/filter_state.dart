@@ -7,7 +7,7 @@ import '../providers.dart';
 import 'list_filter.dart';
 
 /// Lists whose search text is never written to the phone (private chats, colleagues, customers).
-bool keepsQuery(String key) => !(key == 'chats' || key == 'people' || key == 'documents' || key == 'approvals' || key == 'notifications' || key.startsWith('crm'));
+bool keepsQuery(String key) => !(key == 'chats' || key == 'people' || key == 'documents' || key == 'approvals' || key == 'notifications' || key == 'departments' || key.startsWith('crm'));
 
 /// The filter of one list, kept between openings (`filter:<list>` in the phone's kept copies; a sign-out clears them with everything else).
 class FilterController extends Notifier<ListFilter> {
