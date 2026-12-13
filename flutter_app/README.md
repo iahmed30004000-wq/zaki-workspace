@@ -4,6 +4,18 @@ The new Zaki Workspace phone app (decision of the owner, 2026-12-05). It replace
 switch (phase F7) the Kotlin app keeps shipping and this one is a separate app, **«زاكي — تجريبي»** (`io.zakiai.workspace.next`), installed beside it.
 The plan is `docs/restructure/M3-flutter-app.md` (agents) and `docs/app/FLUTTER-APP-PLAN.pdf` (owner).
 
+## How to install it on a phone (for Ahmad)
+
+The app is built on GitHub, never on a computer of ours, from the last merge to `main`. ⚠️ **مش مفحوص على جوال حقيقي** — nobody has run it on a real phone yet; the tests prove the logic and the screens, not the fingerprint, the camera, the keyboard feel or notifications. 🔧 Try it for a day beside the old app before anything is switched.
+
+1. On GitHub open the repository `iahmed30004000-wq/zaki-workspace` → **Actions** → the workflow **Flutter** → the newest run whose branch is `main` and whose mark is green.
+2. At the bottom of that run, under **Artifacts**, download **zaki-next-debug** (a zip; it is kept 30 days — if the run is older, press **Run workflow** on `main` to build a new one). You must be signed in to GitHub as a member of the repository.
+3. Unzip it: inside is `app-next-debug.apk`. Send it to the phone (cable, Drive, or open the download page from the phone itself).
+4. On the phone open the file; Android asks once to allow installing from this source — allow it for that app (the browser or the files app) only.
+5. It installs as **«زاكي — تجريبي»** (`io.zakiai.workspace.next`) **beside** the old app, which is not touched. Sign in with the same account as the site.
+
+⚠️ The file is signed with a debug key (the repository holds no release key), so Android may show «غير معروف المصدر» and the app updates only by installing a newer file over it. 🔧 A signed release comes with the switch (F7), by the owner's word.
+
 ## What F0 is (and what it is not)
 
 In: the project and its two flavours · sign-in and the one-time onboarding (temporary password, transparency notice) against the site's own routes · the
