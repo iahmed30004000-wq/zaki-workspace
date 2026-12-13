@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/shots.dart';
+import 'support/tour.dart';
+
+/// THE SCREENS, AS PICTURES: the whole app on a phone-sized screen with its real fonts, one golden per screen (`goldens/<theme>/<screen>.png`). A change
+/// to a screen changes its picture, and the pull request shows the old and the new side by side. The data is the tour's (`support/tour.dart`): fixed
+/// clock times today and yesterday, so a picture does not move with the calendar.
+void main() {
+  for (final theme in <String>['night', 'tg-day']) {
+    group('[$theme]', () {
+      screenTest('sign-in', (tester) async {
+        await openTour(tester, theme: theme, signedIn: false);
+        await shot(tester, '$theme/sign_in');
+      });
+
+      screenTest('the chat list', (tester) async {
+        await openTour(tester, theme: theme);
+        await shot(tester, '$theme/chat_list');
+      });
+
+      screenTest('a conversation: the newest messages, the header and the composer', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/chat/dm1');
+        await shot(tester, '$theme/conversation');
+      });
+
+      screenTest('a conversation scrolled up: the call lines and the button back to the newest', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/chat/dm1');
+        await tester.drag(find.byKey(const Key('messages')), const Offset(0, 700));
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/conversation_scrolled');
+      });
+
+      screenTest('the composer with words in it', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/chat/dm1');
+        await tester.enterText(find.byKey(const Key('composer-field')), 'تمام، بشوفك بكرة');
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/composer_typing');
+      });
+
+      screenTest('«اليوم»', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.go(tester, '/today');
+        await shot(tester, '$theme/today');
+      });
+
+      screenTest('«مهامي»', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.go(tester, '/tasks');
+        await shot(tester, '$theme/my_tasks');
+      });
+
+      screenTest('one task', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/task/w2');
+        await shot(tester, '$theme/task');
+      });
+
+      screenTest('the projects, one project, its board', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/projects');
+        await shot(tester, '$theme/projects');
+        await t.push(tester, '/project/p1');
+        await shot(tester, '$theme/project');
+        await t.push(tester, '/board/b1');
+        await shot(tester, '$theme/board');
+      });
+
+      screenTest('the library', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/files');
+        await shot(tester, '$theme/library');
+      });
+
+      screenTest('«المزيد», my account and the themes', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.go(tester, '/me');
+        await shot(tester, '$theme/more');
+        await t.push(tester, '/account');
+        await shot(tester, '$theme/account');
+        await tester.scrollUntilVisible(find.byKey(const Key('theme-night')), 300, scrollable: find.descendant(of: find.byKey(const Key('account-body')), matching: find.byType(Scrollable)).first);
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/account_themes');
+      });
+
+      screenTest('the notifications', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/notifications');
+        await shot(tester, '$theme/notifications');
+      });
+    });
+  }
+}
