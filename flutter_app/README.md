@@ -205,6 +205,16 @@ One filter for every list — chats, tasks, tickets, projects, files and custome
 
 The chat list keeps its own search box in the bar (it also asks the site); the filter adds the button and the choices next to its tabs. Customers have no state, person, space or date of their own, so their filter is the search. The weekly/monthly «last N days» filter uses the phone's calendar day.
 
+## What F6f is (time)
+
+«وقتي اليوم» — `lib/src/time/`: the timer that is running with a live clock (drawn from the site's `startedAt` and `serverNow`, moved on only by the seconds that passed on the phone, never from the phone's date), today's total, «وقّف», and the report of the week (the site's default) or of the company's month (first and last day in the company's zone, `monthRange`) with the day and project totals and the entries; an entry is deleted only after a question. On a task: «ابدأ» / «وقّف», the task's total, and a line when a timer runs on another task (the site closes it and the phone says so). The hours are the site's reading (`formatHm`, half up from whole seconds).
+
+⚠️ A timer that is forgotten is closed by the site after 12 hours and the entry is marked. 🔧 The marked entry shows with the site's own sentence and its owner can delete it. Time is a person's own record: it is read live and never kept on the phone.
+
+### Not in F6f (and why)
+
+Typing a manual time and editing an entry, the report filters by person/project/space, and the CSV download are not built yet (the first two need forms; the CSV needs a save-to-phone step).
+
 ## Layout
 
 ```

@@ -29,6 +29,7 @@ import '../knowledge/ui/knowledge_screens.dart';
 import '../documents/ui/document_screen.dart';
 import '../documents/ui/documents_screen.dart';
 import '../checkins/ui/checkins_screen.dart';
+import '../time/ui/time_screen.dart';
 import '../crm/ui/crm_screen.dart';
 import '../crm/ui/customer_screen.dart';
 import 'nav_shell.dart';
@@ -92,6 +93,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/ideas', builder: (context, state) => const IdeasScreen()),
           GoRoute(path: '/calendar', builder: (context, state) => const CalendarScreen()),
           GoRoute(path: '/checkins', builder: (context, state) => const CheckinsScreen()),
+          GoRoute(path: '/time', builder: (context, state) => const TimeScreen()),
           GoRoute(path: '/crm', builder: (context, state) => const CrmScreen()),
           GoRoute(path: '/customer/:id', builder: (context, state) => CustomerScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/documents', builder: (context, state) => const DocumentsScreen()),
