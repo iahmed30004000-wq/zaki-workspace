@@ -6,15 +6,30 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/session.dart';
 import '../../i18n/i18n.dart';
+import '../../theme/glass.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
 import '../work_models.dart';
 import '../work_state.dart';
 import '../work_text.dart';
+import 'today_hero.dart';
 import 'work_widgets.dart';
 
-/// «اليوم» (F2): the person's day in the space they are in — the next task, what is late, what is today, what waits for them, what they were mentioned in, their
-/// reminders, and a line to add a task. It opens at once from what the phone kept and says calmly when the network is down.
+/// The numbers of «اليوم» around its card: the title where the chat list has its own (so the title does not jump between the places of the bar),
+/// and «مهمة جديدة» where the chat list has «جديد».
+abstract final class TodayLook {
+  /// The greeting is the place's title: the chat list's size, in a row of the bars' height, 16 from the start.
+  static const double title = 26;
+  static const double titleRow = GlassSpec.button;
+
+  /// «مهمة جديدة»: a round accent button of 56 at the bottom end, 16 above the bar (Kotlin's `RoundFab`, the chat list's «جديد»), and the room the
+  /// last line keeps above it.
+  static const double fab = 56;
+  static const double fabRoom = fab + 16 + 8;
+}
+
+/// «اليوم» (F2): the person's day in the space they are in — the greeting, «المهمّة الجاية», what is late, what is today, what waits for them, what
+/// they were mentioned in, their reminders — and «مهمة جديدة». It opens at once from what the phone kept and says calmly when the network is down.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -44,57 +59,90 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     toast(context, failure == null ? tr('today.done_toast') : (hasWord(failure.key ?? '') ? failure.message : tr('today.done_failed')));
   }
 
+  /// «مهمة جديدة»: the quick add in a sheet (the site's inline form, Kotlin's dialog). The sheet closes on success and the day says where it landed.
+  Future<void> _newTask(QuickAdd quick) async {
+    final landed = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => QuickAddSheet(quick: quick),
+    );
+    if (landed != null && mounted) toast(context, tr('today.quick.added_in', <String, Object?>{'name': landed}));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(todayProvider);
     final c = ref.zk;
     final answer = state.answer;
     final failure = state.failure;
+    final quick = answer?.quickAdd;
+    final canAdd = answer != null && answer.hasSpaces && quick != null && quick.targets.isNotEmpty;
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('today.title'))),
-      body: Column(children: <Widget>[
-        if (failure != null && failure.offline && answer != null) QuietBar(failure.message),
-        Expanded(
-          child: !state.loaded && answer == null
-              ? const LoadingNote()
-              : state.closed
-                  ? CenterNote(tr('section.view_denied'))
-                  : answer == null
-                      ? FailedNote(title: tr('mytasks.error.load'), failure: failure!, onRetry: () => ref.read(todayProvider.notifier).refresh())
-                      : RefreshIndicator(onRefresh: () => ref.read(todayProvider.notifier).refresh(), child: _body(answer, state, c)),
+      backgroundColor: c.surface,
+      body: Stack(children: <Widget>[
+        Positioned.fill(
+          child: SafeArea(
+            bottom: false,
+            child: Column(children: <Widget>[
+              if (failure != null && failure.offline && answer != null) QuietBar(failure.message),
+              Expanded(
+                child: !state.loaded && answer == null
+                    ? const LoadingNote()
+                    : state.closed
+                        ? CenterNote(tr('section.view_denied'))
+                        : answer == null
+                            ? FailedNote(title: tr('mytasks.error.load'), failure: failure!, onRetry: () => ref.read(todayProvider.notifier).refresh())
+                            : RefreshIndicator(onRefresh: () => ref.read(todayProvider.notifier).refresh(), child: _body(answer, state, c, bottom: bottom, roomForNew: canAdd)),
+              ),
+            ]),
+          ),
         ),
+        // «مهمة جديدة»: a round accent button at the bottom END (the left in Arabic), above the bar
+        if (canAdd)
+          PositionedDirectional(
+            end: 16,
+            bottom: bottom + 16,
+            child: GlassButton(key: const Key('today-new-task'), icon: Icons.add_rounded, label: tr('task.new'), size: TodayLook.fab, iconSize: 28, tone: GlassTone.accent, onPressed: () => _newTask(quick)),
+          ),
       ]),
     );
   }
 
-  Widget _body(TodayAnswer a, TodayState state, ZkColors c) {
+  Widget _body(TodayAnswer a, TodayState state, ZkColors c, {required double bottom, required bool roomForNew}) {
     final me = ref.watch(sessionProvider).me;
+    final greeting = greetingOf(a.period, a.firstName, me?.name ?? '');
+    final head = _Head(greeting: greeting, line: <String>[a.dateLabel, a.spaceName ?? ''].where((s) => s.isNotEmpty).join(' · '));
     if (!a.hasSpaces) {
-      return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('today.empty.no_space_title'), hint: tr('today.empty.no_space_hint')))]);
+      return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
+        head,
+        SizedBox(height: 320, child: CenterNote(tr('today.empty.no_space_title'), hint: tr('today.empty.no_space_hint'))),
+      ]);
     }
-    final due = <TodayTask>[...a.overdue, ...a.today];
     final counts = a.counts;
     final total = counts.doneToday + counts.overdue + counts.today;
     final later = _showRest ? a.later : a.later.take(5).toList(growable: false);
-    // the floating bar of the shell stands at the bottom (MediaQuery holds it): the day ends above it
-    return ListView(key: const Key('today-list'), physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom), children: <Widget>[
+    final nothingDueButLater = a.overdue.isEmpty && a.today.isEmpty && a.later.isNotEmpty;
+    final quick = a.quickAdd;
+    // the floating bar of the shell stands at the bottom (MediaQuery holds it): the day ends above it, and above «مهمة جديدة»
+    return ListView(key: const Key('today-list'), physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: bottom + (roomForNew ? TodayLook.fabRoom : 24)), children: <Widget>[
+      head,
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          Text(greetingOf(a.period, a.firstName, me?.name ?? ''), key: const Key('today-greeting'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.fg)),
-          if (a.dateLabel.isNotEmpty || a.spaceName != null) Text(<String>[a.dateLabel, if (a.spaceName != null) a.spaceName!].where((s) => s.isNotEmpty).join(' · '), style: TextStyle(fontSize: 13, color: c.fgMuted)),
-        ]),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: TodayHero(mission: a.mission, onOpen: () => _open(a.mission!.id), onDone: () => _tick(a.mission!.id)),
       ),
-      if (a.mission != null) _Mission(task: a.mission!, onOpen: () => _open(a.mission!.id), onDone: () => _tick(a.mission!.id)),
       if (total > 0) _Progress(done: counts.doneToday, total: total),
-      if (due.isEmpty && a.mission == null) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(tr('today.tasks.nothing_today'), key: const Key('today-nothing'), style: TextStyle(color: c.fgMuted)))),
       if (a.overdue.isNotEmpty) ...<Widget>[
         SectionHeading(tr('mytasks.due.overdue'), count: a.overdue.length, color: c.danger),
         for (final t in a.overdue) _row(t),
       ],
-      if (a.today.isNotEmpty) ...<Widget>[
+      // nothing due but later work: the day's heading says so, as the site's «اليوم» group does (the card above says there is no mission)
+      if (a.today.isNotEmpty || nothingDueButLater) ...<Widget>[
         SectionHeading(tr('today.tasks.title'), count: a.today.length),
         for (final t in a.today) _row(t),
+        if (a.today.isEmpty)
+          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(tr('today.tasks.nothing_today'), key: const Key('today-nothing'), style: TextStyle(fontSize: 14, color: c.fgMuted))),
       ],
       if (a.later.isNotEmpty) ...<Widget>[
         SectionHeading(tr('today.tasks.later'), count: a.later.length),
@@ -102,7 +150,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         if (!_showRest && a.later.length > later.length)
           TextButton(key: const Key('today-show-rest'), onPressed: () => setState(() => _showRest = true), child: Text(tr('today.tasks.show_rest', <String, Object?>{'n': a.later.length - later.length}))),
       ],
-      if (a.quickAdd != null) _QuickAdd(quick: a.quickAdd!),
+      // nowhere to add a task: said where the inline form used to be (the button is not offered)
+      if (quick != null && quick.targets.isEmpty)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Text(tr('today.quick.no_target_title'), key: const Key('quick-no-target'), style: TextStyle(fontSize: 13, color: c.fgMuted))),
       if ((a.waiting?.total ?? 0) > 0) ...<Widget>[
         SectionHeading(tr('appshell.work.waiting'), count: a.waiting!.total),
         for (final r in a.waiting!.rows) _InboxTile(row: r),
@@ -147,35 +197,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       );
 }
 
-/// «المهمّة الجاية»: the one task to do next, with its own «خلّصتها».
-class _Mission extends ConsumerWidget {
-  const _Mission({required this.task, required this.onOpen, required this.onDone});
-  final TodayTask task;
-  final VoidCallback onOpen;
-  final VoidCallback onDone;
+/// The top of the day: the greeting as the place's title (where the chat list has «الدردشة»), the date and the space under it.
+class _Head extends ConsumerWidget {
+  const _Head({required this.greeting, required this.line});
+  final String greeting;
+  final String line;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
-    return Container(
-      key: const Key('today-mission'),
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      decoration: BoxDecoration(color: c.surface1, border: Border.all(color: c.border, width: 0.5), borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-            Text(tr('today.mission.ribbon'), style: TextStyle(fontSize: 12, color: c.accent, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(task.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: c.fg)),
-            if (task.projectName.isNotEmpty || (task.dueLabel ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(<String>[task.projectName, task.dueLabel ?? ''].where((s) => s.isNotEmpty).join(' · '), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-            const SizedBox(height: 10),
-            if (task.editable) FilledButton(key: const Key('mission-done'), onPressed: onDone, child: Text(tr('today.mission.done'))),
-          ]),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: TodayLook.titleRow),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(greeting, key: const Key('today-greeting'), style: TextStyle(fontSize: TodayLook.title, height: 1.2, fontWeight: FontWeight.w700, color: c.fg)),
+          ),
         ),
-      ),
+        if (line.isNotEmpty) Text(line, key: const Key('today-date'), style: TextStyle(fontSize: 14, height: 1.5, color: c.fgMuted)),
+      ]),
     );
   }
 }
@@ -189,11 +231,11 @@ class _Progress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         Text(tr('today.tasks.progress', <String, Object?>{'done': done, 'total': total}), key: const Key('today-progress'), style: TextStyle(fontSize: 12, color: c.fgMuted)),
         const SizedBox(height: 4),
-        LinearProgressIndicator(value: total == 0 ? 0 : done / total, minHeight: 4, backgroundColor: c.surface2, color: c.accent),
+        LinearProgressIndicator(value: total == 0 ? 0 : done / total, minHeight: 4, backgroundColor: c.surface2, color: c.accent, borderRadius: BorderRadius.circular(2)),
       ]),
     );
   }
@@ -298,20 +340,22 @@ class _ReminderTile extends ConsumerWidget {
   }
 }
 
-/// «أضف مهمّة»: a line, a due day (none, today, tomorrow) and, when the site offers more than one project, where it lands.
-class _QuickAdd extends ConsumerStatefulWidget {
-  const _QuickAdd({required this.quick});
+/// «مهمة جديدة» in a sheet: a line, a due day (none, today, tomorrow) and, when the site offers more than one project, where it lands. It closes with
+/// the name of the space the task landed in; a refusal stays in the sheet, in the site's words, with the text kept.
+class QuickAddSheet extends ConsumerStatefulWidget {
+  const QuickAddSheet({super.key, required this.quick});
   final QuickAdd quick;
 
   @override
-  ConsumerState<_QuickAdd> createState() => _QuickAddState();
+  ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
 }
 
-class _QuickAddState extends ConsumerState<_QuickAdd> {
+class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   final TextEditingController _text = TextEditingController();
   String _day = 'none';
   int _target = 0;
   bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -323,44 +367,44 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
     final title = _text.text.trim();
     final targets = widget.quick.targets;
     if (title.isEmpty || targets.isEmpty || _busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     final target = targets[_target.clamp(0, targets.length - 1)];
     final due = switch (_day) { 'today' => widget.quick.dueToday, 'tomorrow' => widget.quick.dueTomorrow, _ => null };
     final failure = await ref.read(todayProvider.notifier).quickAdd(title, target, dueDate: due);
     if (!mounted) return;
-    setState(() => _busy = false);
     if (failure != null) {
-      toast(context, failure.message);
+      setState(() {
+        _busy = false;
+        _error = failure.message;
+      });
       return;
     }
-    _text.clear();
-    toast(context, tr('today.quick.added_in', <String, Object?>{'name': target.workspaceName}));
+    Navigator.of(context).pop(target.workspaceName);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
     final targets = widget.quick.targets;
-    if (targets.isEmpty) {
-      return Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Text(tr('today.quick.no_target_title'), style: TextStyle(fontSize: 13, color: c.fgMuted)));
-    }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(tr('task.new'), key: const Key('quick-add-title'), style: TextStyle(fontSize: 18, height: 1.4, fontWeight: FontWeight.w700, color: c.fg)),
+        const SizedBox(height: 12),
         TextField(
           key: const Key('quick-add-field'),
           controller: _text,
+          autofocus: true,
           textInputAction: TextInputAction.done,
           maxLength: 280,
           onSubmitted: (_) => _add(),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: tr('today.quick.inline_placeholder'),
-            suffixIcon: IconButton(key: const Key('quick-add-send'), tooltip: tr('today.quick.submit'), onPressed: _busy ? null : _add, icon: const Icon(Icons.add_circle)),
-          ),
+          decoration: InputDecoration(counterText: '', hintText: tr('today.quick.inline_placeholder')),
         ),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, children: <Widget>[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
           for (final d in const <String>['none', 'today', 'tomorrow'])
             ChoiceChip(
               key: Key('quick-day-$d'),
@@ -381,6 +425,25 @@ class _QuickAddState extends ConsumerState<_QuickAdd> {
               onChanged: (i) => setState(() => _target = i ?? 0),
             ),
           ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Semantics(
+              liveRegion: true,
+              child: DecoratedBox(
+                key: const Key('quick-add-error'),
+                decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(10)),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), child: Text(_error!, style: TextStyle(fontSize: 14, color: c.danger))),
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('quick-add-send'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HeroLook.buttonRadius))),
+          onPressed: _busy ? null : _add,
+          child: Text(tr('today.quick.submit')),
+        ),
       ]),
     );
   }

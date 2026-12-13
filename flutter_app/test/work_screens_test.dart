@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/ui/conversation_screen.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
+import 'package:zaki_workspace/src/net/models.dart' show Me;
 import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/theme/glass_tabs.dart';
@@ -26,8 +28,10 @@ class Rigged {
 
 String inDays(int d) => DateTime.now().add(Duration(days: d)).toIso8601String();
 
-Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? setUp, KvStore? kv}) async {
+Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? setUp, KvStore? kv, String? theme}) async {
   final api = FakeApi(signedIn: true);
+  // the person's theme on the site (`Me.theme`), as the tour sets it
+  if (theme != null) api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme);
   final chat = FakeChatServer(api);
   chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة', unread: 2)];
   chat.messages['dm1'] = <Map<String, dynamic>>[msg('m1', body: 'صباح الخير', at: '2026-12-12T07:00:00.000Z')];
@@ -196,10 +200,93 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('today-mission')), matching: find.text('سدّد الفاتورة')), findsOneWidget, reason: 'the late one is the next');
       expect(find.text(tr('today.tasks.progress', <String, Object?>{'done': 2, 'total': 4})), findsOneWidget);
       expect(find.byKey(const Key('today-task-a')), findsOneWidget);
+      expect(find.text('متأخرة يومين'), findsOneWidget, reason: 'the site\'s own words for the day');
+      await tester.dragUntilVisible(find.byKey(const Key('today-task-c')), find.byKey(const Key('today-list')), const Offset(0, -300));
       expect(find.byKey(const Key('today-task-b')), findsOneWidget);
       expect(find.byKey(const Key('today-task-c')), findsOneWidget);
-      expect(find.text('متأخرة يومين'), findsOneWidget, reason: 'the site\'s own words for the day');
       expect(app.api.calls, contains('GET /api/today'));
+    });
+
+    testWidgets('«المهمّة الجاية» in «ليل»: the dusk scene across the top, everything read or pressed on one glass panel over its foot', (tester) async {
+      final app = await openApp(tester, setUp: (w) {
+        w.today = todayJson(overdue: <Map<String, dynamic>>[todayTask('a', 'سدّد الفاتورة', due: 'متأخرة يومين', priority: 'URGENT')], today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')]);
+        w.sheets['a'] = sheetJson('a');
+      });
+      await go(tester, 'nav-today');
+      final t = themeOf(defaultThemeKey);
+      final c = t.colors;
+      expect(t.dusk, isTrue, reason: 'the default theme is «ليل»');
+      final card = find.byKey(const Key('today-mission'));
+      final scene = find.descendant(of: card, matching: find.byKey(const Key('mission-scene')));
+      final panel = find.descendant(of: card, matching: find.byKey(const Key('mission-panel')));
+      expect(scene, findsOneWidget);
+      expect(((tester.widget<Image>(scene)).image as AssetImage).assetName, 'assets/brand/dusk.png');
+      expect(tester.widget<Glass>(panel), isA<Glass>());
+      final box = tester.getRect(card);
+      final art = tester.getRect(scene);
+      final glass = tester.getRect(panel);
+      expect(art.width / art.height, closeTo(2, 0.01), reason: 'the scene keeps its own proportions: the star and the road are not cut');
+      expect(art.top, closeTo(box.top + 1, 1.01));
+      expect(glass.top, closeTo(art.bottom - 56, 0.5), reason: 'the road runs into the panel, the star stays above it');
+      expect(glass.left, closeTo(box.left + 12, 1.01));
+      expect(glass.right, closeTo(box.right - 12, 1.01));
+      for (final k in <String>['mission-ribbon', 'mission-title', 'mission-where', 'mission-priority', 'mission-start', 'mission-done']) {
+        expect(find.descendant(of: panel, matching: find.byKey(Key(k))), findsOneWidget, reason: '$k sits on the panel, never on the picture');
+      }
+      expect(tester.widget<ExcludeSemantics>(find.ancestor(of: scene, matching: find.byType(ExcludeSemantics)).first).excluding, isTrue, reason: 'the picture is not read aloud');
+
+      // the ribbon: the scrim colour on the gold (4.5:1 by the palette gate), the site's words
+      final ribbon = find.byKey(const Key('mission-ribbon'));
+      expect(tester.widget<Text>(find.descendant(of: ribbon, matching: find.text(tr('today.mission.ribbon')))).style!.color, c.scrim);
+      expect(((tester.widget<DecoratedBox>(find.descendant(of: ribbon, matching: find.byType(DecoratedBox)).first)).decoration as BoxDecoration).color, c.accent2);
+      expect(tester.widget<Text>(find.byKey(const Key('mission-title'))).style!.color, c.fg);
+      expect(tester.widget<Text>(find.byKey(const Key('mission-where'))).data, 'مشروع المبيعات · متأخرة يومين');
+      expect(tester.widget<Text>(find.byKey(const Key('mission-where'))).style!.color, c.fgMuted);
+      // «عاجلة» in the danger colour on a solid capsule, never on the glass
+      final mark = find.byKey(const Key('mission-priority'));
+      expect(((tester.widget<DecoratedBox>(mark)).decoration as BoxDecoration).color, c.surface2);
+      expect(tester.widget<Text>(find.descendant(of: mark, matching: find.byType(Text))).style!.color, c.danger);
+      expect(tester.getSize(find.byKey(const Key('mission-start'))).height, greaterThanOrEqualTo(44));
+      expect(tester.getSize(find.byKey(const Key('mission-done'))).height, greaterThanOrEqualTo(44));
+      // the buttons' words are in the theme's font: a bare style would fall back to a font with no Arabic and draw boxes
+      String? fontOf(String key, String words) => tester
+          .renderObject<RenderParagraph>(find.descendant(of: find.descendant(of: find.byKey(Key(key)), matching: find.text(words)), matching: find.byType(RichText)))
+          .text
+          .style
+          ?.fontFamily;
+      final appFont = Theme.of(tester.element(card)).textTheme.labelLarge!.fontFamily;
+      expect(appFont, isNotNull);
+      expect(fontOf('mission-start', tr('today.mission.start')), appFont);
+      expect(fontOf('mission-done', tr('today.mission.done')), appFont);
+
+      // «ابدأ المهمّة» opens its page
+      await tapKey(tester, 'mission-start');
+      expect(app.api.calls, contains('GET /api/tasks/a/sheet'));
+    });
+
+    testWidgets('the glass panel spans the card, 12 from each side, however few its words', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[todayTask('s', 'اتصل', project: '')]));
+      await go(tester, 'nav-today');
+      final box = tester.getRect(find.byKey(const Key('today-mission')));
+      final glass = tester.getRect(find.byKey(const Key('mission-panel')));
+      expect(glass.left, closeTo(box.left + 12, 1.01));
+      expect(glass.right, closeTo(box.right - 12, 1.01));
+    });
+
+    testWidgets('«المهمّة الجاية» in a flat theme is a plain card: no picture, no glass; with nothing due it says so in the site\'s words', (tester) async {
+      await openApp(tester, theme: 'tg-day', setUp: (w) {
+        w.today = todayJson(later: <Map<String, dynamic>>[todayTask('c', 'جرد المخزن', due: 'بعد 3 أيام')]);
+      });
+      await go(tester, 'nav-today');
+      expect(themeOf('tg-day').dusk, isFalse);
+      final card = find.byKey(const Key('today-mission'));
+      expect(find.descendant(of: card, matching: find.byKey(const Key('mission-flat'))), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.byType(Image)), findsNothing);
+      expect(find.descendant(of: card, matching: find.byType(Glass)), findsNothing);
+      expect(((tester.widget<Container>(card)).decoration as BoxDecoration).borderRadius, BorderRadius.circular(themeOf('tg-day').cardRadius), reason: 'the site\'s card corner of the theme');
+      expect(find.descendant(of: card, matching: find.text(tr('today.mission.empty_body'))), findsOneWidget);
+      expect(find.byKey(const Key('mission-start')), findsNothing);
+      expect(find.byKey(const Key('today-nothing')), findsOneWidget, reason: 'nothing due but later work: the day\'s heading says so, as the site\'s group does');
     });
 
     testWidgets('a tick closes the task through the site and it leaves the list at once; a refusal puts it back with the site\'s sentence', (tester) async {
@@ -232,13 +319,41 @@ void main() {
         w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson());
       });
       await go(tester, 'nav-today');
+      // «مهمة جديدة»: the round accent button at the bottom end opens the quick add in a sheet
+      await tapKey(tester, 'today-new-task');
+      expect(find.byKey(const Key('quick-add-title')), findsOneWidget);
       await typeInto(tester, 'quick-add-field', '  راجع العقد  ');
       await tapKey(tester, 'quick-day-tomorrow');
       await tapKey(tester, 'quick-add-send');
       final sent = app.work.wrote('POST', '/api/tasks').firstWhere((w) => w.path == '/api/tasks').body as Map;
       expect(sent, <String, Object?>{'workspaceId': 's1', 'projectId': 'p1', 'boardId': 'b1', 'title': 'راجع العقد', 'assigneeId': 'u1', 'dueDate': '2026-12-13T10:00:00.000Z'});
       expect(find.text(tr('today.quick.added_in', <String, Object?>{'name': 'المبيعات'})), findsOneWidget);
-      expect(tester.widget<TextField>(find.byKey(const Key('quick-add-field'))).controller!.text, isEmpty);
+      expect(find.byKey(const Key('quick-add-field')), findsNothing, reason: 'the sheet closed once the site took the task');
+    });
+
+    testWidgets('«مهمة جديدة» is the round accent glass button at the bottom end, above the bar; nowhere to add: no button, the site\'s line instead', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson()));
+      await go(tester, 'nav-today');
+      final add = find.byKey(const Key('today-new-task'));
+      final button = tester.widget<GlassButton>(add);
+      expect(button.tone, GlassTone.accent);
+      expect(button.size, 56);
+      expect(button.label, tr('task.new'));
+      final at = tester.getRect(add);
+      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      final screen = tester.getSize(find.byType(ZakiApp));
+      expect(at.left, closeTo(16, 0.5), reason: 'the end of a right-to-left screen is its left');
+      expect(at.bottom, lessThanOrEqualTo(bar.top - 8), reason: 'above the bar, never on it');
+      expect(at.right, lessThan(screen.width / 2));
+      expect(find.byKey(const Key('quick-add-field')), findsNothing, reason: 'the line to add is in the sheet, not on the day');
+    });
+
+    testWidgets('no project to add to: no «مهمة جديدة», the site\'s line where the form was', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson(targets: 0)));
+      await go(tester, 'nav-today');
+      expect(find.byKey(const Key('today-new-task')), findsNothing);
+      await tester.dragUntilVisible(find.byKey(const Key('quick-no-target')), find.byKey(const Key('today-list')), const Offset(0, -300));
+      expect(find.text(tr('today.quick.no_target_title')), findsOneWidget);
     });
 
     testWidgets('an empty line adds nothing; with several projects the person chooses; a refusal keeps the text', (tester) async {
@@ -247,12 +362,13 @@ void main() {
         w.refuse['POST /api/tasks'] = failureOf(403, '{"error":"forbidden","message":"assign.not_allowed"}');
       });
       await go(tester, 'nav-today');
+      await tapKey(tester, 'today-new-task');
       await tapKey(tester, 'quick-add-send');
       expect(app.work.wrote('POST', '/api/tasks').where((w) => w.path == '/api/tasks'), isEmpty);
       expect(find.byKey(const Key('quick-target')), findsOneWidget);
       await typeInto(tester, 'quick-add-field', 'مهمة');
       await tapKey(tester, 'quick-add-send');
-      expect(find.text(tr('assign.not_allowed')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('quick-add-error')), matching: find.text(tr('assign.not_allowed'))), findsOneWidget, reason: 'the refusal is said in the sheet');
       expect(tester.widget<TextField>(find.byKey(const Key('quick-add-field'))).controller!.text, 'مهمة');
     });
 

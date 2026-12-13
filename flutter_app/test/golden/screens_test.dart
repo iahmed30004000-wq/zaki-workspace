@@ -104,7 +104,19 @@ void main() {
       screenTest('«اليوم»', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.go(tester, '/today');
+        await settleAssetImages(tester);
         await shot(tester, '$theme/today');
+      });
+
+      screenTest('«مهمة جديدة» over «اليوم»: the sheet, the bar stepped aside', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.go(tester, '/today');
+        await settleAssetImages(tester);
+        await tester.tap(find.byKey(const Key('today-new-task')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('quick-add-field')), 'راجع عرض المورد');
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/today_new');
       });
 
       screenTest('«مهامي»', (tester) async {
