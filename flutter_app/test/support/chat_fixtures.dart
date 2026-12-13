@@ -55,6 +55,9 @@ class FakeChatServer {
   final List<Map<String, dynamic>> stored = <Map<String, dynamic>>[];
   final List<String> readMarks = <String>[];
   int syncCursor = 100;
+  Map<String, dynamic>? gifsAnswer;
+  ApiFailure? gifSendRefusal;
+  final List<Map<String, Object?>> gifSends = <Map<String, Object?>>[];
 
   /// Uploads the server holds, by id (an upload nobody claimed yet).
   final Map<String, Map<String, dynamic>> uploadsHeld = <String, Map<String, dynamic>>{};
@@ -82,6 +85,18 @@ class FakeChatServer {
       final answer = nextSync ?? <String, dynamic>{'cursor': '$syncCursor', 'messages': <Object>[], 'reads': <Object>[], 'delivered': <Object>[], 'rows': <Object>[], 'removed': <Object>[]};
       nextSync = null;
       return Ok(answer);
+    }
+    if (method == 'GET' && path == '/api/chat/gifs') return gifsAnswer == null ? Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}')) : Ok(gifsAnswer!);
+    if (method == 'POST' && path == '/api/chat/gifs/send') {
+      final b = body as Map<String, Object?>;
+      if (gifSendRefusal != null) return Err<Map<String, dynamic>>(gifSendRefusal!);
+      gifSends.add(b);
+      _n++;
+      final m = msg('srv$_n', body: '', mine: true, clientId: b['clientId'] as String?, status: 'sent', at: '2026-12-10T12:${(10 + _n).toString().padLeft(2, '0')}:00.000Z', extra: <String, dynamic>{
+        'attachments': <Object>[<String, dynamic>{'id': 'gifatt$_n', 'kind': 'IMAGE', 'name': 'x.gif', 'mime': 'image/gif', 'size': 10, 'width': 100, 'height': 100, 'url': '/api/chat/attachments/gifatt$_n'}],
+      });
+      (messages[b['conversationId'] as String] ??= <Map<String, dynamic>>[]).add(m);
+      return Ok(m);
     }
     if (method == 'UPLOAD' && path == '/api/chat/uploads') {
       if (failUploads > 0) {

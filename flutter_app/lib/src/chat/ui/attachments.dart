@@ -280,8 +280,12 @@ class VoiceTile extends ConsumerWidget {
               );
             }),
             Row(children: <Widget>[
-              Text(now.failed && mine_ ? tr('appshell.chat.voice_failed') : formatDuration(shown), key: const Key('voice-time'), style: TextStyle(fontSize: 12, color: now.failed && mine_ ? c.danger : fg.withValues(alpha: 0.65))),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(now.failed && mine_ ? tr('appshell.chat.voice_failed') : formatDuration(shown), key: const Key('voice-time'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: now.failed && mine_ ? c.danger : fg.withValues(alpha: 0.65))),
+                ),
+              ),
               if (mine_ && (playing || now.state == PlayState.paused || now.speed != 1))
                 GestureDetector(
                   key: const Key('voice-speed'),

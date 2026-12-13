@@ -33,7 +33,10 @@ class MediaCache {
       }
       return Future<File?>.value(file);
     }
-    return _inFlight[file.path] ??= _download(url, file, onProgress).whenComplete(() => _inFlight.remove(file.path));
+    return _inFlight[file.path] ??= _download(url, file, onProgress).whenComplete(() {
+      // a block, not an arrow: `remove` returns this very future, and whenComplete would wait for it for ever
+      _inFlight.remove(file.path);
+    });
   }
 
   Future<File?> _download(String url, File file, void Function(double progress)? onProgress) async {

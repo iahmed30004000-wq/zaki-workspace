@@ -28,6 +28,23 @@ groups, search inside a chat (F1c) · «عم يكتب» of other people and a li
 ⚠️ **مش مفحوص على جوال حقيقي**: the tests prove the logic and the screens on a test device, not the keyboard, the scrolling feel or the Keystore on a real phone.
 🔧 Ahmad tries a send with the network off, and the app after a force-stop, before F1b builds on it.
 
+## What F1b is (attachments, voice, emoji)
+
+In: photos and videos (from the gallery or the camera, a picture shrunk by the picker to 2560 px / quality 85) and any file, in a tray above the field (10 at most, each checked against
+the site's limits at pick time) · **the upload lives in the outbox**: each file goes up once, a finished upload is remembered the moment the server answers, so a lost line or a closed app
+costs only the file that was on its way, and the message is sent afterwards with the ids and its `clientId` (the same message never arrives twice) · pictures and videos are drawn as the site's
+**mosaic** (`album_layout.dart` is a port of `layoutAlbum`; `test/fixtures/album_site.json` holds the site's own answers and `tests/flutter-album-fixture.test.ts` fails when they drift), decoded no
+bigger than their cell, fetched once into a bounded cache folder (`media_cache.dart`, 300 MB, least recently used first) · a video opens in a full-screen player, a round video is a circle · **voice
+messages**: hold the microphone, let go to send, slide toward the text to throw it away; the player has the wave, a jump by dragging it, 1× / 1.5× / 2×, and one voice at a time · a file opens in the phone's own apps ·
+emoji, Zaki's stickers (the site's picture of them; a message is the code `:zaki_x:`), «صور متحركة» (mine, one tap sends) · one to three emoji alone are drawn large.
+The plugin-bound parts (`image_picker`, `file_picker`, `record`, `audioplayers`, `open_filex`, `video_player`) sit behind the small interfaces of `chat/platform.dart`; everything around them is plain Dart and tested.
+Not in (⚠️ each has its reason): **recording a round video** (it needs a camera preview, which only a phone can prove) · **a byte-level resume of ONE file** (the site has no chunked chat upload; an interrupted file is sent
+again whole — see `docs/STATE.md`) · reactions, forward and the long-press menu of files (F1c).
+🔧 Everything above uses routes the site already has; nothing changed on the server.
+
+⚠️ **مش مفحوص على جوال حقيقي**: the gallery, the camera, the microphone and permission, the speaker, the video player and «open with» are plugin calls that an emulator in CI cannot judge.
+🔧 Ahmad sends a photo, an album of three, a voice message, a file and a GIF on a real phone, once with the network switched off in the middle.
+
 ## Rules of the project
 
 - **No Arabic sentence is written by hand.** Words come from the site's dictionary (`src/lib/i18n/ar*.json`) through `lib/src/i18n/strings.g.dart`; a screen that needs a

@@ -119,7 +119,7 @@ class FakeApi implements WorkspaceApi {
     downloads[path] = (downloads[path] ?? 0) + 1;
     final data = bytes[path];
     if (data == null) return false;
-    await File(savePath).writeAsBytes(data);
+    File(savePath).writeAsBytesSync(data); // sync: a test's fake clock cannot wait for real disk IO
     onProgress?.call(1);
     return true;
   }
