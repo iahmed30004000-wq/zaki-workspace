@@ -55,7 +55,9 @@ String? appRouteOf(String? href) {
   if (project != null) return '/project/${project.group(1)}';
   final board = RegExp(r'^/boards/([^/]+)$').firstMatch(path);
   if (board != null) return '/board/${board.group(1)}';
-  if (path == '/goals' || path == '/projects' || path == '/files' || path == '/approvals' || path == '/tickets' || path == '/ideas' || path == '/calendar' || path == '/checkins' || path == '/crm') return path;
+  if (path == '/goals' || path == '/projects' || path == '/files' || path == '/approvals' || path == '/tickets' || path == '/ideas' || path == '/calendar' || path == '/checkins' || path == '/crm' || path == '/documents') return path;
+  final doc = RegExp(r'^/documents/([^/]+)$').firstMatch(path);
+  if (doc != null) return '/document/${doc.group(1)}';
   final chat = RegExp(r'^/chat/([^/]+)$').firstMatch(path);
   if (chat != null) return '/chat/${chat.group(1)}';
   return null;

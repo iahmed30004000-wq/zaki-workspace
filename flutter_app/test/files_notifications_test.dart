@@ -70,7 +70,7 @@ void main() {
       expect(appRouteOf('/goals'), '/goals');
       expect(appRouteOf('/files'), '/files');
       expect(appRouteOf('/crm'), '/crm');
-      expect(appRouteOf('/documents'), isNull);
+      expect(appRouteOf('/knowledge'), isNull);
     });
   });
 

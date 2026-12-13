@@ -170,6 +170,15 @@ Three more sections from «المزيد», through the site's own doors; no new 
 - Editing an opportunity's title, notes or close date, and its value after creation: the site's CRM page.
 - Dragging a task to another day on the calendar: the task's own screen sets the date.
 
+## What F6c is (documents)
+
+«المستندات» from «المزيد», through the site's own doors; no new route, no migration. The space is the one the site keeps for the person (`currentSpaceId`); the list shows its documents (a «مشترك مع الشركاء» mark), a new one asks for its title, one document is a title box and a text box saved by the button. The version the person started from travels with every save: when somebody saved first the site answers 409, nothing is overwritten, and the screen offers «خلّي نسختي» (saved on top of the newest version), «خذ نسختهم» (asked first) and «انسخ نصي». Sharing with external partners shows the site's ⚠️ warning and 🔧 fix and asks first; delete asks first; leaving with unsaved text asks first. ⚠️ There is no live co-editing. 🔧 The site's own note is on the screen. Nothing of a document is written to the phone's local copy.
+
+### Not in F6c (and why)
+
+- The formatting toolbar and @mentions (the text is plain on the phone; the site's marks stay as typed), the version history and restore, the owner's deleted-documents list: the site's own screens for now.
+- Knowledge sheets and campaigns: the next slice.
+
 ## Layout
 
 ```
@@ -196,6 +205,7 @@ lib/src/ideas/            ideas: list, vote, add, state steps, share
 lib/src/calendar/         the month grid (pure `CalendarLogic`), its state and screen
 lib/src/checkins/         daily check-ins: today's round, the answer form, the history
 lib/src/crm/              customers and opportunities: models, repository, state, screens
+lib/src/documents/        documents: models, repository, state, list and editor with the 409 offer
 lib/src/files/            the library: models, repository, state (uploads with their own lines)
 lib/src/notifications/    the bell: models, repository, state (read marks and deletes drawn at once)
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)

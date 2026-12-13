@@ -140,6 +140,7 @@ void main() {
     testWidgets('the real build has no banner', (tester) async {
       await openMe(tester, rig(api: FakeApi(signedIn: true)));
       expect(find.byKey(const Key('next-banner')), findsNothing);
+      await tester.scrollUntilVisible(find.text(tr('appshell.home_soon')), 300);
       expect(find.text(tr('appshell.home_soon')), findsOneWidget);
     });
 
