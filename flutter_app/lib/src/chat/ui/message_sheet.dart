@@ -1,0 +1,112 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../i18n/i18n.dart';
+import '../../theme/zk_theme.dart';
+import '../chat_models.dart';
+import 'emoji_panel.dart';
+
+/// The six reactions on top of the message menu: the site's own six (`CHAT_REACTIONS` in `src/lib/chat-reactions.ts`;
+/// `tests/flutter-quick-reactions.test.ts` fails when they differ).
+const List<String> quickReactions = <String>['👍', '❤️', '😂', '🎉', '🔥', '👀'];
+
+enum MessageAction { reply, copy, edit, delete, pin, unpin, forward, select, saveGif }
+
+/// What the person chose in the message menu: a reaction, or one of the actions.
+class MessageChoice {
+  const MessageChoice.action(MessageAction this.action) : emoji = null;
+  const MessageChoice.react(String this.emoji) : action = null;
+  final MessageAction? action;
+  final String? emoji;
+}
+
+/// The menu of one message (F1c): the six quick reactions and «more» on top, the actions under them. What a person may do is decided by the server; the menu only hides
+/// what could never work (edit on somebody else's message, write on a closed chat).
+Future<MessageChoice?> showMessageSheet(
+  BuildContext context, {
+  required Message message,
+  required bool canPost,
+  required bool canModerate,
+  required bool canForward,
+}) {
+  final m = message;
+  return showModalBottomSheet<MessageChoice>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => _MessageSheet(message: m, canPost: canPost, canModerate: canModerate, canForward: canForward),
+  );
+}
+
+class _MessageSheet extends ConsumerStatefulWidget {
+  const _MessageSheet({required this.message, required this.canPost, required this.canModerate, required this.canForward});
+  final Message message;
+  final bool canPost;
+  final bool canModerate;
+  final bool canForward;
+
+  @override
+  ConsumerState<_MessageSheet> createState() => _MessageSheetState();
+}
+
+class _MessageSheetState extends ConsumerState<_MessageSheet> {
+  bool _more = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ref.zk;
+    final m = widget.message;
+    final canPost = widget.canPost;
+    void pop(MessageAction a) => Navigator.of(context).pop(MessageChoice.action(a));
+    final hasText = (m.body ?? '').isNotEmpty;
+    final isGif = m.attachments.any((a) => a.isGif);
+    return SafeArea(
+      child: _more
+          ? SizedBox(
+              height: EmojiPanel.height + 8,
+              child: EmojiPanel(
+                onEmoji: (e) => Navigator.of(context).pop(MessageChoice.react(e)),
+                onGif: (_) {},
+                emojiOnly: true,
+              ),
+            )
+          : SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                if (canPost)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: <Widget>[
+                      for (final e in quickReactions)
+                        InkResponse(
+                          key: Key('react-$e'),
+                          radius: 26,
+                          onTap: () => Navigator.of(context).pop(MessageChoice.react(e)),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: m.reactions.any((r) => r.emoji == e && r.mine) ? c.accent.withValues(alpha: 0.2) : null),
+                            child: Text(e, style: const TextStyle(fontSize: 26)),
+                          ),
+                        ),
+                      InkResponse(
+                        key: const Key('react-more'),
+                        radius: 26,
+                        onTap: () => setState(() => _more = true),
+                        child: Container(width: 44, height: 44, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface2), child: Icon(Icons.add, color: c.fgMuted)),
+                      ),
+                    ]),
+                  ),
+                if (canPost) ListTile(key: const Key('menu-reply'), leading: const Icon(Icons.reply), title: Text(tr('chatc.menu.reply')), onTap: () => pop(MessageAction.reply)),
+                if (hasText) ListTile(key: const Key('menu-copy'), leading: const Icon(Icons.copy), title: Text(tr('chatc.menu.copy')), onTap: () => pop(MessageAction.copy)),
+                if (m.mine && canPost && m.kind == 'TEXT' && hasText) ListTile(key: const Key('menu-edit'), leading: const Icon(Icons.edit), title: Text(tr('chatc.menu.edit')), onTap: () => pop(MessageAction.edit)),
+                if (canPost) ListTile(key: Key(m.pinned ? 'menu-unpin' : 'menu-pin'), leading: Icon(m.pinned ? Icons.push_pin_outlined : Icons.push_pin), title: Text(tr(m.pinned ? 'chatc.menu.unpin' : 'chatc.menu.pin')), onTap: () => pop(m.pinned ? MessageAction.unpin : MessageAction.pin)),
+                if (widget.canForward && m.kind != 'POLL') ListTile(key: const Key('menu-forward'), leading: const Icon(Icons.shortcut), title: Text(tr('chatc.menu.forward')), onTap: () => pop(MessageAction.forward)),
+                if (isGif && canPost) ListTile(key: const Key('menu-save-gif'), leading: const Icon(Icons.bookmark_add_outlined), title: Text(tr('gifs.menu_save')), onTap: () => pop(MessageAction.saveGif)),
+                if (widget.canForward) ListTile(key: const Key('menu-select'), leading: const Icon(Icons.check_circle_outline), title: Text(tr('chatsel.menu.select')), onTap: () => pop(MessageAction.select)),
+                if (m.mine || widget.canModerate) ListTile(key: const Key('menu-delete'), leading: Icon(Icons.delete, color: c.danger), title: Text(tr('chatc.menu.delete'), style: TextStyle(color: c.danger)), onTap: () => pop(MessageAction.delete)),
+              ]),
+            ),
+    );
+  }
+}

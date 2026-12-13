@@ -197,7 +197,7 @@ class ConversationHeader {
   String? get peerLastSeenAt => strOf(json, 'peerLastSeenAt');
   String? get peerAvatarUrl => mapOf(json, 'peer') == null ? null : strOf(mapOf(json, 'peer')!, 'avatarUrl');
   ConversationMe get me => ConversationMe(mapOf(json, 'me') ?? const <String, dynamic>{});
-  List<Map<String, dynamic>> get pinnedMessages => listOfMaps(json, 'pinnedMessages');
+  List<PinnedRef> get pinnedMessages => listOfMaps(json, 'pinnedMessages').map(PinnedRef.new).toList(growable: false);
 }
 
 class ReadMark {
@@ -260,4 +260,47 @@ class GifList {
   late final List<Gif> saved = listOfMaps(json, 'saved').map(Gif.new).toList(growable: false);
   late final List<Gif> recent = listOfMaps(json, 'recent').map(Gif.new).toList(growable: false);
   List<Gif> get all => <Gif>[...saved, ...recent];
+}
+
+/// One pinned message of a conversation (the bar on top): its id, who wrote it and a short preview.
+class PinnedRef {
+  const PinnedRef(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get authorName => strOr(json, 'authorName');
+  String? get preview => strOf(json, 'preview');
+}
+
+/// A place the person may write in, for the forward sheet (`GET /api/chat/forward-targets`).
+class ForwardTarget {
+  const ForwardTarget(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  /// DM · GROUP · TOPIC
+  String get kind => strOr(json, 'kind');
+  String get title => strOr(json, 'title');
+  String? get emoji => strOf(json, 'emoji');
+  String? get avatarUrl => strOf(json, 'avatarUrl');
+  String? get spaceName => strOf(json, 'spaceName');
+  String? get lastAt => strOf(json, 'lastAt');
+}
+
+class ForwardTargets {
+  ForwardTargets(this.json);
+  final Map<String, dynamic> json;
+  late final List<ForwardTarget> targets = listOfMaps(json, 'targets').map(ForwardTarget.new).toList(growable: false);
+  List<String> get recents => listOfStrings(json, 'recents');
+
+  /// My saved chat is offered when the company has it on; its id is null until it is first used.
+  bool get hasSaved => mapOf(json, 'saved') != null;
+  String? get savedId => mapOf(json, 'saved') == null ? null : strOf(mapOf(json, 'saved')!, 'id');
+}
+
+/// What a forward or a bulk delete did, target by target / message by message: the ones that worked and the ones that did not.
+class BulkResult {
+  const BulkResult({required this.ok, required this.total});
+  final int ok;
+  final int total;
+  bool get all => ok == total;
+  bool get none => ok == 0;
 }

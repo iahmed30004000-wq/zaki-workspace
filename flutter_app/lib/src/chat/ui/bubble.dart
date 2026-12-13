@@ -65,11 +65,22 @@ class CenterPill extends ConsumerWidget {
 }
 
 class MessageBubble extends ConsumerWidget {
-  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onReplyTap, this.group = false});
+  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onReplyTap, this.onReact, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
 
   final MessageItem item;
   final void Function(Message m) onLongPress;
   final void Function(String id)? onReplyTap;
+
+  /// A tap on a reaction chip: toggles my own reaction of that emoji.
+  final void Function(Message m, String emoji)? onReact;
+
+  /// Selection mode (F1c): the whole row is a tap target that ticks the message.
+  final bool selecting;
+  final bool selected;
+  final void Function(Message m)? onSelectTap;
+
+  /// The message a jump landed on shows for a moment.
+  final bool flash;
   final bool group;
 
   @override
@@ -90,10 +101,10 @@ class MessageBubble extends ConsumerWidget {
         constraints: BoxConstraints(maxWidth: maxW, minWidth: 56),
         padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
         decoration: BoxDecoration(color: bg, borderRadius: bubbleRadius(mine: mine, firstInRun: item.firstInRun)),
-        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, innerWidth: maxW - 22),
+        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, onReact: selecting ? null : onReact, innerWidth: maxW - 22),
       ),
     );
-    return Padding(
+    final row = Padding(
       padding: EdgeInsets.only(top: item.firstInRun ? 6 : 2, left: BubbleMetrics.sideMargin, right: BubbleMetrics.sideMargin),
       child: Row(
         // physical sides: mine on the right, the others on the left, like Telegram
@@ -109,11 +120,27 @@ class MessageBubble extends ConsumerWidget {
         ],
       ),
     );
+    final tint = selected ? c.accent.withValues(alpha: 0.16) : (flash ? c.accent.withValues(alpha: 0.12) : Colors.transparent);
+    if (!selecting) return AnimatedContainer(duration: const Duration(milliseconds: 300), color: tint, child: row);
+    return GestureDetector(
+      key: Key('select-${m.id}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onSelectTap?.call(m),
+      onLongPress: () => onSelectTap?.call(m),
+      child: Container(
+        color: tint,
+        child: Row(textDirection: TextDirection.ltr, children: <Widget>[
+          Padding(padding: const EdgeInsets.only(left: 8), child: Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, key: Key(selected ? 'selected-${m.id}' : 'unselected-${m.id}'), size: 22, color: selected ? c.accent : c.fgMuted, semanticLabel: tr('chatsel.check'))),
+          // the bubble ignores its own taps here: the row takes them
+          Expanded(child: IgnorePointer(child: row)),
+        ]),
+      ),
+    );
   }
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap});
+  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap, this.onReact});
   final Message message;
 
   /// The room inside the bubble (its widest size less the padding): the mosaic of pictures takes it.
@@ -122,6 +149,7 @@ class _Content extends ConsumerWidget {
   final bool mine;
   final bool showAuthor;
   final void Function(String id)? onReplyTap;
+  final void Function(Message m, String emoji)? onReact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -141,6 +169,7 @@ class _Content extends ConsumerWidget {
       padding: pictureOnly ? const EdgeInsets.symmetric(horizontal: 6, vertical: 1) : EdgeInsets.zero,
       decoration: pictureOnly ? BoxDecoration(color: c.scrim.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(10)) : null,
       child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        if (m.pinned && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 3), child: Icon(Icons.push_pin, key: const Key('pinned-mark'), size: 12, color: pictureOnly ? c.onPhoto : fg.withValues(alpha: 0.65), semanticLabel: tr('chatc.pinned'))),
         if (m.edited && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Text(tr('chatc.edited'), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle)),
         Text(fmtTime12(m.createdAt), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle),
         if (mine && m.status != null) Padding(padding: const EdgeInsetsDirectional.only(start: 3), child: _StatusIcon(status: m.status!, fg: pictureOnly ? c.onPhoto : fg)),
@@ -170,12 +199,12 @@ class _Content extends ConsumerWidget {
               PositionedDirectional(end: 0, bottom: 0, child: meta),
             ],
           ),
-        if (m.reactions.isNotEmpty && !m.deleted) Padding(padding: const EdgeInsets.only(top: 4), child: Wrap(spacing: 4, runSpacing: 4, children: <Widget>[for (final r in m.reactions) _ReactionChip(reaction: r, fg: fg)])),
+        if (m.reactions.isNotEmpty && !m.deleted) Padding(padding: const EdgeInsets.only(top: 4), child: Wrap(spacing: 4, runSpacing: 4, children: <Widget>[for (final r in m.reactions) _ReactionChip(reaction: r, fg: fg, onTap: onReact == null ? null : () => onReact!(m, r.emoji))])),
       ],
     );
   }
 
-  double _metaWidth(Message m, bool mine) => 58 + (m.edited && !m.deleted ? 44 : 0) + (mine && m.status != null ? 18 : 0);
+  double _metaWidth(Message m, bool mine) => 58 + (m.pinned && !m.deleted ? 15 : 0) + (m.edited && !m.deleted ? 44 : 0) + (mine && m.status != null ? 18 : 0);
 }
 
 class _StatusIcon extends StatelessWidget {
@@ -214,15 +243,20 @@ class _ReplyBlock extends ConsumerWidget {
 }
 
 class _ReactionChip extends StatelessWidget {
-  const _ReactionChip({required this.reaction, required this.fg});
+  const _ReactionChip({required this.reaction, required this.fg, this.onTap});
   final Reaction reaction;
   final Color fg;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(color: fg.withValues(alpha: reaction.mine ? 0.28 : 0.12), borderRadius: BorderRadius.circular(12)),
-        child: Text('${reaction.emoji} ${reaction.count}', style: TextStyle(fontSize: 13, color: fg)),
+  Widget build(BuildContext context) => GestureDetector(
+        key: Key('reaction-${reaction.emoji}'),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: fg.withValues(alpha: reaction.mine ? 0.28 : 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Semantics(label: tr('chatc.reaction', <String, Object?>{'emoji': reaction.emoji, 'count': reaction.count}), excludeSemantics: true, child: Text('${reaction.emoji} ${reaction.count}', style: TextStyle(fontSize: 13, color: fg))),
+        ),
       );
 }
 

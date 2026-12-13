@@ -73,8 +73,46 @@ class FakeChatServer {
   Map<String, dynamic>? nextSync;
   int _n = 0;
 
-  Map<String, dynamic> header(String id, {String kind = 'DM', String title = 'سارة', bool canPost = true, bool closed = false, bool canJoin = false, bool oversight = false}) =>
-      headers[id] = <String, dynamic>{'id': id, 'kind': kind, 'title': title, 'closed': closed, 'memberCount': 3, 'me': <String, dynamic>{'canPost': canPost, 'canJoin': canJoin, 'oversight': oversight}};
+  Map<String, dynamic> header(String id, {String kind = 'DM', String title = 'سارة', bool canPost = true, bool closed = false, bool canJoin = false, bool oversight = false, bool canModerate = false}) =>
+      headers[id] = <String, dynamic>{'id': id, 'kind': kind, 'title': title, 'closed': closed, 'memberCount': 3, 'pinnedMessages': <Object>[], 'me': <String, dynamic>{'canPost': canPost, 'canJoin': canJoin, 'oversight': oversight, 'canModerate': canModerate}};
+
+  /// What the site was told, by `METHOD path` (the last body of each).
+  final Map<String, Object?> told = <String, Object?>{};
+
+  /// The answer of `GET /api/chat/forward-targets` (null: the company's switch is off, 404).
+  Map<String, dynamic>? forwardTargets;
+
+  /// Targets that refuse a forward (the person may not write there).
+  final Set<String> forwardRefused = <String>{};
+  /// The query of the last messages read (so a test sees `around`).
+  Map<String, String> lastQuery = <String, String>{};
+  bool reactRefused = false;
+  bool pinRefused = false;
+
+  Map<String, dynamic>? _find(String id) {
+    for (final list in messages.values) {
+      for (final m in list) {
+        if (m['id'] == id) return m;
+      }
+    }
+    return null;
+  }
+
+  void _replace(String id, Map<String, dynamic> next) {
+    for (final list in messages.values) {
+      final i = list.indexWhere((m) => m['id'] == id);
+      if (i >= 0) list[i] = next;
+    }
+  }
+
+  void _syncPins(String conversationId) {
+    final h = headers[conversationId];
+    if (h == null) return;
+    h['pinnedMessages'] = <Object>[
+      for (final m in (messages[conversationId] ?? const <Map<String, dynamic>>[]).reversed)
+        if (m['pinned'] == true) <String, dynamic>{'id': m['id'], 'authorName': m['authorName'], 'preview': m['body']},
+    ];
+  }
 
   Future<ApiResult<Map<String, dynamic>>> _handle(String method, String path, Map<String, String> query, Object? body) async {
     if (offline) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
@@ -127,6 +165,7 @@ class FakeChatServer {
         return h == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}')) : Ok(h);
       }
       if (method == 'GET' && tail == 'messages') {
+        lastQuery = query;
         final all = messages[id];
         if (all == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
         var list = all;
@@ -138,6 +177,13 @@ class FakeChatServer {
           list = i < 0 ? all : all.sublist(0, i);
         }
         final limit = int.tryParse(query['limit'] ?? '') ?? 50;
+        if (query['around'] != null) {
+          final i = all.indexWhere((m) => m['id'] == query['around']);
+          if (i < 0) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
+          final from = (i - limit ~/ 2).clamp(0, all.length);
+          final to = (i + limit ~/ 2 + 1).clamp(0, all.length);
+          return Ok(<String, dynamic>{'messages': all.sublist(from, to), 'hasOlder': from > 0, 'hasNewer': to < all.length, 'readers': <Object>[]});
+        }
         final taking = query['after'] != null ? list.take(limit).toList() : (list.length > limit ? list.sublist(list.length - limit) : list);
         final hasOlder = query['after'] == null && list.length > taking.length;
         final hasNewer = query['after'] != null && list.length > taking.length;
@@ -171,7 +217,7 @@ class FakeChatServer {
         return const Ok(<String, dynamic>{});
       }
     }
-    if (p.length == 5 && p[3] == 'messages') {
+    if (p.length == 5 && p[3] == 'messages' && p[4] != 'forward' && p[4] != 'delete') {
       final id = p[4];
       Map<String, dynamic>? found;
       for (final list in messages.values) {
@@ -190,6 +236,68 @@ class FakeChatServer {
       }
       if (method == 'DELETE') return const Ok(<String, dynamic>{});
     }
+    told['$method $path'] = body;
+    if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'react') {
+      final m = _find(p[4]);
+      if (m == null || reactRefused) return Err<Map<String, dynamic>>(failureOf(m == null ? 404 : 403, '{"error":"forbidden"}'));
+      final emoji = (body as Map<String, Object?>)['emoji'] as String;
+      final list = <Map<String, dynamic>>[for (final r in (m['reactions'] as List)) <String, dynamic>{...(r as Map<String, dynamic>)}];
+      final at = list.indexWhere((r) => r['emoji'] == emoji);
+      var mine = true;
+      if (at < 0) {
+        list.add(<String, dynamic>{'emoji': emoji, 'count': 1, 'mine': true});
+      } else if (list[at]['mine'] == true) {
+        mine = false;
+        list[at]['count'] = (list[at]['count'] as int) - 1;
+        list[at]['mine'] = false;
+        if (list[at]['count'] == 0) list.removeAt(at);
+      } else {
+        list[at]['count'] = (list[at]['count'] as int) + 1;
+        list[at]['mine'] = true;
+      }
+      _replace(p[4], <String, dynamic>{...m, 'reactions': list});
+      return Ok(<String, dynamic>{'mine': mine});
+    }
+    if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'pin') {
+      final m = _find(p[4]);
+      if (m == null || pinRefused) return Err<Map<String, dynamic>>(failureOf(m == null ? 404 : 403, '{"error":"forbidden"}'));
+      final now = m['pinned'] != true;
+      _replace(p[4], <String, dynamic>{...m, 'pinned': now});
+      for (final id in messages.keys) {
+        _syncPins(id);
+      }
+      return Ok(<String, dynamic>{'pinned': now});
+    }
+    if (method == 'DELETE' && p.length == 6 && p[3] == 'conversations' && p[5] == 'pins') {
+      final list = messages[p[4]] ?? <Map<String, dynamic>>[];
+      for (var i = 0; i < list.length; i++) {
+        list[i] = <String, dynamic>{...list[i], 'pinned': false};
+      }
+      _syncPins(p[4]);
+      return const Ok(<String, dynamic>{});
+    }
+    if (method == 'GET' && path == '/api/chat/forward-targets') return forwardTargets == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}')) : Ok(forwardTargets!);
+    if (method == 'POST' && path == '/api/chat/messages/forward') {
+      final b = body as Map<String, Object?>;
+      return Ok(<String, dynamic>{
+        'results': <Object>[for (final t in (b['targetIds'] as List).cast<String>()) forwardRefused.contains(t) ? <String, dynamic>{'targetId': t, 'ok': false, 'error': 'forbidden'} : <String, dynamic>{'targetId': t, 'ok': true, 'ids': <Object>['f$t']}],
+      });
+    }
+    if (method == 'POST' && path == '/api/chat/messages/delete') {
+      final b = body as Map<String, Object?>;
+      final results = <Object>[];
+      for (final id in (b['ids'] as List).cast<String>()) {
+        final m = _find(id);
+        if (m == null || m['mine'] != true) {
+          results.add(<String, dynamic>{'id': id, 'ok': false, 'error': 'forbidden'});
+        } else {
+          _replace(id, <String, dynamic>{...m, 'deleted': true, 'body': null});
+          results.add(<String, dynamic>{'id': id, 'ok': true});
+        }
+      }
+      return Ok(<String, dynamic>{'results': results});
+    }
+    if (method == 'POST' && path == '/api/chat/dm') return Ok(<String, dynamic>{'id': (body as Map<String, Object?>)['saved'] == true ? 'saved1' : 'dm-new'});
     if (method == 'POST' && path == '/api/rt/typing') return const Ok(<String, dynamic>{});
     if (method == 'PUT' && p.length >= 6 && p[5] == 'me') return const Ok(<String, dynamic>{});
     return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
