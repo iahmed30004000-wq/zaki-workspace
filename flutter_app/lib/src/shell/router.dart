@@ -72,6 +72,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (previous?.gate != next.gate) changes.value++;
   });
   ref.onDispose(changes.dispose);
+  // the sheets open over the four places: the bar steps aside for them (nav_shell.dart)
+  final popups = PopupWatch();
+  ref.onDispose(popups.dispose);
   final router = GoRouter(
     initialLocation: '/splash',
     refreshListenable: changes,
@@ -90,7 +93,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: <RouteBase>[
           // the four places of the bar at the bottom
           ShellRoute(
-            builder: (context, state, child) => NavShell(path: state.uri.path, child: child),
+            observers: <NavigatorObserver>[popups],
+            builder: (context, state, child) => NavShell(path: state.uri.path, popups: popups, child: child),
             routes: <RouteBase>[
               GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
               GoRoute(path: '/today', builder: (context, state) => const TodayScreen()),

@@ -126,6 +126,34 @@ void main() {
       expect(iconOf('nav-chat').color, c.fgMuted);
     });
 
+    testWidgets('a sheet of the four places is never under the bar: the bar steps aside while it is open, keeps its room, and comes back', (tester) async {
+      final app = await openApp(tester, setUp: (w) => w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]));
+      final bar = find.byKey(const Key('nav-bar'));
+      final room = tester.getRect(bar);
+      Rect place(String key) => tester.getRect(find.byKey(Key(key)));
+      final chatRow = place('nav-chat');
+
+      // the chat list's «رسالة جديدة»
+      await tester.tap(find.byKey(const Key('new-chat')));
+      await tester.pumpAndSettle();
+      expect(bar.hitTestable(), findsNothing, reason: 'the bar does not catch the taps meant for the sheet');
+      expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isFalse, reason: 'and it is not drawn over the sheet');
+      expect(tester.getRect(bar), room, reason: 'its room is kept: nothing behind the sheet moves');
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(bar.hitTestable(), findsOneWidget, reason: 'the sheet is gone: the bar is back');
+      expect(place('nav-chat'), chatRow);
+
+      // the filter of «مهامي»
+      await go(tester, 'nav-tasks');
+      await tapKey(tester, 'filter-button-tasks');
+      expect(bar.hitTestable(), findsNothing);
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(bar.hitTestable(), findsOneWidget);
+      expect(app.api.calls, contains('GET /api/my-work'), reason: 'the filter came from the screen that was read');
+    });
+
     testWidgets('more than nine chats waiting: the chat says «9+», as the Kotlin app', (tester) async {
       final api = FakeApi(signedIn: true);
       final chat = FakeChatServer(api);
