@@ -179,6 +179,17 @@ Three more sections from «المزيد», through the site's own doors; no new 
 - The formatting toolbar and @mentions (the text is plain on the phone; the site's marks stay as typed), the version history and restore, the owner's deleted-documents list: the site's own screens for now.
 - Knowledge sheets and campaigns: the next slice.
 
+## What F6d is (product sheets, campaigns)
+
+Two read-only sections from «المزيد», through the site's own doors; no new route, no migration.
+
+- **Product sheets** («المنتجات»): the list with a search by name, the stock, and the price **only when the orders system sent one** («بلا سعر» otherwise); one sheet with its line, sections (text or steps), customers' questions, the team's note, and a copy button beside a text. ⚠️ A price older than half an hour is marked, with the site's own fix («اطلبي من المالك يضغط حدّثي هلّق»); a product gone from the orders system is marked too. 🔧 The copy buttons never carry the price. Staff only: a partner gets the site's refusal and the closed note. Nothing of a sheet is written to the phone's local copy.
+- **My campaigns** («حملاتي»): the campaigns the person owns with status, department, dates, item count; one campaign with its description and dated items (done or not, a tap opens the task an item became).
+
+### Not in F6d (and why)
+
+- Editing, approving or asking the supervisor on a sheet; pictures of a sheet; creating or editing a campaign and its items, and its status steps: the site's own screens for now.
+
 ## Layout
 
 ```
@@ -206,6 +217,8 @@ lib/src/calendar/         the month grid (pure `CalendarLogic`), its state and s
 lib/src/checkins/         daily check-ins: today's round, the answer form, the history
 lib/src/crm/              customers and opportunities: models, repository, state, screens
 lib/src/documents/        documents: models, repository, state, list and editor with the 409 offer
+lib/src/knowledge/        product sheets (read only): models, repository, state, list and sheet
+lib/src/campaigns/        «حملاتي»: models, repository, state, list and one campaign
 lib/src/files/            the library: models, repository, state (uploads with their own lines)
 lib/src/notifications/    the bell: models, repository, state (read marks and deletes drawn at once)
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)

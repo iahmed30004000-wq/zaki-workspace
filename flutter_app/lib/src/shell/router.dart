@@ -24,6 +24,8 @@ import '../work/ui/task_screen.dart';
 import '../work/ui/today_screen.dart';
 import '../tickets/ui/tickets_screens.dart';
 import '../calendar/ui/calendar_screen.dart';
+import '../campaigns/ui/campaigns_screens.dart';
+import '../knowledge/ui/knowledge_screens.dart';
 import '../documents/ui/document_screen.dart';
 import '../documents/ui/documents_screen.dart';
 import '../checkins/ui/checkins_screen.dart';
@@ -94,6 +96,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/customer/:id', builder: (context, state) => CustomerScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/documents', builder: (context, state) => const DocumentsScreen()),
           GoRoute(path: '/document/:id', builder: (context, state) => DocumentScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/knowledge', builder: (context, state) => const KnowledgeScreen()),
+          GoRoute(path: '/product/:id', builder: (context, state) => SheetScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/campaigns', builder: (context, state) => const CampaignsScreen()),
+          GoRoute(path: '/campaign/:id', builder: (context, state) => CampaignScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
           GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
           GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),

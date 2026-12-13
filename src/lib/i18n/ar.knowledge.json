@@ -115,5 +115,12 @@
   "knowledge.s.approvers": "مين بيعتمد الكروت (غير المالك)",
   "knowledge.s.approvers_hint": "إنت أو مشرفة وحدة بتسمّيها بتعتمد. الكرت اللي ما انعتمد ما بيشوفه إلا اللي بيكتب.",
   "knowledge.s.delivery": "جملة التوصيل (بتنكتب برسالة العرض لو المنتج توصيله مجاني)",
-  "knowledge.version_required": "افتحي الكرت من جديد قبل الاعتماد"
+  "knowledge.version_required": "افتحي الكرت من جديد قبل الاعتماد",
+  "knowledge.currency.USD": "$",
+  "knowledge.currency.JOD": "دينار",
+  "knowledge.currency.SYP": "ليرة",
+  "knowledge.currency.EUR": "€",
+  "knowledge.currency.SAR": "ريال",
+  "knowledge.currency.AED": "درهم",
+  "knowledge.currency.TRY": "ليرة تركية"
 }
