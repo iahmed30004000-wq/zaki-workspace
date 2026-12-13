@@ -79,9 +79,31 @@ class ZkColors {
   final Color badgeMuted;
 }
 
-/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, and its colours.
+/// One layer of the theme's `shadow-card` (D1's one soft shadow level, for floating things), in logical pixels.
+class ZkShadow {
+  const ZkShadow({required this.color, required this.dx, required this.dy, required this.blur, required this.spread});
+
+  final Color color;
+  final double dx;
+  final double dy;
+  final double blur;
+  final double spread;
+}
+
+/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, its colours, the light its glass catches
+/// (`fx-glass-edge`, `fx-glass-glow`) and its card shadow.
 class ZkTheme {
-  const ZkTheme({required this.key, required this.label, required this.mood, required this.dark, required this.kufiHeadings, required this.colors});
+  const ZkTheme({
+    required this.key,
+    required this.label,
+    required this.mood,
+    required this.dark,
+    required this.kufiHeadings,
+    required this.colors,
+    required this.glassEdge,
+    required this.glassGlow,
+    required this.cardShadow,
+  });
 
   final String key;
   final String label;
@@ -89,6 +111,9 @@ class ZkTheme {
   final bool dark;
   final bool kufiHeadings;
   final ZkColors colors;
+  final Color glassEdge;
+  final Color glassGlow;
+  final List<ZkShadow> cardShadow;
 }
 
 const String defaultThemeKey = 'night';
@@ -138,6 +163,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFFE6F1F4),
       badgeMuted: Color(0xFF9FB6C2),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFE9B0),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x85000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x4D000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'day',
@@ -182,6 +213,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFF0C3252),
       badgeMuted: Color(0xFF5E6B72),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFF1CC),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x0F0C3252), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x140C3252), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'islamic-epic',
@@ -226,6 +263,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFFEEECE7),
       badgeMuted: Color(0xFFA79F8B),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFE9B0),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x85000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x4D000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'neon-coast',
@@ -270,6 +313,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFFEAF7F8),
       badgeMuted: Color(0xFF7FA7B8),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFBFF3F4),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0xA8000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x70000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'sky',
@@ -314,6 +363,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFF0F1B2A),
       badgeMuted: Color(0xFF71777C),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFF1CC),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x0F0F1B2A), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x140F1B2A), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'blue-night',
@@ -358,6 +413,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFFE8EEF4),
       badgeMuted: Color(0xFF7D8891),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFE9B0),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x80000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x59000000), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'tg-night',
@@ -402,6 +463,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFFF5F7FA),
       badgeMuted: Color(0xFF93A0AB),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFE9B0),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x80000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x59000000), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
+    ],
   ),
   ZkTheme(
     key: 'tg-day',
@@ -446,6 +513,12 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       selectedRowFg: Color(0xFF0F1B2A),
       badgeMuted: Color(0xFF71777C),
     ),
+    glassEdge: Color(0xFFFFFFFF),
+    glassGlow: Color(0xFFFFF1CC),
+    cardShadow: <ZkShadow>[
+      ZkShadow(color: Color(0x0F0F1B2A), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
+      ZkShadow(color: Color(0x140F1B2A), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
+    ],
   ),
 ];
 

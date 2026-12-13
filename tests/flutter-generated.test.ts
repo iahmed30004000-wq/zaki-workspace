@@ -4,8 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AR } from "@/lib/i18n/dict";
 import { FLUTTER_KEYS, FLUTTER_STRINGS_FILE, dartString, renderFlutterStrings } from "@/lib/i18n/flutter";
-import { FLUTTER_PALETTES_FILE, renderFlutterPalettes } from "@/lib/themes/flutter";
-import { COLOR_TOKENS, PALETTES } from "@/lib/themes/palettes";
+import { FLUTTER_PALETTES_FILE, parseCardShadow, renderFlutterPalettes } from "@/lib/themes/flutter";
+import { COLOR_TOKENS, FX_COLORS, PALETTES } from "@/lib/themes/palettes";
 import { THEME_KEYS } from "@/lib/themes/registry";
 import { MERIDIEM_AM, MERIDIEM_PM, MONTHS, WEEKDAYS_LONG, WEEKDAYS_SHORT } from "@/lib/calendar-names";
 import { fmtDMY, fmtLongDate, fmtTime12, monthName, weekdayLong, weekdayName } from "@/lib/format";
@@ -34,6 +34,27 @@ describe("the generated Dart files are the site's", () => {
         expect(dart).toContain(`Color(0xFF${hex})`);
       }
     }
+  });
+  it("the glass of the phone catches the site's light: every theme carries its fx-glass-edge, fx-glass-glow and its card shadow, layer by layer", () => {
+    const dart = read(FLUTTER_PALETTES_FILE);
+    for (const key of THEME_KEYS) {
+      const block = dart.slice(dart.indexOf(`key: '${key}'`));
+      const own = block.slice(0, block.indexOf("  ),\n  ZkTheme(") === -1 ? undefined : block.indexOf("  ),\n  ZkTheme("));
+      expect(own).toContain(`glassEdge: Color(0xFF${FX_COLORS[key]["fx-glass-edge"].slice(1).toUpperCase()})`);
+      expect(own).toContain(`glassGlow: Color(0xFF${FX_COLORS[key]["fx-glass-glow"].slice(1).toUpperCase()})`);
+      const layers = parseCardShadow(PALETTES[key].style["shadow-card"]);
+      expect(layers.length).toBeGreaterThan(0);
+      for (const l of layers) expect(own).toContain(`ZkShadow(color: Color(${l.color})`);
+    }
+  });
+  it("a card shadow is read layer by layer, with its colour's alpha, and a shape the phone cannot draw stops the generator", () => {
+    expect(parseCardShadow("0 1px 2px rgb(0 0 0 / 0.52), 0 2px 6px rgb(15 27 42 / 0.08)")).toEqual([
+      { color: "0x85000000", dx: 0, dy: 1, blur: 2, spread: 0 },
+      { color: "0x140F1B2A", dx: 0, dy: 2, blur: 6, spread: 0 },
+    ]);
+    expect(parseCardShadow("0 4px 12px 2px rgb(1 2 3 / 1)")).toEqual([{ color: "0xFF010203", dx: 0, dy: 4, blur: 12, spread: 2 }]);
+    expect(() => parseCardShadow("inset 0 1px 2px rgb(0 0 0 / 0.5)")).toThrow(/cannot draw/);
+    expect(() => parseCardShadow("0 1px 2px #000")).toThrow(/cannot draw/);
   });
   it("every word the app lists is in the dictionary with a sentence (a missing one stops the generator)", () => {
     for (const key of FLUTTER_KEYS) expect(typeof AR[key], key).toBe("string");

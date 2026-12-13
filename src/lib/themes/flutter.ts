@@ -5,12 +5,35 @@
  * `flutter_app/lib/src/theme/palettes.g.dart`. Generated, never edited by hand (`scripts/build-flutter-generated.mjs`, `--check` fails on a stale file;
  * tests/flutter-generated.test.ts pins it). A palette changed on the site is a palette changed on the phone after the next build. Pure.
  */
-import { COLOR_TOKENS, PALETTES, type ColorToken } from "./palettes";
+import { COLOR_TOKENS, FX_COLORS, PALETTES, type ColorToken } from "./palettes";
 import { THEME_KEYS, THEMES, DEFAULT_THEME, themeLabelKey, themeMoodKey } from "./registry";
 import { argb, kotlinName } from "./android";
 import { dartString } from "../i18n/flutter";
 
 export const FLUTTER_PALETTES_FILE = "flutter_app/lib/src/theme/palettes.g.dart";
+
+/** One layer of a CSS `box-shadow` in logical pixels, its colour as `#AARRGGBB`. */
+export type FlutterShadow = { color: string; dx: number; dy: number; blur: number; spread: number };
+
+/**
+ * The theme's `shadow-card` (D1's ONE soft shadow level, for floating things) as layers the phone can draw. Only the shape the palettes use is read:
+ * `<x> <y> <blur> [<spread>] rgb(<r> <g> <b> / <alpha>)`, comma-separated; anything else throws, so a new shape of shadow stops the generator
+ * instead of drawing a wrong one. Pure.
+ */
+export function parseCardShadow(css: string): FlutterShadow[] {
+  const px = "(-?\\d*\\.?\\d+)(?:px)?";
+  const layer = new RegExp(`^${px}\\s+${px}\\s+${px}(?:\\s+${px})?\\s+rgb\\(\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*/\\s*(\\d*\\.?\\d+)\\s*\\)$`);
+  return css.split(/,(?![^(]*\))/).map((part) => {
+    const m = layer.exec(part.trim());
+    if (!m) throw new Error(`shadow-card: a layer the phone cannot draw: "${part.trim()}"`);
+    const [r, g, b] = [m[5], m[6], m[7]].map((v) => Number(v));
+    const alpha = Math.round(Math.min(1, Math.max(0, Number(m[8]))) * 255);
+    const hex = (n: number) => n.toString(16).padStart(2, "0").toUpperCase();
+    return { color: `0x${hex(alpha)}${hex(r)}${hex(g)}${hex(b)}`, dx: Number(m[1]), dy: Number(m[2]), blur: Number(m[3]), spread: Number(m[4] ?? 0) };
+  });
+}
+
+const dartDouble = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
 /** The Dart source. `labels` are the Arabic names and moods by dictionary key. */
 export function renderFlutterPalettes(labels: Record<string, string>): string {
@@ -29,6 +52,13 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
       "    colors: ZkColors(",
       args,
       "    ),",
+      `    glassEdge: Color(${argb(FX_COLORS[key]["fx-glass-edge"])}),`,
+      `    glassGlow: Color(${argb(FX_COLORS[key]["fx-glass-glow"])}),`,
+      "    cardShadow: <ZkShadow>[",
+      ...parseCardShadow(PALETTES[key].style["shadow-card"]).map(
+        (l) => `      ZkShadow(color: Color(${l.color}), dx: ${dartDouble(l.dx)}, dy: ${dartDouble(l.dy)}, blur: ${dartDouble(l.blur)}, spread: ${dartDouble(l.spread)}),`,
+      ),
+      "    ],",
       "  ),",
     ].join("\n");
   }).join("\n");
@@ -46,9 +76,31 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     fields,
     "}",
     "",
-    "/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, and its colours.",
+    "/// One layer of the theme's `shadow-card` (D1's one soft shadow level, for floating things), in logical pixels.",
+    "class ZkShadow {",
+    "  const ZkShadow({required this.color, required this.dx, required this.dy, required this.blur, required this.spread});",
+    "",
+    "  final Color color;",
+    "  final double dx;",
+    "  final double dy;",
+    "  final double blur;",
+    "  final double spread;",
+    "}",
+    "",
+    "/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, its colours, the light its glass catches",
+    "/// (`fx-glass-edge`, `fx-glass-glow`) and its card shadow.",
     "class ZkTheme {",
-    "  const ZkTheme({required this.key, required this.label, required this.mood, required this.dark, required this.kufiHeadings, required this.colors});",
+    "  const ZkTheme({",
+    "    required this.key,",
+    "    required this.label,",
+    "    required this.mood,",
+    "    required this.dark,",
+    "    required this.kufiHeadings,",
+    "    required this.colors,",
+    "    required this.glassEdge,",
+    "    required this.glassGlow,",
+    "    required this.cardShadow,",
+    "  });",
     "",
     "  final String key;",
     "  final String label;",
@@ -56,6 +108,9 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "  final bool dark;",
     "  final bool kufiHeadings;",
     "  final ZkColors colors;",
+    "  final Color glassEdge;",
+    "  final Color glassGlow;",
+    "  final List<ZkShadow> cardShadow;",
     "}",
     "",
     `const String defaultThemeKey = ${dartString(DEFAULT_THEME)};`,
