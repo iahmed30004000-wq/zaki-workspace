@@ -304,3 +304,14 @@ class BulkResult {
   bool get all => ok == total;
   bool get none => ok == 0;
 }
+
+/// A colleague of the chat directory (`GET /api/chat/directory`): who a new chat can be with.
+class DirectoryPerson {
+  const DirectoryPerson(this.json);
+  final Map<String, dynamic> json;
+  String get userId => strOr(json, 'userId');
+  Map<String, dynamic> get user => mapOf(json, 'user') ?? const <String, dynamic>{};
+  String get name => strOr(user, 'name');
+  String? get jobTitle => strOf(user, 'jobTitle');
+  String? get avatarUrl => strOf(user, 'avatarUrl');
+}

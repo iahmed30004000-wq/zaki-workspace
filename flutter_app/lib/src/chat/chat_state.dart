@@ -7,6 +7,7 @@ import '../net/api_result.dart';
 import '../providers.dart';
 import 'chat_models.dart';
 import 'chat_repository.dart';
+import 'json.dart';
 import 'local_file.dart';
 import 'merge.dart';
 import 'outbox.dart';
@@ -119,6 +120,38 @@ class ChatListController extends Notifier<ChatListState> {
   void patchRow(String id, Map<String, dynamic> changes) {
     state = state.copyWith(rows: ChatMerge.ordered(<ChatRow>[for (final r in state.rows) if (r.id == id) r.copyWith(changes) else r]));
     _keep();
+  }
+
+  /// My OWN pin, archive, unread mark or mute of a conversation (`PUT .../me`): drawn at once, put back when the site refuses. Null when it went through.
+  /// «علّم كمقروء» on a chat with unread messages is the read mark itself.
+  Future<ApiFailure?> mine(ChatRow row, {bool? pinned, bool? archived, bool? markedUnread, String? mutedUntil, bool unmute = false}) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final local = <String, dynamic>{
+      'pinnedByMe': ?pinned,
+      'archivedByMe': ?archived,
+      'markedUnread': ?markedUnread,
+      if (mutedUntil != null) 'muted': true,
+      if (unmute) 'muted': false,
+    };
+    final undo = <String, dynamic>{for (final k in local.keys) k: row.json[k]};
+    final readsIt = markedUnread == false && row.unread > 0;
+    final lastId = mapOf(row.json, 'lastMessage') == null ? null : strOf(mapOf(row.json, 'lastMessage')!, 'id');
+    if (readsIt) local.addAll(<String, dynamic>{'unread': 0, 'mentionsUnread': 0});
+    undo.addAll(<String, dynamic>{for (final k in <String>['unread', 'mentionsUnread']) if (readsIt) k: row.json[k]});
+    patchRow(row.id, local);
+    final ApiResult<void> r;
+    if (readsIt && lastId != null) {
+      r = await repo.markRead(row.id, lastId);
+    } else {
+      r = await repo.myState(row.id, <String, Object?>{'pinned': ?pinned, 'archived': ?archived, 'markedUnread': ?markedUnread, 'mutedUntil': ?mutedUntil, if (unmute) 'mutedUntil': null});
+    }
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      patchRow(row.id, undo);
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    return null;
   }
 
   /// A conversation was read on this phone: its badge goes at once.

@@ -86,6 +86,11 @@ class FakeChatServer {
   final Set<String> forwardRefused = <String>{};
   /// The query of the last messages read (so a test sees `around`).
   Map<String, String> lastQuery = <String, String>{};
+  /// The people of `GET /api/chat/directory` (null: the call fails).
+  List<Map<String, dynamic>>? directory;
+
+  /// A refusal of `PUT .../me` (the tenth pin).
+  ApiFailure? meRefusal;
   bool reactRefused = false;
   bool pinRefused = false;
 
@@ -299,7 +304,13 @@ class FakeChatServer {
     }
     if (method == 'POST' && path == '/api/chat/dm') return Ok(<String, dynamic>{'id': (body as Map<String, Object?>)['saved'] == true ? 'saved1' : 'dm-new'});
     if (method == 'POST' && path == '/api/rt/typing') return const Ok(<String, dynamic>{});
-    if (method == 'PUT' && p.length >= 6 && p[5] == 'me') return const Ok(<String, dynamic>{});
+    if (method == 'GET' && path == '/api/chat/directory') return directory == null ? Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}')) : Ok(<String, dynamic>{'people': directory});
+    if (method == 'POST' && path == '/api/chat/conversations') {
+      final b = body as Map<String, Object?>;
+      if (b['kind'] == 'GROUP' && (b['memberIds'] as List).isEmpty) return Err<Map<String, dynamic>>(failureOf(400, '{"error":"validation_failed"}'));
+      return Ok(<String, dynamic>{'id': b['kind'] == 'GROUP' ? 'new-group' : 'dm-${b['userId']}'});
+    }
+    if (method == 'PUT' && p.length >= 6 && p[5] == 'me') return meRefusal != null ? Err<Map<String, dynamic>>(meRefusal!) : const Ok(<String, dynamic>{});
     return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
   }
 }

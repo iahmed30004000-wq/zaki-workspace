@@ -58,6 +58,16 @@ class ChatRepository {
 
   Future<ApiResult<void>> unpinAll(String conversationId) async => _void(await api.sendJson('DELETE', '/api/chat/conversations/$conversationId/pins'));
 
+  /// The colleagues a chat can be started with (the viewer left out, a guest is refused by the site).
+  Future<ApiResult<List<DirectoryPerson>>> directory() async => _map(await api.getJson('/api/chat/directory'), (json) => listOfMaps(json, 'people').map(DirectoryPerson.new).toList(growable: false));
+
+  /// A private chat with [userId] (opened when it exists) → its id.
+  Future<ApiResult<String>> startDm(String userId) async => _id(await api.sendJson('POST', '/api/chat/conversations', body: <String, Object?>{'kind': 'DM', 'userId': userId}));
+
+  /// A new group of [memberIds] (the creator is added by the site) → its id.
+  Future<ApiResult<String>> createGroup(String title, List<String> memberIds, {String? emoji}) async =>
+      _id(await api.sendJson('POST', '/api/chat/conversations', body: <String, Object?>{'kind': 'GROUP', 'title': title.trim(), 'memberIds': memberIds, if (emoji != null && emoji.isNotEmpty) 'emoji': emoji}));
+
   /// My saved chat (made on first use) → its id.
   Future<ApiResult<String>> openSaved() async => _id(await api.sendJson('POST', '/api/chat/dm', body: <String, Object?>{'saved': true}));
 

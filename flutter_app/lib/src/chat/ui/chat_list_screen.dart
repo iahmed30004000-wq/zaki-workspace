@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
-import '../../auth/session.dart';
 import '../../net/api_result.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
 import '../merge.dart';
+import '../mute.dart';
 import '../outbox.dart';
 import 'chat_row_tile.dart';
+import 'new_chat_sheet.dart';
 
 /// The tabs of the list in the order the site shows them: the built-in ones, then the person's own folders.
 List<ListTab> tabsOf(List<ChatFolder> folders, List<ChatRow> rows) => <ListTab>[
@@ -108,6 +111,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           IconButton(key: const Key('open-me'), tooltip: tr('appshell.home_title'), icon: const Icon(Icons.more_vert), onPressed: () => context.push('/me')),
         ],
       ),
+      floatingActionButton: FloatingActionButton(key: const Key('new-chat'), tooltip: tr('chath.new_dm'), onPressed: _newChat, child: const Icon(Icons.edit)),
       body: Column(
         children: <Widget>[
           _Tabs(tabs: tabs, current: tab, rows: state.rows, onPick: (t) => setState(() => _tab = t)),
@@ -152,21 +156,53 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   Future<void> _rowMenu(ChatRow row, bool personal) async {
     if (!personal || row.kind == 'SPACE') return;
     final pin = row.pinnedByMe;
+    final archived = row.archivedByMe;
+    final read = row.hasUnread;
     final result = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
           ListTile(key: const Key('row-pin'), leading: Icon(pin ? Icons.push_pin_outlined : Icons.push_pin), title: Text(tr(pin ? 'chatui.menu.unpin' : 'chatui.menu.pin')), onTap: () => Navigator.of(ctx).pop('pin')),
+          ListTile(key: const Key('row-read'), leading: Icon(read ? Icons.mark_chat_read_outlined : Icons.mark_chat_unread_outlined), title: Text(tr(read ? 'chatps.mark_read' : 'chatps.mark_unread')), onTap: () => Navigator.of(ctx).pop('read')),
+          ListTile(key: const Key('row-mute'), leading: Icon(row.muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined), title: Text(tr(row.muted ? 'chatps.unmute' : 'chatps.mute_label')), onTap: () => Navigator.of(ctx).pop(row.muted ? 'unmute' : 'mute')),
+          ListTile(key: const Key('row-archive'), leading: Icon(archived ? Icons.unarchive_outlined : Icons.archive_outlined), title: Text(tr(archived ? 'chatps.unarchive' : 'chatps.archive')), onTap: () => Navigator.of(ctx).pop('archive')),
         ]),
       ),
     );
-    if (result == 'pin') {
-      ref.read(chatListProvider.notifier).patchRow(row.id, <String, dynamic>{'pinnedByMe': !pin});
-      final r = await ref.read(chatRepositoryProvider).myState(row.id, <String, Object?>{'pinned': !pin});
-      if (r is Err<void> && mounted) {
-        ref.read(chatListProvider.notifier).patchRow(row.id, <String, dynamic>{'pinnedByMe': pin});
-        if (r.failure.signedOut) ref.read(sessionProvider.notifier).expired(r.failure);
-      }
+    if (!mounted || result == null) return;
+    final list = ref.read(chatListProvider.notifier);
+    ApiFailure? failure;
+    switch (result) {
+      case 'pin':
+        failure = await list.mine(row, pinned: !pin);
+      case 'read':
+        failure = await list.mine(row, markedUnread: !read);
+      case 'unmute':
+        failure = await list.mine(row, unmute: true);
+      case 'archive':
+        failure = await list.mine(row, archived: !archived);
+      case 'mute':
+        final preset = await showModalBottomSheet<MutePreset>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+              for (final p in mutePresets) ListTile(key: Key('mute-${p.key}'), title: Text(tr(p.labelKey)), onTap: () => Navigator.of(ctx).pop(p)),
+            ]),
+          ),
+        );
+        if (!mounted || preset == null) return;
+        failure = await list.mine(row, mutedUntil: mutedUntilOf(preset, DateTime.now()));
+    }
+    if (failure != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure.detail == 'chatps.pins_full' ? failure.message : tr('chatps.failed'))));
+    }
+  }
+
+  Future<void> _newChat() async {
+    final id = await showNewChatSheet(context);
+    if (id != null && mounted) {
+      unawaited(ref.read(chatListProvider.notifier).refresh());
+      unawaited(context.push('/chat/$id'));
     }
   }
 }
