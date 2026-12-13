@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
 import '../../theme/palettes.g.dart' show ZkColors;
+import '../../theme/glass.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../local_file.dart';
@@ -36,11 +37,14 @@ String? writeBarKey({required bool canPost, required bool closed, required bool 
 /// With nothing written the button is the microphone: HOLD to record, let go to send, slide toward the text to throw it away (a short tap only says how). With text or files
 /// it is the send button. Every file is checked against the site's limits when it is picked, so the person is told at once, not after an upload.
 class Composer extends ConsumerStatefulWidget {
-  const Composer({super.key, required this.onSend, required this.onTyping, this.onVoice, this.onGif, this.context, this.onCancelContext, this.initialText = ''});
+  const Composer({super.key, required this.onSend, required this.onTyping, this.onVoice, this.onGif, this.context, this.onCancelContext, this.initialText = '', this.voiceNotes = true});
 
   /// Called with the trimmed text and the files in the tray. In edit mode it is the new text of the message and no files.
   final void Function(String text, List<LocalFile> files) onSend;
   final void Function(LocalFile voice)? onVoice;
+
+  /// The company's voice notes are on (the header's `voiceNotes`): the mic stands beside the field while it is empty.
+  final bool voiceNotes;
   final void Function(Gif gif)? onGif;
   final VoidCallback onTyping;
   final ComposerContext? context;
@@ -272,104 +276,127 @@ class ComposerState extends ConsumerState<Composer> {
     final c = ref.zk;
     final ctx = widget.context;
     final recording = _rec != _Rec.idle;
-    return Material(
-      color: c.surface1,
-      child: SafeArea(
-        top: false,
+    // the composer floats over the wallpaper in glass: the context and the tray above, then ONE pill (☺ at the start, the field, 📎 at the end) with the
+    // round mic — or send, or ✓ while editing — beside it (the Kotlin app's composer)
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (ctx != null)
-              Container(
-                key: const Key('composer-context'),
-                padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-                child: Row(children: <Widget>[
-                  Icon(ctx.editing ? Icons.edit : Icons.reply, size: 20, color: c.accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                      Text(ctx.editing ? tr('chatc.editing') : ctx.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent)),
-                      Text(ctx.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Glass(
+                  radius: 16,
+                  child: Container(
+                    key: const Key('composer-context'),
+                    decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: c.accent, width: 3))),
+                    padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
+                    child: Row(children: <Widget>[
+                      Icon(ctx.editing ? Icons.edit : Icons.reply, size: 20, color: c.accent),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                          Text(ctx.editing ? tr('chatc.editing') : ctx.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent)),
+                          Text(ctx.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted)),
+                        ]),
+                      ),
+                      IconButton(key: const Key('composer-cancel'), tooltip: ctx.editing ? tr('chatc.cancel') : tr('chatc.cancel_reply'), icon: const Icon(Icons.close), onPressed: widget.onCancelContext),
                     ]),
                   ),
-                  IconButton(key: const Key('composer-cancel'), tooltip: ctx.editing ? tr('chatc.cancel') : tr('chatc.cancel_reply'), icon: const Icon(Icons.close), onPressed: widget.onCancelContext),
-                ]),
+                ),
               ),
-            if (_files.isNotEmpty && !recording) _tray(c),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-                if (recording) Expanded(child: _recordingBar(c)) else ...<Widget>[
-                  if (!_editing) IconButton(key: const Key('composer-attach'), tooltip: tr('chatc.attach'), icon: const Icon(Icons.attach_file_rounded), onPressed: _attach),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('composer-field'),
-                      controller: _controller,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.newline,
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: tr('chatc.message'),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                        suffixIcon: IconButton(
-                          key: const Key('composer-emoji'),
-                          tooltip: tr('appshell.chat.emoji_button'),
-                          icon: Icon(_panel ? Icons.keyboard_rounded : Icons.emoji_emotions_outlined),
-                          onPressed: () {
-                            setState(() => _panel = !_panel);
-                            if (_panel) {
-                              _focus.unfocus();
-                            } else {
-                              _focus.requestFocus();
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 6),
-                _canSend && !recording ? _sendButton(ctx) : (_editing ? const SizedBox.shrink() : _micButton(c)),
-              ]),
-            ),
+            if (_files.isNotEmpty && !recording) Padding(padding: const EdgeInsets.only(bottom: 6), child: Glass(radius: 16, child: _tray(c))),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+              Expanded(
+                child: Glass(
+                  key: const Key('composer-pill'),
+                  radius: 23,
+                  child: recording
+                      ? _recordingBar(c)
+                      : Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+                          PillIcon(
+                            key: const Key('composer-emoji'),
+                            icon: _panel ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
+                            label: tr('appshell.chat.emoji_button'),
+                            color: _panel ? c.accent : c.fgMuted,
+                            size: 46,
+                            iconSize: 24,
+                            onPressed: () {
+                              setState(() => _panel = !_panel);
+                              if (_panel) {
+                                _focus.unfocus();
+                              } else {
+                                _focus.requestFocus();
+                              }
+                            },
+                          ),
+                          Expanded(
+                            child: TextField(
+                              key: const Key('composer-field'),
+                              controller: _controller,
+                              focusNode: _focus,
+                              minLines: 1,
+                              maxLines: 5,
+                              textInputAction: TextInputAction.newline,
+                              keyboardType: TextInputType.multiline,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: TextStyle(fontSize: 16, color: c.fg),
+                              decoration: InputDecoration(
+                                hintText: tr('chatc.message'),
+                                hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
+                                isDense: true,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                              ),
+                            ),
+                          ),
+                          if (!_editing) PillIcon(key: const Key('composer-attach'), icon: Icons.attach_file_rounded, label: tr('chatc.attach'), color: c.fgMuted, size: 46, iconSize: 23, onPressed: _attach),
+                          if (_editing) const SizedBox(width: 12),
+                        ]),
+                ),
+              ),
+              const SizedBox(width: 6),
+              _canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c)),
+            ]),
             if (_panel && !recording)
-              EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)),
+              Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(16), child: EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)))),
           ],
         ),
       ),
     );
   }
 
-  Widget _sendButton(ComposerContext? ctx) => IconButton.filled(
+  Widget _sendButton(ComposerContext? ctx) => GlassButton(
         key: const Key('composer-send'),
-        tooltip: ctx?.editing == true ? tr('chatc.save') : tr('chatc.send'),
+        icon: ctx?.editing == true ? Icons.check_rounded : Icons.send_rounded,
+        label: ctx?.editing == true ? tr('chatc.save') : tr('chatc.send'),
+        size: 46,
+        iconSize: 22,
+        tone: GlassTone.accent,
         onPressed: _canSend ? _send : null,
-        icon: Icon(ctx?.editing == true ? Icons.check : Icons.send),
       );
 
+  /// The mic: a tap says how it works, a long press records, sliding away cancels (the button turns the danger colour), letting go sends.
   Widget _micButton(ZkColors c) => GestureDetector(
         key: const Key('composer-mic'),
-        onTap: () => _toast(tr('chat.f.hold_to_record')),
         onLongPressStart: (_) => unawaited(_recStart()),
         onLongPressMoveUpdate: (d) => _recMove(d.offsetFromOrigin.dx),
         onLongPressEnd: (_) => unawaited(_recFinish(send: !_willCancel)),
         onLongPressCancel: () => unawaited(_recFinish(send: false)),
-        child: Semantics(
-          button: true,
+        child: GlassButton(
+          icon: Icons.mic_rounded,
           label: tr('chat.f.record'),
-          child: Container(
-            width: _rec == _Rec.idle ? 48 : 64,
-            height: _rec == _Rec.idle ? 48 : 64,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: _willCancel ? c.danger : c.accent),
-            child: Icon(Icons.mic_rounded, color: _willCancel ? c.dangerFg : c.accentFg),
-          ),
+          size: _rec == _Rec.idle ? 46 : 64,
+          iconSize: _rec == _Rec.idle ? 24 : 30,
+          tone: _willCancel ? GlassTone.danger : GlassTone.accent,
+          tooltip: false,
+          onPressed: () => _toast(tr('chat.f.hold_to_record')),
         ),
       );
 
@@ -377,7 +404,7 @@ class ComposerState extends ConsumerState<Composer> {
     final secs = _clock.elapsed.inSeconds;
     return Container(
       key: const Key('recording-bar'),
-      height: 48,
+      height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(children: <Widget>[
         Icon(Icons.fiber_manual_record_rounded, size: 14, color: c.danger),

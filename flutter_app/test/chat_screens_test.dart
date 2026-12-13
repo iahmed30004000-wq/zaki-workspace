@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/chat/chat_models.dart';
 import 'package:zaki_workspace/src/chat/ui/bubble.dart';
 import 'package:zaki_workspace/src/chat/ui/chat_row_tile.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'support/chat_fixtures.dart';
@@ -195,7 +197,117 @@ void main() {
       expect(find.byKey(const Key('composer-send')), findsNothing, reason: 'spaces are not words');
       await tester.enterText(find.byKey(const Key('composer-field')), 'x');
       await tester.pump();
-      expect(tester.widget<IconButton>(find.byKey(const Key('composer-send'))).onPressed, isNotNull);
+      expect(tester.widget<GlassButton>(find.byKey(const Key('composer-send'))).onPressed, isNotNull);
+    });
+
+    // ───────── the conversation in glass (docs/flutter/REVIEW.md: the owner's phone, 13/12) ─────────
+
+    List<Map<String, dynamic>> longChat() => <Map<String, dynamic>>[
+          for (var i = 0; i < 40; i++) msg('l$i', body: 'رسالة رقم $i من محادثة طويلة', mine: i.isOdd, status: i.isOdd ? 'read' : null, at: DateTime.utc(2026, 12, 12, 6, i).toIso8601String()),
+        ];
+
+    testWidgets('scrolled far up: ONE button to the newest stands above the composer, and the mic is still there to press (it was hidden under it)', (tester) async {
+      await openDm(tester, setUp: (s) => s.messages['dm1'] = longChat());
+      await tester.drag(find.byKey(const Key('messages')), const Offset(0, 900));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('to-newest')), findsOneWidget);
+      final jump = tester.getRect(find.byKey(const Key('to-newest')));
+      final mic = tester.getRect(find.byKey(const Key('composer-mic')));
+      final pill = tester.getRect(find.byKey(const Key('composer-pill')));
+      expect(jump.overlaps(mic), isFalse, reason: 'the jump button never covers the mic');
+      expect(jump.bottom, lessThanOrEqualTo(pill.top + 0.5), reason: 'it stands above the composer, at the end of the messages');
+      expect(jump.left, lessThan(200), reason: 'at the end of a right-to-left page: the left');
+      // a tap on the mic reaches the mic: it says how to record
+      await tester.tap(find.byKey(const Key('composer-mic')));
+      await tester.pump();
+      expect(find.text(tr('chat.f.hold_to_record')), findsOneWidget);
+    });
+
+    testWidgets('the header floats in glass: back points the way back («→» in a right-to-left page), the call buttons and the search stand in it', (tester) async {
+      await openDm(tester);
+      expect(find.byType(AppBar), findsNothing, reason: 'no flat bar: the glass header floats over the messages');
+      final back = tester.widget<Icon>(find.descendant(of: find.byKey(const Key('conv-back')), matching: find.byType(Icon)));
+      expect(back.icon, Icons.arrow_back_rounded);
+      expect(back.icon!.matchTextDirection, isTrue, reason: 'the back arrow turns with the page: it points right in Arabic');
+      expect(find.byKey(const Key('conv-call')), findsOneWidget);
+      expect(find.byKey(const Key('conv-video')), findsOneWidget);
+      expect(find.byKey(const Key('conv-search')), findsOneWidget);
+      // the call screen is not built yet: the button says so, with the fix
+      await tester.tap(find.byKey(const Key('conv-call')));
+      await tester.pump();
+      expect(find.text(tr('chat.f.calls_soon')), findsOneWidget);
+      expect(find.text(tr('chat.f.calls_soon_fix')), findsOneWidget);
+      // the first message starts under the header, not behind it
+      final header = tester.getRect(find.byKey(const Key('conv-identity')));
+      final top = find.byKey(const Key('messages'));
+      await tester.drag(top, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      final first = tester.getRect(find.byKey(const Key('bubble-m1')));
+      expect(first.top, greaterThanOrEqualTo(header.bottom));
+    });
+
+    testWidgets('no call buttons where calls are off: the company switched them off, or I may not call', (tester) async {
+      await openDm(tester, setUp: (s) => s.headers['dm1']!['calls'] = false);
+      expect(find.byKey(const Key('conv-call')), findsNothing);
+      expect(find.byKey(const Key('conv-video')), findsNothing);
+      expect(find.byKey(const Key('conv-search')), findsOneWidget, reason: 'the search stays');
+    });
+
+    test('who may see the call buttons is the Kotlin app\'s rule: calls on, and I may call — in a topic only when the server says so', () {
+      ConversationHeader h(String kind, {bool? calls, bool? canCall}) => ConversationHeader(<String, dynamic>{
+            'kind': kind,
+            'calls': ?calls,
+            'me': <String, dynamic>{'canCall': ?canCall},
+          });
+      expect(h('DM').callable, isTrue);
+      expect(h('GROUP').callable, isTrue);
+      expect(h('DM', calls: false).callable, isFalse);
+      expect(h('DM', canCall: false).callable, isFalse);
+      expect(h('TOPIC').callable, isFalse);
+      expect(h('TOPIC', canCall: true).callable, isTrue);
+      expect(h('TOPIC', canCall: true, calls: false).callable, isFalse);
+    });
+
+    testWidgets('a private chat says the person\'s last seen under the name', (tester) async {
+      final seen = DateTime.now().subtract(const Duration(minutes: 5, seconds: 30)).toUtc().toIso8601String();
+      await openDm(tester, setUp: (s) => s.headers['dm1']!['peerLastSeenAt'] = seen);
+      expect(tester.widget<Text>(find.byKey(const Key('conv-subtitle'))).data, trPlural('lastSeen.minute', 5));
+    });
+
+    testWidgets('no last seen in the answer (the company\'s switch is off, a guest): no line at all', (tester) async {
+      await openDm(tester);
+      expect(find.byKey(const Key('conv-subtitle')), findsNothing, reason: 'the site\'s dmSubtitle: absent means the caller keeps its own line, here none');
+      expect(find.text(tr('lastSeen.unknown')), findsNothing);
+    });
+
+    testWidgets('a last seen the person hides comes as null: «غير معروف», as on the site', (tester) async {
+      await openDm(tester, setUp: (s) => s.headers['dm1']!['peerLastSeenAt'] = null);
+      expect(tester.widget<Text>(find.byKey(const Key('conv-subtitle'))).data, tr('lastSeen.unknown'));
+    });
+
+    testWidgets('five call lines in a row are ONE row «3 مكالمات»; a tap lists every call with its time', (tester) async {
+      Map<String, dynamic> call(String id, String k, int minute) => msg(id, body: '', at: DateTime.utc(2026, 12, 12, 9, minute).toIso8601String(), extra: <String, dynamic>{'kind': 'SYSTEM', 'system': <String, dynamic>{'k': k, 'p': <String, dynamic>{}}});
+      await openDm(tester, setUp: (s) => s.messages['dm1'] = <Map<String, dynamic>>[
+            msg('m1', body: 'صباح الخير', at: '2026-12-12T07:00:00.000Z'),
+            call('c1', 'call_started', 1),
+            call('c2', 'call_ended', 9),
+            call('c3', 'call_missed', 20),
+            call('c4', 'call_started', 30),
+            call('c5', 'call_ended', 41),
+          ]);
+      expect(find.byKey(const Key('calls-chip')), findsOneWidget);
+      expect(find.text(trPlural('chatui.pane.calls', 3)), findsOneWidget);
+      expect(find.text(tr('chatc.sys.call_ended')), findsNothing, reason: 'folded: no line of its own');
+      await tester.tap(find.byKey(const Key('calls-chip')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('chatui.pane.calls_title')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('calls-list')), matching: find.byType(ListTile)), findsNWidgets(5));
+    });
+
+    testWidgets('with the company\'s voice notes off there is no mic: the button is send, quiet until there are words', (tester) async {
+      await openDm(tester, setUp: (s) => s.headers['dm1']!['voiceNotes'] = false);
+      expect(find.byKey(const Key('composer-mic')), findsNothing);
+      expect(tester.widget<GlassButton>(find.byKey(const Key('composer-send'))).onPressed, isNull);
     });
 
     testWidgets('a long press offers reply, copy, edit (mine only) and delete; reply puts the quote over the field and the send carries replyToId', (tester) async {

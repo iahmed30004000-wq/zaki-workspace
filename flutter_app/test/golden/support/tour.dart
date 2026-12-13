@@ -53,6 +53,12 @@ List<Map<String, dynamic>> dmMessages() => <Map<String, dynamic>>[
       msg('y06', body: 'شركة الشحن غيّرت المواعيد بدون ما تبلغنا', mine: true, status: 'read', at: at(1, 8, 9)),
       msg('y07', body: 'لازم نحكي معهم ونثبّت موعد واضح', at: at(1, 8, 10)),
       msg('y08', body: 'حكيت معهم وبستنّى ردهم', mine: true, status: 'read', at: at(1, 8, 12)),
+      msg('y09', body: 'تمام، خبّرني أول ما يردّوا', at: at(1, 8, 14)),
+      msg('y10', body: 'أكيد', mine: true, status: 'read', at: at(1, 8, 15)),
+      msg('y11', body: 'وكمان بدنا نراجع أسعار الشحن للشهر الجاي', at: at(1, 8, 30)),
+      msg('y12', body: 'جهّزت جدول فيه العروض الثلاثة', mine: true, status: 'read', at: at(1, 8, 33)),
+      msg('y13', body: 'ابعتلي ياه بعد الاجتماع', at: at(1, 8, 34)),
+      msg('y14', body: 'تمام', mine: true, status: 'read', at: at(1, 8, 35)),
       msg('m01', body: 'مرحبا أحمد، وصلت البضاعة على المستودع؟', at: at(1, 9, 12)),
       msg('m02', body: 'أيوه وصلت الصبح، عم نعدّها هلّق', mine: true, status: 'read', at: at(1, 9, 20)),
       msg('m03', body: 'تمام، بدي جرد الأصناف قبل الساعة 3', at: at(1, 9, 21)),
@@ -109,7 +115,8 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
     row('g3', kind: 'GROUP', title: 'التسويق', lastBody: 'الحملة الجديدة جاهزة', at: at(0, 7, 2)),
   ];
   chat.messages['dm1'] = dmMessages();
-  chat.header('dm1');
+  // «آخر ظهور قبل 5 دقايق» on any day at any hour (a clock time would read «اليوم» or «أمس» depending on when the test runs)
+  chat.header('dm1')['peerLastSeenAt'] = DateTime.now().subtract(const Duration(minutes: 5, seconds: 1)).toUtc().toIso8601String();
   chat.messages['g1'] = <Map<String, dynamic>>[msg('g1-1', body: 'تم إرسال العرض للزبون', mine: true, status: 'read', at: at(0, 9, 2))];
   chat.header('g1', kind: 'GROUP', title: 'فريق المبيعات');
 

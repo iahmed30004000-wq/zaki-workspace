@@ -35,6 +35,30 @@ String fmtListTime(DateTime t, {DateTime? now}) {
   return fmtShort(local, now: today);
 }
 
+/// A person's last seen, as the site says it (`lastSeenText`, src/lib/last-seen.ts), on this phone's clock: «متصل الآن» · «آخر ظهور الآن» (under a minute)
+/// · «آخر ظهور قبل 5 دقايق» · «آخر ظهور قبل ساعتين» (under six hours) · «آخر ظهور اليوم 9:41 ص» · «آخر ظهور أمس 9:41 ص» · «آخر ظهور الخميس» (within six
+/// days) · «آخر ظهور 5 تشرين الأول». Nothing or an unreadable time is «غير معروف»; a clock that runs ahead is «الآن». Pure.
+String lastSeenText(String? at, {bool online = false, DateTime? now}) {
+  if (online) return tr('lastSeen.online');
+  final t = at == null ? null : DateTime.tryParse(at);
+  if (t == null) return tr('lastSeen.unknown');
+  final today = (now ?? DateTime.now()).toLocal();
+  final elapsed = today.difference(t).inMilliseconds;
+  final ms = elapsed < 0 ? 0 : elapsed;
+  const minute = 60000;
+  const hour = 3600000;
+  if (ms < minute) return tr('lastSeen.now');
+  if (ms < hour) return trPlural('lastSeen.minute', ms ~/ minute < 1 ? 1 : ms ~/ minute);
+  if (ms < 6 * hour) return trPlural('lastSeen.hour', ms ~/ hour);
+  final local = t.toLocal();
+  final daysBack = DateTime(today.year, today.month, today.day).difference(DateTime(local.year, local.month, local.day)).inDays;
+  final clock = tr(local.hour < 12 ? 'lastSeen.time.am' : 'lastSeen.time.pm', <String, Object?>{'h': local.hour % 12 == 0 ? 12 : local.hour % 12, 'm': _two(local.minute)});
+  if (daysBack <= 0) return tr('lastSeen.today', <String, Object?>{'time': clock});
+  if (daysBack == 1) return tr('lastSeen.yesterday', <String, Object?>{'time': clock});
+  if (daysBack <= 6) return tr('lastSeen.weekday', <String, Object?>{'day': tr('format.weekday_long.${local.weekday % 7}')});
+  return tr('lastSeen.date', <String, Object?>{'date': fmtShort(local, now: today)});
+}
+
 /// Are these two moments on the same calendar day (on this phone)?
 bool sameDay(DateTime a, DateTime b) {
   final x = a.toLocal();

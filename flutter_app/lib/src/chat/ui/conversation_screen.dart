@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,13 +16,16 @@ import '../chat_state.dart';
 import '../local_file.dart';
 import '../items.dart';
 import '../outbox.dart';
-import 'avatar.dart';
+import '../../theme/glass.dart';
 import 'bubble.dart';
+import 'calls_row.dart';
 import 'composer.dart';
+import 'conversation_header.dart';
 import 'forward_sheet.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
 import 'search_results.dart';
+import 'wallpaper.dart';
 
 /// One conversation (F1a): the newest messages at the bottom, older ones as you scroll up, sends that wait offline, reply / edit / delete. It opens at once from what
 /// the phone kept, catches up from the server, and marks what it shows as read.
@@ -54,6 +58,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Timer? _flashTimer;
   final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
   List<ChatItem> _shown = const <ChatItem>[];
+
+  /// The height of what floats at the top (the glass header, the pins, the notes under it): the messages start under it and scroll beneath it.
+  double _topSpace = 0;
 
   /// The message the screen was opened at, until it has been shown once.
   String? _pendingJump;
@@ -115,50 +122,105 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
     }
     final me = header?.me;
+    final floating = !_selecting && !_searching;
+    final pins = !_selecting && header != null && header.pinnedMessages.isNotEmpty
+        ? PinBar(pins: header.pinnedMessages, index: _pinIndex, onTap: _pinTapped, onUnpinAll: me != null && me.canPost ? _unpinAll : null)
+        : null;
+    final notes = <Widget>[
+      if (header != null && me != null && me.oversight) Container(width: double.infinity, color: c.surface2, padding: const EdgeInsets.all(8), child: Text(tr('chatc.oversight_banner'), style: TextStyle(fontSize: 13, color: c.fgMuted))),
+      if (state.failure != null && state.failure!.offline) Container(key: const Key('quiet-bar'), width: double.infinity, color: c.surface2, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(state.failure!.message, style: TextStyle(fontSize: 13, color: c.fgMuted))),
+    ];
+    final showJump = (_showToNewest || state.window.hasNewer) && !_selecting;
+    final list = _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group, top: floating ? _topSpace + 4 : 8);
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _selecting) _endSelection();
       },
       child: Scaffold(
-      backgroundColor: c.chatWallpaper,
-      appBar: _selecting ? _selectionBar(c) : _searching ? _searchBar(c) : AppBar(
-        titleSpacing: 0,
-        title: Row(children: <Widget>[
-          ZkAvatar(name: title, url: header?.peerAvatarUrl ?? row?.avatarUrl, size: 38, emoji: header?.emoji ?? row?.emoji),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              if (_subtitle(header, row) case final sub?) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.fgMuted)),
-            ]),
-          ),
-        ]),
-        actions: <Widget>[IconButton(key: const Key('conv-search'), tooltip: tr('chatc.search.open'), icon: const Icon(Icons.search), onPressed: () => setState(() => _searching = true))],
-        leading: IconButton(key: const Key('conv-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-      ),
-      body: Column(children: <Widget>[
-        if (!_selecting && header != null && header.pinnedMessages.isNotEmpty) PinBar(pins: header.pinnedMessages, index: _pinIndex, onTap: _pinTapped, onUnpinAll: me != null && me.canPost ? _unpinAll : null),
-        if (header != null && me != null && me.oversight) Container(width: double.infinity, color: c.surface2, padding: const EdgeInsets.all(8), child: Text(tr('chatc.oversight_banner'), style: TextStyle(fontSize: 13, color: c.fgMuted))),
-        if (state.failure != null && state.failure!.offline) Container(key: const Key('quiet-bar'), width: double.infinity, color: c.surface2, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(state.failure!.message, style: TextStyle(fontSize: 13, color: c.fgMuted))),
-        Expanded(child: _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group)),
-        if (!_selecting && !_searching) _bottom(header),
-      ]),
-      floatingActionButton: (_showToNewest || state.window.hasNewer) && !_selecting
-          ? FloatingActionButton.small(key: const Key('to-newest'), tooltip: tr('chatc.to_newest'), onPressed: _toNewest, child: const Icon(Icons.keyboard_arrow_down))
-          : null,
+        backgroundColor: c.chatWallpaper,
+        appBar: _selecting ? _selectionBar(c) : _searching ? _searchBar(c) : null,
+        body: ChatWallpaper(
+          child: Column(children: <Widget>[
+            if (!floating) ...<Widget>[?pins, ...notes],
+            Expanded(
+              child: Stack(children: <Widget>[
+                Positioned.fill(child: list),
+                if (floating)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SizeReporter(
+                      onSize: (size) {
+                        if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
+                      },
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                            ConversationGlassHeader(
+                              title: title,
+                              avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
+                              emoji: header?.emoji ?? row?.emoji,
+                              subtitle: _subtitle(header, row),
+                              onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                              onSearch: () => setState(() => _searching = true),
+                              showCalls: header?.callable ?? false,
+                              onCall: _callsSoon,
+                              onVideo: _callsSoon,
+                            ),
+                            if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
+                            for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                // ONE button to the newest message: at the end of the messages, above the composer, never over it (the Kotlin app's place)
+                if (showJump)
+                  PositionedDirectional(
+                    end: 12,
+                    bottom: 12,
+                    child: GlassButton(
+                      key: const Key('to-newest'),
+                      icon: Icons.keyboard_arrow_down_rounded,
+                      label: tr('chatc.to_newest'),
+                      color: c.accent,
+                      iconSize: 28,
+                      badge: row?.unread ?? 0,
+                      onPressed: _toNewest,
+                    ),
+                  ),
+              ]),
+            ),
+            if (!_selecting && !_searching) _bottom(header),
+          ]),
+        ),
       ),
     );
   }
 
+  /// ⚠️ The call screen is not built in this app yet (F5); the buttons stand where the Kotlin app has them and say so, with the fix. 🔧
+  void _callsSoon() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const Key('calls-soon'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(tr('chat.f.calls_soon')), Text(tr('chat.f.calls_soon_fix'))]),
+      ));
+  }
+
   String? _subtitle(ConversationHeader? h, ChatRow? row) {
     final kind = h?.kind ?? row?.kind;
-    if (kind == 'DM') return null;
+    // a private chat: the person's last seen; the server leaves it out when the company's switch is off (then nothing, as the Kotlin app)
+    if (kind == 'DM') return h == null || !h.json.containsKey('peerLastSeenAt') ? null : lastSeenText(h.peerLastSeenAt);
     final n = h?.memberCount ?? 0;
     return n > 0 ? trPlural('chatc.members', n) : null;
   }
 
-  Widget _body(ConvState state, List<ChatItem> reversed, bool group) {
+  Widget _body(ConvState state, List<ChatItem> reversed, bool group, {double top = 8}) {
     final c = ref.zk;
     if (state.gone) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(state.failure?.message ?? tr('chat.not_found'), textAlign: TextAlign.center)));
     if (!state.window.loaded && reversed.isEmpty) return Center(child: Text(tr('chatc.loading'), style: TextStyle(color: c.fgMuted)));
@@ -170,7 +232,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       key: const Key('messages'),
       controller: _scroll,
       reverse: true,
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: EdgeInsets.only(top: top, bottom: 8),
       itemCount: reversed.length + (state.loadingOlder ? 1 : 0),
       itemBuilder: (context, i) {
         if (i >= reversed.length) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))));
@@ -178,6 +240,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         return switch (item) {
           DayItem() => CenterPill(key: ValueKey<String>(item.key), text: fmtDayHeading(item.day)),
           UnreadItem() => CenterPill(key: ValueKey<String>(item.key), text: trPlural('chatc.new_below', item.count), strong: true),
+          CallsItem() => CallsChip(key: ValueKey<String>(item.key), item: item),
           MessageItem() => KeyedSubtree(
               key: _keyFor(item.message.id),
               child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
@@ -202,6 +265,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       return WriteBar(text: me.canJoin ? tr('chatc.join_hint') : tr(key), onJoin: me.canJoin ? _join : null, joining: _joining);
     }
     return Composer(
+      voiceNotes: header.voiceNotes != false,
       onSend: _send,
       onVoice: (voice) => _send('', <LocalFile>[voice]),
       onGif: _sendGif,
@@ -577,7 +641,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   // ── search inside the conversation ───────────────────────────────────────────────────────────────────────
 
   PreferredSizeWidget _searchBar(ZkColors c) => AppBar(
-        leading: IconButton(key: const Key('conv-search-close'), tooltip: tr('chatc.search.close'), icon: const Icon(Icons.arrow_forward), onPressed: _closeSearch),
+        leading: IconButton(key: const Key('conv-search-close'), tooltip: tr('chatc.search.close'), icon: const Icon(Icons.arrow_back_rounded), onPressed: _closeSearch),
         title: TextField(
           key: const Key('conv-search-field'),
           controller: _searchField,
@@ -694,5 +758,35 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (ok != true || !mounted) return;
     final failure = await ref.read(conversationProvider(widget.id).notifier).deleteForAll(m.id);
     if (failure != null && mounted) _toast(failure.message);
+  }
+}
+
+/// Tells its parent its size after each layout that changed it (the floating header's height, which the messages start under).
+class SizeReporter extends SingleChildRenderObjectWidget {
+  const SizeReporter({super.key, required this.onSize, super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderSizeReporter createRenderObject(BuildContext context) => RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderSizeReporter renderObject) => renderObject.onSize = onSize;
+}
+
+/// The render side of [SizeReporter].
+class RenderSizeReporter extends RenderProxyBox {
+  RenderSizeReporter(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final reported = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onSize(reported));
   }
 }
