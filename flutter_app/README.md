@@ -235,6 +235,14 @@ Changing the sign-in name, the picture, the theme, the digits style and the noti
 
 Managing accounts (create, suspend, reset a password) stays on the site's People screen: it needs the rank rules and is the owner's to hand out.
 
+## What F6i is (the guide)
+
+«الدليل» — `lib/src/guide/`: the site's short Arabic articles (`GET /api/guide`, `GET /api/guide/[slug]`, made for the phone) with the strong filter's search (title, summary, text, keywords), and an article page that draws headings, paragraphs, numbered steps, lists, tips and warnings (⚠️ with its 🔧), the article's own button, and the neighbouring articles. The words are the site's own; an article above the person's level is «not found» exactly as on the site.
+
+### Not in F6i (and why)
+
+The first-steps checklist and the guided tours of the site are tied to the browser's pages and are not built.
+
 ## Layout
 
 ```

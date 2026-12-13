@@ -2,6 +2,7 @@ import '../chat/chat_models.dart';
 import '../chat/json.dart';
 import '../crm/crm_models.dart';
 import '../files/files_models.dart';
+import '../guide/guide_models.dart';
 import '../i18n/i18n.dart';
 import '../people/people_models.dart';
 import '../projects/projects_models.dart';
@@ -95,4 +96,9 @@ final FilterSpec<Person> peopleSpec = FilterSpec<Person>(
   stateOptions: <FilterOption>[for (final r in const <String>['owner', 'admin', 'lead', 'member', 'guest']) FilterOption(r, tr('role.$r'))],
   states: (p) => <String>{if (p.role != null) p.role!.toLowerCase()},
   stateLabelKey: 'appshell.filter.rank',
+);
+
+final FilterSpec<GuideEntry> guideSpec = FilterSpec<GuideEntry>(
+  key: 'guide',
+  text: (e) => '${e.title} ${e.summary} ${e.keywords.join(' ')} ${e.text}',
 );

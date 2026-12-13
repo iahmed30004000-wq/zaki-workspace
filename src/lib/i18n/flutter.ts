@@ -1118,6 +1118,13 @@ export const FLUTTER_KEYS: readonly string[] = [
   "role.owner",
   "role.partner",
   "teams.title",
+  // F6i: the guide (the site's own words in ar.guide)
+  "guide.article.next",
+  "guide.article.prev",
+  "guide.not_found",
+  "guide.search.empty",
+  "guide.subtitle",
+  "guide.title",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */
