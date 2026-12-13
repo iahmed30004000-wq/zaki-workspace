@@ -160,6 +160,8 @@ void main() {
       final none = rig(api: FakeApi(signedIn: true), auth: FakeAuthenticator(isAvailable: false));
       await openMe(tester, none);
       await tester.scrollUntilVisible(find.byKey(const Key('lock-switch')), 300);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200)); // clear of the bar at the bottom
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(find.text(tr('applock.unavailable')), findsOneWidget);
@@ -170,6 +172,8 @@ void main() {
       final r = rig(api: FakeApi(signedIn: true));
       await openMe(tester, r);
       await tester.scrollUntilVisible(find.byKey(const Key('lock-switch')), 300);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200)); // clear of the bar at the bottom
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(r.lock.on, isTrue);

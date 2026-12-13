@@ -49,6 +49,19 @@ Future<Rigged> openApp(WidgetTester tester, {void Function(FakeF6bServer s)? set
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
+  // the «المزيد» list is lazy and keeps growing: a tile at the bottom edge (under the bar) or below it is scrolled up first
+  if (key.startsWith('home-')) {
+    if (find.byKey(Key(key)).evaluate().isEmpty) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, 4000)); // back to the top, wherever the list was left
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(Key(key)), 300);
+    }
+    final dy = tester.getCenter(find.byKey(Key(key))).dy;
+    if (dy > 560) {
+      await tester.drag(find.byType(ListView).first, Offset(0, -(dy - 300)));
+      await tester.pumpAndSettle();
+    }
+  }
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();

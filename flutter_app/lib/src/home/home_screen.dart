@@ -42,6 +42,8 @@ class HomeScreen extends ConsumerWidget {
           ListTile(key: const Key('home-checkins'), leading: const Icon(Icons.event_available_outlined), title: Text(tr('checkins.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/checkins')),
           ListTile(key: const Key('home-crm'), leading: const Icon(Icons.people_outline), title: Text(tr('nav.crm')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/crm')),
           ListTile(key: const Key('home-documents'), leading: const Icon(Icons.description_outlined), title: Text(tr('docs.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/documents')),
+          ListTile(key: const Key('home-knowledge'), leading: const Icon(Icons.inventory_2_outlined), title: Text(tr('knowledge.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/knowledge')),
+          ListTile(key: const Key('home-campaigns'), leading: const Icon(Icons.campaign_outlined), title: Text(tr('desk.myCampaigns')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/campaigns')),
           ListTile(key: const Key('home-projects'), leading: const Icon(Icons.folder_outlined), title: Text(tr('nav.projects')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/projects')),
           ListTile(key: const Key('home-goals'), leading: const Icon(Icons.flag_outlined), title: Text(tr('nav.goals')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/goals')),
           const Divider(),
