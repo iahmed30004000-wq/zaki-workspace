@@ -215,6 +215,16 @@ The chat list keeps its own search box in the bar (it also asks the site); the f
 
 Typing a manual time and editing an entry, the report filters by person/project/space, and the CSV download are not built yet (the first two need forms; the CSV needs a save-to-phone step).
 
+## What F6g is (my account)
+
+«حسابي» — `lib/src/account/`, opened from the name at the top of «المزيد»: who the person is, the password (the new one is checked here with the site's own rule, the site checks the old one), the devices signed in with «اطلع من هالجهاز» on each (ending THIS device asks first and signs the phone out), and «اطلع من كل الأجهزة». The sentences are the site's own (`settingsMe.v.*`, `profile.*`).
+
+⚠️ «اطلع من كل الأجهزة» ends this phone too and disconnects every paired phone and browser. 🔧 The site's warning and its fix are shown before the button, and the person is asked first. The devices list is read live and never kept on the phone.
+
+### Not in F6g (and why)
+
+Changing the sign-in name, the picture, the theme, the digits style and the notification choices are not built (the theme and digits need the phone's own look to follow the account, which is its own piece of work).
+
 ## Layout
 
 ```
