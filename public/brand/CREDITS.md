@@ -18,6 +18,7 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180) and the favicon of the tab (512x512), opaque | Same as above. |
 | `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities | Same as above. |
 | `flutter_app/assets/brand/logo-192.png` | The logo inside the Flutter app: its sign-in door draws it at 56 (192x192, sharp up to a density of 3.4) | Same as above. |
+| `flutter_app/assets/brand/dusk.png` | The dusk scene behind «المهمّة الجاية» on «اليوم» inside the Flutter app («ليل» and «نهار», as on the site): `brand/hero/workspace-dusk.svg` rasterised at 1600x800 by `scripts/make-flutter-art.mjs` (the app cannot draw an SVG), about 24 KB | The project's own original drawing (the row of `brand/hero/workspace-dusk.svg`), not redrawn or recoloured. |
 
 IBM Plex Sans Arabic (the body font) and Lalezar (the wordmark «ذكي» of «نجمة وطريق») are loaded
 through `next/font/google` at build time and served from this site; both are SIL OFL 1.1.
