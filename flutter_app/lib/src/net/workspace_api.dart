@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'api_result.dart';
 import 'models.dart';
 
@@ -12,6 +14,16 @@ abstract class WorkspaceApi {
 
   /// `POST /api/client-errors`: up to 20 reports at once (the server's own cap). An answer of ok means the server took them all.
   Future<ApiResult<void>> sendClientErrors(List<Map<String, Object?>> reports);
+
+  /// Any `GET` of the site's JSON API (`/api/...`): the answer's object, or the failure. The features (chat, work, files...) are built on these two calls,
+  /// so a screen's data layer is plain Dart that a test feeds with canned answers.
+  Future<ApiResult<Map<String, dynamic>>> getJson(String path, {Map<String, String>? query});
+
+  /// A write (`POST` / `PUT` / `PATCH` / `DELETE`) with a JSON body. [path] starts with `/api/`.
+  Future<ApiResult<Map<String, dynamic>>> sendJson(String method, String path, {Object? body, Map<String, String>? query});
+
+  /// The bytes of a picture or file the site serves behind the session (an avatar, an attachment): [path] starts with `/`. Null when it cannot be had.
+  Future<Uint8List?> getBytes(String path);
 
   /// Is there a session cookie on this phone (it may still be refused by the server: that is learned by `me`).
   Future<bool> hasSession();

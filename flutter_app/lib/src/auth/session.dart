@@ -89,6 +89,7 @@ class SessionController extends Notifier<SessionState> {
     final api = ref.read(workspaceApiProvider);
     await api.logout();
     await api.clearSession();
+    await _forgetCache();
     state = const SessionState(gate: Gate.signedOut);
   }
 
@@ -96,8 +97,18 @@ class SessionController extends Notifier<SessionState> {
   Future<void> expired(ApiFailure failure) async {
     if (state.gate == Gate.signedOut) return;
     await ref.read(workspaceApiProvider).clearSession();
+    await _forgetCache();
     if (!ref.mounted) return;
     state = SessionState(gate: Gate.signedOut, endedBecause: failure.message);
+  }
+
+  /// Nothing of the last person stays on the phone: the kept chat list, conversations and unsent messages go with the session.
+  Future<void> _forgetCache() async {
+    try {
+      await ref.read(kvStoreProvider).clear();
+    } catch (_) {
+      // a build without a store (a test of the sign-in alone): nothing to forget
+    }
   }
 
   /// The reason is said once.

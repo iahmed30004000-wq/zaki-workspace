@@ -17,6 +17,13 @@ Future<void> open(WidgetTester tester, Rig r) async {
   await tester.pumpAndSettle();
 }
 
+/// F1a: the app now opens on the chat list; the F0 home (who I am, the lock, sign-out) is behind the list's menu button.
+Future<void> openMe(WidgetTester tester, Rig r) async {
+  await open(tester, r);
+  await tester.tap(find.byKey(const Key('open-me')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> fill(WidgetTester tester, String key, String text) async {
   await tester.enterText(find.byKey(Key(key)), text);
   await tester.pump();
@@ -47,11 +54,14 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(find.text(tr('invalid_credentials')), findsOneWidget);
-      expect(find.byKey(const Key('sign-out')), findsNothing);
+      expect(find.byKey(const Key('open-me')), findsNothing);
 
       api.loginAnswer = const Ok(LoginResult(ok: true, next: '/'));
       await fill(tester, 'password', 'good');
       await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('chath.title')), findsOneWidget, reason: 'the app opens on the chat list');
+      await tester.tap(find.byKey(const Key('open-me')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sign-out')), findsOneWidget);
       expect(find.text('أحمد'), findsOneWidget);
@@ -103,7 +113,7 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(api.calls, contains('notice'));
-      expect(find.byKey(const Key('sign-out')), findsOneWidget);
+      expect(find.text(tr('chath.title')), findsOneWidget);
     });
 
     testWidgets('the server\'s refusal of the current password is said as it is', (tester) async {
@@ -122,19 +132,19 @@ void main() {
 
   group('home', () {
     testWidgets('the experimental build says so; the real one does not', (tester) async {
-      await open(tester, rig(api: FakeApi(signedIn: true), flavor: Flavor.next));
+      await openMe(tester, rig(api: FakeApi(signedIn: true), flavor: Flavor.next));
       expect(find.byKey(const Key('next-banner')), findsOneWidget);
     });
 
     testWidgets('the real build has no banner', (tester) async {
-      await open(tester, rig(api: FakeApi(signedIn: true)));
+      await openMe(tester, rig(api: FakeApi(signedIn: true)));
       expect(find.byKey(const Key('next-banner')), findsNothing);
       expect(find.text(tr('appshell.home_soon')), findsOneWidget);
     });
 
     testWidgets('signing out returns to the sign-in screen', (tester) async {
       final r = rig(api: FakeApi(signedIn: true));
-      await open(tester, r);
+      await openMe(tester, r);
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
       expect(find.text(tr('login.identifier')), findsOneWidget);
@@ -143,7 +153,7 @@ void main() {
 
     testWidgets('the lock switch needs a phone that has a lock; with one it turns on after one proof', (tester) async {
       final none = rig(api: FakeApi(signedIn: true), auth: FakeAuthenticator(isAvailable: false));
-      await open(tester, none);
+      await openMe(tester, none);
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(find.text(tr('applock.unavailable')), findsOneWidget);
@@ -152,7 +162,7 @@ void main() {
 
     testWidgets('the lock switch turns on', (tester) async {
       final r = rig(api: FakeApi(signedIn: true));
-      await open(tester, r);
+      await openMe(tester, r);
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(r.lock.on, isTrue);
@@ -166,7 +176,7 @@ void main() {
       await open(tester, r);
       expect(r.auth.prompts, 1);
       expect(find.text(tr('applock.title')), findsNothing, reason: 'the prompt passed: the app is open');
-      expect(find.byKey(const Key('sign-out')), findsOneWidget);
+      expect(find.text(tr('chath.title')), findsOneWidget);
     });
 
     testWidgets('when the phone says no the lock stays, with its sentence and a button to try again', (tester) async {

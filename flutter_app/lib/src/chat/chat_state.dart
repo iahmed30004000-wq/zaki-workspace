@@ -1,0 +1,365 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auth/session.dart';
+import '../net/api_result.dart';
+import '../providers.dart';
+import 'chat_models.dart';
+import 'chat_repository.dart';
+import 'merge.dart';
+import 'outbox.dart';
+
+final chatRepositoryProvider = Provider<ChatRepository>((ref) => ChatRepository(ref.watch(workspaceApiProvider)));
+
+const String listCacheKey = 'chat-list';
+String windowCacheKey(String id) => 'chat-window:$id';
+String headerCacheKey(String id) => 'chat-header:$id';
+
+/// A refusal that means «the session is over» goes to the session, which sends the person to the sign-in screen saying why.
+void reportIfSignedOut(Ref ref, ApiFailure failure) {
+  if (failure.signedOut) unawaited(ref.read(sessionProvider.notifier).expired(failure));
+}
+
+// ── the list ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+class ChatListState {
+  const ChatListState({this.rows = const <ChatRow>[], this.folders = const <ChatFolder>[], this.loaded = false, this.refreshing = false, this.failure, this.personal = true, this.fromCache = false});
+
+  final List<ChatRow> rows;
+  final List<ChatFolder> folders;
+
+  /// The list was read once (from the phone or from the server): the screen can stop saying «جارٍ التحميل».
+  final bool loaded;
+  final bool refreshing;
+
+  /// The last refresh failed (the rows on screen are the last known ones).
+  final ApiFailure? failure;
+  final bool personal;
+  final bool fromCache;
+
+  ChatListState copyWith({List<ChatRow>? rows, List<ChatFolder>? folders, bool? loaded, bool? refreshing, ApiFailure? failure, bool clearFailure = false, bool? personal, bool? fromCache}) => ChatListState(
+        rows: rows ?? this.rows,
+        folders: folders ?? this.folders,
+        loaded: loaded ?? this.loaded,
+        refreshing: refreshing ?? this.refreshing,
+        failure: clearFailure ? null : (failure ?? this.failure),
+        personal: personal ?? this.personal,
+        fromCache: fromCache ?? this.fromCache,
+      );
+}
+
+/// THE CHAT LIST AS THE PHONE HOLDS IT: the kept copy first (the app opens offline), then the server's answer; the live line's changes are folded in.
+class ChatListController extends Notifier<ChatListState> {
+  String _scope = 'all';
+  String? _spaceId;
+
+  @override
+  ChatListState build() {
+    // another person on the phone starts from nothing: this notifier is built again
+    final who = ref.watch(sessionProvider.select((s) => s.me?.id));
+    if (who != null) unawaited(Future<void>.microtask(_start));
+    return const ChatListState();
+  }
+
+  Future<void> _start() async {
+    final cached = await ref.read(kvStoreProvider).read(listCacheKey);
+    if (!ref.mounted) return;
+    if (cached is Map<String, dynamic> && !state.loaded) {
+      final list = ChatList(cached);
+      state = state.copyWith(rows: ChatMerge.ordered(list.rows), loaded: true, personal: list.personal, fromCache: true);
+    }
+    unawaited(ref.read(kvStoreProvider).read('chat-folders').then((raw) {
+      if (!ref.mounted || raw is! List || state.folders.isNotEmpty) return;
+      state = state.copyWith(folders: <ChatFolder>[for (final f in raw) if (f is Map<String, dynamic>) ChatFolder(f)]);
+    }));
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    if (state.refreshing) return;
+    state = state.copyWith(refreshing: true);
+    final repo = ref.read(chatRepositoryProvider);
+    final r = await repo.list();
+    if (!ref.mounted) return;
+    switch (r) {
+      case Ok(:final value):
+        _scope = value.scope;
+        _spaceId = value.spaceId;
+        state = state.copyWith(rows: ChatMerge.ordered(value.rows), loaded: true, refreshing: false, clearFailure: true, personal: value.personal, fromCache: false);
+        unawaited(ref.read(kvStoreProvider).write(listCacheKey, value.json));
+      case Err(:final failure):
+        reportIfSignedOut(ref, failure);
+        state = state.copyWith(refreshing: false, loaded: true, failure: failure);
+    }
+    unawaited(_loadFolders());
+  }
+
+  Future<void> _loadFolders() async {
+    final r = await ref.read(chatRepositoryProvider).folders();
+    if (!ref.mounted) return;
+    if (r is Ok<List<ChatFolder>>) {
+      state = state.copyWith(folders: r.value);
+      unawaited(ref.read(kvStoreProvider).write('chat-folders', r.value.map((f) => f.json).toList()));
+    }
+  }
+
+  /// My own change of a row (pin, archive, mute, unread mark), drawn at once; the server's answer follows through the live line.
+  void patchRow(String id, Map<String, dynamic> changes) {
+    state = state.copyWith(rows: ChatMerge.ordered(<ChatRow>[for (final r in state.rows) if (r.id == id) r.copyWith(changes) else r]));
+    _keep();
+  }
+
+  /// A conversation was read on this phone: its badge goes at once.
+  void markReadLocally(String id) => patchRow(id, <String, dynamic>{'unread': 0, 'markedUnread': false, 'mentionsUnread': 0});
+
+  /// Rows the live line changed, and conversations that are gone.
+  void apply(List<ChatRow> rows, List<String> removed) {
+    if (rows.isEmpty && removed.isEmpty) return;
+    state = state.copyWith(rows: ChatMerge.ordered(ChatMerge.rows(state.rows, rows, removed, scope: _scope, spaceId: _spaceId)));
+    _keep();
+  }
+
+  void _keep() {
+    final store = ref.read(kvStoreProvider);
+    unawaited(store.write(listCacheKey, <String, dynamic>{'scope': _scope, 'spaceId': _spaceId, 'personal': state.personal, 'rows': state.rows.map((r) => r.json).toList()}));
+  }
+}
+
+final chatListProvider = NotifierProvider<ChatListController, ChatListState>(ChatListController.new);
+
+// ── one conversation ─────────────────────────────────────────────────────────────────────────────────────────
+
+class ConvState {
+  const ConvState({this.window = const ConvWindow(), this.header, this.failure, this.loadingOlder = false, this.gone = false});
+
+  final ConvWindow window;
+  final ConversationHeader? header;
+  final ApiFailure? failure;
+  final bool loadingOlder;
+
+  /// The server says the person may not read it any more (403) or it does not exist (404): nothing of it stays on the phone.
+  final bool gone;
+
+  ConvState copyWith({ConvWindow? window, ConversationHeader? header, ApiFailure? failure, bool clearFailure = false, bool? loadingOlder, bool? gone}) => ConvState(
+        window: window ?? this.window,
+        header: header ?? this.header,
+        failure: clearFailure ? null : (failure ?? this.failure),
+        loadingOlder: loadingOlder ?? this.loadingOlder,
+        gone: gone ?? this.gone,
+      );
+}
+
+/// The conversations the phone holds a window of ([alive]) and the ones on screen now ([open]): the live line broadcasts a change to the first, and catches
+/// the second up at once. Plain sets; the controllers keep them.
+class ConversationRegistry {
+  final Set<String> alive = <String>{};
+  final Set<String> open = <String>{};
+}
+
+final conversationRegistryProvider = Provider<ConversationRegistry>((ref) => ConversationRegistry());
+
+class ConversationController extends Notifier<ConvState> {
+  ConversationController(this.id);
+  final String id;
+
+  @override
+  ConvState build() {
+    // another person on the phone starts from nothing: this notifier is built again
+    final who = ref.watch(sessionProvider.select((s) => s.me?.id));
+    final registry = ref.read(conversationRegistryProvider);
+    registry.alive.add(id);
+    ref.onDispose(() => registry.alive.remove(id));
+    if (who != null) unawaited(Future<void>.microtask(_start));
+    return const ConvState();
+  }
+
+  String get _me => ref.read(sessionProvider).me?.id ?? '';
+
+  Future<void> _start() async {
+    final store = ref.read(kvStoreProvider);
+    final cachedHeader = await store.read(headerCacheKey(id));
+    final cachedPage = await store.read(windowCacheKey(id));
+    if (!ref.mounted) return;
+    if (!state.window.loaded) {
+      state = state.copyWith(
+        header: cachedHeader is Map<String, dynamic> ? ConversationHeader(cachedHeader) : null,
+        window: cachedPage is Map<String, dynamic> ? ChatMerge.fresh(MessagesPage(cachedPage)).copyWith(loaded: false) : null,
+      );
+    }
+    await loadNewest();
+  }
+
+  Future<void> loadNewest({bool replace = false}) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final results = await Future.wait<Object>(<Future<Object>>[repo.messages(id), repo.header(id)]);
+    if (!ref.mounted) return;
+    final page = results[0] as ApiResult<MessagesPage>;
+    final head = results[1] as ApiResult<ConversationHeader>;
+    final store = ref.read(kvStoreProvider);
+    if (head is Ok<ConversationHeader>) {
+      state = state.copyWith(header: head.value);
+      unawaited(store.write(headerCacheKey(id), head.value.json));
+    }
+    switch (page) {
+      case Ok(:final value):
+        state = state.copyWith(window: replace ? ChatMerge.fresh(value) : ChatMerge.newest(state.window, value), clearFailure: true);
+        unawaited(store.write(windowCacheKey(id), value.json));
+        unawaited(markReadToEnd());
+      case Err(:final failure):
+        reportIfSignedOut(ref, failure);
+        if (failure.status == 403 || failure.status == 404) {
+          state = ConvState(failure: failure, gone: true, window: const ConvWindow(loaded: true));
+          unawaited(store.remove(windowCacheKey(id)));
+          unawaited(store.remove(headerCacheKey(id)));
+        } else {
+          state = state.copyWith(failure: failure, window: state.window.copyWith(loaded: true));
+        }
+    }
+  }
+
+  /// Scrolling up: the page before the oldest message on the phone.
+  Future<void> loadOlder() async {
+    final w = state.window;
+    if (state.loadingOlder || !w.hasOlder || w.messages.isEmpty) return;
+    state = state.copyWith(loadingOlder: true);
+    final r = await ref.read(chatRepositoryProvider).messages(id, before: w.messages.first.id);
+    if (!ref.mounted) return;
+    switch (r) {
+      case Ok(:final value):
+        state = state.copyWith(window: ChatMerge.page(state.window, value, older: true), loadingOlder: false);
+      case Err(:final failure):
+        reportIfSignedOut(ref, failure);
+        state = state.copyWith(loadingOlder: false);
+    }
+  }
+
+  /// Everything after the newest message on the phone (a catch-up of the live line), a few pages at most.
+  Future<void> loadNewer() async {
+    final repo = ref.read(chatRepositoryProvider);
+    for (var i = 0; i < 4; i++) {
+      final last = state.window.messages.isEmpty ? null : state.window.messages.last;
+      if (last == null) return;
+      final r = await repo.messages(id, after: last.id);
+      if (!ref.mounted || r is! Ok<MessagesPage>) return;
+      state = state.copyWith(window: ChatMerge.page(state.window, r.value, older: false));
+      if (!r.value.hasNewer || r.value.messages.isEmpty) break;
+    }
+    unawaited(markReadToEnd());
+  }
+
+  /// A message the server answered with (a send, an edit): it replaces the phone's copy of the same id.
+  void put(Message m) => state = state.copyWith(window: ChatMerge.window(state.window, <Message>[m]));
+
+  void hide(String messageId) => state = state.copyWith(window: ChatMerge.window(state.window, const <Message>[], hidden: <String>[messageId]));
+
+  /// Messages the live line carried.
+  void applyIncoming(List<Message> messages, {Iterable<String> hidden = const <String>[]}) {
+    final next = ChatMerge.window(state.window, messages, hidden: hidden, onlyKnown: true);
+    if (!identical(next, state.window)) state = state.copyWith(window: next);
+  }
+
+  void applyMarks(String userId, String at, {required bool read}) =>
+      state = state.copyWith(window: ChatMerge.marks(state.window, userId: userId, at: at, read: read, me: _me));
+
+  String? _markedUpTo;
+
+  /// The read mark moves up to the newest message of others that the phone holds (never back); the list's badge goes at once.
+  Future<void> markReadToEnd() async {
+    final messages = state.window.messages;
+    if (messages.isEmpty || state.window.hasNewer || state.gone) return;
+    final newest = messages.last;
+    if (newest.id == _markedUpTo) return;
+    _markedUpTo = newest.id;
+    ref.read(chatListProvider.notifier).markReadLocally(id);
+    final r = await ref.read(chatRepositoryProvider).markRead(id, newest.id);
+    if (r is Err<void>) {
+      _markedUpTo = null;
+      reportIfSignedOut(ref, r.failure);
+    }
+  }
+
+  /// The dictionary key of the failure sentence, or null when it worked.
+  Future<ApiFailure?> edit(String messageId, String body) async {
+    final r = await ref.read(chatRepositoryProvider).edit(messageId, body);
+    if (!ref.mounted) return null;
+    return switch (r) {
+      Ok(:final value) => () {
+          put(value);
+          return null;
+        }(),
+      Err(:final failure) => () {
+          reportIfSignedOut(ref, failure);
+          return failure;
+        }(),
+    };
+  }
+
+  Future<ApiFailure?> deleteForAll(String messageId) async {
+    final r = await ref.read(chatRepositoryProvider).deleteForAll(messageId);
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    // the server's tombstone arrives through the live line; the phone draws it at once
+    final old = state.window.messages.where((m) => m.id == messageId);
+    if (old.isNotEmpty) put(old.first.copyWith(<String, dynamic>{'deleted': true, 'body': null, 'attachments': <Object>[], 'reactions': <Object>[]}));
+    return null;
+  }
+
+  Future<ApiFailure?> hideForMe(String messageId) async {
+    final r = await ref.read(chatRepositoryProvider).hideForMe(messageId);
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    hide(messageId);
+    return null;
+  }
+
+  Future<ApiFailure?> join() async {
+    final r = await ref.read(chatRepositoryProvider).join(id);
+    if (!ref.mounted) return null;
+    if (r is Err<void>) return r.failure;
+    await loadNewest();
+    return null;
+  }
+}
+
+final conversationProvider = NotifierProvider.family<ConversationController, ConvState, String>(ConversationController.new);
+
+// ── the outbox (unsent messages) ─────────────────────────────────────────────────────────────────────────────
+
+class OutboxController extends Notifier<List<OutboxItem>> {
+  late final Outbox _outbox;
+
+  @override
+  List<OutboxItem> build() {
+    _outbox = Outbox(
+      repo: ref.watch(chatRepositoryProvider),
+      store: ref.read(kvStoreProvider),
+      onSent: (conversationId, message) {
+        ref.read(conversationProvider(conversationId).notifier).put(message);
+        ref.read(chatListProvider.notifier).markReadLocally(conversationId);
+      },
+      onChanged: (items) {
+        if (ref.mounted) state = items;
+      },
+    );
+    ref.onDispose(_outbox.dispose);
+    unawaited(_outbox.load().then((_) => _outbox.flush()));
+    return const <OutboxItem>[];
+  }
+
+  /// Writes a message: it is drawn at once as «بانتظار الإرسال» and goes out as soon as the network allows. False when the queue is full.
+  bool send(String conversationId, String body, {String? replyToId}) =>
+      _outbox.enqueue(OutboxItem(clientId: newClientId(), conversationId: conversationId, body: body.trim(), createdAt: DateTime.now().toUtc(), replyToId: replyToId));
+
+  void retry(String clientId) => _outbox.retry(clientId);
+  void remove(String clientId) => _outbox.remove(clientId);
+  Future<void> flush() => _outbox.flush();
+}
+
+final outboxProvider = NotifierProvider<OutboxController, List<OutboxItem>>(OutboxController.new);

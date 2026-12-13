@@ -54,3 +54,8 @@ class ThemeKeyController extends Notifier<String> {
 }
 
 final themeKeyProvider = NotifierProvider<ThemeKeyController, String>(ThemeKeyController.new);
+
+/// The site's colour tokens of the person's theme, for a widget: `ref.zk.bubbleOut`, `ref.zk.danger` ... Never a hex value in a screen.
+extension ZkColorsOfRef on WidgetRef {
+  ZkColors get zk => themeOf(watch(themeKeyProvider)).colors;
+}
