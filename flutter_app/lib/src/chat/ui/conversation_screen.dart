@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +16,7 @@ import '../local_file.dart';
 import '../items.dart';
 import '../outbox.dart';
 import '../../theme/glass.dart';
+import '../../theme/size_reporter.dart';
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
@@ -758,35 +758,5 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (ok != true || !mounted) return;
     final failure = await ref.read(conversationProvider(widget.id).notifier).deleteForAll(m.id);
     if (failure != null && mounted) _toast(failure.message);
-  }
-}
-
-/// Tells its parent its size after each layout that changed it (the floating header's height, which the messages start under).
-class SizeReporter extends SingleChildRenderObjectWidget {
-  const SizeReporter({super.key, required this.onSize, super.child});
-
-  final ValueChanged<Size> onSize;
-
-  @override
-  RenderSizeReporter createRenderObject(BuildContext context) => RenderSizeReporter(onSize);
-
-  @override
-  void updateRenderObject(BuildContext context, RenderSizeReporter renderObject) => renderObject.onSize = onSize;
-}
-
-/// The render side of [SizeReporter].
-class RenderSizeReporter extends RenderProxyBox {
-  RenderSizeReporter(this.onSize);
-
-  ValueChanged<Size> onSize;
-  Size? _last;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    if (size == _last) return;
-    _last = size;
-    final reported = size;
-    WidgetsBinding.instance.addPostFrameCallback((_) => onSize(reported));
   }
 }

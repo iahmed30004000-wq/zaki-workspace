@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/i18n/strings.g.dart';
+import 'package:zaki_workspace/src/theme/glass.dart' show selectionOn;
 import 'package:zaki_workspace/src/theme/palettes.g.dart';
 import 'package:zaki_workspace/src/theme/zk_theme.dart';
 
@@ -57,6 +58,10 @@ void main() {
         expect(m.colorScheme.onSurface, t.colors.fg, reason: t.key);
         expect(m.colorScheme.outline, t.colors.border, reason: t.key);
         expect(m.colorScheme.brightness, t.dark ? Brightness.dark : Brightness.light, reason: t.key);
+        // the chosen thing (a chip, a tonal button, a menu's current line) is the accent at 15%, never the gold of accent-2
+        final chosen = selectionOn(t.colors, t.colors.surface);
+        expect(m.colorScheme.secondaryContainer, chosen.fill, reason: t.key);
+        expect(m.colorScheme.onSecondaryContainer, chosen.ink, reason: t.key);
         expect(m.textTheme.headlineSmall?.fontFamily, t.kufiHeadings ? kufiFont : bodyFont, reason: t.key);
       }
     });

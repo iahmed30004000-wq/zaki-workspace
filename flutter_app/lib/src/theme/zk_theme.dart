@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart' show selectionOn;
 import 'palettes.g.dart';
 
 /// The family names declared in pubspec.yaml (the same fonts as the website and the Kotlin app; credited in public/brand/CREDITS.md).
@@ -11,12 +12,17 @@ const String kufiFont = 'ReemKufi';
 /// status colours only for status). Pure: a test pins the mapping.
 ThemeData materialThemeOf(ZkTheme theme) {
   final c = theme.colors;
+  // what is CHOSEN (a chip, the indicator of a bar, a tonal button) is the accent at 15% with the accent on it (D1: one accent; Kotlin's PillTab) —
+  // never the gold of accent-2, which Material would otherwise take for every selection; the gold stays the star's (`secondary`)
+  final chosen = selectionOn(c, c.surface);
   final scheme = ColorScheme(
     brightness: theme.dark ? Brightness.dark : Brightness.light,
     primary: c.accent,
     onPrimary: c.accentFg,
     secondary: c.accent2,
     onSecondary: c.scrim,
+    secondaryContainer: chosen.fill,
+    onSecondaryContainer: chosen.ink,
     error: c.danger,
     onError: c.dangerFg,
     surface: c.surface,
