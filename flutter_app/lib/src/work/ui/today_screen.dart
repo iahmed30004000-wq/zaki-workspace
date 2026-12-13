@@ -60,6 +60,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   }
 
   /// «مهمة جديدة»: the quick add in a sheet (the site's inline form, Kotlin's dialog). The sheet closes on success and the day says where it landed.
+  /// It opens over the whole app (the root navigator), so it stands above the keyboard and the phone's own bar: inside the shell both are taken out
+  /// of the screen's measures, and the form slid under them (the review of step 7a).
   Future<void> _newTask(QuickAdd quick) async {
     final landed = await showModalBottomSheet<String>(
       context: context,
@@ -78,7 +80,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final answer = state.answer;
     final failure = state.failure;
     final quick = answer?.quickAdd;
-    final canAdd = answer != null && answer.hasSpaces && quick != null && quick.targets.isNotEmpty;
+    // never over «ما إلك صلاحية»: a day kept from before does not open the form to a person the site now refuses
+    final canAdd = !state.closed && answer != null && answer.hasSpaces && quick != null && quick.targets.isNotEmpty;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: c.surface,
@@ -131,7 +134,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       head,
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: TodayHero(mission: a.mission, onOpen: () => _open(a.mission!.id), onDone: () => _tick(a.mission!.id)),
+        child: TodayHero(mission: a.mission, canAdd: roomForNew, onOpen: () => _open(a.mission!.id), onDone: () => _tick(a.mission!.id)),
       ),
       if (total > 0) _Progress(done: counts.doneToday, total: total),
       if (a.overdue.isNotEmpty) ...<Widget>[
@@ -383,22 +386,45 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       });
       return;
     }
-    Navigator.of(context).pop(target.workspaceName);
+    // the sheet's OWN route closes, whatever stands above it by now (the ring of a call): a plain pop would close that one instead
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop(target.workspaceName);
+    } else {
+      Navigator.of(context).removeRoute(route, target.workspaceName);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
     final targets = widget.quick.targets;
+    // above the keyboard, inside the phone's own bar, and scrolling when the room left is shorter than the form (a small phone, large text)
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          key: const Key('quick-add-scroll'),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: _form(c, targets),
+        ),
+      ),
+    );
+  }
+
+  Widget _form(ZkColors c, List<QuickTarget> targets) {
+    // while the task is on its way nothing changes under it: the choices it was sent with are the ones on screen, and no list of projects opens
+    // over the sheet as it closes
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         Text(tr('task.new'), key: const Key('quick-add-title'), style: TextStyle(fontSize: 18, height: 1.4, fontWeight: FontWeight.w700, color: c.fg)),
         const SizedBox(height: 12),
         TextField(
           key: const Key('quick-add-field'),
           controller: _text,
           autofocus: true,
+          readOnly: _busy,
           textInputAction: TextInputAction.done,
           maxLength: 280,
           onSubmitted: (_) => _add(),
@@ -411,7 +437,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               key: Key('quick-day-$d'),
               label: Text(switch (d) { 'today' => tr('time.today'), 'tomorrow' => tr('time.tomorrow'), _ => tr('today.quick.no_date') }),
               selected: _day == d,
-              onSelected: (_) => setState(() => _day = d),
+              onSelected: _busy ? null : (_) => setState(() => _day = d),
             ),
         ]),
         if (targets.length > 1)
@@ -423,7 +449,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               value: _target.clamp(0, targets.length - 1),
               hint: Text(tr('today.quick.choose_space')),
               items: <DropdownMenuItem<int>>[for (var i = 0; i < targets.length; i++) DropdownMenuItem<int>(value: i, child: Text(<String>[targets[i].workspaceName, targets[i].projectName].where((s) => s.isNotEmpty).join(' · ')))],
-              onChanged: (i) => setState(() => _target = i ?? 0),
+              onChanged: _busy ? null : (i) => setState(() => _target = i ?? 0),
             ),
           ),
         if (_error != null)
@@ -445,7 +471,6 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           onPressed: _busy ? null : _add,
           child: Text(tr('today.quick.submit')),
         ),
-      ]),
-    );
+      ]);
   }
 }

@@ -74,5 +74,6 @@
   "appshell.filter.rank": "المرتبة",
   "appshell.filter.unread": "غير مقروء",
   "appshell.filter.read": "مقروء",
-  "appshell.filter.category": "التصنيف"
+  "appshell.filter.category": "التصنيف",
+  "appshell.today.mission_empty": "ما في مهمّة مستحقّة اليوم. أضف وحدة من زر «مهمة جديدة»، وبتصير هي مهمّتك الجاية."
 }

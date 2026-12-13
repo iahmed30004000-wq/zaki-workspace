@@ -31,7 +31,7 @@ class Rigged {
 
 String inDays(int d) => DateTime.now().add(Duration(days: d)).toIso8601String();
 
-Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? setUp, KvStore? kv, String? theme}) async {
+Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? setUp, KvStore? kv, String? theme, Size size = const Size(800, 1600)}) async {
   final api = FakeApi(signedIn: true);
   // the person's theme on the site (`Me.theme`), as the tour sets it
   if (theme != null) api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme);
@@ -42,7 +42,7 @@ Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? se
   final work = FakeWorkServer(api);
   setUp?.call(work);
   final r = rig(api: api, kv: kv);
-  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
@@ -312,7 +312,7 @@ void main() {
       expect(find.descendant(of: card, matching: find.byType(Image)), findsNothing);
       expect(find.descendant(of: card, matching: find.byType(Glass)), findsNothing);
       expect(((tester.widget<Container>(card)).decoration as BoxDecoration).borderRadius, BorderRadius.circular(themeOf('tg-day').cardRadius), reason: 'the site\'s card corner of the theme');
-      expect(find.descendant(of: card, matching: find.text(tr('today.mission.empty_body'))), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text(tr('today.empty.title'))), findsOneWidget, reason: 'nowhere to add: the card does not point to a form');
       expect(find.byKey(const Key('mission-start')), findsNothing);
       expect(find.byKey(const Key('today-nothing')), findsOneWidget, reason: 'nothing due but later work: the day\'s heading says so, as the site\'s group does');
     });
@@ -374,6 +374,86 @@ void main() {
       expect(at.bottom, lessThanOrEqualTo(bar.top - 8), reason: 'above the bar, never on it');
       expect(at.right, lessThan(screen.width / 2));
       expect(find.byKey(const Key('quick-add-field')), findsNothing, reason: 'the line to add is in the sheet, not on the day');
+    });
+
+    // ── the independent review of step 7a ──────────────────────────────────────────────────────────────────────
+
+    testWidgets('with nothing due the card points to «مهمة جديدة», the round button that is there (the site\'s sentence points to a form under it)', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(later: <Map<String, dynamic>>[todayTask('c', 'جرد المخزن', due: 'بعد 3 أيام')], quickAdd: quickAddJson()));
+      await go(tester, 'nav-today');
+      final card = find.byKey(const Key('today-mission'));
+      expect(find.descendant(of: card, matching: find.text(tr('appshell.today.mission_empty'))), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text(tr('today.mission.empty_body'))), findsNothing);
+      expect(find.byKey(const Key('today-new-task')), findsOneWidget);
+    });
+
+    testWidgets('closed by the owner while a day is kept: «ما إلك صلاحية», and no «مهمة جديدة» over it', (tester) async {
+      final kv = MemoryKvStore();
+      await kv.write(todayCacheKey, todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson()));
+      await openApp(tester, kv: kv, setUp: (w) => w.todayFailure = failureOf(403, '{"error":"forbidden","message":"section.view_denied"}'));
+      await go(tester, 'nav-today');
+      expect(find.text(tr('section.view_denied')), findsOneWidget);
+      expect(find.byKey(const Key('today-new-task')), findsNothing);
+    });
+
+    testWidgets('the new-task sheet stands above the keyboard on a small phone with large text, and scrolls to its button', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openApp(tester, size: const Size(640, 1136), setUp: (w) {
+        w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson(targets: 2));
+        w.refuse['POST /api/tasks'] = failureOf(403, '{"error":"forbidden","message":"assign.not_allowed"}');
+      });
+      await go(tester, 'nav-today');
+      await tapKey(tester, 'today-new-task');
+      await typeInto(tester, 'quick-add-field', 'مهمة');
+      await tapKey(tester, 'quick-add-send'); // refused: the sentence makes the form taller
+      expect(find.byKey(const Key('quick-add-error')), findsOneWidget);
+      // the keyboard comes up: 260 of the 568
+      tester.view.viewInsets = const FakeViewPadding(bottom: 520);
+      await tester.pumpAndSettle();
+      const keyboardTop = 568 - 260;
+      final send = find.byKey(const Key('quick-add-send'));
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(send).bottom, lessThanOrEqualTo(keyboardTop), reason: '«أضف المهمة» can be reached above the keyboard');
+      expect(tester.getRect(find.byKey(const Key('quick-add-scroll'))).bottom, lessThanOrEqualTo(keyboardTop), reason: 'nothing of the form lies under the keyboard');
+    });
+
+    testWidgets('the new-task sheet stays clear of the phone\'s own bar (edge to edge), the keyboard down', (tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 96);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 96);
+      await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson()));
+      await go(tester, 'nav-today');
+      await tapKey(tester, 'today-new-task');
+      expect(tester.getRect(find.byKey(const Key('quick-add-send'))).bottom, lessThanOrEqualTo(800 - 48), reason: 'a tap on «أضف المهمة» never lands on the phone\'s back and home');
+    });
+
+    testWidgets('while the task is on its way nothing in the sheet changes; on success the sheet alone closes, whatever opened above it', (tester) async {
+      final app = await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')], quickAdd: quickAddJson(targets: 2)));
+      final gate = Completer<void>();
+      final site = app.api.server!;
+      app.api.server = (method, path, query, body) async {
+        if (method == 'POST' && path == '/api/tasks') await gate.future;
+        return site(method, path, query, body);
+      };
+      await go(tester, 'nav-today');
+      await tapKey(tester, 'today-new-task');
+      await typeInto(tester, 'quick-add-field', 'راجع العقد');
+      await tester.tap(find.byKey(const Key('quick-add-send')));
+      await tester.pump();
+      // on its way: the choices it was sent with stay, and no list of projects can open over the sheet
+      expect(tester.widget<DropdownButton<int>>(find.byKey(const Key('quick-target'))).onChanged, isNull);
+      expect(tester.widget<ChoiceChip>(find.byKey(const Key('quick-day-today'))).onSelected, isNull);
+      expect(tester.widget<TextField>(find.byKey(const Key('quick-add-field'))).readOnly, isTrue);
+      // something opens above the sheet meanwhile (the ring of a call does): the answer closes the sheet, never that
+      final navigator = Navigator.of(tester.element(find.byKey(const Key('quick-add-title'))));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SizedBox(key: Key('over-the-sheet')))));
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('over-the-sheet')), findsOneWidget, reason: 'what stood above the sheet is still there');
+      expect(find.byKey(const Key('quick-add-title'), skipOffstage: false), findsNothing, reason: 'the sheet itself closed');
+      expect(app.work.wrote('POST', '/api/tasks').where((w) => w.path == '/api/tasks'), hasLength(1));
     });
 
     testWidgets('no project to add to: no «مهمة جديدة», the site\'s line where the form was', (tester) async {
