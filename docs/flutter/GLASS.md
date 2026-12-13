@@ -55,7 +55,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 
 ## The pieces
 
-- `Glass` — any shape: a rounded rectangle, a pill, a circle; `tone` clear or accent; `content` words or icons.
+- `Glass` — any shape: a rounded rectangle, a pill, a circle; `tone` clear, accent or danger (the accent and the danger are solid, with their own text
+  colour on them); `content` words or icons.
 - `GlassButton` — the round button of the bars: 44 (46 for the mic, 56 for «new»), an icon, a label that a screen reader says and a long press shows,
   an icon colour (the call buttons are the accent), an optional count on its starting corner.
 - `GlassPill` — a pill holding a row: the picture and the name; the call buttons sharing one pill; the folders.
@@ -65,6 +66,10 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   sideways scrolling when they do not fit (`glass_tabs.dart`).
 - `GlassTabBar` — the floating bar of the shell (Kotlin's `FloatingTabBar`): 12 from the sides, 8 above the system's bar, at most 448 wide; places
   48 high with the icon over the name; what scrolls passes behind it.
+- The call screen (`call_screen.dart`) uses the same pieces over the people's tiles: the way back and a pill with the call's name and state at the
+  top; at the bottom each control its own round `GlassButton` of 56, the accent when on (the microphone, the camera, the loudspeaker), and «اطلع»
+  64 in the danger tone; the host's «إنهاء للكل» a pill in the danger tone. A notice there is solid `surface-2`, never glass: its warning colour was
+  not measured on glass.
 
 ## Settings of the phone
 

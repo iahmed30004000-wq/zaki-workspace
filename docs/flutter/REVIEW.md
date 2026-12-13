@@ -21,7 +21,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها — ✅ انصلح |
 | المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي — ✅ انصلح |
 | المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها — ✅ انصلح |
-| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو صاروا بمكانهم. ⚠️ شاشة المكالمة لسا مش مبنية، فالزر بيقول هيك. 🔧 شاشة المكالمة جاي بخطوة لحالها على أبواب السيرفر الموجودة، بدون باب جديد |
+| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو بمكانهم وبيفتحوا شاشة المكالمة بالزجاج: المايك، الكاميرا وقلبها، مكبّر الصوت، والأحمر «اطلع»؛ اللي بيحكي عليه حلقة؛ والمكالمة بتضل شغّالة لو انطفت الشاشة. ⚠️ لما حدا يرنّ عليك، التطبيق التجريبي لسا ما بيرنّ. 🔧 الخطوة الجاية: شاشة الرنّة على خط الأحداث الموجود، بدون باب جديد |
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
@@ -137,9 +137,8 @@ The same three screens after step 2, from the same golden tests. Left «ليل»
 - The header floats in glass (`conversation_header.dart`): back «→» at the right, the picture with the name and the site's last seen
   (`lastSeenText`, a port of `src/lib/last-seen.ts`; no line when the answer carries no `peerLastSeenAt`, as `dmSubtitle` does), then video,
   call and search in one pill. The call buttons follow the Kotlin rule (`ConversationHeader.callable`).
-- ⚠️ The call screen is not built in this app (F5), so the call buttons say so, with the fix, instead of starting a call nobody could hear.
-  🔧 Step 4 builds it on the existing doors (`POST /api/calls`, `/api/calls/[id]/token|joined|leave|decline|end`) with the LiveKit package;
-  it needs no new server door and no migration.
+- ~~⚠️ The call screen is not built in this app (F5), so the call buttons said so, with the fix.~~ Step 4 built it (below): the buttons start
+  the call.
 - ONE jump button, glass, at the end of the messages above the composer (`to-newest`); the mic beside the composer pill is always there.
 - The composer is one glass pill (☺ start, field, 📎 end) with the round accent mic: hold to record, slide away to cancel (the button turns
   the danger colour), let go to send through the existing upload door; with the company's voice notes off it is the send button.
@@ -173,6 +172,34 @@ The chat list, «اليوم», «مهامي» and «المزيد» after step 3,
   🔧 One constant (`GlassSpec.selection`) if the owner wants them apart.
 - The notes under the folders (offline, the outbox, a filter on) keep their own solid surface: their red words and their button were measured on it.
 
+## After — the call screen (step 4)
+
+A private call (left «ليل», right «تيليجرام نهاري»): the two people, the one speaking ringed in the accent; and a group's call with the host's
+«إنهاء للكل». From the golden tests (`test/golden/screens_test.dart`).
+
+![a private call, after](review/after/call.png)
+![a group's call, after: a grid of four and «إنهاء للكل»](review/after/call_group.png)
+
+- The conversation's call and video buttons start its call through the site's own door (`POST /api/chat/conversations/[id]/call`): a private chat
+  rings, a group or a topic does not ring everybody (its people see the call in it) — the site's call button and the Kotlin app. The answer is the
+  call started or the one already going on, so the button also brings back a call the person left the screen of.
+- The call is the Kotlin app's `CallEngine` ported (`lib/src/calls/call_engine.dart`) on the doors the site and the Kotlin app use: the detail, a
+  pass that does not stamp «joined» (`prefetch`), the room `zk-<id>` on the calls server with LiveKit's own Flutter package, then «joined». The site's
+  rules: the microphone opens at once only in a private chat or for the starter; a video call starts on the loudspeaker, an audio call on the
+  earpiece; a network drop rejoins quietly (6 tries, 1-2-4-8-15-15 s) and gives back what the person chose; a final reason ends it (removed, the seat
+  taken on another device, the room closed, with how it ended); every 15 s the site is asked again. No new server door, no migration.
+- The screen in glass (`lib/src/calls/ui/call_screen.dart`): the people fill the screen as tiles — one alone, two one above the other, more a grid of
+  two that scrolls clear of the glass — with the picture or the camera (the front one as a mirror), the accent's ring on whoever speaks, a crossed
+  microphone on a muted one, «إنت» on mine. Over them, in glass, the way back «→» with the call's name and its state, «إنهاء للكل» for the host
+  (solid, the danger colour); at the bottom each control its own round glass, the accent when on: the microphone, the camera, flipping it (while it
+  is on), the loudspeaker, and the red «اطلع». A refusal (the microphone not allowed) is a solid note under the head with where to allow it.
+- «رجوع» leaves the screen, not the call (as Kotlin). While the call runs a foreground service of the microphone (and the camera) keeps it when the
+  screen goes off, with its notification and «اطلع» on it (`CallService.kt`, the Kotlin app's, its words from the app).
+- ⚠️ A call to this app does not ring yet: the ring travels on the site's live line (`/api/rt`), which the app does not read yet. 🔧 Step 5
+  (F5b): the live line while the app is open, and the ringing screen (answer, decline) on the existing doors.
+- ⚠️ Closing the app from the recent apps ends this phone's side of the call (the call lives in the app's engine; the Kotlin app keeps it in its
+  service). 🔧 Leave the app open in the background; keeping the call beyond the app comes with the phone's own service (F0b).
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -181,5 +208,6 @@ The chat list, «اليوم», «مهامي» and «المزيد» after step 3,
    ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper; every back arrow «→».
 3. ✅ The chat list and the bar at the bottom in glass; the selection colour back to the accent everywhere. Brought before the calls: the owner
    asked for the look first, and the calls need two real phones to measure.
-4. The calls: the call screen on the existing doors (`POST /api/calls` and the rest) with the LiveKit package (F5). No new server door.
-5. Sign-in, then the work screens, one pull request each, each with its before and after pictures.
+4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
+5. The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
+6. Sign-in, then the work screens, one pull request each, each with its before and after pictures.

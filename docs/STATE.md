@@ -23,7 +23,7 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 | F2 today and tasks | built |
 | F3 projects and boards | built |
 | F4 files and notifications | built; ⚠️ the resumable upload of big files needs a server route (below) |
-| F5 calls | **not built.** ⚠️ Needs two real devices to measure. 🔧 With F0b. |
+| F5 calls | **F5a built** (2026-12-13): the call screen in glass on the site's existing call doors with LiveKit's Flutter package — start from the conversation, join, rejoin after a drop, leave, «إنهاء للكل», the microphone, the camera and its flip, the loudspeaker — and a foreground service that keeps the call while the screen is off. No new server route, no migration. **F5b next:** the ring while the app is open (the site's live line `/api/rt`, already there) and the ringing screen. ⚠️ مش مفحوص على جوال حقيقي: sound and picture need two real phones. 🔧 One call between the phone and the site before the switch. The ring while the app is CLOSED stays with F0b. |
 | F6 the rest | built: approvals, tickets, ideas, CRM, check-ins, campaigns, knowledge sheets, documents, calendar, time, people, departments, spaces, goals, team development, daily routine, reports, requests, watch (list; player not on the phone), guide, account (password, devices, last-seen, theme). Not built on purpose: the list at the end of this file |
 | F7 the switch and the signed release | **not built, Ahmad's word only.** The Kotlin app in `android/` is untouched. |
 
@@ -53,5 +53,5 @@ None of these needs a new server route or a migration to be built later; each wa
 - **Automation, Telegram and integrations** — they carry integration secrets and the owner's switches. ⚠️ A secret on a phone is a secret that can be lost. 🔧 They stay on the site until Ahmad says otherwise.
 - **Manufacturing stock and cost** («مخزون التصنيع») — cost data under `manufacturing.cost`. ⚠️ A phone screen would need the same cutting of prices as the site, proven again. 🔧 Ahmad decides; the daily routine («الروتين اليومي») is built.
 - **Structure and member management** (creating people, ranks, capabilities, suspending, offboarding) — a mistake here locks people out or hands out reach. 🔧 Stays on the site; the phone shows people (read only).
-- **Calls (F5)** and the **round video message** — need a microphone, a camera and a real phone to prove; «مش مفحوص على جوال حقيقي» cannot be changed by CI.
+- **The round video message** — needs a camera preview and a real phone to prove; «مش مفحوص على جوال حقيقي» cannot be changed by CI. (Calls are built: F5 above.)
 - **F7 — replacing the Kotlin app** and the **signed release** — Ahmad's word only. The Kotlin app in `android/` stays untouched.
