@@ -1134,6 +1134,29 @@ export const FLUTTER_KEYS: readonly string[] = [
   "lastSeen.hide.saved",
   "lastSeen.hide.failed",
   "lastSeen.e.invalid",
+  // F6k all spaces
+  "spaces.overview.title",
+  "spaces.overview.empty_hint",
+  "spaces.overview.here",
+  "spaces.overview.open",
+  "spaces.overview.overdue",
+  "spaces.overview.unread",
+  "spaces.overview.members",
+  "spaces.manage_denied",
+  "shell.spaces.empty",
+  // F6k team development
+  "teamdev.title",
+  "teamdev.table.title",
+  "teamdev.score.nothing",
+  "teamdev.score.value",
+  "teamdev.band.excellent",
+  "teamdev.band.good",
+  "teamdev.band.support",
+  "teamdev.light.GREEN",
+  "teamdev.light.AMBER",
+  "teamdev.light.RED",
+  "teamdev.light.system",
+  "teamdev.not_found",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

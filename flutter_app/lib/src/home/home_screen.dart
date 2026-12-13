@@ -41,6 +41,8 @@ class HomeScreen extends ConsumerWidget {
           ListTile(key: const Key('home-calendar'), leading: const Icon(Icons.calendar_month_outlined), title: Text(tr('nav.calendar')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/calendar')),
           ListTile(key: const Key('home-checkins'), leading: const Icon(Icons.event_available_outlined), title: Text(tr('checkins.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/checkins')),
           ListTile(key: const Key('home-time'), leading: const Icon(Icons.timer_outlined), title: Text(tr('tt.today.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/time')),
+          ListTile(key: const Key('home-spaces'), leading: const Icon(Icons.dashboard_outlined), title: Text(tr('spaces.overview.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/spaces')),
+          ListTile(key: const Key('home-teamdev'), leading: const Icon(Icons.trending_up), title: Text(tr('teamdev.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/team-development')),
           ListTile(key: const Key('home-people'), leading: const Icon(Icons.groups_outlined), title: Text(tr('teams.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/people')),
           ListTile(key: const Key('home-guide'), leading: const Icon(Icons.menu_book_outlined), title: Text(tr('guide.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/guide')),
           ListTile(key: const Key('home-crm'), leading: const Icon(Icons.people_outline), title: Text(tr('nav.crm')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/crm')),

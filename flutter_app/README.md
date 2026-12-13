@@ -253,6 +253,14 @@ Beauty and smoothness, no new screen. Every list now says what it is doing in th
 
 `test/polish_test.dart` proves it for tickets, customers, ideas, approvals and projects: a server that never answers shows `loading-note` and the back key still leaves, and a lost connection shows `work-retry` that recovers once the site answers.
 
+## What F6k is
+
+Three more places of the site, all through doors the site already has (no new route, no migration):
+
+- **«إخفاء آخر ظهوري»** on «حسابي» (`/api/me/last-seen`): the switch, with ⚠️ «لو خبّيت آخر ظهورك ما رح تشوف آخر ظهور حدا» and its fix 🔧 drawn together. Nothing is drawn when the company switched the feature off or the person is an external partner.
+- **«كل المساحات»** (`/spaces`, `GET /api/spaces/overview`): one row per space with open, overdue, waiting messages and people; «إنت هون» on the current one; a tap opens the space's topics. Owner and admins only (the site answers 404 to anybody else and the screen says so). Arranging, archiving and deleting stay on the site.
+- **«الأداء والتطوير»** (`/team-development`, `GET /api/team-development/people`): the people the viewer reads with score, band and light for the current period. Read only; a light the system suggested is marked «اقتراح النظام». ⚠️ Scores are about people, so they are read live and never kept on the phone.
+
 ## Layout
 
 ```
