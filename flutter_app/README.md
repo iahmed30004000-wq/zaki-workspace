@@ -285,6 +285,10 @@ The strong filter (F6e) on the lists that did not have it yet: approvals, ideas 
 
 «الأقسام» (`/departments`, `GET /api/departments`): each department with its people and the site's numbers (people, projects, open and late tasks, open tickets, counted only over the spaces the viewer may open); a tap lists its people with the lead marked; the strong filter on top. Read only: creating, renaming and deleting a department stay on the site. ⚠️ It is the staff directory: read live, never kept on the phone, and what is typed in its search is never kept either; 🔧 a person without the directory switch, or an external partner, gets the site's «not here» note.
 
+## What F6p is
+
+«التقارير» (`/analytics`, `GET /api/analytics`): the numbers the site's report draws, as the site counted them for what the person may see: tasks (all, open, done and the rate, late, made and finished in 30 days, due in 7), open tasks by priority, each person's open work, ideas by status, spaces and projects. Read only. ⚠️ The workload names the staff, so it is read live and never kept on the phone; 🔧 an external partner and a person without the reports box get the site's «not here» note.
+
 ## Layout
 
 ```
