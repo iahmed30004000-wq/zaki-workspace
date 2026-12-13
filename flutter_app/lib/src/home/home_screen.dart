@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/session.dart';
@@ -29,6 +30,9 @@ class HomeScreen extends ConsumerWidget {
               child: Text('${tr('appshell.next_label')} · ${tr('appshell.next_banner')}'),
             ),
           ListTile(title: Text(me?.name ?? ''), subtitle: Text(me?.jobTitle ?? me?.username ?? me?.email ?? '')),
+          const Divider(),
+          ListTile(key: const Key('home-projects'), leading: const Icon(Icons.folder_outlined), title: Text(tr('nav.projects')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/projects')),
+          ListTile(key: const Key('home-goals'), leading: const Icon(Icons.flag_outlined), title: Text(tr('nav.goals')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/goals')),
           const Divider(),
           Padding(padding: const EdgeInsets.all(16), child: Text(tr('appshell.home_soon'), style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
           const Divider(),

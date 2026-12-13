@@ -10,6 +10,10 @@ import '../chat/ui/chat_list_screen.dart';
 import '../chat/ui/conversation_screen.dart';
 import '../chat/ui/space_screen.dart';
 import '../home/home_screen.dart';
+import '../projects/ui/board_screen.dart';
+import '../projects/ui/goals_screen.dart';
+import '../projects/ui/project_screen.dart';
+import '../projects/ui/projects_screen.dart';
 import '../providers.dart';
 import '../work/ui/my_work_screen.dart';
 import '../work/ui/task_screen.dart';
@@ -68,6 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
             ],
           ),
+          GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),
+          GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
+          GoRoute(path: '/project/:id', builder: (context, state) => ProjectScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/board/:id', builder: (context, state) => BoardScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/task/:id', builder: (context, state) => TaskScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/space/:id', builder: (context, state) => SpaceScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!, jumpTo: state.uri.queryParameters['m'])),
