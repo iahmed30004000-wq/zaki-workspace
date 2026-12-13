@@ -1,0 +1,121 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:zaki_workspace/src/chat/local_file.dart';
+import 'package:zaki_workspace/src/chat/platform.dart';
+
+/// The picker, scripted: a test puts in what the person "chooses".
+class FakePicker implements MediaPicker {
+  List<LocalFile> gallery = <LocalFile>[];
+  LocalFile? photo;
+  LocalFile? video;
+  List<LocalFile> files = <LocalFile>[];
+  final List<String> asked = <String>[];
+
+  @override
+  Future<List<LocalFile>> pickGallery({required int limit}) async {
+    asked.add('gallery:$limit');
+    return gallery.take(limit).toList();
+  }
+
+  @override
+  Future<LocalFile?> takePhoto() async {
+    asked.add('photo');
+    return photo;
+  }
+
+  @override
+  Future<LocalFile?> takeVideo() async {
+    asked.add('video');
+    return video;
+  }
+
+  @override
+  Future<List<LocalFile>> pickFiles({required int limit}) async {
+    asked.add('files:$limit');
+    return files.take(limit).toList();
+  }
+}
+
+class FakeRecorder implements VoiceRecorder {
+  RecordStart startAnswer = RecordStart.started;
+  Recorded? result = const Recorded(path: '/cache/voice.m4a', durationMs: 3000, peaks: <int>[10, 60, 90], size: 4000);
+  final List<String> log = <String>[];
+  final StreamController<int> _levels = StreamController<int>.broadcast();
+
+  @override
+  Stream<int> get levels => _levels.stream;
+
+  @override
+  Future<RecordStart> start() async {
+    log.add('start');
+    return startAnswer;
+  }
+
+  @override
+  Future<Recorded?> stop() async {
+    log.add('stop');
+    return result;
+  }
+
+  @override
+  Future<void> cancel() async => log.add('cancel');
+
+  @override
+  Future<void> dispose() async => log.add('dispose');
+}
+
+class FakePlayback implements AudioPlayback {
+  final List<String> log = <String>[];
+  final StreamController<Duration> positionController = StreamController<Duration>.broadcast();
+  final StreamController<PlayState> stateController = StreamController<PlayState>.broadcast();
+  final StreamController<void> completedController = StreamController<void>.broadcast();
+  String? _current;
+
+  @override
+  String? get current => _current;
+  @override
+  Stream<Duration> get position => positionController.stream;
+  @override
+  Stream<PlayState> get state => stateController.stream;
+  @override
+  Stream<void> get completed => completedController.stream;
+
+  @override
+  Future<void> play(String path, {Duration from = Duration.zero, double speed = 1}) async {
+    _current = path;
+    log.add('play ${path.split('/').last} from ${from.inMilliseconds} x$speed');
+  }
+
+  @override
+  Future<void> pause() async => log.add('pause');
+
+  @override
+  Future<void> stop() async {
+    _current = null;
+    log.add('stop');
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async => log.add('speed $speed');
+
+  @override
+  Future<void> seek(Duration to) async => log.add('seek ${to.inMilliseconds}');
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class FakeOpener implements FileOpener {
+  bool answer = true;
+  final List<String> opened = <String>[];
+
+  @override
+  Future<bool> open(String path) async {
+    opened.add(path);
+    return answer;
+  }
+}
+
+/// A real folder for the downloaded attachments of one test.
+Directory tempMediaDir() => Directory.systemTemp.createTempSync('zk-media-');

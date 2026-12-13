@@ -22,8 +22,15 @@ abstract class WorkspaceApi {
   /// A write (`POST` / `PUT` / `PATCH` / `DELETE`) with a JSON body. [path] starts with `/api/`.
   Future<ApiResult<Map<String, dynamic>>> sendJson(String method, String path, {Object? body, Map<String, String>? query});
 
+  /// A multipart upload of one file from the phone's disk (`POST`, field `file` plus the text [fields]): the answer's object, or the failure. [onProgress] gets
+  /// the share sent so far (0..1). The file is streamed from the disk, never read whole into memory.
+  Future<ApiResult<Map<String, dynamic>>> uploadFile(String path, {required String filePath, required String fileName, Map<String, String> fields = const <String, String>{}, void Function(double progress)? onProgress});
+
   /// The bytes of a picture or file the site serves behind the session (an avatar, an attachment): [path] starts with `/`. Null when it cannot be had.
   Future<Uint8List?> getBytes(String path);
+
+  /// Streams the answer of a `GET` to [savePath] (a big video never sits whole in memory). True when the whole file was saved; a partial file is never left behind.
+  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress});
 
   /// Is there a session cookie on this phone (it may still be refused by the server: that is learned by `me`).
   Future<bool> hasSession();
