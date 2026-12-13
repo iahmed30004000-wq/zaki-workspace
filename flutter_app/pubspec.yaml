@@ -74,6 +74,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # The logo of «Zaki Team» drawn on the sign-in door: cut from public/brand/logo/zaki-team-512.webp by scripts/make-icons.mjs (credited in
+  # public/brand/CREDITS.md), never drawn by hand.
+  assets:
+    - assets/brand/logo-192.png
+
   # The same fonts as the website and the Kotlin app (credited in public/brand/CREDITS.md): IBM Plex Sans Arabic for the text, Reem Kufi for the
   # headings of the Islamic themes. Copied from android/app/src/main/res/font, never downloaded at run time.
   fonts:

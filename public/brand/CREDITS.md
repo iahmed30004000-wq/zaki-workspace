@@ -17,6 +17,7 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon: the logo itself, whose drawing already lies inside the 80% safe zone so a round or squircle mask cuts nothing (the script refuses a logo that does not) | Same as above. |
 | `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180) and the favicon of the tab (512x512), opaque | Same as above. |
 | `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities | Same as above. |
+| `flutter_app/assets/brand/logo-192.png` | The logo inside the Flutter app: its sign-in door draws it at 56 (192x192, sharp up to a density of 3.4) | Same as above. |
 
 IBM Plex Sans Arabic (the body font) and Lalezar (the wordmark «ذكي» of «نجمة وطريق») are loaded
 through `next/font/google` at build time and served from this site; both are SIL OFL 1.1.
