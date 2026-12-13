@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
 import '../auth/sign_in_screen.dart';
+import '../analytics/ui/analytics_screen.dart';
 import '../approvals/ui/approvals_screens.dart';
 import '../chat/chat_shell.dart';
 import '../chat/ui/chat_list_screen.dart';
@@ -104,6 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/guide', builder: (context, state) => const GuideScreen()),
           GoRoute(path: '/guide/:slug', builder: (context, state) => GuideArticleScreen(key: ValueKey<String>(state.pathParameters['slug']!), slug: state.pathParameters['slug']!)),
           GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
+          GoRoute(path: '/analytics', builder: (context, state) => const AnalyticsScreen()),
           GoRoute(path: '/departments', builder: (context, state) => const DepartmentsScreen()),
           GoRoute(path: '/production', builder: (context, state) => const ProductionScreen()),
           GoRoute(path: '/spaces', builder: (context, state) => const SpacesScreen()),
