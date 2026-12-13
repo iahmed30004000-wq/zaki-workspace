@@ -14,14 +14,14 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 
 | الشاشة | شو الغلط | الحل |
 |---|---|---|
-| المحادثة | زر «لآخر الرسائل» بيطلع فوق زر المايك بالزبط: المايك بيختفي وبيبان كأنه زرّين | زر وحيد فوق خانة الكتابة، والمايك ظاهر دايماً |
-| المحادثة | راس الشاشة عادي بدون زجاج، ما في زر اتصال ولا فيديو، ولا «آخر ظهور» | راس زجاجي: رجوع، الصورة والاسم وآخر ظهور، واتصال وفيديو |
-| المحادثة | سهم الرجوع بيأشّر للجهة الغلط | سهم بيأشّر لليمين زي تطبيق الكوتلن |
-| المحادثة | خانة الكتابة: المشبك برّا والوجه جوّا بالجهة الثانية | حبّة زجاج وحدة: الوجه يمين، المشبك يسار، والمايك جنبها |
-| المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها |
-| المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي |
-| المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها |
-| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | زر الاتصال بيشتغل على أبواب السيرفر الموجودة؛ شاشة المكالمة جاي بخطوة لحالها |
+| المحادثة | زر «لآخر الرسائل» بيطلع فوق زر المايك بالزبط: المايك بيختفي وبيبان كأنه زرّين | زر وحيد فوق خانة الكتابة، والمايك ظاهر دايماً — ✅ انصلح |
+| المحادثة | راس الشاشة عادي بدون زجاج، ما في زر اتصال ولا فيديو، ولا «آخر ظهور» | راس زجاجي: رجوع، الصورة والاسم وآخر ظهور، واتصال وفيديو — ✅ انصلح |
+| المحادثة | سهم الرجوع بيأشّر للجهة الغلط | سهم بيأشّر لليمين زي تطبيق الكوتلن — ✅ انصلح بكل الشاشات |
+| المحادثة | خانة الكتابة: المشبك برّا والوجه جوّا بالجهة الثانية | حبّة زجاج وحدة: الوجه يمين، المشبك يسار، والمايك جنبها — ✅ انصلح |
+| المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها — ✅ انصلح |
+| المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي — ✅ انصلح |
+| المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها — ✅ انصلح |
+| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو صاروا بمكانهم. ⚠️ شاشة المكالمة لسا مش مبنية، فالزر بيقول هيك. 🔧 شاشة المكالمة جاي بخطوة لحالها على أبواب السيرفر الموجودة، بدون باب جديد |
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | شريط زجاجي واحد للمجلدات، واللون المختار لون الثيم |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم، والمختار بلون الثيم |
@@ -126,12 +126,33 @@ Every theme, the header and the composer over its own wallpaper:
 
 ![every theme](review/glass/every_theme.png)
 
+## After — the conversation (step 2)
+
+The same three screens after step 2, from the same golden tests. Left «ليل», right «تيليجرام نهاري».
+
+![conversation, after](review/after/conversation.png)
+![conversation scrolled up, after: the folded calls and ONE way back](review/after/conversation_scrolled.png)
+![composer with words, after: send beside the pill](review/after/composer_typing.png)
+
+- The header floats in glass (`conversation_header.dart`): back «→» at the right, the picture with the name and the site's last seen
+  (`lastSeenText`, a port of `src/lib/last-seen.ts`; no line when the answer carries no `peerLastSeenAt`, as `dmSubtitle` does), then video,
+  call and search in one pill. The call buttons follow the Kotlin rule (`ConversationHeader.callable`).
+- ⚠️ The call screen is not built in this app (F5), so the call buttons say so, with the fix, instead of starting a call nobody could hear.
+  🔧 Step 3 builds it on the existing doors (`POST /api/calls`, `/api/calls/[id]/token|joined|leave|decline|end`) with the LiveKit package;
+  it needs no new server door and no migration.
+- ONE jump button, glass, at the end of the messages above the composer (`to-newest`); the mic beside the composer pill is always there.
+- The composer is one glass pill (☺ start, field, 📎 end) with the round accent mic: hold to record, slide away to cancel (the button turns
+  the danger colour), let go to send through the existing upload door; with the company's voice notes off it is the send button.
+- Three or more call lines of one day fold into «N مكالمات» (`foldCalls`, the site's `calls.ts`); a tap lists them with their times.
+- A quoted reply on a bubble that is the accent takes the bubble's text colour (`replyInk`, ≥ 3:1 in all eight themes).
+- Every back button in the app draws `arrow_back_rounded`, «→» in RTL (`expectBackArrow` checks the sections, the task and the space).
+
 ## Order of the fixes
 
-1. This pull request: the review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the
-   chat list's wandering times.
-2. The conversation: the glass header (back «→», picture, name, last seen, video and call), the composer pill with the mic always there, recording
-   and playing voice notes, ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper.
-3. The calls: the button starts a call through the existing doors; the call screen itself needs the LiveKit package (F5).
+1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
+   wandering times.
+2. ✅ The conversation: the glass header (back «→», picture, name, last seen, video and call), the composer pill with the mic always there,
+   ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper; every back arrow «→».
+3. The calls: the call screen on the existing doors (`POST /api/calls` and the rest) with the LiveKit package (F5). No new server door.
 4. The chat list and the bar at the bottom in glass; the selection colour back to the accent.
 5. Sign-in, then the work screens, one pull request each, each with its before and after pictures.
