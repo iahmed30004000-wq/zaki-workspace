@@ -113,7 +113,7 @@ class SectionHeading extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 6),
       child: Row(children: <Widget>[
-        Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color ?? c.fgMuted)),
+        Flexible(child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color ?? c.fgMuted))),
         if (count != null && count! > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Text('$count', style: TextStyle(fontSize: 12, color: c.fgMuted))),
       ]),
     );

@@ -35,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
           const Divider(),
           ListTile(key: const Key('home-notifications'), leading: unread > 0 ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications_outlined)) : const Icon(Icons.notifications_outlined), title: Text(tr('notif.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/notifications')),
           ListTile(key: const Key('home-files'), leading: const Icon(Icons.folder_open_outlined), title: Text(tr('nav.files')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/files')),
+          ListTile(key: const Key('home-requests'), leading: const Icon(Icons.inbox_outlined), title: Text(tr('workreq.title')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/requests')),
           ListTile(key: const Key('home-approvals'), leading: const Icon(Icons.fact_check_outlined), title: Text(tr('nav.approvals')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/approvals')),
           ListTile(key: const Key('home-tickets'), leading: const Icon(Icons.confirmation_number_outlined), title: Text(tr('nav.tickets')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/tickets')),
           ListTile(key: const Key('home-ideas'), leading: const Icon(Icons.lightbulb_outline), title: Text(tr('nav.ideas')), trailing: const Icon(Icons.chevron_left), onTap: () => context.push('/ideas')),

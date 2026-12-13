@@ -289,6 +289,10 @@ The strong filter (F6e) on the lists that did not have it yet: approvals, ideas 
 
 «التقارير» (`/analytics`, `GET /api/analytics`): the numbers the site's report draws, as the site counted them for what the person may see: tasks (all, open, done and the rate, late, made and finished in 30 days, due in 7), open tasks by priority, each person's open work, ideas by status, spaces and projects. Read only. ⚠️ The workload names the staff, so it is read live and never kept on the phone; 🔧 an external partner and a person without the reports box get the site's «not here» note.
 
+## What F6q is
+
+«الطلبات» (`/requests`, `GET /api/work/requests?tab=waiting|mine`): the inbox of what waits for the person's decision («بانتظاري») and what they asked that still waits («طلباتي»): approvals, task assignments, tickets, product sheets and cards, each section with the site's own count. Read only: a tap opens the row's own screen (approval, task, ticket, product sheet), where the site decides who may act; a card has no phone screen yet and stays a plain line. ⚠️ The site's door is behind the `workRequests` switch and refuses external partners; 🔧 both get the site's «not here» note, and the list is read live, never kept on the phone.
+
 ## Layout
 
 ```
