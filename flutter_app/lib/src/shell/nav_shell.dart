@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,12 +23,60 @@ int navIndexOf(String path) {
   return i < 0 ? 0 : i;
 }
 
+/// Counts the sheets and menus open on the navigator of the four places (the chat list's «رسالة جديدة», the filter of «مهامي», «مهمة جديدة» of
+/// «اليوم»). The bar is drawn ABOVE that navigator, so without this it covered the foot of every sheet and caught the taps meant for it. A sheet
+/// counts from the moment it is pushed until its last frame on screen ([TransitionRoute.completed]), and the count is settled after the frame: a
+/// route may come and go while the navigator builds.
+class PopupWatch extends NavigatorObserver {
+  /// How many are open.
+  final ValueNotifier<int> open = ValueNotifier<int>(0);
+  int _count = 0;
+  bool _scheduled = false;
+  bool _disposed = false;
+
+  void _change(int by) {
+    _count = math.max(0, _count + by);
+    if (_scheduled || _disposed) return;
+    _scheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      // the router may be gone by then (signed out, the app closed): a sheet that closes with it tells nobody
+      if (!_disposed) open.value = _count;
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// With the router that owns it.
+  void dispose() {
+    _disposed = true;
+    open.dispose();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! PopupRoute<dynamic>) return;
+    _change(1);
+    route.completed.whenComplete(() => _change(-1));
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute is! PopupRoute<dynamic>) return;
+    _change(1);
+    newRoute.completed.whenComplete(() => _change(-1));
+  }
+}
+
 /// The bar of the signed-in app. It wraps only the four top places: a conversation, a space or a task opens over it, full screen. It floats in glass
-/// (`GlassTabBar`) and the place scrolls behind it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar.
+/// (`GlassTabBar`) and the place scrolls behind it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
+/// sheet of the four places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
 class NavShell extends ConsumerWidget {
-  const NavShell({super.key, required this.path, required this.child});
+  const NavShell({super.key, required this.path, required this.child, this.popups});
   final String path;
   final Widget child;
+
+  /// The watch on the places' navigator (router.dart); none in a test that builds the shell alone.
+  final PopupWatch? popups;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,21 +85,42 @@ class NavShell extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       body: child,
-      bottomNavigationBar: GlassTabBar(
-        key: const Key('nav-bar'),
-        index: navIndexOf(path),
-        onPick: (i) => context.go(navPlaces[i].path),
-        places: <BarPlace>[
-          for (final p in navPlaces)
-            (
-              key: Key('nav-${p.path == '/' ? 'chat' : p.path.substring(1)}'),
-              label: tr(p.label),
-              icon: p.icon,
-              selectedIcon: p.selectedIcon,
-              badge: p.path == '/' ? unreadChats : 0,
-            ),
-        ],
+      bottomNavigationBar: _StepsAside(
+        popups: popups,
+        child: GlassTabBar(
+          key: const Key('nav-bar'),
+          index: navIndexOf(path),
+          onPick: (i) => context.go(navPlaces[i].path),
+          places: <BarPlace>[
+            for (final p in navPlaces)
+              (
+                key: Key('nav-${p.path == '/' ? 'chat' : p.path.substring(1)}'),
+                label: tr(p.label),
+                icon: p.icon,
+                selectedIcon: p.selectedIcon,
+                badge: p.path == '/' ? unreadChats : 0,
+              ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// The bar, or its empty room while a sheet is open.
+class _StepsAside extends StatelessWidget {
+  const _StepsAside({required this.popups, required this.child});
+  final PopupWatch? popups;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final watch = popups;
+    if (watch == null) return child;
+    return ValueListenableBuilder<int>(
+      valueListenable: watch.open,
+      child: child,
+      builder: (context, open, bar) => Visibility(key: const Key('nav-bar-room'), visible: open == 0, maintainSize: true, maintainAnimation: true, maintainState: true, child: bar!),
     );
   }
 }

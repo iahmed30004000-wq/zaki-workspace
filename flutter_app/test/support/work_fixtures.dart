@@ -1,3 +1,4 @@
+import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'fakes.dart';
@@ -8,7 +9,8 @@ Map<String, dynamic> todayTask(String id, String title, {String due = 'اليو�
       'projectId': 'p1',
       'projectName': project,
       'priority': priority,
-      'priorityLabel': 'عادية',
+      // the site's word for the priority (`enumLabel`), the same the app's dictionary holds
+      'priorityLabel': tr('priority.$priority'),
       'dueLabel': due,
       'editable': editable,
     };

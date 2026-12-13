@@ -75,6 +75,13 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - The ring (`call_ring_view.dart`): a private call is a solid `surface` page (the caller's picture with two soft rings in `ok`, the words, then
   «رفض» in the danger tone and «ردّ» in the ok tone as 72 round `GlassButton`s with their word under them); any other call is a clear `Glass` card
   at the top, 12 from the sides and at most 448 wide, with the same two buttons at 44. The two tones keep 3:1 for their icons in all eight themes.
+- «اليوم» (`today_hero.dart`): the app's only glass over a picture. In «ليل» and «نهار» ONE clear `Glass` panel (radius 12, padding 16×12)
+  sits 12 from the card's sides over the last 56 points of the dusk scene, and only the text and the quiet text are written on it; the ribbon, the
+  priority capsule and the two buttons are solid, their colours measured on their own fill. The flat themes have no picture and no glass.
+  «مهمة جديدة» is a 56 accent `GlassButton` at the bottom end, as the chat list's «جديد».
+- «مهامي» (`my_work_screen.dart`): the chat list's head — the title, ONE `GlassPill` with the filter and the search, the search as a glass
+  field, the six tabs in a `GlassTabStrip` floating over the rows; its notes are solid `surface-2`.
+- A sheet of the four places is never under the bar: while one is open the bar is neither drawn nor touchable (`PopupWatch`), and keeps its room.
 
 ## Settings of the phone
 

@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AR } from "@/lib/i18n/dict";
 import { FLUTTER_KEYS, FLUTTER_STRINGS_FILE, dartString, renderFlutterStrings } from "@/lib/i18n/flutter";
-import { FLUTTER_PALETTES_FILE, parseCardShadow, renderFlutterPalettes } from "@/lib/themes/flutter";
+import { DUSK_THEMES, FLUTTER_PALETTES_FILE, cardRadiusPx, parseCardShadow, renderFlutterPalettes } from "@/lib/themes/flutter";
 import { COLOR_TOKENS, FX_COLORS, PALETTES } from "@/lib/themes/palettes";
 import { THEME_KEYS } from "@/lib/themes/registry";
 import { PATTERN } from "@/lib/themes/decor";
@@ -60,6 +60,25 @@ describe("the generated Dart files are the site's", () => {
       const num = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
       expect(own, key).toContain(p ? `stars: ZkStars(ink: ${num(p.ink)}, tile: ${num(p.tile)}),` : "stars: null,");
     }
+  });
+  it("«المهمّة الجاية» of the phone wears the dusk scene in exactly the themes the site's .zk-hero-photo names, and every card has the site's corner", () => {
+    const css = read("src/app/globals.css");
+    const named = [...css.matchAll(/\[data-theme="([a-z-]+)"\]:not\(\[data-decor="off"\]\) \.zk-hero-photo/g)].map((m) => m[1]).sort();
+    expect(named).toEqual(["day", "night"]);
+    expect([...DUSK_THEMES].sort()).toEqual(named);
+    const dart = read(FLUTTER_PALETTES_FILE);
+    for (const key of THEME_KEYS) {
+      const block = dart.slice(dart.indexOf(`key: '${key}'`));
+      const end = block.indexOf("  ),\n  ZkTheme(");
+      const own = end === -1 ? block : block.slice(0, end);
+      expect(own, key).toContain(`dusk: ${named.includes(key)},`);
+      const px = cardRadiusPx(PALETTES[key].style["radius-card"]);
+      expect(px, key).toBeGreaterThan(0);
+      expect(own, key).toContain(`cardRadius: ${Number.isInteger(px) ? `${px}.0` : px},`);
+    }
+    expect(cardRadiusPx("1.125rem")).toBe(18);
+    expect(cardRadiusPx("12px")).toBe(12);
+    expect(() => cardRadiusPx("calc(1rem + 2px)")).toThrow(/cannot read/);
   });
   it("a card shadow is read layer by layer, with its colour's alpha, and a shape the phone cannot draw stops the generator", () => {
     expect(parseCardShadow("0 1px 2px rgb(0 0 0 / 0.52), 0 2px 6px rgb(15 27 42 / 0.08)")).toEqual([

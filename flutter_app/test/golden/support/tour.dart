@@ -132,6 +132,8 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
     today: <Map<String, dynamic>>[todayTask('w2', 'جهّز عرض الأسعار للزبون'), todayTask('w3', 'اتصل بشركة الشحن'), todayTask('w4', 'حدّث جدول المخزون')],
     later: <Map<String, dynamic>>[todayTask('w5', 'اجتماع التخطيط الشهري', due: 'بكرة'), todayTask('w6', 'تقرير المبيعات الأسبوعي', due: 'الخميس')],
     doneToday: 2,
+    // one project to add to: «مهمة جديدة» is offered
+    quickAdd: quickAddJson(),
   );
   work.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[
     workRow('w2', 'جهّز عرض الأسعار للزبون', due: at(0, 15, 0)),
