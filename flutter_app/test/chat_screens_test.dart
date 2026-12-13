@@ -67,6 +67,21 @@ void main() {
       expect(tester.getTopRight(avatar.first).dx, closeTo(400 - 11, 0.5), reason: 'in a right-to-left page the avatar sits at the right edge, 11 in');
     });
 
+    testWidgets('every row\'s time stands at the row\'s end edge, whatever the length of its name (the owner\'s phone, 13/12: the times wandered)', (tester) async {
+      await start(tester);
+      final ends = <double>[];
+      for (final id in ['dm1', 'g1', 't1']) {
+        final tile = find.byKey(ValueKey<String>(id));
+        final time = find.descendant(of: tile, matching: find.byWidgetPredicate((w) => w is Text && (w.style?.fontSize ?? 0) == RowMetrics.time));
+        expect(time, findsOneWidget, reason: id);
+        ends.add(tester.getTopLeft(time).dx);
+      }
+      // right to left: the end edge is the left one, the badge's inset in
+      for (final x in ends) {
+        expect(x, closeTo(RowMetrics.badgeInset, 0.5));
+      }
+    });
+
     testWidgets('a muted chat carries its mute mark and a grey badge colour; my own last message says «أنت:»', (tester) async {
       await start(tester);
       expect(find.byIcon(Icons.volume_off), findsOneWidget);
