@@ -71,7 +71,7 @@ class ListRow extends ConsumerWidget {
 }
 
 /// The back arrow of a full-screen page (RTL: it points forward), like the chat's.
-Widget backButton(BuildContext context, Key key, VoidCallback onPressed) => IconButton(key: key, tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: onPressed);
+Widget backButton(BuildContext context, Key key, VoidCallback onPressed) => IconButton(key: key, tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: onPressed);
 
 const Map<String, String> _columnKinds = <String, String>{'backlog': 'backlog', 'to do': 'todo', 'todo': 'todo', 'in progress': 'in_progress', 'inprogress': 'in_progress', 'doing': 'in_progress', 'wip': 'in_progress', 'review': 'review', 'in review': 'review', 'done': 'done', 'complete': 'done', 'completed': 'done', 'finished': 'done', 'blocked': 'blocked'};
 

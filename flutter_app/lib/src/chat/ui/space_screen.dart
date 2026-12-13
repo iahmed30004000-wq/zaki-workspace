@@ -21,7 +21,7 @@ class SpaceScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(name ?? tr('chath.title')),
-        leading: IconButton(key: const Key('space-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        leading: IconButton(key: const Key('space-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: topics.when(
         loading: () => const LoadingNote(),
