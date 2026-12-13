@@ -63,8 +63,9 @@ void main() {
       expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget, reason: 'the app opens on the chat list');
       await tester.tap(find.byKey(const Key('open-me')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('sign-out')), findsOneWidget);
       expect(find.text('أحمد'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 300);
+      expect(find.byKey(const Key('sign-out')), findsOneWidget);
     });
 
     testWidgets('the password is hidden until the eye is pressed', (tester) async {
@@ -145,6 +146,7 @@ void main() {
     testWidgets('signing out returns to the sign-in screen', (tester) async {
       final r = rig(api: FakeApi(signedIn: true));
       await openMe(tester, r);
+      await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 300);
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
       expect(find.text(tr('login.identifier')), findsOneWidget);
