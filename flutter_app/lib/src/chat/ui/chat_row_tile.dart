@@ -69,9 +69,13 @@ class ChatRowTile extends ConsumerWidget {
                           children: <Widget>[
                             Row(
                               children: <Widget>[
-                                Flexible(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)),
-                                if (row.muted) Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Icon(Icons.volume_off, size: 14, color: c.fgMuted, semanticLabel: tr('chatui.row.muted'))),
-                                const Spacer(),
+                                // the name takes what is left, so the time always stands at the row's end edge
+                                Expanded(
+                                  child: Row(children: <Widget>[
+                                    Flexible(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)),
+                                    if (row.muted) Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Icon(Icons.volume_off, size: 14, color: c.fgMuted, semanticLabel: tr('chatui.row.muted'))),
+                                  ]),
+                                ),
                                 if (last != null && last.mine && last.status != null) _Tick(status: last.status!),
                                 if (time != null) Text(fmtListTime(time, now: now), style: TextStyle(fontSize: RowMetrics.time, color: c.fgMuted)),
                               ],
