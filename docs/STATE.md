@@ -5,7 +5,8 @@
 
 ## التطبيق الجاهز للتجربة (Flutter)
 
-- **Where:** GitHub → repository → Actions → workflow «Flutter» → the newest green run on `main` → Artifacts → `zaki-next-debug` (kept 30 days; «Run workflow» on `main` builds a new one).
+- **The final build (all of F1–F6m, from `main` at `7a03e9c9`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49122467419 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 99 MB; it stays until 2027-01-12). You must be signed in to GitHub with the owner's account.
+- **A newer one later:** GitHub → repository → Actions → workflow «Flutter» → the newest green run on `main` → Artifacts → `zaki-next-debug` (kept 30 days; «Run workflow» on `main` builds a new one).
 - **How:** unzip, send `app-next-debug.apk` to the phone, allow install from that source once, open it. It installs as «زاكي — تجريبي» beside the old app. Full steps: `flutter_app/README.md`, «How to install it on a phone».
 - ⚠️ **مش مفحوص على جوال حقيقي**: fingerprint, camera, notifications and the keyboard feel were never run on a real phone. 🔧 One day of use beside the old app before the switch (F7), which is Ahmad's decision.
 - ⚠️ Debug-signed (no release key in the repository): it updates only by installing a newer file over it. 🔧 The signed release comes with F7.
