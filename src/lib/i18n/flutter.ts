@@ -1184,6 +1184,11 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.call.flip",
   "appshell.call.elsewhere",
   "appshell.call.no_media",
+  // the ring while the app is open (F5b)
+  "calls.ring.from",
+  "calls.ring.in",
+  "calls.ring.answer",
+  "calls.ring.decline",
   "chatui.pane.calls.one",
   "chatui.pane.calls.two",
   "chatui.pane.calls.few",
