@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/ui/conversation_screen.dart';
+import 'package:zaki_workspace/src/filters/list_filter.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
 import 'package:zaki_workspace/src/net/models.dart' show Me;
@@ -556,6 +557,20 @@ void main() {
       await tapKey(tester, 'mywork-search-toggle');
       expect(find.byKey(const Key('mywork-title')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('mywork-t1')), findsOneWidget, reason: 'closing the search clears its words');
+      expect(find.byKey(const ValueKey<String>('mywork-t2')), findsOneWidget);
+    });
+
+    // the review of step 7a: the kept filter is read from the phone after «مهامي» opened, so its words came without the field that shows them
+    testWidgets('words kept from the last run open the search by themselves: nothing is hidden by words out of sight', (tester) async {
+      final kv = MemoryKvStore();
+      await kv.write('filter:tasks', const ListFilter(query: 'التقرير').toJson());
+      await openApp(tester, kv: kv, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);
+      });
+      await go(tester, 'nav-tasks');
+      expect(find.byKey(const Key('mywork-search-pill')), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('filter-search-tasks'))).controller!.text, 'التقرير');
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsNothing);
       expect(find.byKey(const ValueKey<String>('mywork-t2')), findsOneWidget);
     });
 

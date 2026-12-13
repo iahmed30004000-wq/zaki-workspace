@@ -87,9 +87,11 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
     final failure = state.failure;
     final loaded = state.loaded.contains(state.tab);
     final filter = ref.watch(filterProvider(tasksSpec.key));
-    // the words can be cleared from elsewhere («امسح الفلتر» of an empty answer): the field shows what the filter holds
+    // the words can be cleared from elsewhere («امسح الفلتر» of an empty answer): the field shows what the filter holds. Words that arrive after the
+    // screen opened — the kept filter is read from the phone once the app starts — open the field: words that hide rows are always on screen
     ref.listen<ListFilter>(filterProvider(tasksSpec.key), (_, next) {
       if (_search.text != next.query) _search.text = next.query;
+      if (next.query.isNotEmpty && !_searching) setState(() => _searching = true);
     });
     final all = answer?.rows ?? const <WorkRow>[];
     final shown = applyFilter(all, filter, tasksSpec);
