@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +8,7 @@ import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/http_workspace_api.dart';
+import 'package:zaki_workspace/src/net/workspace_api.dart';
 
 import 'support/fakes.dart';
 
@@ -93,5 +97,33 @@ void main() {
     expect(await a.hasSession(), isTrue);
     await a.clearSession();
     expect(await a.hasSession(), isFalse);
+  });
+
+  test('the live line opens with the session cookie, asks for an event stream (with the replay point when it has one) and hands the bytes over as they come; a refusal reads its key, a 401 is a person signed out', () async {
+    final adapter = ScriptedAdapter((o, b) {
+      if (o.path == '/api/rt' && o.queryParameters['tab'] == 'flutter') {
+        return ResponseBody(Stream<Uint8List>.fromIterable(<Uint8List>[Uint8List.fromList(utf8.encode('retry: 3000\n\n')), Uint8List.fromList(utf8.encode(': connected\n\n'))]), 200, headers: <String, List<String>>{
+          Headers.contentTypeHeader: <String>['text/event-stream; charset=utf-8'],
+        });
+      }
+      return json(401, '{"error":"auth.required"}');
+    });
+    final jar = CookieJar();
+    await jar.saveFromResponse(Uri.parse('https://workspace.zakiai.io/'), <Cookie>[Cookie('zaki_session', 'abc123')]);
+    final a = api(adapter, jar: jar);
+    final r = await a.openStream('/api/rt', query: <String, String>{'tab': 'flutter'}, headers: <String, String>{'Last-Event-ID': '41'});
+    final line = (r as Ok<LiveStream>).value;
+    expect(utf8.decode(await line.bytes.expand((b) => b).toList()), 'retry: 3000\n\n: connected\n\n');
+    final sent = adapter.requests.single;
+    expect(sent.method, 'GET');
+    expect(sent.responseType, ResponseType.stream);
+    expect(sent.headers['Accept'], 'text/event-stream');
+    expect(sent.headers['Last-Event-ID'], '41');
+    expect(sent.headers['cookie'] ?? sent.headers['Cookie'], contains('zaki_session=abc123'));
+
+    final refused = await a.openStream('/api/rt');
+    final failure = (refused as Err<LiveStream>).failure;
+    expect(failure.key, 'auth.required');
+    expect(failure.signedOut, isTrue);
   });
 }

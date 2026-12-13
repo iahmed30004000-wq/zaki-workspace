@@ -55,8 +55,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 
 ## The pieces
 
-- `Glass` — any shape: a rounded rectangle, a pill, a circle; `tone` clear, accent or danger (the accent and the danger are solid, with their own text
-  colour on them); `content` words or icons.
+- `Glass` — any shape: a rounded rectangle, a pill, a circle; `tone` clear, accent, danger or ok (the accent, the danger and the ok are solid, with
+  their own text colour on them; the ok is «ردّ» of a ring); `content` words or icons.
 - `GlassButton` — the round button of the bars: 44 (46 for the mic, 56 for «new»), an icon, a label that a screen reader says and a long press shows,
   an icon colour (the call buttons are the accent), an optional count on its starting corner.
 - `GlassPill` — a pill holding a row: the picture and the name; the call buttons sharing one pill; the folders.
@@ -70,6 +70,9 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   top; at the bottom each control its own round `GlassButton` of 56, the accent when on (the microphone, the camera, the loudspeaker), and «اطلع»
   64 in the danger tone; the host's «إنهاء للكل» a pill in the danger tone. A notice there is solid `surface-2`, never glass: its warning colour was
   not measured on glass.
+- The ring (`call_ring_view.dart`): a private call is a solid `surface` page (the caller's picture with two soft rings in `ok`, the words, then
+  «رفض» in the danger tone and «ردّ» in the ok tone as 72 round `GlassButton`s with their word under them); any other call is a clear `Glass` card
+  at the top, 12 from the sides and at most 448 wide, with the same two buttons at 44. The two tones keep 3:1 for their icons in all eight themes.
 
 ## Settings of the phone
 

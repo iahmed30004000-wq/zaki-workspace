@@ -26,6 +26,15 @@ class MainActivity : FlutterFragmentActivity() {
                     CallService.stop(this)
                     result.success(null)
                 }
+                // the ring of an incoming call while the app is open (lib/src/calls/call_ring.dart): the phone's ringtone and vibration
+                "ring" -> {
+                    Ring.start(this, sound = call.argument<Boolean>("sound") ?: true)
+                    result.success(null)
+                }
+                "quiet" -> {
+                    Ring.stop()
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -36,6 +45,7 @@ class MainActivity : FlutterFragmentActivity() {
         // the call lives in the app: when the app's engine goes, so does the call, and its service with it
         CallService.channel = null
         CallService.stop(this)
+        Ring.stop()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

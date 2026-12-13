@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
 import '../auth/sign_in_screen.dart';
+import '../calls/ui/call_ring_view.dart';
 import '../calls/ui/call_screen.dart';
 import '../analytics/ui/analytics_screen.dart';
 import '../approvals/ui/approvals_screens.dart';
@@ -85,7 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       // everything a signed-in person sees runs under the live line and the outbox
       ShellRoute(
-        builder: (context, state, child) => ChatLifecycle(child: child),
+        builder: (context, state, child) => ChatLifecycle(child: CallRingLayer(child: child)),
         routes: <RouteBase>[
           // the four places of the bar at the bottom
           ShellRoute(

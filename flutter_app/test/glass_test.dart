@@ -130,6 +130,24 @@ void main() {
       expect(tester.widget<Icon>(find.byIcon(Icons.mic_rounded)).color, t.colors.accentFg);
     });
 
+    testWidgets('the ok glass («ردّ» to a ring, the site\'s green answer button) is the ok colour with its own text colour, solid like the other colours', (tester) async {
+      final t = themeOf('night');
+      await tester.pumpWidget(host(GlassButton(icon: Icons.call_rounded, label: 'x', tone: GlassTone.ok, onPressed: () {})));
+      expect((tester.widget<DecoratedBox>(find.byKey(const Key('glass-fill'))).decoration as ShapeDecoration).color, t.colors.ok);
+      expect(tester.widget<Icon>(find.byIcon(Icons.call_rounded)).color, t.colors.okFg);
+      expect(find.byKey(const Key('glass-blur')), findsNothing);
+    });
+
+    test('in all eight themes the icon on a coloured button keeps 3:1: the accent, the danger and the ok colour, each with its own text colour', () {
+      double l(Color x) => luminanceOf(x.r, x.g, x.b);
+      for (final t in zkThemes) {
+        final c = t.colors;
+        for (final (name, fill, ink) in <(String, Color, Color)>[('accent', c.accent, c.accentFg), ('danger', c.danger, c.dangerFg), ('ok', c.ok, c.okFg)]) {
+          expect(contrastOf(l(ink), l(fill)), greaterThanOrEqualTo(GlassSpec.minIconContrast), reason: '${t.key} $name');
+        }
+      }
+    });
+
     testWidgets('the danger glass (a recording about to be thrown away) is the danger colour with its own text colour; a disabled filled button keeps its fill', (tester) async {
       final t = themeOf('night');
       await tester.pumpWidget(host(GlassButton(icon: Icons.mic_rounded, label: 'x', tone: GlassTone.danger, onPressed: () {})));

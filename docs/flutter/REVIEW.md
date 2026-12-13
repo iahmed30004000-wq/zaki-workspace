@@ -21,7 +21,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها — ✅ انصلح |
 | المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي — ✅ انصلح |
 | المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها — ✅ انصلح |
-| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو بمكانهم وبيفتحوا شاشة المكالمة بالزجاج: المايك، الكاميرا وقلبها، مكبّر الصوت، والأحمر «اطلع»؛ اللي بيحكي عليه حلقة؛ والمكالمة بتضل شغّالة لو انطفت الشاشة. ⚠️ لما حدا يرنّ عليك، التطبيق التجريبي لسا ما بيرنّ. 🔧 الخطوة الجاية: شاشة الرنّة على خط الأحداث الموجود، بدون باب جديد |
+| المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو بمكانهم وبيفتحوا شاشة المكالمة بالزجاج: المايك، الكاميرا وقلبها، مكبّر الصوت، والأحمر «اطلع»؛ اللي بيحكي عليه حلقة؛ والمكالمة بتضل شغّالة لو انطفت الشاشة. ✅ ولما حدا يرنّ عليك والتطبيق مفتوح: بيرنّ بنغمة الجوال وبيهزّ، وبتطلع شاشة كاملة لمكالمة الخاص فيها «ردّ» أخضر و«رفض» أحمر، ولمكالمة المجموعة شريط زجاجي فوق. ⚠️ إذا التطبيق مسكّر أو بالخلفية ما بيرنّ. 🔧 لهلّق التطبيق الأصلي بيضل يرنّ وهو بالخلفية، والتجريبي بيلحقه لما تنبنى خدمته اللي بتشتغل بالخلفية |
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
@@ -195,10 +195,39 @@ A private call (left «ليل», right «تيليجرام نهاري»): the two
   is on), the loudspeaker, and the red «اطلع». A refusal (the microphone not allowed) is a solid note under the head with where to allow it.
 - «رجوع» leaves the screen, not the call (as Kotlin). While the call runs a foreground service of the microphone (and the camera) keeps it when the
   screen goes off, with its notification and «اطلع» on it (`CallService.kt`, the Kotlin app's, its words from the app).
-- ⚠️ A call to this app does not ring yet: the ring travels on the site's live line (`/api/rt`), which the app does not read yet. 🔧 Step 5
-  (F5b): the live line while the app is open, and the ringing screen (answer, decline) on the existing doors.
+- ~~⚠️ A call to this app does not ring yet: the ring travels on the site's live line (`/api/rt`), which the app does not read yet.~~ Step 5
+  built it (below): the app rings while it is open.
 - ⚠️ Closing the app from the recent apps ends this phone's side of the call (the call lives in the app's engine; the Kotlin app keeps it in its
   service). 🔧 Leave the app open in the background; keeping the call beyond the app comes with the phone's own service (F0b).
+
+## After — the ring (step 5)
+
+A private call rings over the whole screen; any other call is a glass card at the top while the page under it stays usable. Left «ليل», right
+«تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`).
+
+![a private call ringing, after: «ردّ» green, «رفض» red](review/after/ring.png)
+![a topic's call ringing, after: the glass card over the chat list](review/after/ring_card.png)
+
+- The live line (`lib/src/live/live_line.dart`) is the Kotlin app's `LiveLine` ported, on the site's door (`GET /api/rt?tab=flutter`, the session
+  cookie): open while the app is in front, closed when it leaves. A line that went quiet for 60 s is closed and opened again (the site writes a
+  ping every 25 s); a failed opening waits 1, 2, 5, 10 then 30 s; «bye» because a newer tab took the seat waits 60 s, «bye» because the person
+  signed out signs the app out. A line that comes back within 30 s asks for what it missed (`Last-Event-ID`); later, or after the app was left,
+  it does not, so an old ring never rings. No new server door.
+- The ring (`lib/src/calls/call_ring.dart`) is the site's `CallRing`: `call.ring` asks the call's detail and rings only if the call has not ended
+  and nobody answered, for 30 s at most (the site's `RING_FOR_MS`); `call.changed` asks again and stops it the moment it is answered somewhere
+  else or ended. «رفض» posts the site's own decline; «ردّ» opens the call screen of step 4. A ring for the call the person is already in is
+  nothing; a ring during another call only vibrates, and «ردّ» leaves the first call for the new one. «رجوع» on the full screen, leaving the app
+  and signing out silence it; the card leaves «رجوع» to the page under it.
+- The look (`lib/src/calls/ui/call_ring_view.dart`), the site's two forms: a private call fills the screen (the caller's picture with two soft
+  rings growing out of it, «سارة عم يرنّ عليك», «مكالمة صوت», then «رفض» and «ردّ» as 72 round buttons with their word under them); any other call
+  is a glass card 12 from the sides at the top, at most 448 wide, with 44 buttons. «ردّ» is the new solid `ok` glass with `okFg` on it, «رفض»
+  the danger one: their icons keep 3:1 in all eight themes (`glass_test.dart`). Under reduced motion nothing moves: one still ring, no fade.
+- The sound is the phone's own (`Ring.kt`, the Kotlin app's calls channel): the default ringtone as a ringtone, and Kotlin's vibration
+  (0, 700, 500, 700, 500). The phone's ringer mode decides: silent is silent, vibrate only vibrates.
+- ⚠️ The app rings only while it is open. Closed or in the background it does not: the Kotlin app hears its ring through its own service and
+  the device's pairing key (`/api/device/stream`). 🔧 The phone's own service (F0b) brings it here too; until then the Kotlin app keeps ringing.
+- ⚠️ It plays the phone's default ringtone, not a sound chosen in the site. 🔧 As the Kotlin app does; a chosen sound comes with the phone's
+  settings screen if the owner asks for it.
 
 ## Order of the fixes
 
@@ -209,5 +238,5 @@ A private call (left «ليل», right «تيليجرام نهاري»): the two
 3. ✅ The chat list and the bar at the bottom in glass; the selection colour back to the accent everywhere. Brought before the calls: the owner
    asked for the look first, and the calls need two real phones to measure.
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
-5. The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
+5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
 6. Sign-in, then the work screens, one pull request each, each with its before and after pictures.

@@ -182,6 +182,41 @@ class HttpWorkspaceApi implements WorkspaceApi {
   }
 
   @override
+  Future<ApiResult<LiveStream>> openStream(String path, {Map<String, String>? query, Map<String, String>? headers}) async {
+    final cancel = CancelToken();
+    void close() {
+      if (!cancel.isCancelled) cancel.cancel();
+    }
+
+    try {
+      // no read timeout on the open line: the site pings every 25 s and the line itself notices a minute of silence (lib/src/live/live_line.dart)
+      final res = await _dio.get<ResponseBody>(
+        path,
+        queryParameters: query,
+        cancelToken: cancel,
+        options: Options(responseType: ResponseType.stream, headers: <String, String>{..._noCache, 'Accept': 'text/event-stream', ...?headers}),
+      );
+      final status = res.statusCode ?? 0;
+      final body = res.data;
+      if (body == null) return Err(offlineFailure('appshell.net.no_server'));
+      if (status != 200) {
+        // a refusal's body is the site's small JSON error: read it for its key, then let the line go
+        String? text;
+        try {
+          text = await utf8.decodeStream(body.stream).timeout(const Duration(seconds: 5));
+        } on Object {
+          text = null;
+        }
+        close();
+        return Err(failureOf(status, text));
+      }
+      return Ok(LiveStream(body.stream, close));
+    } on DioException catch (e) {
+      return Err(_connectionFailure(e));
+    }
+  }
+
+  @override
   Future<bool> hasSession() async => (await jar.loadForRequest(_base)).any((c) => c.name == sessionCookieName && c.value.isNotEmpty);
 
   @override

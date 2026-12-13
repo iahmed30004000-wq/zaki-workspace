@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/calls/call_keeper.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
+import 'package:zaki_workspace/src/calls/call_ring.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'fakes.dart';
@@ -132,6 +133,7 @@ Map<String, dynamic> callJson({
   String? conversationTitle,
   String? title,
   String startedBy = 'أحمد',
+  bool answered = false,
   List<Map<String, dynamic>> people = const <Map<String, dynamic>>[],
 }) =>
     <String, dynamic>{
@@ -144,7 +146,7 @@ Map<String, dynamic> callJson({
       'kind': kind,
       'rangCount': 0,
       'startedByMe': startedByMe,
-      'answered': false,
+      'answered': answered,
       'endedHow': endedHow,
       'startedAt': '2026-12-13T09:00:00.000Z',
       'endedAt': endedAt,
@@ -196,5 +198,23 @@ class FakeCallServer {
     final before = api.server;
     api.server = (method, path, query, body) =>
         handle(method, path, body) ?? (before != null ? before(method, path, query, body) : Future<ApiResult<Map<String, dynamic>>>.value(Err<Map<String, dynamic>>(const ApiFailure('not found', status: 404))));
+  }
+}
+
+/// The ring's sound in a test: «ring» (the ringtone and the vibration), «buzz» (the vibration only: a call is on), «quiet».
+class FakeRingTone implements RingTone {
+  final List<String> log = <String>[];
+  bool ringing = false;
+
+  @override
+  Future<void> start({required bool sound}) async {
+    log.add(sound ? 'ring' : 'buzz');
+    ringing = true;
+  }
+
+  @override
+  Future<void> stop() async {
+    log.add('quiet');
+    ringing = false;
   }
 }

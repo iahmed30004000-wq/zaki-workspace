@@ -63,6 +63,28 @@ void main() {
         await shot(tester, '$theme/call_group');
       });
 
+      screenTest('a private call ringing: the whole screen, the caller\'s picture and its pulse, «رفض» and «ردّ» under the thumb', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        t.calls.detail = callJson(startedByMe: false, startedBy: 'سارة');
+        t.api.line.ring('k9');
+        for (var i = 0; i < 3; i++) {
+          await tester.pump();
+        }
+        await tester.pump(const Duration(milliseconds: 450));
+        await shot(tester, '$theme/ring');
+      });
+
+      screenTest('a topic\'s call ringing: a glass card over the chat list', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        t.calls.detail = callJson(kind: 'TOPIC', startedByMe: false, startedBy: 'سارة', conversationTitle: 'إعلانات الشركة');
+        t.api.line.ring('k9');
+        for (var i = 0; i < 3; i++) {
+          await tester.pump();
+        }
+        await tester.pump(const Duration(milliseconds: 450));
+        await shot(tester, '$theme/ring_card');
+      });
+
       screenTest('the composer with words in it', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/chat/dm1');

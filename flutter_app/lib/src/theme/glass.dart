@@ -159,9 +159,10 @@ double glassTintAlpha(ZkTheme t, {GlassContent content = GlassContent.words}) {
 
 // ───────── the pieces ─────────
 
-/// What a piece of glass is filled with: the clear glass, the accent (the primary round button: the mic, send), or the danger colour (a recording about
-/// to be thrown away).
-enum GlassTone { clear, accent, danger }
+/// What a piece of glass is filled with: the clear glass, the accent (the primary round button: the mic, send), the danger colour (a recording about
+/// to be thrown away, «اطلع» from a call, «رفض» a ring) or the ok colour («ردّ» to a ring, the site's green answer button). The three colours are solid:
+/// no blur, their own text colour on them.
+enum GlassTone { clear, accent, danger, ok }
 
 /// A piece of glass of any shape, holding `child`. `circle` makes a round one, otherwise a rounded rectangle of `radius` (a pill when the radius is half
 /// the height).
@@ -187,6 +188,7 @@ class Glass extends ConsumerWidget {
     final fill = switch (tone) {
       GlassTone.accent => t.colors.accent,
       GlassTone.danger => t.colors.danger,
+      GlassTone.ok => t.colors.ok,
       GlassTone.clear => solid ? look.solid : look.tint,
     };
 
@@ -310,7 +312,11 @@ class _GlassButtonState extends ConsumerState<GlassButton> {
     final still = MediaQuery.disableAnimationsOf(context);
     final accent = widget.tone != GlassTone.clear;
     final enabled = widget.onPressed != null;
-    final onTone = widget.tone == GlassTone.danger ? c.dangerFg : c.accentFg;
+    final onTone = switch (widget.tone) {
+      GlassTone.danger => c.dangerFg,
+      GlassTone.ok => c.okFg,
+      _ => c.accentFg,
+    };
     final iconColor = !enabled ? (accent ? onTone.withValues(alpha: 0.6) : c.fgMuted) : (accent ? onTone : (widget.color ?? c.fg));
     final button = Glass(
       circle: true,
