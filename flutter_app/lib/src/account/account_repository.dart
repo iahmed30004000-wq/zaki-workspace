@@ -33,4 +33,10 @@ class AccountRepository {
     final r = await api.sendJson('PATCH', '/api/me/last-seen', body: <String, Object?>{'hide': hide});
     return switch (r) { Ok(:final value) => Ok<bool>(boolOf(value, 'hide', hide)), Err(:final failure) => Err<bool>(failure) };
   }
+
+  /// «المظهر»: saves the person's theme on the site (it follows them to every device).
+  Future<ApiResult<void>> setTheme(String key) async {
+    final r = await api.sendJson('POST', '/api/me/theme', body: <String, Object?>{'theme': key});
+    return switch (r) { Ok() => const Ok<void>(null), Err(:final failure) => Err<void>(failure) };
+  }
 }

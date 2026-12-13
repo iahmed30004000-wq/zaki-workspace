@@ -44,6 +44,12 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  /// The person's theme was saved on the site: the phone follows it at once (the theme listener reads `me.theme`).
+  void rememberTheme(String key) {
+    final me = state.me;
+    if (me != null) state = state.copyWith(me: me.withTheme(key));
+  }
+
   /// Reads who the person is (at start and after the onboarding). Offline keeps them signed in.
   Future<ApiResult<Me>> refresh() async {
     final r = await ref.read(workspaceApiProvider).me();

@@ -1061,6 +1061,8 @@ const Map<String, String> zkStrings = <String, String>{
   'teams.title': 'الناس',
   'tgvoice.cancelling': 'انلغى التسجيل',
   'tgvoice.slide_cancel': 'السحب للإلغاء ‹',
+  'theme.picker': 'المظهر',
+  'theme.picker_hint': 'بيتغيّر فورًا، وبيتذكّره حسابك على كل أجهزتك.',
   'ticket.admin_only': 'لا تملك صلاحية على هذه التذكرة',
   'ticket.assignee_not_member': 'المُعيَّن يجب أن يكون من أعضاء القسم',
   'ticket.bad_transition': 'انتقال حالة غير مسموح',
