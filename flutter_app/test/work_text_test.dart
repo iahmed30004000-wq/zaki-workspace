@@ -64,8 +64,8 @@ void main() {
     expect(appRouteOf('/chat/c1'), '/chat/c1');
     expect(appRouteOf('/chat/s/sp1'), '/space/sp1');
     expect(appRouteOf('/chat/c1?m=2'), '/chat/c1');
-    expect(appRouteOf('/approvals/x'), isNull);
-    expect(appRouteOf('/tickets'), isNull);
+    expect(appRouteOf('/approvals/forms'), isNull);
+    expect(appRouteOf('/crm'), isNull);
     expect(appRouteOf(null), isNull);
   });
 
