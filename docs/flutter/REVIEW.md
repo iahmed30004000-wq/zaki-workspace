@@ -26,7 +26,10 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
 | الدخول | شاشة فاضية: ما في شعار ولا زينة، والنموذج على الأرضية مباشرة. (الاسم بالحروف اللاتينية مش غلط: هو الاسم اللي اخترته بـ6/12، والموقع بيكتبه هيك) | ✅ شعار الدلفين فوق الاسم، ونجوم ذهبية خفيفة ورا متل الموقع، والنموذج على بطاقة زجاج؛ والغلط بيطلع بملاحظة واضحة تحت الخانات. وأول دخول لموظف جديد صار على نفس الباب |
-| المهام والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
+| اليوم | «المهمّة الجاية» بطاقة عادية بلا زينة، والتحية سطر صغير، وخانة «أضف مهمّة» بنص الشاشة | ✅ التحية صارت عنوان الشاشة، بنفس مكان عنوان المحادثات بالزبط. «المهمّة الجاية» صارت بطاقة فيها منظر الغروب والنجمة والطريق متل الموقع، وفوق آخرها لوح زجاج فيه الشريط الذهبي والعنوان و«ابدأ المهمّة» و«خلّصتها». الثيمات السادة إلها بطاقة سادة. و«مهمة جديدة» صارت دائرة بلون الثيم تحت على اليسار، بتفتح نافذة الإضافة |
+| مهامي | شريط عادي فوق، والتبويبات أزرار عادية، والبحث والفلتر سطر لحالهم | ✅ نفس راس المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث، والتبويبات الستة بشريط زجاجي واحد مع عدد كل وحدة |
+| النوافذ اللي بتطلع من تحت | الشريط السفلي كان فوقها: بيغطّي آخرها وبياخد الضغطة («رسالة جديدة»، الفلتر) | ✅ الشريط بيتنحّى طول ما النافذة مفتوحة، وبيرجع لما تتسكّر |
+| صفحة المهمّة والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
 
 ## Per screen
 
@@ -260,6 +263,47 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
 - ⚠️ The site's onboarding has more than its door: a bar of the steps, an icon beside each title, the notice's points in a box, and «تسجيل الخروج»
   under the card (the app has no way out of the onboarding but finishing it). 🔧 Left for the onboarding's own step; this one gives it the door.
 
+## After — «اليوم» and «مهامي» (step 7a)
+
+Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`).
+
+![today, after: the greeting as the title, the mission card on the dusk scene with its glass panel, «مهمة جديدة» at the bottom end](review/after/today.png)
+![«مهمة جديدة» over the day: the sheet, and the bar stepped aside](review/after/today_new.png)
+![my tasks, after: the chat list's head and the six tabs in one glass strip](review/after/my_tasks.png)
+
+- The places of the bar share one head: the title at the start, on the same line and at the same edge — the chat list's «الدردشة», the
+  greeting of «اليوم», «مهامي» (measured on the pictures). No flat bar on top.
+- «المهمّة الجاية» is the site's Today strip (`src/components/today/today-hero.tsx`) on a phone (`lib/src/work/ui/today_hero.dart`). In «ليل»
+  and «نهار» — the two themes whose `.zk-hero-photo` the site draws (`ZkTheme.dusk`, generated and pinned to `globals.css`) — the card wears the
+  dusk scene (`public/brand/hero/workspace-dusk.svg`, cut to 1600×800 by `scripts/make-flutter-art.mjs`, credited) at its own 2:1 across its top:
+  the star on the horizon and the road to it. ONE glass panel covers the scene's last 56 points, 12 from the card's sides, so the road runs into
+  it. On it: the skewed ribbon «المهمّة الجاية» (the scrim colour on the gold, 4.5:1 by the gate), the title in the theme's title face, the
+  project and the day with «عاجلة» / «عالية» on a solid capsule, then «ابدأ المهمّة» (the task's page) and «خلّصتها». The card has the
+  site's corner of the theme (`ZkTheme.cardRadius`, generated from `radius-card`).
+- On the glass only the text and the quiet text are written, the two colours measured on glass. Everything coloured is solid: the danger and the
+  warning on `surface-2` (5.1:1 or more), «خلّصتها» on `surface-1` with the gold tick (3:1 or more), the accent button with its own text (6:1
+  or more). A test holds the buttons' words to the theme's font: a bare style would fall back to a font with no Arabic.
+- The flat themes (D1) get the same card, plain: no picture, no glass, as on the site.
+- With nothing due the card says the site's sentence; with only later work the day's heading also says «ما في شي مستحق اليوم», as the site's
+  group does.
+- «مهمة جديدة» is the round accent glass button of 56 at the bottom end (Kotlin's `RoundFab`, the chat list's «جديد»). The quick add moved
+  from the middle of the day into a sheet (the Kotlin app's dialog) that closes with the space the task landed in; a refusal stays in the sheet
+  with the text kept. With nowhere to add there is no button and the site's line stands where the form was.
+- «مهامي» has the chat list's head: the title, ONE glass pill with the filter (its count on its corner) and the search; the search opens as a
+  glass field in the title's place and its cross clears it; words kept from the last visit open it by themselves, so no row is hidden by words out
+  of sight. The six tabs are one glass strip with their counts, floating over the rows, which start under it and stop under the title.
+- Found on the way: the sheets of the four places («رسالة جديدة», the filter of «مهامي», «مهمة جديدة») opened UNDER the floating bar,
+  which covered their foot and caught their taps. The bar now steps aside while one is open (`PopupWatch`, `lib/src/shell/nav_shell.dart`):
+  not drawn, not touchable, its room kept so nothing behind moves.
+- ⚠️ The site's Islamic and neon themes draw their own pictures on the Today card (an ornament, a photograph); the app does not carry those
+  files, so in those themes the card is plain. 🔧 They can be cut into the app the way the dusk scene was, if the owner wants them.
+- ⚠️ The site's title of the mission is in Lalezar, which the app does not carry; the app uses the theme's title face. 🔧 One font file and
+  its credit, if the owner wants the site's letters exactly.
+- «خلّصتها» is read as «خلّصتها: <the task>», the site's spoken label, as a button of its own (the card around it is not a button).
+  ⚠️ On the site, «خلّصتها» also plays «تمّت المهمّة! — كمّل عالجاية» over the card for a moment before the next mission comes; the app says
+  it with a line at the bottom and the next mission comes at once. 🔧 The moment needs the card to hold the finished mission while it plays:
+  left for its own small step, with the site's two lines.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -271,4 +315,8 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
 5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
 6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass.
-7. The work screens, one pull request each, each with its before and after pictures.
+7. The work screens, one pull request each, each with its before and after pictures:
+   - 7a. ✅ «اليوم» and «مهامي»; the bar steps aside for a sheet.
+   - 7b. One task.
+   - 7c. The projects, a project and its board.
+   - 7d. The library, «المزيد», the account and the notifications.
