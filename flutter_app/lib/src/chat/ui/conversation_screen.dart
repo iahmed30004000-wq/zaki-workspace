@@ -21,12 +21,16 @@ import 'composer.dart';
 import 'forward_sheet.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
+import 'search_results.dart';
 
 /// One conversation (F1a): the newest messages at the bottom, older ones as you scroll up, sends that wait offline, reply / edit / delete. It opens at once from what
 /// the phone kept, catches up from the server, and marks what it shows as read.
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen({super.key, required this.id});
+  const ConversationScreen({super.key, required this.id, this.jumpTo});
   final String id;
+
+  /// A message to open the conversation at (a search result): the screen shows it as soon as the conversation is loaded.
+  final String? jumpTo;
 
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
@@ -51,10 +55,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
   List<ChatItem> _shown = const <ChatItem>[];
 
+  /// The message the screen was opened at, until it has been shown once.
+  String? _pendingJump;
+
+  /// The in-conversation search (F1c): the bar with the field, and what was typed.
+  bool _searching = false;
+  String _q = '';
+  final TextEditingController _searchField = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _registry.open.add(widget.id);
+    _pendingJump = widget.jumpTo;
     _scroll.addListener(_onScroll);
     // coming back to a conversation that was kept: the newest page again (the controller's first load covers a new one)
     Future<void>.microtask(() {
@@ -68,6 +81,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void dispose() {
     _registry.open.remove(widget.id);
     _flashTimer?.cancel();
+    _searchField.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -93,6 +107,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final items = buildItems(messages: state.window.messages, pending: pending, firstUnreadId: state.window.firstUnreadId, group: group);
     final reversed = items.reversed.toList(growable: false);
     _shown = reversed;
+    if (_pendingJump != null && state.window.loaded) {
+      final target = _pendingJump!;
+      _pendingJump = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_jumpTo(target));
+      });
+    }
     final me = header?.me;
     return PopScope(
       canPop: !_selecting,
@@ -101,7 +122,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       },
       child: Scaffold(
       backgroundColor: c.chatWallpaper,
-      appBar: _selecting ? _selectionBar(c) : AppBar(
+      appBar: _selecting ? _selectionBar(c) : _searching ? _searchBar(c) : AppBar(
         titleSpacing: 0,
         title: Row(children: <Widget>[
           ZkAvatar(name: title, url: header?.peerAvatarUrl ?? row?.avatarUrl, size: 38, emoji: header?.emoji ?? row?.emoji),
@@ -113,14 +134,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ]),
           ),
         ]),
+        actions: <Widget>[IconButton(key: const Key('conv-search'), tooltip: tr('chatc.search.open'), icon: const Icon(Icons.search), onPressed: () => setState(() => _searching = true))],
         leading: IconButton(key: const Key('conv-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: Column(children: <Widget>[
         if (!_selecting && header != null && header.pinnedMessages.isNotEmpty) PinBar(pins: header.pinnedMessages, index: _pinIndex, onTap: _pinTapped, onUnpinAll: me != null && me.canPost ? _unpinAll : null),
         if (header != null && me != null && me.oversight) Container(width: double.infinity, color: c.surface2, padding: const EdgeInsets.all(8), child: Text(tr('chatc.oversight_banner'), style: TextStyle(fontSize: 13, color: c.fgMuted))),
         if (state.failure != null && state.failure!.offline) Container(key: const Key('quiet-bar'), width: double.infinity, color: c.surface2, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(state.failure!.message, style: TextStyle(fontSize: 13, color: c.fgMuted))),
-        Expanded(child: _body(state, reversed, group)),
-        if (!_selecting) _bottom(header),
+        Expanded(child: _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group)),
+        if (!_selecting && !_searching) _bottom(header),
       ]),
       floatingActionButton: (_showToNewest || state.window.hasNewer) && !_selecting
           ? FloatingActionButton.small(key: const Key('to-newest'), tooltip: tr('chatc.to_newest'), onPressed: _toNewest, child: const Icon(Icons.keyboard_arrow_down))
@@ -158,7 +180,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           UnreadItem() => CenterPill(key: ValueKey<String>(item.key), text: trPlural('chatc.new_below', item.count), strong: true),
           MessageItem() => KeyedSubtree(
               key: _keyFor(item.message.id),
-              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onReplyTap: _jumpTo, onReact: _react, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
+              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
             ),
           PendingItem() => PendingBubble(
               key: ValueKey<String>(item.key),
@@ -309,6 +331,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             .saveGif(gif.id);
         if (mounted) _toast(tr(ok ? 'gifs.saved_done' : 'gifs.save_failed'));
     }
+  }
+
+  Future<void> _vote(Message m, List<String> ids) async {
+    final failure = await ref.read(conversationProvider(widget.id).notifier).vote(m, ids);
+    if (failure != null && mounted) _toast(failure.key != null && hasWord(failure.key!) ? tr(failure.key!) : tr('chatc.poll.vote_failed'));
+  }
+
+  Future<void> _tick(Message m, String itemId, bool done) async {
+    final failure = await ref.read(conversationProvider(widget.id).notifier).tick(m, itemId, done);
+    if (failure != null && mounted) _toast(tr('chatcl.failed'));
   }
 
   Future<void> _react(Message m, String emoji) async {
@@ -540,6 +572,55 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (left > 0) {
       _toast(tr('chatc.pinbar.unpin_all_failed'));
     }
+  }
+
+  // ── search inside the conversation ───────────────────────────────────────────────────────────────────────
+
+  PreferredSizeWidget _searchBar(ZkColors c) => AppBar(
+        leading: IconButton(key: const Key('conv-search-close'), tooltip: tr('chatc.search.close'), icon: const Icon(Icons.arrow_forward), onPressed: _closeSearch),
+        title: TextField(
+          key: const Key('conv-search-field'),
+          controller: _searchField,
+          autofocus: true,
+          decoration: InputDecoration(hintText: tr('chatc.search.placeholder'), border: InputBorder.none),
+          onChanged: (v) => setState(() => _q = v),
+        ),
+      );
+
+  void _closeSearch() => setState(() {
+        _searching = false;
+        _q = '';
+        _searchField.clear();
+      });
+
+  Widget _searchResults() {
+    final c = ref.zk;
+    final hits = ref.watch(conversationSearchProvider((id: widget.id, q: _q.trim())));
+    Widget note(String key, [Key? k]) => Center(child: Text(tr(key), key: k, style: TextStyle(color: c.fgMuted)));
+    return hits.when(
+      loading: () => note('chatls.searching'),
+      error: (_, _) => note('chatc.search.failed', const Key('conv-search-failed')),
+      data: (list) {
+        if (list == null) return note('chatc.search.failed', const Key('conv-search-failed'));
+        if (list.isEmpty) return note('chatc.search.none', const Key('conv-search-none'));
+        return ListView.separated(
+          key: const Key('conv-search-hits'),
+          itemCount: list.length,
+          separatorBuilder: (_, _) => Divider(height: 1, color: c.border),
+          itemBuilder: (context, i) => MessageHitTile(
+            key: Key('conv-hit-${list[i].id}'),
+            hit: list[i],
+            onTap: () {
+              final id = list[i].id;
+              _closeSearch();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) unawaited(_jumpTo(id));
+              });
+            },
+          ),
+        );
+      },
+    );
   }
 
   /// «إلى الأحدث»: a window opened on an old message (a jump) is replaced by the newest page first.

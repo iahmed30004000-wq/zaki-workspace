@@ -14,6 +14,7 @@ import '../mute.dart';
 import '../outbox.dart';
 import 'chat_row_tile.dart';
 import 'new_chat_sheet.dart';
+import 'search_results.dart';
 
 /// The tabs of the list in the order the site shows them: the built-in ones, then the person's own folders.
 List<ListTab> tabsOf(List<ChatFolder> folders, List<ChatRow> rows) => <ListTab>[
@@ -84,6 +85,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final tab = tabs.contains(_tab) ? _tab : ListTab.all;
     final rows = searchRows(ChatFilter.of(state.rows, tab), _query);
     final pendingOut = ref.watch(outboxProvider);
+    final searchQuery = _query.trim();
     return Scaffold(
       appBar: AppBar(
         title: _searching
@@ -124,17 +126,19 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     ? _Failed(failure: state.failure!, onRetry: () => ref.read(chatListProvider.notifier).refresh())
                     : RefreshIndicator(
                         onRefresh: () => ref.read(chatListProvider.notifier).refresh(),
-                        child: rows.isEmpty
-                            ? ListView(children: <Widget>[Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(emptyText(tab, _query.trim()), style: TextStyle(color: c.fgMuted))))])
-                            : ListView.builder(
-                                key: const Key('chat-rows'),
-                                itemCount: rows.length,
-                                itemExtent: RowMetrics.height + RowMetrics.divider,
-                                itemBuilder: (context, i) {
-                                  final row = rows[i];
-                                  return ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, state.personal));
-                                },
-                              ),
+                        child: searchQuery.length >= 2
+                            ? _searchBody(rows, searchQuery, state.personal)
+                            : rows.isEmpty
+                                ? ListView(children: <Widget>[Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(emptyText(tab, _query.trim()), style: TextStyle(color: c.fgMuted))))])
+                                : ListView.builder(
+                                    key: const Key('chat-rows'),
+                                    itemCount: rows.length,
+                                    itemExtent: RowMetrics.height + RowMetrics.divider,
+                                    itemBuilder: (context, i) {
+                                      final row = rows[i];
+                                      return ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, state.personal));
+                                    },
+                                  ),
                       ),
           ),
         ],
@@ -142,12 +146,41 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
+  /// The phone's own rows that match, then what the site found (chats, people, messages) under them. One scroll.
+  Widget _searchBody(List<ChatRow> rows, String q, bool personal) {
+    return ListView(key: const Key('chat-search-results'), children: <Widget>[
+      for (final row in rows) SizedBox(height: RowMetrics.height + RowMetrics.divider, child: ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, personal))),
+      ChatSearchSections(
+        query: q,
+        knownIds: <String>{for (final r in rows) r.id},
+        nothingAbove: rows.isEmpty,
+        emptyText: emptyText(_tab, q),
+        onChat: (h) => h.kind == 'SPACE' ? unawaited(context.push('/space/${h.id}')) : unawaited(context.push('/chat/${h.id}')),
+        onPerson: _openPerson,
+        onMessage: (m) => unawaited(context.push('/chat/${m.conversationId}?m=${m.id}')),
+      ),
+    ]);
+  }
+
+  Future<void> _openPerson(PersonHit p) async {
+    var id = p.dmId;
+    if (id == null) {
+      final r = await ref.read(chatRepositoryProvider).startDm(p.id);
+      if (!mounted) return;
+      if (r is Ok<String>) {
+        id = r.value;
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('chatls.person_failed'))));
+        return;
+      }
+    }
+    unawaited(context.push('/chat/$id'));
+  }
+
   void _open(ChatRow row) {
-    // a space is a forum: its topics are the chats; F1c draws it. Until then a space row opens its first topic when it has one.
+    // a space is a forum: its topics are the chats
     if (row.kind == 'SPACE') {
-      final chip = row.json['topicChips'];
-      final first = chip is List && chip.isNotEmpty && chip.first is Map ? (chip.first as Map)['id'] : null;
-      if (first is String) context.push('/chat/$first');
+      unawaited(context.push('/space/${row.id}'));
       return;
     }
     context.push('/chat/${row.id}');

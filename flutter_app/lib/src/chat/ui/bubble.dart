@@ -14,6 +14,7 @@ import '../emoji_data.dart';
 import 'emoji_panel.dart' show ZakiSticker;
 import 'attachments.dart';
 import 'avatar.dart';
+import 'cards.dart';
 
 /// The measurements of a bubble, from the Android client of `docs/telegram-parity/06-message-bubble.md` (dp = logical pixel). A test pins them by measuring.
 class BubbleMetrics {
@@ -65,7 +66,7 @@ class CenterPill extends ConsumerWidget {
 }
 
 class MessageBubble extends ConsumerWidget {
-  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onReplyTap, this.onReact, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
+  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
 
   final MessageItem item;
   final void Function(Message m) onLongPress;
@@ -73,6 +74,10 @@ class MessageBubble extends ConsumerWidget {
 
   /// A tap on a reaction chip: toggles my own reaction of that emoji.
   final void Function(Message m, String emoji)? onReact;
+
+  /// A vote on a poll and a tick on a checklist item (F1c).
+  final void Function(Message m, List<String> optionIds)? onVote;
+  final void Function(Message m, String itemId, bool done)? onTick;
 
   /// Selection mode (F1c): the whole row is a tap target that ticks the message.
   final bool selecting;
@@ -101,7 +106,7 @@ class MessageBubble extends ConsumerWidget {
         constraints: BoxConstraints(maxWidth: maxW, minWidth: 56),
         padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
         decoration: BoxDecoration(color: bg, borderRadius: bubbleRadius(mine: mine, firstInRun: item.firstInRun)),
-        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, onReact: selecting ? null : onReact, innerWidth: maxW - 22),
+        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, onReact: selecting ? null : onReact, onVote: selecting ? null : onVote, onTick: selecting ? null : onTick, innerWidth: maxW - 22),
       ),
     );
     final row = Padding(
@@ -140,7 +145,7 @@ class MessageBubble extends ConsumerWidget {
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap, this.onReact});
+  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap, this.onReact, this.onVote, this.onTick});
   final Message message;
 
   /// The room inside the bubble (its widest size less the padding): the mosaic of pictures takes it.
@@ -150,6 +155,8 @@ class _Content extends ConsumerWidget {
   final bool showAuthor;
   final void Function(String id)? onReplyTap;
   final void Function(Message m, String emoji)? onReact;
+  final void Function(Message m, List<String> optionIds)? onVote;
+  final void Function(Message m, String itemId, bool done)? onTick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -182,12 +189,21 @@ class _Content extends ConsumerWidget {
         if (showAuthor) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(m.authorName, style: TextStyle(fontSize: BubbleMetrics.senderName, fontWeight: FontWeight.w700, color: avatarColor(c, m.authorName)))),
         if (m.forwardedFrom != null) Text('${m.forwardedFrom}', style: TextStyle(fontSize: 13, color: c.accent, fontWeight: FontWeight.w600)),
         if (reply != null) _ReplyBlock(reply: reply, fg: fg, onTap: onReplyTap),
+        if (m.poll != null && !m.deleted) ...<Widget>[
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m.body ?? '', style: TextStyle(fontSize: BubbleMetrics.text, fontWeight: FontWeight.w700, color: fg))),
+          PollCard(message: m, fg: fg, onVote: (msg, ids) => onVote?.call(msg, ids)),
+          Align(alignment: AlignmentDirectional.centerEnd, child: meta),
+        ] else if (m.checklist != null && !m.deleted) ...<Widget>[
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m.body ?? '', style: TextStyle(fontSize: BubbleMetrics.text, fontWeight: FontWeight.w700, color: fg))),
+          ChecklistCard(message: m, fg: fg, onTick: (msg, id, done) => onTick?.call(msg, id, done)),
+          Align(alignment: AlignmentDirectional.centerEnd, child: meta),
+        ],
         if (hasFiles) MessageAttachments(message: m, width: innerWidth, fg: fg, overlay: pictureOnly ? meta : null),
         // the text ends with an invisible gap as wide as the time, and the time sits in that gap: one line costs one line, as in Telegram
         if (sticker != null) ...<Widget>[
           Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: ZakiSticker(key: Key('sticker-$sticker'), id: sticker, size: 128)),
           Align(alignment: AlignmentDirectional.centerEnd, child: meta),
-        ] else if (!pictureOnly)
+        ] else if (!pictureOnly && m.poll == null && m.checklist == null)
           Stack(
             children: <Widget>[
               Text.rich(

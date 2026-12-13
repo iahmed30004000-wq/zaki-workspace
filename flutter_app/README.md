@@ -76,6 +76,28 @@ flutter run --flavor next -t lib/main_next.dart --dart-define=BASE_URL=http://10
 
 Without `BASE_URL` the app talks to `https://workspace.zakiai.io`. A debug build may use `http://` for a local copy; a release build is https only.
 
+## What F1c is
+
+Menus, groups and finding things — all on routes the site already has (no new server route, no migration).
+
+- **A message's menu:** the site's six quick reactions (`tests/flutter-quick-reactions.test.ts` pins them to `CHAT_REACTIONS`) and «+» for the whole emoji picker, reply, copy, edit, pin / unpin, forward, select, delete, and «احفظ بالصور المتحركة» on a GIF. A reaction chip is a button: the chip is drawn at once, the site is told, and a refusal puts the old chips back (`reactionsToggled`, pure).
+- **Pins:** the pin mark on the bubble, the bar under the title (one pinned message at a time, a tap shows it and moves to the next, «i من n»), «إلغاء تثبيت الكل» asks first.
+- **Jumping:** a reply's quote, the pin bar, a search hit and `?m=` all go to a message. The window is reopened around it when the phone does not hold it (`messages?around=`, the same `hasNewer` window F1a already knows), the message flashes, and «إلى الأحدث» comes back to the newest page.
+- **Forward:** the site's forward sheet — my saved chat (made on first use through the dm door), recents first, search, up to ten places, hide the author's name, a comment; a place that refuses is counted («تحوّلت لـ 1 من 2»). The sheet needs the company's `chatMultiSelect` switch; with it off the site answers 404 and the sheet says so with a retry.
+- **Selection:** «حدّد» turns the bar into a counter with forward, copy (oldest first, «name، time») and delete (only what is mine unless the person moderates; asks first and says how many); the system back button leaves it first.
+- **The list's own menu:** pin, mark read / unread, mute (the site's five lengths, `tests/flutter-mute-presets.test.ts`), archive — drawn at once, put back when the site refuses (the pin limit is said in the site's words).
+- **New chat / new group:** the people of the chat directory with a search; one tap opens a private chat, «مجموعة جديدة» takes a name (2+ letters) and one or more people.
+- **A space** is a forum: its row opens its topics (`/space/:id`).
+- **Search:** the phone filters its own rows at once and, from two letters, asks the site (chats, people, messages in ONE request, after a short wait so typing does not send a request per letter); a message hit opens the conversation at that message. Inside a conversation the search bar lists the hits and a tap shows the message.
+- **Polls and checklists in a bubble:** vote (single / multiple / withdraw), tick items; what the person may do is the site's answer, drawn as it comes.
+
+### Not in F1c (and why)
+
+- Making a poll, a checklist, a topic or a group's settings from the phone, group members and pin order — F6 («باقي الأقسام»), each needs its own screen.
+- In-conversation search filters («من:» and the date jump) — the plain word search is built.
+- «مساعد» and «بوت فاذر» entries of the directory — F6.
+- Nothing here was tried on a real phone: «مش مفحوص على جوال حقيقي».
+
 ## Layout
 
 ```

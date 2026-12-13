@@ -366,6 +366,30 @@ class ConversationController extends Notifier<ConvState> {
     return null;
   }
 
+  /// My vote on a poll (the options I chose; none withdraws it): the message is redrawn with the site's answer.
+  Future<ApiFailure?> vote(Message m, List<String> optionIds) async {
+    final r = await ref.read(chatRepositoryProvider).votePoll(m.id, optionIds);
+    if (!ref.mounted) return null;
+    if (r is Err<Message>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    put((r as Ok<Message>).value);
+    return null;
+  }
+
+  /// Tick or untick one item of a checklist.
+  Future<ApiFailure?> tick(Message m, String itemId, bool done) async {
+    final r = await ref.read(chatRepositoryProvider).tickItem(m.id, itemId, done);
+    if (!ref.mounted) return null;
+    if (r is Err<Message>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    put((r as Ok<Message>).value);
+    return null;
+  }
+
   /// Pin or unpin: the message and the bar on top follow the site's answer.
   Future<ApiFailure?> togglePin(Message m) async {
     final r = await ref.read(chatRepositoryProvider).togglePin(m.id);
@@ -531,3 +555,49 @@ class UploadProgress extends Notifier<Map<String, double>> {
 }
 
 final uploadProgressProvider = NotifierProvider<UploadProgress, Map<String, double>>(UploadProgress.new);
+
+/// The topics of one space, asked again each time its screen opens. A failure is the answer `null`: the screen says it could not load.
+final spaceTopicsProvider = FutureProvider.autoDispose.family<SpaceTopics?, String>((ref, spaceId) async {
+  final r = await ref.watch(chatRepositoryProvider).spaceTopics(spaceId);
+  if (r is Err<SpaceTopics>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<SpaceTopics>).value;
+});
+
+/// A short wait while the person is still typing: true when it ended, false when a newer word dropped this one first (its timer is cancelled with it, nothing is left pending).
+Future<bool> _typedPause(Ref ref) {
+  final done = Completer<bool>();
+  final timer = Timer(const Duration(milliseconds: 300), () {
+    if (!done.isCompleted) done.complete(true);
+  });
+  ref.onDispose(() {
+    timer.cancel();
+    if (!done.isCompleted) done.complete(false);
+  });
+  return done.future;
+}
+
+/// What the list's search found for [q] on the SITE (the phone's own rows are filtered on the phone at once). Null: the search failed.
+final chatSearchProvider = FutureProvider.autoDispose.family<ChatSearchResult?, String>((ref, q) async {
+  // a short wait: the person is still typing, a new word drops this one before it is sent
+  if (!await _typedPause(ref)) return null;
+  final r = await ref.watch(chatRepositoryProvider).searchChats(q);
+  if (r is Err<ChatSearchResult>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<ChatSearchResult>).value;
+});
+
+/// The messages of one conversation that carry [q] (the in-conversation search); null: it failed.
+final conversationSearchProvider = FutureProvider.autoDispose.family<List<MessageHit>?, ({String id, String q})>((ref, key) async {
+  if (!await _typedPause(ref)) return null;
+  final r = await ref.watch(chatRepositoryProvider).searchConversation(key.id, key.q);
+  if (r is Err<List<MessageHit>>) {
+    reportIfSignedOut(ref, r.failure);
+    return null;
+  }
+  return (r as Ok<List<MessageHit>>).value;
+});

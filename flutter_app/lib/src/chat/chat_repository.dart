@@ -44,6 +44,14 @@ class ChatRepository {
     };
   }
 
+  /// My vote on a poll: the options I chose (none withdraws it). The answer is the whole message as I see it now.
+  Future<ApiResult<Message>> votePoll(String messageId, List<String> optionIds) async =>
+      _map(await api.sendJson('PUT', '/api/chat/messages/$messageId/poll/vote', body: <String, Object?>{'optionIds': optionIds}), Message.new);
+
+  /// Tick or untick one item of a checklist. The answer is the whole message as I see it now.
+  Future<ApiResult<Message>> tickItem(String messageId, String itemId, bool done) async =>
+      _map(await api.sendJson('PUT', '/api/chat/messages/$messageId/checklist/items/$itemId', body: <String, Object?>{'done': done}), Message.new);
+
   /// Toggle my reaction (one emoji, twelve different at most per message). The answer says whether it is mine now.
   Future<ApiResult<bool>> react(String messageId, String emoji) async {
     final r = await api.sendJson('POST', '/api/chat/messages/$messageId/react', body: <String, Object?>{'emoji': emoji});
@@ -57,6 +65,16 @@ class ChatRepository {
   }
 
   Future<ApiResult<void>> unpinAll(String conversationId) async => _void(await api.sendJson('DELETE', '/api/chat/conversations/$conversationId/pins'));
+
+  /// The chat list's search: chats, people and messages in ONE request (the site decides what the person may find).
+  Future<ApiResult<ChatSearchResult>> searchChats(String q) async => _map(await api.getJson('/api/search', query: <String, String>{'scope': 'chat', 'q': q}), ChatSearchResult.new);
+
+  /// The messages of ONE conversation that carry the words, newest first.
+  Future<ApiResult<List<MessageHit>>> searchConversation(String conversationId, String q) async =>
+      _map(await api.getJson('/api/chat/conversations/$conversationId/search', query: <String, String>{'q': q}), (json) => listOfMaps(json, 'hits').map(MessageHit.new).toList(growable: false));
+
+  /// The topics of one space (the forum view).
+  Future<ApiResult<SpaceTopics>> spaceTopics(String spaceId) async => _map(await api.getJson('/api/chat/spaces/$spaceId/topics'), SpaceTopics.new);
 
   /// The colleagues a chat can be started with (the viewer left out, a guest is refused by the site).
   Future<ApiResult<List<DirectoryPerson>>> directory() async => _map(await api.getJson('/api/chat/directory'), (json) => listOfMaps(json, 'people').map(DirectoryPerson.new).toList(growable: false));

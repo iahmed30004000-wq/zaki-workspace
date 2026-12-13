@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/chat/merge.dart';
 import 'package:zaki_workspace/src/chat/ui/forward_sheet.dart';
 import 'package:zaki_workspace/src/chat/ui/message_sheet.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -54,6 +55,7 @@ String? chip(WidgetTester tester, String emoji) {
 }
 
 void main() {
+  cardTests();
   group('reactions', () {
     test('toggling: a new emoji is added with me in it, mine again takes it away, somebody else\'s counts me in', () {
       final base = <Reaction>[const Reaction(<String, dynamic>{'emoji': '👍', 'count': 2, 'mine': false}), const Reaction(<String, dynamic>{'emoji': '❤️', 'count': 1, 'mine': true})];
@@ -414,6 +416,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('composer-field')), findsOneWidget, reason: 'still in the conversation');
       expect(find.byKey(const Key('sel-close')), findsNothing);
+    });
+  });
+}
+
+Map<String, dynamic> pollMsg({bool multiple = false, bool closed = false, bool canVote = true, bool resultsHidden = false, List<String> mine = const <String>[]}) => msg('poll1', body: 'وين نتغدى؟', extra: <String, dynamic>{
+      'kind': 'POLL',
+      'poll': <String, dynamic>{
+        'id': 'p1',
+        'multiple': multiple,
+        'anonymous': false,
+        'closed': closed,
+        'voters': mine.isEmpty ? 0 : 1,
+        'canVote': canVote,
+        if (resultsHidden) 'resultsHidden': true,
+        'options': <Object>[
+          <String, dynamic>{'id': 'o1', 'text': 'مطعم', 'count': 0, 'percent': 0, 'mine': mine.contains('o1')},
+          <String, dynamic>{'id': 'o2', 'text': 'بيت', 'count': 0, 'percent': 0, 'mine': mine.contains('o2')},
+        ],
+      },
+    });
+
+void cardTests() {
+  group('polls and checklists in a bubble', () {
+    testWidgets('a poll: the question and its options; a tap votes and the bubble shows the site\'s answer; the same tap again withdraws', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[pollMsg()]);
+      expect(find.text('وين نتغدى؟'), findsOneWidget);
+      expect(find.text(tr('chatc.poll.kind.single')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('poll-option-o1')));
+      await tester.pumpAndSettle();
+      expect(s.server.told['PUT /api/chat/messages/poll1/poll/vote'], <String, Object?>{'optionIds': <String>['o1']});
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.byKey(const Key('poll-withdraw')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('poll-withdraw')));
+      await tester.pumpAndSettle();
+      expect(s.server.told['PUT /api/chat/messages/poll1/poll/vote'], <String, Object?>{'optionIds': <String>[]});
+      expect(find.byKey(const Key('poll-withdraw')), findsNothing);
+    });
+
+    testWidgets('a multiple-choice poll adds and removes options one by one', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[pollMsg(multiple: true, mine: <String>['o1'])]);
+      await tester.tap(find.byKey(const Key('poll-option-o2')));
+      await tester.pumpAndSettle();
+      expect(s.server.told['PUT /api/chat/messages/poll1/poll/vote'], <String, Object?>{'optionIds': <String>['o1', 'o2']});
+      await tester.tap(find.byKey(const Key('poll-option-o1')));
+      await tester.pumpAndSettle();
+      expect(s.server.told['PUT /api/chat/messages/poll1/poll/vote'], <String, Object?>{'optionIds': <String>['o2']});
+    });
+
+    testWidgets('a closed poll, and a person who may not vote, send nothing; a refusal is told in the site\'s words', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[pollMsg(closed: true)]);
+      expect(find.text(tr('chatc.poll.closed')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('poll-option-o1')));
+      await tester.pumpAndSettle();
+      expect(s.api.calls.where((c) => c.contains('/poll/vote')), isEmpty);
+    });
+
+    testWidgets('a vote the site refuses says so', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[pollMsg()], setUp: (s) => s.voteRefusal = failureOf(400, '{"error":"validation_failed","message":"chat.e.poll_closed"}'));
+      await tester.tap(find.byKey(const Key('poll-option-o1')));
+      await tester.pumpAndSettle();
+      expect(s.api.calls, contains('PUT /api/chat/messages/poll1/poll/vote'));
+      expect(find.text(tr('chat.e.poll_closed')), findsOneWidget);
+    });
+
+    testWidgets('a checklist: the items with their ticks and «1 من 3»; a tap ticks and the progress follows the site\'s answer', (tester) async {
+      final list = msg('cl1', body: 'مشتريات', extra: <String, dynamic>{
+        'kind': 'CHECKLIST',
+        'checklist': <String, dynamic>{
+          'id': 'c1',
+          'canTick': true,
+          'done': 1,
+          'total': 3,
+          'items': <Object>[
+            <String, dynamic>{'id': 'i1', 'text': 'خبز', 'done': true},
+            <String, dynamic>{'id': 'i2', 'text': 'حليب', 'done': false},
+            <String, dynamic>{'id': 'i3', 'text': 'جبنة', 'done': false},
+          ],
+        },
+      });
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[list]);
+      expect(find.text(tr('chatcl.progress', {'done': 1, 'total': 3})), findsOneWidget);
+      await tester.tap(find.byKey(const Key('check-item-i2')));
+      await tester.pumpAndSettle();
+      expect(s.server.told['PUT /api/chat/messages/cl1/checklist/items/i2'], <String, Object?>{'done': true});
+      expect(find.text(tr('chatcl.progress', {'done': 2, 'total': 3})), findsOneWidget);
     });
   });
 }

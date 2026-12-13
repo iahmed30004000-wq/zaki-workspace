@@ -91,6 +91,12 @@ class FakeChatServer {
 
   /// A refusal of `PUT .../me` (the tenth pin).
   ApiFailure? meRefusal;
+  /// The answer of `GET /api/search?scope=chat` (null: it fails) and of the in-conversation search, by conversation.
+  Map<String, dynamic>? searchAnswer;
+  final Map<String, List<Map<String, dynamic>>> conversationHits = <String, List<Map<String, dynamic>>>{};
+  /// `GET /api/chat/spaces/{id}/topics` by space (missing: 404).
+  final Map<String, Map<String, dynamic>> spaceTopics = <String, Map<String, dynamic>>{};
+  ApiFailure? voteRefusal;
   bool reactRefused = false;
   bool pinRefused = false;
 
@@ -280,6 +286,44 @@ class FakeChatServer {
       }
       _syncPins(p[4]);
       return const Ok(<String, dynamic>{});
+    }
+    if (method == 'GET' && p.length == 6 && p[3] == 'spaces' && p[5] == 'topics') {
+      final t = spaceTopics[p[4]];
+      return t == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}')) : Ok(t);
+    }
+    if (method == 'PUT' && p.length == 7 && p[3] == 'messages' && p[5] == 'poll' && p[6] == 'vote') {
+      if (voteRefusal != null) return Err<Map<String, dynamic>>(voteRefusal!);
+      final m = _find(p[4]);
+      if (m == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
+      final chosen = ((body as Map<String, Object?>)['optionIds'] as List).cast<String>();
+      final poll = <String, dynamic>{...(m['poll'] as Map<String, dynamic>)};
+      final options = <Map<String, dynamic>>[for (final o in (poll['options'] as List).cast<Map<String, dynamic>>()) <String, dynamic>{...o, 'mine': chosen.contains(o['id'])}];
+      final total = options.where((o) => o['mine'] == true).length;
+      poll['options'] = <Map<String, dynamic>>[for (final o in options) <String, dynamic>{...o, 'count': o['mine'] == true ? 1 : 0, 'percent': total == 0 ? 0 : (o['mine'] == true ? 100 : 0)}];
+      poll['voters'] = total == 0 ? 0 : 1;
+      final next = <String, dynamic>{...m, 'poll': poll};
+      _replace(p[4], next);
+      return Ok(next);
+    }
+    if (method == 'PUT' && p.length == 8 && p[3] == 'messages' && p[5] == 'checklist' && p[6] == 'items') {
+      final m = _find(p[4]);
+      if (m == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
+      final done = (body as Map<String, Object?>)['done'] as bool;
+      final list = <String, dynamic>{...(m['checklist'] as Map<String, dynamic>)};
+      list['items'] = <Map<String, dynamic>>[for (final i in (list['items'] as List).cast<Map<String, dynamic>>()) i['id'] == p[7] ? <String, dynamic>{...i, 'done': done} : i];
+      list['done'] = (list['items'] as List).where((i) => (i as Map)['done'] == true).length;
+      final next = <String, dynamic>{...m, 'checklist': list};
+      _replace(p[4], next);
+      return Ok(next);
+    }
+    if (method == 'GET' && path == '/api/search') {
+      told['GET /api/search'] = query;
+      return searchAnswer == null ? Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}')) : Ok(searchAnswer!);
+    }
+    if (method == 'GET' && p.length == 6 && p[3] == 'conversations' && p[5] == 'search') {
+      told['GET search ${p[4]}'] = query;
+      final hits = conversationHits[p[4]];
+      return hits == null ? Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}')) : Ok(<String, dynamic>{'hits': hits});
     }
     if (method == 'GET' && path == '/api/chat/forward-targets') return forwardTargets == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}')) : Ok(forwardTargets!);
     if (method == 'POST' && path == '/api/chat/messages/forward') {
