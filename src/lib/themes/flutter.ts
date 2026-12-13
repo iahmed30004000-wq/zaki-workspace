@@ -26,7 +26,9 @@ export function parseCardShadow(css: string): FlutterShadow[] {
   return css.split(/,(?![^(]*\))/).map((part) => {
     const m = layer.exec(part.trim());
     if (!m) throw new Error(`shadow-card: a layer the phone cannot draw: "${part.trim()}"`);
-    const [r, g, b] = [m[5], m[6], m[7]].map((v) => Number(v));
+    const r = Number(m[5]);
+    const g = Number(m[6]);
+    const b = Number(m[7]);
     const alpha = Math.round(Math.min(1, Math.max(0, Number(m[8]))) * 255);
     const hex = (n: number) => n.toString(16).padStart(2, "0").toUpperCase();
     return { color: `0x${hex(alpha)}${hex(r)}${hex(g)}${hex(b)}`, dx: Number(m[1]), dy: Number(m[2]), blur: Number(m[3]), spread: Number(m[4] ?? 0) };
