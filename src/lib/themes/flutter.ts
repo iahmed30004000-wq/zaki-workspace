@@ -38,6 +38,19 @@ export function parseCardShadow(css: string): FlutterShadow[] {
 
 const dartDouble = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
+/**
+ * The themes whose Today strip wears the project's dusk scene behind «المهمّة الجاية» (`public/brand/hero/workspace-dusk.svg`, the `.zk-hero-photo`
+ * rule of src/app/globals.css). tests/flutter-generated.test.ts reads that rule and fails when the two lists differ.
+ */
+export const DUSK_THEMES: readonly string[] = ["night", "day"];
+
+/** The theme's `radius-card` (a rem of 16 px) in logical pixels: the corner of a card. Only `<n>rem` and `<n>px` are read; anything else throws. Pure. */
+export function cardRadiusPx(css: string): number {
+  const m = /^(\d*\.?\d+)(rem|px)$/.exec(css.trim());
+  if (!m) throw new Error(`radius-card: a value the phone cannot read: "${css}"`);
+  return m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]);
+}
+
 /** The door's field of stars of a theme (`PATTERN` of decor.ts: «ليل» and «نهار» wear it), as Dart; `null` for a theme that wears none. */
 export function flutterStars(key: string): string {
   const p = (PATTERN as Record<string, { ink: number; tile: number } | undefined>)[key];
@@ -68,7 +81,9 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
         (l) => `      ZkShadow(color: Color(${l.color}), dx: ${dartDouble(l.dx)}, dy: ${dartDouble(l.dy)}, blur: ${dartDouble(l.blur)}, spread: ${dartDouble(l.spread)}),`,
       ),
       "    ],",
+      `    cardRadius: ${dartDouble(cardRadiusPx(PALETTES[key].style["radius-card"]))},`,
       `    stars: ${flutterStars(key)},`,
+      `    dusk: ${DUSK_THEMES.includes(key)},`,
       "  ),",
     ].join("\n");
   }).join("\n");
@@ -107,7 +122,8 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "}",
     "",
     "/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, its colours, the light its glass catches",
-    "/// (`fx-glass-edge`, `fx-glass-glow`), its card shadow and the stars of its door (none for a theme that wears none).",
+    "/// (`fx-glass-edge`, `fx-glass-glow`), its card shadow and corner (`radius-card`), the stars of its door (none for a theme that wears none) and",
+    "/// whether its «المهمّة الجاية» wears the project's dusk scene (`dusk`).",
     "class ZkTheme {",
     "  const ZkTheme({",
     "    required this.key,",
@@ -119,7 +135,9 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "    required this.glassEdge,",
     "    required this.glassGlow,",
     "    required this.cardShadow,",
+    "    required this.cardRadius,",
     "    required this.stars,",
+    "    required this.dusk,",
     "  });",
     "",
     "  final String key;",
@@ -131,7 +149,9 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "  final Color glassEdge;",
     "  final Color glassGlow;",
     "  final List<ZkShadow> cardShadow;",
+    "  final double cardRadius;",
     "  final ZkStars? stars;",
+    "  final bool dusk;",
     "}",
     "",
     `const String defaultThemeKey = ${dartString(DEFAULT_THEME)};`,
