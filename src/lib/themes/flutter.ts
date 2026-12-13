@@ -7,6 +7,7 @@
  */
 import { COLOR_TOKENS, FX_COLORS, PALETTES, type ColorToken } from "./palettes";
 import { THEME_KEYS, THEMES, DEFAULT_THEME, themeLabelKey, themeMoodKey } from "./registry";
+import { PATTERN } from "./decor";
 import { argb, kotlinName } from "./android";
 import { dartString } from "../i18n/flutter";
 
@@ -37,6 +38,12 @@ export function parseCardShadow(css: string): FlutterShadow[] {
 
 const dartDouble = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
+/** The door's field of stars of a theme (`PATTERN` of decor.ts: «ليل» and «نهار» wear it), as Dart; `null` for a theme that wears none. */
+export function flutterStars(key: string): string {
+  const p = (PATTERN as Record<string, { ink: number; tile: number } | undefined>)[key];
+  return p ? `ZkStars(ink: ${dartDouble(p.ink)}, tile: ${dartDouble(p.tile)})` : "null";
+}
+
 /** The Dart source. `labels` are the Arabic names and moods by dictionary key. */
 export function renderFlutterPalettes(labels: Record<string, string>): string {
   const fields = COLOR_TOKENS.map((t: ColorToken) => `  final Color ${kotlinName(t)};`).join("\n");
@@ -61,6 +68,7 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
         (l) => `      ZkShadow(color: Color(${l.color}), dx: ${dartDouble(l.dx)}, dy: ${dartDouble(l.dy)}, blur: ${dartDouble(l.blur)}, spread: ${dartDouble(l.spread)}),`,
       ),
       "    ],",
+      `    stars: ${flutterStars(key)},`,
       "  ),",
     ].join("\n");
   }).join("\n");
@@ -89,8 +97,17 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "  final double spread;",
     "}",
     "",
+    "/// The field of eight-pointed stars a theme wears at the door (the site's `PATTERN`, decor.ts): drawn in `accent-2` at [ink], on a square tile of",
+    "/// [tile] logical pixels, a star in its middle and a quarter star in each corner.",
+    "class ZkStars {",
+    "  const ZkStars({required this.ink, required this.tile});",
+    "",
+    "  final double ink;",
+    "  final double tile;",
+    "}",
+    "",
     "/// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, its colours, the light its glass catches",
-    "/// (`fx-glass-edge`, `fx-glass-glow`) and its card shadow.",
+    "/// (`fx-glass-edge`, `fx-glass-glow`), its card shadow and the stars of its door (none for a theme that wears none).",
     "class ZkTheme {",
     "  const ZkTheme({",
     "    required this.key,",
@@ -102,6 +119,7 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "    required this.glassEdge,",
     "    required this.glassGlow,",
     "    required this.cardShadow,",
+    "    required this.stars,",
     "  });",
     "",
     "  final String key;",
@@ -113,6 +131,7 @@ export function renderFlutterPalettes(labels: Record<string, string>): string {
     "  final Color glassEdge;",
     "  final Color glassGlow;",
     "  final List<ZkShadow> cardShadow;",
+    "  final ZkStars? stars;",
     "}",
     "",
     `const String defaultThemeKey = ${dartString(DEFAULT_THEME)};`,

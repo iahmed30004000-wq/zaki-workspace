@@ -90,8 +90,17 @@ class ZkShadow {
   final double spread;
 }
 
+/// The field of eight-pointed stars a theme wears at the door (the site's `PATTERN`, decor.ts): drawn in `accent-2` at [ink], on a square tile of
+/// [tile] logical pixels, a star in its middle and a quarter star in each corner.
+class ZkStars {
+  const ZkStars({required this.ink, required this.tile});
+
+  final double ink;
+  final double tile;
+}
+
 /// One theme of the site: its key (the same as `User.theme`), its Arabic name and mood, light or dark, its colours, the light its glass catches
-/// (`fx-glass-edge`, `fx-glass-glow`) and its card shadow.
+/// (`fx-glass-edge`, `fx-glass-glow`), its card shadow and the stars of its door (none for a theme that wears none).
 class ZkTheme {
   const ZkTheme({
     required this.key,
@@ -103,6 +112,7 @@ class ZkTheme {
     required this.glassEdge,
     required this.glassGlow,
     required this.cardShadow,
+    required this.stars,
   });
 
   final String key;
@@ -114,6 +124,7 @@ class ZkTheme {
   final Color glassEdge;
   final Color glassGlow;
   final List<ZkShadow> cardShadow;
+  final ZkStars? stars;
 }
 
 const String defaultThemeKey = 'night';
@@ -169,6 +180,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x85000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x4D000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
     ],
+    stars: ZkStars(ink: 0.08, tile: 56.0),
   ),
   ZkTheme(
     key: 'day',
@@ -219,6 +231,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x0F0C3252), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x140C3252), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
     ],
+    stars: ZkStars(ink: 0.035, tile: 56.0),
   ),
   ZkTheme(
     key: 'islamic-epic',
@@ -269,6 +282,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x85000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x4D000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
     ],
+    stars: null,
   ),
   ZkTheme(
     key: 'neon-coast',
@@ -319,6 +333,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0xA8000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x70000000), dx: 0.0, dy: 1.0, blur: 3.0, spread: 0.0),
     ],
+    stars: null,
   ),
   ZkTheme(
     key: 'sky',
@@ -369,6 +384,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x0F0F1B2A), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x140F1B2A), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
     ],
+    stars: null,
   ),
   ZkTheme(
     key: 'blue-night',
@@ -419,6 +435,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x80000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x59000000), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
     ],
+    stars: null,
   ),
   ZkTheme(
     key: 'tg-night',
@@ -469,6 +486,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x80000000), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x59000000), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
     ],
+    stars: null,
   ),
   ZkTheme(
     key: 'tg-day',
@@ -519,6 +537,7 @@ const List<ZkTheme> zkThemes = <ZkTheme>[
       ZkShadow(color: Color(0x0F0F1B2A), dx: 0.0, dy: 1.0, blur: 2.0, spread: 0.0),
       ZkShadow(color: Color(0x140F1B2A), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0),
     ],
+    stars: null,
   ),
 ];
 
