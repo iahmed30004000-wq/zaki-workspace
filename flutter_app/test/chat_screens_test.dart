@@ -6,11 +6,13 @@ import 'package:zaki_workspace/src/chat/chat_models.dart';
 import 'package:zaki_workspace/src/chat/ui/bubble.dart';
 import 'package:zaki_workspace/src/chat/ui/chat_row_tile.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
-import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
+import 'support/scroll.dart';
 
 class Screen {
   Screen(this.api, this.server, this.r);
@@ -49,7 +51,7 @@ void main() {
   group('the chat list', () {
     testWidgets('opens the app: the person\'s chats, pins first, then the newest', (tester) async {
       await start(tester);
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
+      expect(find.byKey(const Key('chat-list-title')), findsOneWidget);
       final titles = tester.widgetList<Text>(find.descendant(of: find.byType(ChatRowTile), matching: find.byType(Text))).map((t) => t.data).whereType<String>().toList();
       expect(titles.indexOf('إعلانات'), lessThan(titles.indexOf('سارة')), reason: 'my pin is first');
       expect(titles.indexOf('سارة'), lessThan(titles.indexOf('فريق المبيعات')));
@@ -122,6 +124,87 @@ void main() {
       await tester.tap(find.byKey(const Key('row-pin')));
       await tester.pumpAndSettle();
       expect(s.api.calls, contains('PUT /api/chat/conversations/dm1/me'));
+    });
+
+    testWidgets('the head floats in glass over the chats, no flat bar: the title, one glass pill of buttons, the folders in a glass strip; the first chat starts under it', (tester) async {
+      await start(tester);
+      expect(find.byType(AppBar), findsNothing, reason: 'no flat Material bar over the chats');
+      expect(find.byType(ChoiceChip), findsNothing, reason: 'the folders are glass tabs, not Material chips');
+      final strip = find.byKey(const Key('chat-tabs'));
+      expect(find.descendant(of: strip, matching: find.byType(Glass)), findsOneWidget);
+      for (final k in <String>['chat-search-toggle', 'open-me']) {
+        expect(find.ancestor(of: find.byKey(Key(k)), matching: find.byType(GlassPill)), findsOneWidget, reason: k);
+      }
+      // the chats run under the head (it floats), the first one starts below it
+      expect(tester.getRect(find.byKey(const Key('chat-rows'))).top, 0);
+      expect(tester.getRect(find.byKey(const ValueKey<String>('t1'))).top, greaterThanOrEqualTo(tester.getRect(strip).bottom));
+      // RTL: the title at the right, the buttons at the left
+      expect(tester.getRect(find.byKey(const Key('chat-list-title'))).center.dx, greaterThan(tester.getRect(find.byKey(const Key('open-me'))).center.dx));
+    });
+
+    testWidgets('the chosen folder is a solid capsule of the accent at 15% with the accent on it (Kotlin\'s PillStrip), never the gold; the others are quiet', (tester) async {
+      await start(tester);
+      final c = themeOf(defaultThemeKey).colors;
+      final chosen = selectionOn(c, c.surface1);
+      Text label(String k) => tester.widget<Text>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(Text)).first);
+      Color? fill(String k) => (tester.widget<Ink>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(Ink))).decoration as ShapeDecoration?)?.color;
+      expect(label('tab-all').style!.color, c.accent);
+      expect(fill('tab-all'), chosen.fill);
+      expect(label('tab-unread').style!.color, c.fgMuted);
+      expect(fill('tab-unread'), isNull);
+      expect(tester.getSemantics(find.byKey(const Key('tab-all'))), isSemantics(isButton: true, isSelected: true));
+      expect(tester.getSemantics(find.byKey(const Key('tab-unread'))), isSemantics(isButton: true, isSelected: false));
+      await tester.tap(find.byKey(const Key('tab-unread')));
+      await tester.pumpAndSettle();
+      expect(label('tab-unread').style!.color, c.accent);
+      expect(fill('tab-unread'), chosen.fill);
+      expect(label('tab-all').style!.color, c.fgMuted);
+    });
+
+    testWidgets('«جديد» is a round accent button of 56 at the bottom end — the left in Arabic — 16 clear of the floating bar', (tester) async {
+      await start(tester);
+      final fab = find.byKey(const Key('new-chat'));
+      expect(tester.widget<GlassButton>(fab).tone, GlassTone.accent);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      final r = tester.getRect(fab);
+      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      expect(r.size, const Size(56, 56));
+      expect(r.left, closeTo(16, 0.5), reason: 'the end of a right-to-left screen is its left');
+      expect(r.bottom, closeTo(bar.top - 16, 0.5), reason: 'above the floating bar, 16 clear of it');
+    });
+
+    testWidgets('the last chat can scroll above the bar and the «جديد» button, never stay under them', (tester) async {
+      await start(tester, setUp: (s) => s.rows = <Map<String, dynamic>>[for (var i = 0; i < 20; i++) row('c$i', title: 'محادثة $i', at: '2026-12-${(30 - i).toString().padLeft(2, '0')}T08:00:00.000Z')]);
+      await scrollToEnd(tester, find.byKey(const Key('chat-rows')));
+      final last = tester.getRect(find.byKey(const ValueKey<String>('c19')));
+      expect(last.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const Key('new-chat'))).top + 0.5));
+      expect(last.bottom, lessThan(tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass))).top));
+    });
+
+    testWidgets('the magnifier turns the title into a glass search field; its cross closes it, clears it and brings the title back', (tester) async {
+      await start(tester);
+      await tester.tap(find.byKey(const Key('chat-search-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-search-pill')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('chat-search-pill')), matching: find.byKey(const Key('chat-search'))), findsOneWidget);
+      expect(find.byKey(const Key('chat-list-title')), findsNothing, reason: 'the field takes the title\'s place');
+      await tester.enterText(find.byKey(const Key('chat-search')), 'مبيعات');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('dm1')), findsNothing);
+      expect(tester.getRect(find.byKey(const ValueKey<String>('g1'))).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const Key('chat-tabs'))).bottom), reason: 'what was found starts under the head too');
+      await tester.tap(find.byKey(const Key('chat-search-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-search-pill')), findsNothing);
+      expect(find.byKey(const Key('chat-list-title')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('dm1')), findsOneWidget, reason: 'closing the search clears it');
+    });
+
+    testWidgets('a note (offline, a filter on) floats in the head on its own solid surface; the list starts under it', (tester) async {
+      await start(tester, setUp: (s) => s.offline = true);
+      final note = tester.getRect(find.byKey(const Key('quiet-bar')));
+      expect(note.top, greaterThanOrEqualTo(tester.getRect(find.byKey(const Key('chat-tabs'))).bottom));
+      expect(tester.getRect(find.text(tr('chatui.empty.all'))).top, greaterThanOrEqualTo(note.bottom));
+      expect(find.ancestor(of: find.byKey(const Key('quiet-bar')), matching: find.byType(Glass)), findsNothing, reason: 'its words were measured on a solid surface');
     });
   });
 
@@ -390,7 +473,7 @@ void main() {
       expect(find.text(tr('appshell.net.not_found')), findsOneWidget);
       await tester.tap(find.byKey(const Key('conv-back')));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text(tr('chath.title'))), findsOneWidget);
+      expect(find.byKey(const Key('chat-list-title')), findsOneWidget);
     });
 
     testWidgets('a failed send shows the site\'s reason with retry, edit and delete; retry sends it', (tester) async {

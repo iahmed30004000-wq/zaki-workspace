@@ -23,10 +23,10 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها — ✅ انصلح |
 | المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو صاروا بمكانهم. ⚠️ شاشة المكالمة لسا مش مبنية، فالزر بيقول هيك. 🔧 شاشة المكالمة جاي بخطوة لحالها على أبواب السيرفر الموجودة، بدون باب جديد |
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
-| قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | شريط زجاجي واحد للمجلدات، واللون المختار لون الثيم |
-| الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم، والمختار بلون الثيم |
+| قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
+| الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
 | الدخول | مكتوب «Zaki Team» بحروف لاتينية، وما في شعار ولا زينة | اسم «زاكي» بخطه، والزينة المسموحة على باب الدخول |
-| المهام والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | نفس نظام الزجاج والألوان، شاشة شاشة |
+| المهام والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
 
 ## Per screen
 
@@ -138,7 +138,7 @@ The same three screens after step 2, from the same golden tests. Left «ليل»
   (`lastSeenText`, a port of `src/lib/last-seen.ts`; no line when the answer carries no `peerLastSeenAt`, as `dmSubtitle` does), then video,
   call and search in one pill. The call buttons follow the Kotlin rule (`ConversationHeader.callable`).
 - ⚠️ The call screen is not built in this app (F5), so the call buttons say so, with the fix, instead of starting a call nobody could hear.
-  🔧 Step 3 builds it on the existing doors (`POST /api/calls`, `/api/calls/[id]/token|joined|leave|decline|end`) with the LiveKit package;
+  🔧 Step 4 builds it on the existing doors (`POST /api/calls`, `/api/calls/[id]/token|joined|leave|decline|end`) with the LiveKit package;
   it needs no new server door and no migration.
 - ONE jump button, glass, at the end of the messages above the composer (`to-newest`); the mic beside the composer pill is always there.
 - The composer is one glass pill (☺ start, field, 📎 end) with the round accent mic: hold to record, slide away to cancel (the button turns
@@ -147,12 +147,39 @@ The same three screens after step 2, from the same golden tests. Left «ليل»
 - A quoted reply on a bubble that is the accent takes the bubble's text colour (`replyInk`, ≥ 3:1 in all eight themes).
 - Every back button in the app draws `arrow_back_rounded`, «→» in RTL (`expectBackArrow` checks the sections, the task and the space).
 
+## After — the chat list and the bar (step 3)
+
+The chat list, «اليوم», «مهامي» and «المزيد» after step 3, from the same golden tests. Left «ليل», right «تيليجرام نهاري».
+
+![chat list, after](review/after/chat_list.png)
+![today, after: the floating bar](review/after/today.png)
+![my tasks, after: the chosen chip is the accent, not the gold](review/after/my_tasks.png)
+![more, after: the list ends above the bar](review/after/more.png)
+
+- The chat list's head floats in glass over the rows (`chat_list_screen.dart`): the title at the start, ONE glass pill at the end with the filter
+  (its count on its corner), the search and «المزيد»; the magnifier turns the title into a glass search field whose cross closes and clears it.
+  Under it the folders in ONE glass strip (`GlassTabStrip`, Kotlin's `PillStrip`) that scrolls sideways when they do not fit; a folder's count is a
+  small pill beside its name. The rows run under the head and start below it, and so does the pull to refresh.
+- The new-chat button is Kotlin's 56 round accent button at the bottom end (the left in Arabic), 16 above the floating bar; the last row can always
+  scroll above both.
+- The bar at the bottom (`GlassTabBar`, Kotlin's `FloatingTabBar`): one glass pill 12 from the sides and 8 above the system's bar, at most 448 wide;
+  places 48 high, the icon over the name; a count on the icon's top end corner, «9+» past nine; a press shrinks a place to 0.95 (nothing moves under
+  reduced motion). The places scroll behind it: «اليوم», «مهامي» and «المزيد» end above it.
+- The chosen tab, folder or place is a SOLID capsule: the accent at 15% on surface-1 with the accent on it (`selectionOn`).
+  ⚠️ Laid on glass, the accent over its 15% did not keep 4.5:1 against whatever may pass behind in any of the eight themes.
+  🔧 The capsule is solid, so its words keep 4.8:1 or more, in the accent, in all eight themes (`glass_test.dart`).
+- The gold is gone from selection everywhere: the Material scheme's `secondaryContainer` (chosen chips, segmented buttons, tonal buttons such as the
+  lists' filter) is the same accent capsule on the page. ⚠️ The site's tonal button is the accent at 8%; here it is 15%, the selection's.
+  🔧 One constant (`GlassSpec.selection`) if the owner wants them apart.
+- The notes under the folders (offline, the outbox, a filter on) keep their own solid surface: their red words and their button were measured on it.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
    wandering times.
 2. ✅ The conversation: the glass header (back «→», picture, name, last seen, video and call), the composer pill with the mic always there,
    ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper; every back arrow «→».
-3. The calls: the call screen on the existing doors (`POST /api/calls` and the rest) with the LiveKit package (F5). No new server door.
-4. The chat list and the bar at the bottom in glass; the selection colour back to the accent.
+3. ✅ The chat list and the bar at the bottom in glass; the selection colour back to the accent everywhere. Brought before the calls: the owner
+   asked for the look first, and the calls need two real phones to measure.
+4. The calls: the call screen on the existing doors (`POST /api/calls` and the rest) with the LiveKit package (F5). No new server door.
 5. Sign-in, then the work screens, one pull request each, each with its before and after pictures.

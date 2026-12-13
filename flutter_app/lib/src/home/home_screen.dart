@@ -22,7 +22,8 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('appshell.home_title'))),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        // the floating bar of the shell stands at the bottom (MediaQuery holds it): the list ends above it
+        padding: EdgeInsets.only(top: 8, bottom: 8 + MediaQuery.paddingOf(context).bottom),
         children: <Widget>[
           if (config.isNext)
             Container(

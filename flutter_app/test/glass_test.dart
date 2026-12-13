@@ -54,6 +54,25 @@ void main() {
     });
   });
 
+  group('a chosen tab is a solid capsule of the accent at 15% on surface-1, never the gold, and its words keep 4.5:1', () {
+    double l(Color x) => luminanceOf(x.r, x.g, x.b);
+    for (final t in zkThemes) {
+      test('${t.key}: the capsule on surface-1 (a glass strip, the bar) and on the page (a Material chip)', () {
+        for (final under in <Color>[t.colors.surface1, t.colors.surface]) {
+          final on = selectionOn(t.colors, under);
+          expect(on.fill, Color.alphaBlend(t.colors.accent.withValues(alpha: GlassSpec.selection), under));
+          expect(on.fill.a, 1, reason: 'solid: its contrast does not depend on what passes behind');
+          expect(contrastOf(l(on.ink), l(on.fill)), greaterThanOrEqualTo(GlassSpec.minContrast));
+          expect(on.ink, contrastOf(l(t.colors.accent), l(on.fill)) >= GlassSpec.minContrast ? t.colors.accent : t.colors.fg, reason: 'the accent wherever it keeps 4.5:1');
+        }
+      });
+    }
+
+    test('on surface-1 every theme keeps the accent on the chosen tab: the Kotlin look, not a grey fallback', () {
+      expect(<String>[for (final t in zkThemes) if (selectionOn(t.colors, t.colors.surface1).ink != t.colors.accent) t.key], isEmpty);
+    });
+  });
+
   group('the glass is the theme\'s', () {
     test('its colours are the theme\'s tokens: surface-1 tinted, the edge and glow of fx-glass, the hairline of border, the card shadow', () {
       for (final t in zkThemes) {
@@ -143,6 +162,13 @@ void main() {
       await tester.tap(find.byType(GlassButton));
       expect(taps, 1);
       handle.dispose();
+    });
+
+    testWidgets('a count can be capped lower: the bar says «9+», as Kotlin\'s CountPill; a button «99+»', (tester) async {
+      await tester.pumpWidget(host(const Row(mainAxisSize: MainAxisSize.min, children: <Widget>[CountBadge(count: 12, cap: 9), CountBadge(count: 9, cap: 9), CountBadge(count: 120)])));
+      expect(find.text('9+'), findsOneWidget);
+      expect(find.text('9'), findsOneWidget);
+      expect(find.text('99+'), findsOneWidget);
     });
 
     testWidgets('a disabled button is quiet: muted icon, no tap', (tester) async {

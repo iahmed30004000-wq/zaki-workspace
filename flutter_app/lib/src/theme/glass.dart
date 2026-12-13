@@ -54,6 +54,9 @@ abstract final class GlassSpec {
 
   /// The round buttons of the bars (the site's and the Kotlin app's 44).
   static const double button = 44;
+
+  /// The chosen tab, folder or place (Kotlin's `PillTab` and `FloatingTabBar`, D1's one accent): the accent at this alpha under it.
+  static const double selection = 0.15;
 }
 
 /// The colours of the glass of one theme. Pure: everything comes from the theme.
@@ -128,6 +131,16 @@ double worstGlassContrast(ZkTheme t, Color text, {double? alpha, GlassContent co
   final hi = glassLuminanceOver(t, a, 1);
   if (lt >= lo && lt <= hi) return 1;
   return math.min(contrastOf(lt, lo), contrastOf(lt, hi));
+}
+
+/// A chosen thing (a tab, a folder, a place of the bar, a Material chip): the accent at [GlassSpec.selection] over the solid `under`, and on it the
+/// accent — as Kotlin's `PillTab` draws it — where it keeps 4.5:1, else the text colour. The fill is SOLID: laid on glass, the accent over its own 15%
+/// does not keep 4.5:1 against whatever may pass behind in any of the eight themes, so a chosen tab of a glass strip is a solid capsule on surface-1,
+/// the glass's own tint (4.8:1 or more there, the accent in every theme). Pure.
+({Color fill, Color ink}) selectionOn(ZkColors c, Color under) {
+  final fill = Color.alphaBlend(c.accent.withValues(alpha: GlassSpec.selection), under);
+  double l(Color x) => luminanceOf(x.r, x.g, x.b);
+  return (fill: fill, ink: contrastOf(l(c.accent), l(fill)) >= GlassSpec.minContrast ? c.accent : c.fg);
 }
 
 /// The clearest tint of `t` for what a piece carries: with words, its text (`fg`) and its quiet text (`fg-muted`) keep `GlassSpec.minContrast` over
@@ -338,10 +351,13 @@ class _GlassButtonState extends ConsumerState<GlassButton> {
 
 /// A count: 20 high, at least 20 wide, the accent with its own text; «99+» past 99 (the Kotlin app's `CountPill`).
 class CountBadge extends ConsumerWidget {
-  const CountBadge({super.key, required this.count, this.muted = false});
+  const CountBadge({super.key, required this.count, this.muted = false, this.cap = 99});
 
   final int count;
   final bool muted;
+
+  /// Past this the badge says «cap+» (the tab bar's is 9, as Kotlin's).
+  final int cap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -352,7 +368,7 @@ class CountBadge extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(color: muted ? c.surface2 : c.accent, borderRadius: BorderRadius.circular(10)),
-      child: Text(count > 99 ? '99+' : '$count', style: TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w600, color: muted ? c.fgMuted : c.accentFg)),
+      child: Text(count > cap ? '$cap+' : '$count', style: TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w600, color: muted ? c.fgMuted : c.accentFg)),
     );
   }
 }
