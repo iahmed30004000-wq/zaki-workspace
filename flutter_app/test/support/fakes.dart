@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/crash/crash_reporter.dart';
 import 'package:zaki_workspace/src/crash/crash_store.dart';
@@ -15,6 +16,8 @@ import 'package:zaki_workspace/src/net/models.dart';
 import 'package:zaki_workspace/src/net/workspace_api.dart';
 import 'package:zaki_workspace/src/providers.dart';
 import 'package:zaki_workspace/src/store/kv_store.dart';
+
+import 'platform_fakes.dart';
 
 /// A stand-in for the site: every call is recorded, every answer is set by the test.
 class FakeApi implements WorkspaceApi {
@@ -90,8 +93,36 @@ class FakeApi implements WorkspaceApi {
     return handler(method, path, query ?? const <String, String>{}, body);
   }
 
+  /// Every upload the fake received: the path, the text fields, and the file's path on the "phone".
+  final List<({String path, String filePath, String fileName, Map<String, String> fields})> uploads = <({String path, String filePath, String fileName, Map<String, String> fields})>[];
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> uploadFile(String path, {required String filePath, required String fileName, Map<String, String> fields = const <String, String>{}, void Function(double progress)? onProgress}) async {
+    calls.add('UPLOAD $path');
+    uploads.add((path: path, filePath: filePath, fileName: fileName, fields: fields));
+    final handler = server;
+    if (handler == null) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
+    onProgress?.call(0.5);
+    final r = await handler('UPLOAD', path, fields, <String, Object?>{'filePath': filePath, 'fileName': fileName});
+    if (r is Ok) onProgress?.call(1);
+    return r;
+  }
+
   @override
   Future<Uint8List?> getBytes(String path) async => bytes[path];
+
+  /// How many downloads were asked, by path.
+  final Map<String, int> downloads = <String, int>{};
+
+  @override
+  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
+    downloads[path] = (downloads[path] ?? 0) + 1;
+    final data = bytes[path];
+    if (data == null) return false;
+    File(savePath).writeAsBytesSync(data); // sync: a test's fake clock cannot wait for real disk IO
+    onProgress?.call(1);
+    return true;
+  }
 
   @override
   Future<bool> hasSession() async => signedIn;
@@ -138,7 +169,18 @@ class Rig {
     required this.store,
     required this.dir,
     required this.overrides,
+    required this.picker,
+    required this.recorder,
+    required this.playback,
+    required this.opener,
+    required this.media,
   });
+
+  final FakePicker picker;
+  final FakeRecorder recorder;
+  final FakePlayback playback;
+  final FakeOpener opener;
+  final Directory media;
 
   final FakeApi api;
   final FakeAuthenticator auth;
@@ -149,11 +191,16 @@ class Rig {
 }
 
 /// Everything a screen needs, with stand-ins. [flavor] picks `next` (the banner) or `prod`.
-Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod}) {
+Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod, FakePicker? picker, FakeRecorder? recorder, FakePlayback? playback, FakeOpener? opener}) {
   final fake = api ?? FakeApi();
   final authenticator = auth ?? FakeAuthenticator();
   final lockStore = lock ?? MemoryLockStore();
   final dir = Directory.systemTemp.createTempSync('zk-crash-');
+  final media = tempMediaDir();
+  final pick = picker ?? FakePicker();
+  final recorderNow = recorder ?? FakeRecorder();
+  final play = playback ?? FakePlayback();
+  final open = opener ?? FakeOpener();
   final store = CrashStore(dir);
   return Rig(
     api: fake,
@@ -161,12 +208,22 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
     lock: lockStore,
     store: store,
     dir: dir,
+    picker: pick,
+    recorder: recorderNow,
+    playback: play,
+    opener: open,
+    media: media,
     overrides: <Override>[
       appConfigProvider.overrideWithValue(AppConfig.forFlavor(flavor)),
       workspaceApiProvider.overrideWithValue(fake),
       crashStoreProvider.overrideWithValue(store),
       appInfoProvider.overrideWithValue(const AppInfo(version: '5.0.0', versionCode: 100, device: 'test', osVersion: 'test')),
       kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
+      mediaDirProvider.overrideWithValue(media),
+      mediaPickerProvider.overrideWithValue(pick),
+      voiceRecorderProvider.overrideWithValue(recorderNow),
+      audioPlaybackProvider.overrideWithValue(play),
+      fileOpenerProvider.overrideWithValue(open),
       lockStoreProvider.overrideWithValue(lockStore),
       authenticatorProvider.overrideWithValue(authenticator),
     ],

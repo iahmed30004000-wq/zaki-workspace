@@ -27,5 +27,6 @@
   "outbox.status.failed.one": "رسالة وحدة تعذّر إرسالها",
   "outbox.status.failed.two": "رسالتين تعذّر إرسالهم",
   "outbox.status.failed.few": "{n} رسائل تعذّر إرسالها",
-  "outbox.status.failed.many": "{n} رسالة تعذّر إرسالها"
+  "outbox.status.failed.many": "{n} رسالة تعذّر إرسالها",
+  "outbox.reason.file_gone": "الملف ما عاد موجود على التلفون، اختاره من جديد"
 }

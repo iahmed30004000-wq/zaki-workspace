@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
+import '../../net/api_result.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
+import '../local_file.dart';
 import '../items.dart';
 import '../outbox.dart';
 import 'avatar.dart';
@@ -151,6 +153,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     return Composer(
       onSend: _send,
+      onVoice: (voice) => _send('', <LocalFile>[voice]),
+      onGif: _sendGif,
       onTyping: () => unawaited(ref.read(chatRepositoryProvider).typing(widget.id)),
       context: _editing != null
           ? ComposerContext.edit(text: _editing!.body ?? '')
@@ -172,14 +176,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (failure != null) _toast(tr('chatc.join_failed'));
   }
 
-  void _send(String text) {
+  void _send(String text, [List<LocalFile> files = const <LocalFile>[]]) {
     final editing = _editing;
     if (editing != null) {
       setState(() => _editing = null);
       unawaited(_saveEdit(editing, text));
       return;
     }
-    final ok = ref.read(outboxProvider.notifier).send(widget.id, text, replyToId: _replyTo?.id);
+    final ok = ref.read(outboxProvider.notifier).send(widget.id, text, replyToId: _replyTo?.id, files: files);
     if (!ok) {
       _toast(tr('outbox.full'));
       return;
@@ -187,6 +191,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     setState(() => _replyTo = null);
     // the new message is at the bottom: the person sees it
     if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+  }
+
+  /// A GIF of mine goes in one tap and needs the network at once (the server finds the file): when it fails the person is told, nothing waits in the outbox.
+  Future<void> _sendGif(Gif g) async {
+    final r = await ref.read(chatRepositoryProvider).sendGif(widget.id, savedId: g.savedId, attachmentId: g.attachmentId, replyToId: _replyTo?.id, clientId: newClientId());
+    if (!mounted) return;
+    if (r is Ok<Message>) {
+      ref.read(conversationProvider(widget.id).notifier).put(r.value);
+      setState(() => _replyTo = null);
+      if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+    } else {
+      _toast(tr('gifs.send_failed'));
+    }
   }
 
   Future<void> _saveEdit(Message m, String text) async {

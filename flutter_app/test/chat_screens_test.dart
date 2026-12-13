@@ -172,10 +172,12 @@ void main() {
 
     testWidgets('the send button waits for words', (tester) async {
       await openDm(tester);
-      expect(tester.widget<IconButton>(find.byKey(const Key('composer-send'))).onPressed, isNull);
+      // with nothing written the button is the microphone, not a send button
+      expect(find.byKey(const Key('composer-send')), findsNothing);
+      expect(find.byKey(const Key('composer-mic')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('composer-field')), '   ');
       await tester.pump();
-      expect(tester.widget<IconButton>(find.byKey(const Key('composer-send'))).onPressed, isNull);
+      expect(find.byKey(const Key('composer-send')), findsNothing, reason: 'spaces are not words');
       await tester.enterText(find.byKey(const Key('composer-field')), 'x');
       await tester.pump();
       expect(tester.widget<IconButton>(find.byKey(const Key('composer-send'))).onPressed, isNotNull);

@@ -28,5 +28,11 @@
   "applock.unavailable": "جهازك ما فيه بصمة ولا قفل شاشة، فما بقدر أشغّل القفل.",
   "applock.switch": "قفل التطبيق",
   "applock.switch_hint": "بيفتح بالبصمة أو بقفل الشاشة، بعد التشغيل من جديد وبعد خمس دقايق برّا التطبيق. القفل على جهازك بس، والموقع ما بيعرف عنه شي.",
-  "appshell.chat.reply_to": "رد على {name}"
+  "appshell.chat.reply_to": "رد على {name}",
+  "appshell.chat.attach.camera": "صوّر",
+  "appshell.chat.attach.video": "صوّر فيديو",
+  "appshell.chat.emoji_button": "رموز وصور متحركة",
+  "appshell.chat.mic.denied": "التطبيق ما معه إذن المايكروفون. افتح إعدادات التلفون وسمح له.",
+  "appshell.chat.file_open_failed": "ما قدرنا نفتح الملف. يمكن ما في تطبيق بيفتح هالنوع.",
+  "appshell.chat.voice_failed": "ما قدرنا نشغّل الرسالة الصوتية"
 }

@@ -55,6 +55,21 @@ class FakeChatServer {
   final List<Map<String, dynamic>> stored = <Map<String, dynamic>>[];
   final List<String> readMarks = <String>[];
   int syncCursor = 100;
+  Map<String, dynamic>? gifsAnswer;
+  ApiFailure? gifSendRefusal;
+  final List<Map<String, Object?>> gifSends = <Map<String, Object?>>[];
+
+  /// Uploads the server holds, by id (an upload nobody claimed yet).
+  final Map<String, Map<String, dynamic>> uploadsHeld = <String, Map<String, dynamic>>{};
+  int uploadCount = 0;
+
+  /// Cut the connection during the next N uploads (they never reach the server).
+  int failUploads = 0;
+  ApiFailure? uploadRefusal;
+
+  /// The ids that count as expired when a message claims them (the server's one-day rule).
+  final Set<String> expiredUploads = <String>{};
+  final List<Map<String, Object?>> sendBodies = <Map<String, Object?>>[];
   Map<String, dynamic>? nextSync;
   int _n = 0;
 
@@ -70,6 +85,39 @@ class FakeChatServer {
       final answer = nextSync ?? <String, dynamic>{'cursor': '$syncCursor', 'messages': <Object>[], 'reads': <Object>[], 'delivered': <Object>[], 'rows': <Object>[], 'removed': <Object>[]};
       nextSync = null;
       return Ok(answer);
+    }
+    if (method == 'GET' && path == '/api/chat/gifs') return gifsAnswer == null ? Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}')) : Ok(gifsAnswer!);
+    if (method == 'POST' && path == '/api/chat/gifs/send') {
+      final b = body as Map<String, Object?>;
+      if (gifSendRefusal != null) return Err<Map<String, dynamic>>(gifSendRefusal!);
+      gifSends.add(b);
+      _n++;
+      final m = msg('srv$_n', body: '', mine: true, clientId: b['clientId'] as String?, status: 'sent', at: '2026-12-10T12:${(10 + _n).toString().padLeft(2, '0')}:00.000Z', extra: <String, dynamic>{
+        'attachments': <Object>[<String, dynamic>{'id': 'gifatt$_n', 'kind': 'IMAGE', 'name': 'x.gif', 'mime': 'image/gif', 'size': 10, 'width': 100, 'height': 100, 'url': '/api/chat/attachments/gifatt$_n'}],
+      });
+      (messages[b['conversationId'] as String] ??= <Map<String, dynamic>>[]).add(m);
+      return Ok(m);
+    }
+    if (method == 'UPLOAD' && path == '/api/chat/uploads') {
+      if (failUploads > 0) {
+        failUploads--;
+        return Err<Map<String, dynamic>>(offlineFailure('appshell.net.slow'));
+      }
+      if (uploadRefusal != null) return Err<Map<String, dynamic>>(uploadRefusal!);
+      final b = body as Map<String, Object?>;
+      uploadCount++;
+      final kind = query['kind'] ?? 'FILE';
+      final held = <String, dynamic>{
+        'id': 'up$uploadCount',
+        'kind': kind == 'VOICE' ? 'AUDIO' : (kind == 'VIDEO_NOTE' ? 'VIDEO' : kind),
+        'name': b['fileName'],
+        'mime': kind == 'IMAGE' ? 'image/jpeg' : 'application/octet-stream',
+        'size': 10,
+        'url': '/api/chat/attachments/up$uploadCount',
+        if (query['durationMs'] != null) 'durationMs': int.parse(query['durationMs']!),
+      };
+      uploadsHeld[held['id'] as String] = held;
+      return Ok(<String, dynamic>{...held, 'sent': query});
     }
     if (p.length >= 6 && p[3] == 'conversations') {
       final id = p[4];
@@ -99,11 +147,16 @@ class FakeChatServer {
         final refusal = sendRefusal[id];
         if (refusal != null) return Err<Map<String, dynamic>>(refusal);
         final b = body as Map<String, Object?>;
+        sendBodies.add(b);
+        final ids = <String>[for (final e in (b['attachmentIds'] as List?) ?? const <Object>[]) e as String];
+        for (final up in ids) {
+          if (expiredUploads.contains(up) || !uploadsHeld.containsKey(up)) return Err<Map<String, dynamic>>(failureOf(400, '{"error":"validation_failed","message":"chat.f.expired"}'));
+        }
         final cid = b['clientId'] as String?;
         var m = stored.where((s) => s['clientId'] == cid).firstOrNull;
         if (m == null) {
           _n++;
-          m = msg('srv$_n', body: (b['body'] as String?) ?? '', mine: true, clientId: cid, status: 'sent', at: '2026-12-10T11:${(10 + _n).toString().padLeft(2, '0')}:00.000Z', extra: <String, dynamic>{if (b['replyToId'] != null) 'replyTo': <String, dynamic>{'id': b['replyToId'], 'authorName': 'سارة', 'preview': 'x'}});
+          m = msg('srv$_n', body: (b['body'] as String?) ?? '', mine: true, clientId: cid, status: 'sent', at: '2026-12-10T11:${(10 + _n).toString().padLeft(2, '0')}:00.000Z', extra: <String, dynamic>{if (ids.isNotEmpty) 'attachments': <Object>[for (final up in ids) uploadsHeld[up]!], if (b['voice'] == true) 'kind': 'VOICE', if (b['replyToId'] != null) 'replyTo': <String, dynamic>{'id': b['replyToId'], 'authorName': 'سارة', 'preview': 'x'}});
           stored.add(m);
           (messages[id] ??= <Map<String, dynamic>>[]).add(m);
         }

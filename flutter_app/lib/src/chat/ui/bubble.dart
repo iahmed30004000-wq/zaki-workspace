@@ -6,7 +6,13 @@ import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
+import '../chat_state.dart' show uploadProgressProvider;
 import '../items.dart';
+import '../outbox.dart';
+import '../album_layout.dart';
+import '../emoji_data.dart';
+import 'emoji_panel.dart' show ZakiSticker;
+import 'attachments.dart';
 import 'avatar.dart';
 
 /// The measurements of a bubble, from the Android client of `docs/telegram-parity/06-message-bubble.md` (dp = logical pixel). A test pins them by measuring.
@@ -84,7 +90,7 @@ class MessageBubble extends ConsumerWidget {
         constraints: BoxConstraints(maxWidth: maxW, minWidth: 56),
         padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
         decoration: BoxDecoration(color: bg, borderRadius: bubbleRadius(mine: mine, firstInRun: item.firstInRun)),
-        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap),
+        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, innerWidth: maxW - 22),
       ),
     );
     return Padding(
@@ -107,8 +113,11 @@ class MessageBubble extends ConsumerWidget {
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, this.onReplyTap});
+  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap});
   final Message message;
+
+  /// The room inside the bubble (its widest size less the padding): the mosaic of pictures takes it.
+  final double innerWidth;
   final Color fg;
   final bool mine;
   final bool showAuthor;
@@ -121,7 +130,22 @@ class _Content extends ConsumerWidget {
     final reply = m.replyTo;
     final timeStyle = TextStyle(fontSize: BubbleMetrics.time, color: fg.withValues(alpha: 0.65));
     final text = m.deleted ? tr('chatc.deleted') : (m.body ?? '');
-    final bodyStyle = TextStyle(fontSize: BubbleMetrics.text, color: fg, height: 1.3125, fontStyle: m.deleted ? FontStyle.italic : FontStyle.normal);
+    // one to three emoji and nothing else are drawn large; one of Zaki's stickers alone is its picture
+    final sticker = m.deleted ? null : wholeZakiId(m.body);
+    final bigCount = m.deleted || sticker != null ? null : emojiOnlyCount(m.body);
+    final bodyStyle = TextStyle(fontSize: bigCount == null ? BubbleMetrics.text : (bigCount == 1 ? 52.0 : (bigCount == 2 ? 44.0 : 36.0)), color: fg, height: bigCount == null ? 1.3125 : 1.15, fontStyle: m.deleted ? FontStyle.italic : FontStyle.normal);
+    final hasFiles = m.attachments.isNotEmpty && !m.deleted;
+    // a message of pictures and no words: the time sits on the corner of the mosaic, like Telegram, instead of a line of its own
+    final pictureOnly = hasFiles && (m.body ?? '').trim().isEmpty && m.attachments.every((a) => isAlbumMedia(kind: a.kind, mime: a.mime, url: a.url) && !a.round);
+    final meta = Container(
+      padding: pictureOnly ? const EdgeInsets.symmetric(horizontal: 6, vertical: 1) : EdgeInsets.zero,
+      decoration: pictureOnly ? BoxDecoration(color: c.scrim.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(10)) : null,
+      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        if (m.edited && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Text(tr('chatc.edited'), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle)),
+        Text(fmtTime12(m.createdAt), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle),
+        if (mine && m.status != null) Padding(padding: const EdgeInsetsDirectional.only(start: 3), child: _StatusIcon(status: m.status!, fg: pictureOnly ? c.onPhoto : fg)),
+      ]),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -129,28 +153,23 @@ class _Content extends ConsumerWidget {
         if (showAuthor) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(m.authorName, style: TextStyle(fontSize: BubbleMetrics.senderName, fontWeight: FontWeight.w700, color: avatarColor(c, m.authorName)))),
         if (m.forwardedFrom != null) Text('${m.forwardedFrom}', style: TextStyle(fontSize: 13, color: c.accent, fontWeight: FontWeight.w600)),
         if (reply != null) _ReplyBlock(reply: reply, fg: fg, onTap: onReplyTap),
-        if (m.attachments.isNotEmpty && !m.deleted)
-          for (final a in m.attachments) Padding(padding: const EdgeInsets.only(bottom: 2), child: _AttachmentLine(attachment: a, fg: fg)),
+        if (hasFiles) MessageAttachments(message: m, width: innerWidth, fg: fg, overlay: pictureOnly ? meta : null),
         // the text ends with an invisible gap as wide as the time, and the time sits in that gap: one line costs one line, as in Telegram
-        Stack(
-          children: <Widget>[
-            Text.rich(
-              TextSpan(children: <InlineSpan>[
-                TextSpan(text: text, style: bodyStyle),
-                WidgetSpan(child: SizedBox(width: _metaWidth(m, mine), height: 14)),
-              ]),
-            ),
-            PositionedDirectional(
-              end: 0,
-              bottom: 0,
-              child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                if (m.edited && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Text(tr('chatc.edited'), style: timeStyle)),
-                Text(fmtTime12(m.createdAt), style: timeStyle),
-                if (mine && m.status != null) Padding(padding: const EdgeInsetsDirectional.only(start: 3), child: _StatusIcon(status: m.status!, fg: fg)),
-              ]),
-            ),
-          ],
-        ),
+        if (sticker != null) ...<Widget>[
+          Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: ZakiSticker(key: Key('sticker-$sticker'), id: sticker, size: 128)),
+          Align(alignment: AlignmentDirectional.centerEnd, child: meta),
+        ] else if (!pictureOnly)
+          Stack(
+            children: <Widget>[
+              Text.rich(
+                TextSpan(children: <InlineSpan>[
+                  TextSpan(text: text, style: bodyStyle),
+                  WidgetSpan(child: SizedBox(width: _metaWidth(m, mine), height: 14)),
+                ]),
+              ),
+              PositionedDirectional(end: 0, bottom: 0, child: meta),
+            ],
+          ),
         if (m.reactions.isNotEmpty && !m.deleted) Padding(padding: const EdgeInsets.only(top: 4), child: Wrap(spacing: 4, runSpacing: 4, children: <Widget>[for (final r in m.reactions) _ReactionChip(reaction: r, fg: fg)])),
       ],
     );
@@ -194,20 +213,6 @@ class _ReplyBlock extends ConsumerWidget {
   }
 }
 
-/// An attachment as a line (F1b draws pictures, files and voice): its name and size. A placeholder that already tells the truth about what is there.
-class _AttachmentLine extends StatelessWidget {
-  const _AttachmentLine({required this.attachment, required this.fg});
-  final Attachment attachment;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-        Icon(Icons.attach_file, size: 18, color: fg),
-        const SizedBox(width: 4),
-        Flexible(child: Text(attachment.name.isEmpty ? tr('chatui.row.attachment') : attachment.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, color: fg))),
-      ]);
-}
-
 class _ReactionChip extends StatelessWidget {
   const _ReactionChip({required this.reaction, required this.fg});
   final Reaction reaction;
@@ -247,10 +252,11 @@ class PendingBubble extends ConsumerWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
               decoration: BoxDecoration(color: c.bubbleOut, borderRadius: bubbleRadius(mine: true, firstInRun: item.firstInRun)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: <Widget>[
-                Text(o.body.isEmpty ? tr('outbox.attachments_only') : o.body, style: TextStyle(fontSize: BubbleMetrics.text, color: c.bubbleOutFg, height: 1.3125)),
+                if (o.files.isNotEmpty) _PendingFiles(item: o, fg: c.bubbleOutFg),
+                if (o.body.isNotEmpty || o.files.isEmpty) Text(o.body.isEmpty ? tr('outbox.attachments_only') : o.body, style: TextStyle(fontSize: BubbleMetrics.text, color: c.bubbleOutFg, height: 1.3125)),
                 const SizedBox(height: 2),
                 if (!o.failed)
-                  Text(tr('outbox.pending'), style: TextStyle(fontSize: BubbleMetrics.time, color: c.bubbleOutFg.withValues(alpha: 0.65)))
+                  Text(o.files.isNotEmpty ? tr('chat.f.uploading') : tr('outbox.pending'), style: TextStyle(fontSize: BubbleMetrics.time, color: c.bubbleOutFg.withValues(alpha: 0.65)))
                 else ...<Widget>[
                   Text('${tr('outbox.failed')}: ${tr(o.reason ?? 'outbox.reason.other')}', style: TextStyle(fontSize: 13, color: c.danger, fontWeight: FontWeight.w600)),
                   Wrap(spacing: 4, children: <Widget>[
@@ -265,6 +271,49 @@ class PendingBubble extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// The files of a message that is still on its way: small pictures of what was picked, and one bar for what the upload has sent.
+class _PendingFiles extends ConsumerWidget {
+  const _PendingFiles({required this.item, required this.fg});
+  final OutboxItem item;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final progress = ref.watch(uploadProgressProvider.select((m) => m[item.clientId]));
+    final done = item.files.where((f) => f.uploaded).length;
+    // the whole message's share: finished files count full, the one on its way by its own progress
+    final share = item.files.isEmpty ? 0.0 : (done + (done < item.files.length ? (progress ?? 0) : 0)) / item.files.length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: <Widget>[
+      Wrap(spacing: 4, runSpacing: 4, children: <Widget>[
+        for (final f in item.files)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              key: Key('pending-file-${f.name}'),
+              width: f.kind == 'IMAGE' ? 84 : null,
+              height: f.kind == 'IMAGE' ? 84 : null,
+              color: fg.withValues(alpha: 0.12),
+              padding: f.kind == 'IMAGE' ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: f.kind == 'IMAGE'
+                  ? LocalThumb(path: f.path, kind: f.kind, size: 84)
+                  : Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      LocalThumb(path: f.path, kind: f.kind, size: 28),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: Text(f.isVoice ? tr('chat.f.voice_label') : f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: fg))),
+                    ]),
+            ),
+          ),
+      ]),
+      if (!item.failed && item.files.any((f) => !f.uploaded))
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          child: SizedBox(width: 160, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(key: const Key('upload-progress'), value: share <= 0 ? null : share, minHeight: 3, color: c.accent2, backgroundColor: fg.withValues(alpha: 0.2)))),
+        ),
+    ]);
   }
 }
 

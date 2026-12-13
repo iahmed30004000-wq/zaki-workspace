@@ -7,6 +7,7 @@ import '../net/api_result.dart';
 import '../providers.dart';
 import 'chat_models.dart';
 import 'chat_repository.dart';
+import 'local_file.dart';
 import 'merge.dart';
 import 'outbox.dart';
 
@@ -345,7 +346,16 @@ class OutboxController extends Notifier<List<OutboxItem>> {
         ref.read(chatListProvider.notifier).markReadLocally(conversationId);
       },
       onChanged: (items) {
-        if (ref.mounted) state = items;
+        if (!ref.mounted) return;
+        state = items;
+        // a message that left the queue has no progress to show
+        final progress = ref.read(uploadProgressProvider);
+        if (progress.keys.any((k) => !items.any((e) => e.clientId == k))) {
+          ref.read(uploadProgressProvider.notifier).keepOnly(items.map((e) => e.clientId).toSet());
+        }
+      },
+      onProgress: (clientId, p) {
+        if (ref.mounted) ref.read(uploadProgressProvider.notifier).set(clientId, p);
       },
     );
     ref.onDispose(_outbox.dispose);
@@ -354,8 +364,8 @@ class OutboxController extends Notifier<List<OutboxItem>> {
   }
 
   /// Writes a message: it is drawn at once as «بانتظار الإرسال» and goes out as soon as the network allows. False when the queue is full.
-  bool send(String conversationId, String body, {String? replyToId}) =>
-      _outbox.enqueue(OutboxItem(clientId: newClientId(), conversationId: conversationId, body: body.trim(), createdAt: DateTime.now().toUtc(), replyToId: replyToId));
+  bool send(String conversationId, String body, {String? replyToId, List<LocalFile> files = const <LocalFile>[]}) =>
+      _outbox.enqueue(OutboxItem(clientId: newClientId(), conversationId: conversationId, body: body.trim(), createdAt: DateTime.now().toUtc(), replyToId: replyToId, files: files));
 
   void retry(String clientId) => _outbox.retry(clientId);
   void remove(String clientId) => _outbox.remove(clientId);
@@ -363,3 +373,20 @@ class OutboxController extends Notifier<List<OutboxItem>> {
 }
 
 final outboxProvider = NotifierProvider<OutboxController, List<OutboxItem>>(OutboxController.new);
+
+/// How much of the file on its way is sent, per message waiting in the outbox (0..1). Moves in whole percents so a big upload does not repaint the screen all the time.
+class UploadProgress extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => const <String, double>{};
+
+  void set(String clientId, double p) {
+    final old = state[clientId];
+    final rounded = (p.clamp(0.0, 1.0) * 100).floor() / 100;
+    if (old != null && old == rounded) return;
+    state = <String, double>{...state, clientId: rounded};
+  }
+
+  void keepOnly(Set<String> ids) => state = <String, double>{for (final e in state.entries) if (ids.contains(e.key)) e.key: e.value};
+}
+
+final uploadProgressProvider = NotifierProvider<UploadProgress, Map<String, double>>(UploadProgress.new);

@@ -10,6 +10,8 @@ import 'dart:io';
 import 'app.dart';
 import 'config/app_config.dart';
 import 'crash/crash_reporter.dart';
+import 'chat/platform.dart';
+import 'chat/platform_real.dart';
 import 'crash/crash_store.dart';
 import 'lock/app_lock.dart';
 import 'net/http_workspace_api.dart';
@@ -28,6 +30,7 @@ Future<void> bootstrap(Flavor flavor) async {
   final support = await getApplicationSupportDirectory();
   final store = CrashStore(Directory('${support.path}/client-errors'));
   final appInfo = appInfoOf(version: info.version, versionCode: int.tryParse(info.buildNumber) ?? 0);
+  final temp = await getTemporaryDirectory();
   final jar = PersistCookieJar(storage: SecureCookieStorage());
   final api = HttpWorkspaceApi(config: config, jar: jar, userAgent: userAgentOf(info.version, Platform.operatingSystem));
   final reporter = CrashReporter(store: store, info: appInfo, send: api.sendClientErrors)..install();
@@ -41,6 +44,11 @@ Future<void> bootstrap(Flavor flavor) async {
           crashStoreProvider.overrideWithValue(store),
           appInfoProvider.overrideWithValue(appInfo),
           kvStoreProvider.overrideWithValue(FileKvStore(Directory('${support.path}/cache'))),
+          mediaDirProvider.overrideWithValue(Directory('${temp.path}/media')),
+          mediaPickerProvider.overrideWithValue(SystemMediaPicker()),
+          voiceRecorderProvider.overrideWithValue(SystemVoiceRecorder(dir: Directory('${temp.path}/voice'))),
+          audioPlaybackProvider.overrideWithValue(SystemAudioPlayback()),
+          fileOpenerProvider.overrideWithValue(SystemFileOpener()),
           lockStoreProvider.overrideWithValue(SecureLockStore()),
           authenticatorProvider.overrideWithValue(LocalAuthenticator()),
         ],

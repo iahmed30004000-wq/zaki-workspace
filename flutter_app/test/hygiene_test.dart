@@ -12,11 +12,11 @@ List<File> dartFiles(String dir) => Directory(dir).listSync(recursive: true).whe
 void main() {
   group('the words', () {
     test('every key the code reads exists in the site\'s dictionary (the generated file)', () {
-      final key = RegExp(r"'((?:appshell|applock|onboarding|auth|login|password|common|client_errors|chath|chatui|chatc|outbox|format|time)\.[A-Za-z0-9_.]+|chat\.[A-Za-z0-9_.]+|forbidden|validation\.failed|invalid_credentials)'");
+      final key = RegExp(r"'((?:appshell|applock|onboarding|auth|login|password|common|client_errors|chath|chatui|chatc|outbox|format|time|chatalb|gifs|tgvoice|chatemoji|unit)\.[A-Za-z0-9_.]+|chat\.[A-Za-z0-9_.]+|forbidden|validation\.failed|invalid_credentials)'");
       final missing = <String>[];
       for (final f in dartFiles('lib').where((f) => !f.path.endsWith('.g.dart'))) {
         for (final m in key.allMatches(f.readAsStringSync())) {
-          if (m.group(1)!.endsWith('.dart')) continue; // an import path, not a word
+          if (m.group(1)!.endsWith('.dart') || m.group(1)!.endsWith('.')) continue; // an import path or a prefix test (`startsWith('chat.f.')`), not a word
           // a plural base («chatc.members») is read through trPlural: its four forms exist
           if (!zkStrings.containsKey(m.group(1)) && !zkStrings.containsKey('${m.group(1)}.one')) missing.add('${f.path}: ${m.group(1)}');
         }
@@ -106,9 +106,9 @@ void main() {
       expect(gradle, contains('never debug-signed'));
       expect(gradle, isNot(contains('storePassword = "')));
     });
-    test('the manifest: internet and the fingerprint only, no backup, https only', () {
+    test('the manifest: internet, the fingerprint and the microphone only, no backup, https only', () {
       final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-      expect(RegExp(r'uses-permission android:name="([^"]+)"').allMatches(manifest).map((m) => m.group(1)), unorderedEquals(['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC']));
+      expect(RegExp(r'uses-permission android:name="([^"]+)"').allMatches(manifest).map((m) => m.group(1)), unorderedEquals(['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC', 'android.permission.RECORD_AUDIO']));
       expect(manifest, contains('android:allowBackup="false"'));
       expect(manifest, contains('android:usesCleartextTraffic="false"'));
       expect(manifest, contains('@string/app_name'));

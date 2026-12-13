@@ -41,3 +41,11 @@ bool sameDay(DateTime a, DateTime b) {
   final y = b.toLocal();
   return x.year == y.year && x.month == y.month && x.day == y.day;
 }
+
+/// A file size in the site's units: «512 بايت» · «340 كيلوبايت» · «1.5 ميغابايت» (`fmtSize` of src/lib/format.ts). Empty for a size nobody knows.
+String fmtSize(int? bytes) {
+  if (bytes == null || bytes < 0) return '';
+  if (bytes < 1024) return '$bytes ${tr('unit.byte')}';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} ${tr('unit.kilobyte')}';
+  return '${(bytes / 1024 / 1024).toStringAsFixed(1)} ${tr('unit.megabyte')}';
+}

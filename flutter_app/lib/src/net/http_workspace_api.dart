@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -125,6 +126,24 @@ class HttpWorkspaceApi implements WorkspaceApi {
       ));
 
   @override
+  Future<ApiResult<Map<String, dynamic>>> uploadFile(String path, {required String filePath, required String fileName, Map<String, String> fields = const <String, String>{}, void Function(double progress)? onProgress}) async {
+    final FormData form;
+    try {
+      form = FormData.fromMap(<String, Object>{...fields, 'file': await MultipartFile.fromFile(filePath, filename: fileName)});
+    } on FileSystemException {
+      // the file is gone from the phone (cleaned cache, removed card): retrying cannot bring it back
+      return Err<Map<String, dynamic>>(ApiFailure(tr('appshell.net.unreadable'), status: 404, key: 'LOCAL_FILE'));
+    }
+    return _call(() => _dio.post<String>(
+          path,
+          data: form,
+          // a big video on a slow line takes minutes: the wait is for the line, not for the server
+          options: Options(sendTimeout: const Duration(minutes: 30), receiveTimeout: const Duration(minutes: 2)),
+          onSendProgress: onProgress == null ? null : (sent, total) => onProgress(total <= 0 ? 0 : sent / total),
+        ));
+  }
+
+  @override
   Future<Uint8List?> getBytes(String path) async {
     try {
       final res = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
@@ -134,6 +153,31 @@ class HttpWorkspaceApi implements WorkspaceApi {
       return Uint8List.fromList(data);
     } on DioException {
       return null;
+    }
+  }
+
+  @override
+  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
+    final part = File('$savePath.part');
+    try {
+      final res = await _dio.download(
+        path,
+        part.path,
+        onReceiveProgress: onProgress == null ? null : (got, total) => onProgress(total <= 0 ? 0 : got / total),
+        options: Options(receiveTimeout: const Duration(minutes: 10)),
+      );
+      final status = res.statusCode ?? 0;
+      if (status >= 400 || status == 0) {
+        if (part.existsSync()) part.deleteSync();
+        return false;
+      }
+      part.renameSync(savePath);
+      return true;
+    } on DioException {
+      if (part.existsSync()) part.deleteSync();
+      return false;
+    } on FileSystemException {
+      return false;
     }
   }
 

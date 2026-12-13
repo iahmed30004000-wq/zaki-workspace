@@ -1,6 +1,8 @@
+import '../i18n/i18n.dart';
 import '../net/api_result.dart';
 import '../net/workspace_api.dart';
 import 'chat_models.dart';
+import 'local_file.dart';
 
 /// The chat's calls to the site, typed. Plain Dart over [WorkspaceApi]: a test feeds it canned answers; nothing here throws.
 class ChatRepository {
@@ -31,6 +33,24 @@ class ChatRepository {
     };
     return _map(await api.sendJson('POST', '/api/chat/conversations/$conversationId/messages', body: payload), Message.new);
   }
+
+  /// One file to `POST /api/chat/uploads`: the server's id of it (the message then claims it through `attachmentIds`). An upload nobody claims is dropped by the server after a day.
+  Future<ApiResult<String>> upload(LocalFile file, {void Function(double progress)? onProgress}) async {
+    final r = await api.uploadFile('/api/chat/uploads', filePath: file.path, fileName: file.name, fields: file.fields, onProgress: onProgress);
+    return switch (r) {
+      Ok(:final value) => value['id'] is String ? Ok<String>(value['id'] as String) : Err<String>(ApiFailure(tr('appshell.net.unreadable'), key: 'PARSE')),
+      Err(:final failure) => Err<String>(failure),
+    };
+  }
+
+  /// «صور متحركة»: MY kept GIFs and the ones I sent lately (`GET /api/chat/gifs`).
+  Future<ApiResult<GifList>> gifs() async => _map(await api.getJson('/api/chat/gifs'), GifList.new);
+
+  /// One tap sends a GIF of mine: the server finds the file, the page only names a library row or an attachment.
+  Future<ApiResult<Message>> sendGif(String conversationId, {String? savedId, String? attachmentId, String? replyToId, required String clientId}) async => _map(
+        await api.sendJson('POST', '/api/chat/gifs/send', body: <String, Object?>{'conversationId': conversationId, 'savedId': ?savedId, 'attachmentId': ?attachmentId, 'replyToId': ?replyToId, 'clientId': clientId}),
+        Message.new,
+      );
 
   Future<ApiResult<Message>> edit(String messageId, String body) async =>
       _map(await api.sendJson('PATCH', '/api/chat/messages/$messageId', body: <String, Object?>{'body': body}), Message.new);

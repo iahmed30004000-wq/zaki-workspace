@@ -1,0 +1,88 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'local_file.dart';
+
+/// What only the phone can do — pick a photo, record, play, open a file. Each is an interface with a real implementation (`platform_real.dart`, started in `bootstrap.dart`)
+/// and a stand-in for tests: the logic of the chat never touches a plugin, so everything but the plugin call itself is proven in CI.
+
+/// Picks the files a message carries. Every method returns what was chosen (empty / null when the person backed out) and never throws.
+abstract class MediaPicker {
+  /// Photos and videos from the gallery, at most [limit].
+  Future<List<LocalFile>> pickGallery({required int limit});
+
+  /// One photo from the camera.
+  Future<LocalFile?> takePhoto();
+
+  /// One video from the camera.
+  Future<LocalFile?> takeVideo();
+
+  /// Any files, at most [limit].
+  Future<List<LocalFile>> pickFiles({required int limit});
+}
+
+enum RecordStart { started, denied, unavailable, busy }
+
+/// A finished recording: the file on the phone, how long it is, and its wave.
+class Recorded {
+  const Recorded({required this.path, required this.durationMs, required this.peaks, required this.size});
+  final String path;
+  final int durationMs;
+  final List<int> peaks;
+  final int size;
+
+  LocalFile toVoice() => LocalFile(path: path, name: 'voice-${DateTime.now().millisecondsSinceEpoch}.m4a', kind: 'VOICE', size: size, mime: 'audio/mp4', durationMs: durationMs, peaks: peaks);
+}
+
+/// Records one voice message at a time.
+abstract class VoiceRecorder {
+  /// Asks for the microphone if needed and starts. Anything but [RecordStart.started] means nothing is recording.
+  Future<RecordStart> start();
+
+  /// The loudness of the last moments, 0..100, for the live wave while recording.
+  Stream<int> get levels;
+
+  /// Stops and returns the recording (null when there is none).
+  Future<Recorded?> stop();
+
+  /// Stops and throws the recording away.
+  Future<void> cancel();
+
+  Future<void> dispose();
+}
+
+enum PlayState { stopped, playing, paused }
+
+/// Plays one audio file at a time (the voice message being heard), with a position and a speed.
+abstract class AudioPlayback {
+  Future<void> play(String path, {Duration from = Duration.zero, double speed = 1});
+  Future<void> pause();
+  Future<void> stop();
+  Future<void> setSpeed(double speed);
+  Future<void> seek(Duration to);
+
+  /// The file now loaded (null when nothing).
+  String? get current;
+  Stream<Duration> get position;
+  Stream<PlayState> get state;
+
+  /// The file reached its end.
+  Stream<void> get completed;
+  Future<void> dispose();
+}
+
+/// Hands a downloaded file to the phone's own apps (a PDF viewer, a spreadsheet...). True when something opened it.
+abstract class FileOpener {
+  Future<bool> open(String path);
+}
+
+/// Each is replaced at start with the real thing, and in tests with a stand-in; reading one that was not replaced is a programming error, loudly.
+final mediaPickerProvider = Provider<MediaPicker>((ref) => throw UnimplementedError('mediaPickerProvider is overridden at start'));
+final voiceRecorderProvider = Provider<VoiceRecorder>((ref) => throw UnimplementedError('voiceRecorderProvider is overridden at start'));
+final audioPlaybackProvider = Provider<AudioPlayback>((ref) => throw UnimplementedError('audioPlaybackProvider is overridden at start'));
+final fileOpenerProvider = Provider<FileOpener>((ref) => throw UnimplementedError('fileOpenerProvider is overridden at start'));
+
+/// Where downloaded attachments are kept: a folder the phone may clear at any time. Replaced at start (`bootstrap.dart`).
+final mediaDirProvider = Provider<Directory>((ref) => throw UnimplementedError('mediaDirProvider is overridden at start'));

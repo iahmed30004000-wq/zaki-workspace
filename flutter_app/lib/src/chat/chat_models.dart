@@ -18,6 +18,15 @@ class Attachment {
   int? get height => intOrNull(json, 'height');
   int? get durationMs => intOrNull(json, 'durationMs');
   String get url => strOr(json, 'url');
+
+  /// A voice message's wave: bars of 0..100.
+  List<int> get peaks => json['peaks'] is List ? <int>[for (final e in json['peaks'] as List) if (e is num) e.toInt()] : const <int>[];
+
+  /// A round video message («رسالة فيديو دائرية»): drawn as a circle.
+  bool get round => json['round'] == true;
+  bool get isImage => kind == 'IMAGE' && mime.startsWith('image/');
+  bool get isVideo => kind == 'VIDEO' && mime.startsWith('video/');
+  bool get isGif => isImage && mime == 'image/gif';
 }
 
 class ReplyRef {
@@ -231,4 +240,24 @@ class ChatFolder {
   String? get emoji => strOf(json, 'emoji');
   Map<String, dynamic> get include => mapOf(json, 'include') ?? const <String, dynamic>{};
   Map<String, dynamic> get exclude => mapOf(json, 'exclude') ?? const <String, dynamic>{};
+}
+
+/// One of my GIFs: a kept one (`savedId`) or one I sent lately (`attachmentId`).
+class Gif {
+  const Gif(this.json);
+  final Map<String, dynamic> json;
+  String? get savedId => strOf(json, 'savedId');
+  String? get attachmentId => strOf(json, 'attachmentId');
+  String get name => strOr(json, 'name');
+  String get url => strOr(json, 'url');
+  int? get width => intOrNull(json, 'width');
+  int? get height => intOrNull(json, 'height');
+}
+
+class GifList {
+  GifList(this.json);
+  final Map<String, dynamic> json;
+  late final List<Gif> saved = listOfMaps(json, 'saved').map(Gif.new).toList(growable: false);
+  late final List<Gif> recent = listOfMaps(json, 'recent').map(Gif.new).toList(growable: false);
+  List<Gif> get all => <Gif>[...saved, ...recent];
 }
