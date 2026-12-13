@@ -469,7 +469,9 @@ void main() {
       for (final t in <String>['today', 'overdue', 'upcoming', 'mine', 'created', 'completed']) {
         expect(find.byKey(Key('mywork-tab-$t')), findsOneWidget);
       }
-      expect(find.text('${tr('mywork.tab.overdue')}  1'), findsOneWidget, reason: 'the count of the tab, from the same answer');
+      final overdue = find.byKey(const Key('mywork-tab-overdue'));
+      expect(find.descendant(of: overdue, matching: find.text(tr('mywork.tab.overdue'))), findsOneWidget);
+      expect(tester.widget<CountBadge>(find.descendant(of: overdue, matching: find.byType(CountBadge))).count, 1, reason: 'the count of the tab, from the same answer');
       expect(find.byKey(const ValueKey<String>('mywork-t1')), findsOneWidget);
       expect(find.text(tr('time.today')), findsWidgets);
 
@@ -484,6 +486,50 @@ void main() {
       await tapKey(tester, 'mywork-tab-completed');
       await tapKey(tester, 'tick-t4');
       expect((app.work.wrote('POST', '/api/tasks/t4/complete').single.body as Map)['complete'], false, reason: 'a done task is reopened by its tick');
+    });
+
+    testWidgets('the head is the chat list\'s: the title, then the filter and the search in one glass pill, the six tabs in one glass strip the rows start under', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);
+      });
+      await go(tester, 'nav-tasks');
+      expect(find.byType(AppBar), findsNothing, reason: 'no flat strip on top: the chat list\'s head');
+      final title = find.byKey(const Key('mywork-title'));
+      expect(tester.widget<Text>(title).data, tr('mywork.title'));
+      expect(tester.widget<Text>(title).style!.fontSize, 26);
+      final pill = find.ancestor(of: find.byKey(const Key('filter-button-tasks')), matching: find.byType(GlassPill));
+      expect(pill, findsOneWidget);
+      expect(find.descendant(of: pill, matching: find.byKey(const Key('mywork-search-toggle'))), findsOneWidget, reason: 'the filter and the search share one pill');
+      expect(tester.getRect(pill).left, lessThan(tester.getRect(title).left), reason: 'the pill at the end (the left in Arabic), the title at the start');
+      final strip = find.byKey(const Key('mywork-tabs'));
+      expect(tester.widget(strip), isA<GlassTabStrip>());
+      expect(tester.getRect(find.byKey(const ValueKey<String>('mywork-t1'))).top, greaterThanOrEqualTo(tester.getRect(strip).bottom), reason: 'the first row starts under the strip; the rows scroll beneath it');
+      expect(find.byKey(const Key('filter-search-tasks')), findsNothing, reason: 'the search is behind its button, as on the chat list');
+    });
+
+    testWidgets('the search opens as a glass field in the title\'s place, filters as it is typed, and its way out clears the words', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);
+      });
+      await go(tester, 'nav-tasks');
+      await tapKey(tester, 'mywork-search-toggle');
+      expect(find.byKey(const Key('mywork-title')), findsNothing);
+      expect(tester.widget(find.byKey(const Key('mywork-search-pill'))), isA<Glass>());
+      await tester.enterText(find.byKey(const Key('filter-search-tasks')), 'التقرير');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('mywork-t2')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsNothing);
+
+      // the words stay with the list: back from another place the field is open with them, so nothing is hidden by words out of sight
+      await go(tester, 'nav-today');
+      await go(tester, 'nav-tasks');
+      expect(tester.widget<TextField>(find.byKey(const Key('filter-search-tasks'))).controller!.text, 'التقرير');
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsNothing);
+
+      await tapKey(tester, 'mywork-search-toggle');
+      expect(find.byKey(const Key('mywork-title')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('mywork-t1')), findsOneWidget, reason: 'closing the search clears its words');
+      expect(find.byKey(const ValueKey<String>('mywork-t2')), findsOneWidget);
     });
 
     testWidgets('a refused tick is put back with the site\'s sentence', (tester) async {
