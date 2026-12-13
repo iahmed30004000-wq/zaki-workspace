@@ -28,6 +28,11 @@ const sections = <({String tile, String back, String path})>[
   (tile: 'home-checkins', back: 'checkins-back', path: '/api/checkins/today'),
   (tile: 'home-time', back: 'time-back', path: '/api/time/me'),
   (tile: 'home-guide', back: 'guide-back', path: '/api/guide'),
+  (tile: 'home-production', back: 'production-back', path: '/api/production'),
+  (tile: 'home-departments', back: 'departments-back', path: '/api/departments'),
+  (tile: 'home-analytics', back: 'analytics-back', path: '/api/analytics'),
+  (tile: 'home-requests', back: 'requests-back', path: '/api/work/requests'),
+  (tile: 'home-watch', back: 'watch-back', path: '/api/watch/home'),
 ];
 
 Future<void> openApp(WidgetTester tester, String gated, Mode mode) async {
