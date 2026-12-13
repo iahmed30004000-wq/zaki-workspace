@@ -1108,6 +1108,16 @@ export const FLUTTER_KEYS: readonly string[] = [
   "settingsMe.v.sessions.last",
   "settingsMe.v.sessions.none",
   "settingsMe.v.sessions.since",
+  // F6h: the staff directory
+  "appshell.filter.rank",
+  "members.dir_empty",
+  "role.admin",
+  "role.guest",
+  "role.lead",
+  "role.member",
+  "role.owner",
+  "role.partner",
+  "teams.title",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

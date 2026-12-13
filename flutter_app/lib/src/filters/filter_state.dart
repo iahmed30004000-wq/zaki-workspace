@@ -6,8 +6,8 @@ import '../auth/session.dart';
 import '../providers.dart';
 import 'list_filter.dart';
 
-/// Lists whose search text is never written to the phone (private chats, customers).
-bool keepsQuery(String key) => !(key == 'chats' || key.startsWith('crm'));
+/// Lists whose search text is never written to the phone (private chats, colleagues, customers).
+bool keepsQuery(String key) => !(key == 'chats' || key == 'people' || key.startsWith('crm'));
 
 /// The filter of one list, kept between openings (`filter:<list>` in the phone's kept copies; a sign-out clears them with everything else).
 class FilterController extends Notifier<ListFilter> {

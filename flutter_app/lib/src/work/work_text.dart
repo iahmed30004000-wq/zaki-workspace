@@ -55,7 +55,7 @@ String? appRouteOf(String? href) {
   if (project != null) return '/project/${project.group(1)}';
   final board = RegExp(r'^/boards/([^/]+)$').firstMatch(path);
   if (board != null) return '/board/${board.group(1)}';
-  if (path == '/goals' || path == '/projects' || path == '/files' || path == '/approvals' || path == '/tickets' || path == '/ideas' || path == '/calendar' || path == '/checkins' || path == '/crm' || path == '/documents' || path == '/knowledge' || path == '/campaigns' || path == '/time') return path;
+  if (path == '/goals' || path == '/projects' || path == '/files' || path == '/approvals' || path == '/tickets' || path == '/ideas' || path == '/calendar' || path == '/checkins' || path == '/crm' || path == '/documents' || path == '/knowledge' || path == '/campaigns' || path == '/time' || path == '/teams') return path == '/teams' ? '/people' : path;
   if (path == '/profile' || path == '/settings') return '/account';
   final sheet = RegExp(r'^/knowledge/([^/]+)$').firstMatch(path);
   if (sheet != null) return '/product/${sheet.group(1)}';
