@@ -15,6 +15,7 @@ import '../people/people_models.dart';
 import '../projects/projects_models.dart';
 import '../tickets/tickets_models.dart';
 import '../work/work_models.dart';
+import '../watch/watch_state.dart' show WatchSession;
 import 'list_filter.dart';
 
 /// How each list answers the filter's questions. One place, so «search + state + person + date + space» means the same on every screen.
@@ -173,4 +174,10 @@ final FilterSpec<Goal> goalsSpec = FilterSpec<Goal>(
 final FilterSpec<Department> departmentsSpec = FilterSpec<Department>(
   key: 'departments',
   text: (d) => '${d.name} ${d.members.map((m) => m.name).join(' ')}',
+);
+
+/// «نتفرّج سوا»: a session is found by its title or by who started it; no state, a session is live or it is over.
+final FilterSpec<WatchSession> watchSpec = FilterSpec<WatchSession>(
+  key: 'watch',
+  text: (s) => '${s.title} ${s.hostName}',
 );
