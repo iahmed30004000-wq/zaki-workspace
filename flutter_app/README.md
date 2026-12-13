@@ -156,6 +156,20 @@ Three sections of the first slice of «the rest», each with its own native scre
 
 - Creating a ticket (it happens in a department), forms and resubmitting a request that came back for changes, an amount or files on a new request, converting an idea to a task (needs a project and a board picked): the site's own screens for now.
 
+## What F6b is (calendar, daily check-ins, customers)
+
+Three more sections from «المزيد», through the site's own doors; no new route, no migration.
+
+- **Calendar**: the month's open tasks as a grid (Sunday first, a count per day), the day's tasks below it (a tap opens the task), previous / next month, «مهامي فقط». The day of a task is cut in the **company's** time zone (the answer carries its IANA name; the pure-Dart `timezone` package knows the rules), exactly as the site's grid does, so the phone and the site never disagree on which day a task falls on; a zone name this phone does not know falls back to the phone's own.
+- **Daily check-ins**: today's round of the person's space — the questions, one box per question, the open tasks to attach, send / edit until the round closes, «إجازة اليوم» and taking it back, who answered, and the teammates' answers (the site opens them only after the person has answered); the second tab is the past days. ⚠️ The owner and the space's manager read every answer. 🔧 The site's own warning and fix are on the screen, and nothing of the round (the answers, the roster) is written to the phone's local copy.
+- **Customers**: the customers list and the opportunities list, one customer with its contact lines, notes and opportunities, a new / edited / deleted customer (asked first), a new opportunity with its stage, and a stage step drawn at once (put back when the site refuses). ⚠️ A customer is private data and an opportunity's value is price data. 🔧 Nothing of the CRM is written to the phone's local copy; a value is shown only when the site sent one (it sends none without the prices permission, and refuses a typed one with its own sentence); a partner gets the site's refusal and the closed note.
+
+### Not in F6b (and why)
+
+- Check-ins settings (questions, time, days, people) and the history filters (person, day, range): a manager's screen, on the site for now.
+- Editing an opportunity's title, notes or close date, and its value after creation: the site's CRM page.
+- Dragging a task to another day on the calendar: the task's own screen sets the date.
+
 ## Layout
 
 ```
@@ -179,6 +193,9 @@ lib/src/projects/ui/      the screens of the above
 lib/src/approvals/        approvals: models, repository, state, screens (chain, decision)
 lib/src/tickets/          tickets: list, one ticket, comments, status steps
 lib/src/ideas/            ideas: list, vote, add, state steps, share
+lib/src/calendar/         the month grid (pure `CalendarLogic`), its state and screen
+lib/src/checkins/         daily check-ins: today's round, the answer form, the history
+lib/src/crm/              customers and opportunities: models, repository, state, screens
 lib/src/files/            the library: models, repository, state (uploads with their own lines)
 lib/src/notifications/    the bell: models, repository, state (read marks and deletes drawn at once)
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)

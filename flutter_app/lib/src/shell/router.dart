@@ -23,6 +23,10 @@ import '../work/ui/my_work_screen.dart';
 import '../work/ui/task_screen.dart';
 import '../work/ui/today_screen.dart';
 import '../tickets/ui/tickets_screens.dart';
+import '../calendar/ui/calendar_screen.dart';
+import '../checkins/ui/checkins_screen.dart';
+import '../crm/ui/crm_screen.dart';
+import '../crm/ui/customer_screen.dart';
 import 'nav_shell.dart';
 import 'splash.dart';
 
@@ -82,6 +86,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/tickets', builder: (context, state) => const TicketsScreen()),
           GoRoute(path: '/ticket/:id', builder: (context, state) => TicketScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/ideas', builder: (context, state) => const IdeasScreen()),
+          GoRoute(path: '/calendar', builder: (context, state) => const CalendarScreen()),
+          GoRoute(path: '/checkins', builder: (context, state) => const CheckinsScreen()),
+          GoRoute(path: '/crm', builder: (context, state) => const CrmScreen()),
+          GoRoute(path: '/customer/:id', builder: (context, state) => CustomerScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
           GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
           GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),

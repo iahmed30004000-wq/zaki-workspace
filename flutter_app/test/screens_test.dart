@@ -147,6 +147,8 @@ void main() {
       final r = rig(api: FakeApi(signedIn: true));
       await openMe(tester, r);
       await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 300);
+      await tester.ensureVisible(find.byKey(const Key('sign-out')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
       expect(find.text(tr('login.identifier')), findsOneWidget);
@@ -156,6 +158,7 @@ void main() {
     testWidgets('the lock switch needs a phone that has a lock; with one it turns on after one proof', (tester) async {
       final none = rig(api: FakeApi(signedIn: true), auth: FakeAuthenticator(isAvailable: false));
       await openMe(tester, none);
+      await tester.scrollUntilVisible(find.byKey(const Key('lock-switch')), 300);
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(find.text(tr('applock.unavailable')), findsOneWidget);
@@ -165,6 +168,7 @@ void main() {
     testWidgets('the lock switch turns on', (tester) async {
       final r = rig(api: FakeApi(signedIn: true));
       await openMe(tester, r);
+      await tester.scrollUntilVisible(find.byKey(const Key('lock-switch')), 300);
       await tester.tap(find.byKey(const Key('lock-switch')));
       await tester.pumpAndSettle();
       expect(r.lock.on, isTrue);
