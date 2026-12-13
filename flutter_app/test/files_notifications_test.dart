@@ -81,13 +81,13 @@ void main() {
       expect(find.byKey(const Key('file-f1')), findsOneWidget);
       expect(find.byKey(const Key('file-f2')), findsOneWidget);
       expect(find.byKey(const Key('storage-warning')), findsNothing);
-      await tester.enterText(find.byKey(const Key('file-search')), 'صورة');
+      await tester.enterText(find.byKey(const Key('filter-search-files')), 'صورة');
       await tester.pump();
       expect(find.byKey(const Key('file-f1')), findsNothing);
       expect(find.byKey(const Key('file-f2')), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('file-search')), 'لا شيء');
+      await tester.enterText(find.byKey(const Key('filter-search-files')), 'لا شيء');
       await tester.pump();
-      expect(find.text(tr('spacelib.no_match')), findsOneWidget);
+      expect(find.text(tr('appshell.filter.none')), findsOneWidget);
     });
 
     testWidgets('an empty library says so', (tester) async {

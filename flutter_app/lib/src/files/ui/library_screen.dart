@@ -11,6 +11,10 @@ import '../../chat/chat_models.dart' show Attachment;
 import '../../chat/ui/attachments.dart' show extensionOf;
 import '../../chat/ui/media_viewer.dart';
 import '../../net/api_result.dart';
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
@@ -30,7 +34,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  String _query = '';
   String? _busy;
 
   @override
@@ -126,8 +129,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final state = lib.list;
     final a = state.data;
     final c = ref.zk;
-    final q = _query.trim().toLowerCase();
-    final shown = a == null ? const <FileRow>[] : <FileRow>[for (final f in a.files) if (q.isEmpty || f.name.toLowerCase().contains(q)) f];
+    final shown = a == null ? const <FileRow>[] : applyFilter(a.files, ref.watch(filterProvider(filesSpec.key)), filesSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('files-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('files.title'))),
       floatingActionButton: a != null && !state.closed ? FloatingActionButton.extended(key: const Key('file-upload'), icon: const Icon(Icons.upload_file), label: Text(tr('files.upload')), onPressed: _pick) : null,
@@ -149,10 +151,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         Text(tr(_fixKey(a.serverReason!)), style: TextStyle(fontSize: 12, color: c.fgMuted)),
                       ]),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: TextField(key: const Key('file-search'), onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('spacelib.search'), isDense: true)),
-                  ),
+                  FilterBar<FileRow>(spec: filesSpec, items: a.files),
                   for (final u in lib.uploads)
                     Padding(
                       key: Key('upload-${u.name}'),
@@ -171,7 +170,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     child: RefreshIndicator(
                       onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
                       child: shown.isEmpty
-                          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(a.files.isEmpty ? tr('files.empty') : tr('spacelib.no_match')))])
+                          ? (a.files.isEmpty ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('files.empty')))]) : const FilterNoResult(filterKey: 'files'))
                           : ListView(key: const Key('files-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
                               for (final f in shown)
                                 ListRow(

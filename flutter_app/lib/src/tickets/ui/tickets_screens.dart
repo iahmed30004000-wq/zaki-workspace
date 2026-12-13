@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../filters/filter_bar.dart';
+import '../../filters/filter_state.dart';
+import '../../filters/list_filter.dart';
+import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../projects/ui/projects_widgets.dart';
@@ -46,9 +50,11 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     final state = ref.watch(ticketsProvider);
     final c = ref.zk;
     final items = state.data;
+    final shown = items == null ? const <TicketRow>[] : applyFilter(items, ref.watch(filterProvider(ticketsSpec.key)), ticketsSpec);
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('tickets-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.tickets'))),
       body: Column(children: <Widget>[
+        if (items != null && items.isNotEmpty) FilterBar<TicketRow>(spec: ticketsSpec, items: items),
         if (state.failure != null && state.failure!.offline && items != null) QuietBar(state.failure!.message),
         Expanded(
           child: state.closed
@@ -59,8 +65,10 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       onRefresh: () => ref.read(ticketsProvider.notifier).refresh(),
                       child: items.isEmpty
                           ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 320, child: CenterNote(tr('desk.noMyTickets')))])
+                          : shown.isEmpty
+                          ? const FilterNoResult(filterKey: 'tickets')
                           : ListView(key: const Key('tickets-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-                              for (final t in items)
+                              for (final t in shown)
                                 ListRow(
                                   key: Key('ticket-${t.id}'),
                                   title: '#${t.number} ${t.title}',
