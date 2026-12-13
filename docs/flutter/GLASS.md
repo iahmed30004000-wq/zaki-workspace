@@ -48,6 +48,11 @@ the bound itself against 400 random backdrops and the theme's own colours.
 On a dark theme the glass stays dense: a light word over a white photo needs it. What makes it read as glass there is the frost, the sheen and the
 rim, as on the phones that made the look famous.
 
+**A chosen tab is solid.** The chosen folder, tab or place of the bar is the accent at 15% with the accent on it (Kotlin's `PillTab`). Laid on
+glass, the accent over its own 15% does not keep 4.5:1 against whatever may pass behind in any of the eight themes, so the chosen capsule is solid —
+the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.8:1 or more, in the accent, in all eight themes. The Material scheme's
+`secondaryContainer` is the same capsule on the page, so no chosen chip is ever the gold of `accent-2`.
+
 ## The pieces
 
 - `Glass` — any shape: a rounded rectangle, a pill, a circle; `tone` clear or accent; `content` words or icons.
@@ -55,12 +60,16 @@ rim, as on the phones that made the look famous.
   an icon colour (the call buttons are the accent), an optional count on its starting corner.
 - `GlassPill` — a pill holding a row: the picture and the name; the call buttons sharing one pill; the folders.
 - `PillIcon` — an icon inside a pill, the same 44 target without a glass of its own.
-- `CountBadge` — the count of a tab or of the jump button (the Kotlin app's `CountPill`).
+- `CountBadge` — the count of a tab or of the jump button (the Kotlin app's `CountPill`): «99+» past 99, «9+» on the bar.
+- `GlassTabStrip` / `GlassTab` — the folders of the chat list in ONE glass pill (Kotlin's `PillStrip`): tabs 40 high, a count beside the name,
+  sideways scrolling when they do not fit (`glass_tabs.dart`).
+- `GlassTabBar` — the floating bar of the shell (Kotlin's `FloatingTabBar`): 12 from the sides, 8 above the system's bar, at most 448 wide; places
+  48 high with the icon over the name; what scrolls passes behind it.
 
 ## Settings of the phone
 
 - **High contrast** (the system's setting): the glass is solid `surface-1`, with no blur and no sheen.
-- **Remove animations** (reduced motion): nothing moves — a press does not shrink the button (150 ms otherwise). The glass itself stays: it is not a
+- **Remove animations** (reduced motion): nothing moves — a press does not shrink a button or a place of the bar (150 ms otherwise). The glass itself stays: it is not a
   movement, and a phone set to «no animations» for speed must still see the look the owner asked for.
 - **Direction**: the light comes from the top, so a piece is the same in RTL and LTR; the places of the pieces follow the Kotlin app (back at the right).
 
