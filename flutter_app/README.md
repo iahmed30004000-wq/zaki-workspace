@@ -190,7 +190,7 @@ Two read-only sections from «المزيد», through the site's own doors; no n
 
 - Editing, approving or asking the supervisor on a sheet; pictures of a sheet; creating or editing a campaign and its items, and its status steps: the site's own screens for now.
 
-## What F7 is (the strong filter)
+## What F6e is (the strong filter)
 
 One filter for every list — chats, tasks, tickets, projects, files and customers — `lib/src/filters/`:
 
@@ -201,7 +201,7 @@ One filter for every list — chats, tasks, tickets, projects, files and custome
 
 ⚠️ What a person types may be a name from a private chat or a customer. 🔧 For chats and customers only the CHOICES are kept; the text is never written to the phone (`keepsQuery`, proven by a test).
 
-### Not in F7 (and why)
+### Not in F6e (and why)
 
 The chat list keeps its own search box in the bar (it also asks the site); the filter adds the button and the choices next to its tabs. Customers have no state, person, space or date of their own, so their filter is the search. The weekly/monthly «last N days» filter uses the phone's calendar day.
 

@@ -1010,7 +1010,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "knowledge.stock.in",
   "knowledge.stock.out",
   "knowledge.title",
-  // F7: the strong filter on every list (phone-only words in ar.app-shell)
+  // F6e: the strong filter on every list (phone-only words in ar.app-shell)
   "appshell.filter.search",
   "appshell.filter.button",
   "appshell.filter.title",
