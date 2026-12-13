@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n/i18n.dart';
 import '../net/api_result.dart';
+import '../theme/door.dart';
+import '../theme/zk_theme.dart';
 import 'auth_widgets.dart';
 import 'session.dart';
 
-/// «تسجيل الدخول»: a username or an e-mail, and the password. The reason the last session ended is said once.
+/// «تسجيل الدخول»: a username or an e-mail, and the password, on the door's glass card. The reason the last session ended is said once.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -58,13 +60,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AuthColumn(
+    return Door(
       children: <Widget>[
-        Text(tr('appshell.name'), style: theme.textTheme.headlineLarge?.copyWith(color: theme.colorScheme.primary), textAlign: TextAlign.center),
-        Text(tr('appshell.tagline'), style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
-        const SizedBox(height: 32),
-        Text(tr('auth.login'), style: theme.textTheme.headlineSmall),
+        Text(tr('auth.login'), key: const Key('door-title'), style: doorTitle(context, ref.zk)),
         const SizedBox(height: 16),
         TextField(
           key: const Key('identifier'),
@@ -85,7 +83,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           onSubmitted: _submit,
         ),
         if (_error != null) ErrorLine(_error!),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         PrimaryButton(text: tr('appshell.enter'), enabled: _ready, busy: _busy, onPressed: _submit),
       ],
     );

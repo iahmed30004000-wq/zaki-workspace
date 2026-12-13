@@ -104,10 +104,10 @@ class Tour {
 
 
 /// The whole app, signed in, with a company's worth of data behind the scripted site: chats, the day, tasks, projects and a board, the library, the
-/// bell and the account. [theme] is the person's theme on the site (`Me.theme`).
-Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedIn = true}) async {
+/// bell and the account. [theme] is the person's theme on the site (`Me.theme`); [onboarding] makes them a new person who still owes the first steps.
+Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedIn = true, bool onboarding = false}) async {
   final api = FakeApi(signedIn: signedIn);
-  api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme);
+  api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme, mustChangePassword: onboarding, transparencyPending: onboarding);
   final chat = FakeChatServer(api);
   chat.rows = <Map<String, dynamic>>[
     row('t1', kind: 'TOPIC', title: 'إعلانات الشركة', spaceId: 's1', lastBody: 'اجتماع الفريق الساعة 11', at: at(0, 7, 30), pinned: true),
