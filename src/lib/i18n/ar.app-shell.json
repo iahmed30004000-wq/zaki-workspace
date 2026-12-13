@@ -66,5 +66,6 @@
   "appshell.filter.k_image": "صور",
   "appshell.filter.k_video": "فيديو",
   "appshell.filter.k_audio": "صوت",
-  "appshell.filter.k_other": "ملفات أخرى"
+  "appshell.filter.k_other": "ملفات أخرى",
+  "appshell.filter.rank": "المرتبة"
 }

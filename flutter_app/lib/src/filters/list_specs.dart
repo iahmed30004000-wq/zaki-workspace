@@ -3,6 +3,7 @@ import '../chat/json.dart';
 import '../crm/crm_models.dart';
 import '../files/files_models.dart';
 import '../i18n/i18n.dart';
+import '../people/people_models.dart';
 import '../projects/projects_models.dart';
 import '../tickets/tickets_models.dart';
 import '../work/work_models.dart';
@@ -86,4 +87,12 @@ final FilterSpec<ChatRow> chatsSpec = FilterSpec<ChatRow>(
   people: (r) => r.lastMessage == null || r.lastMessage!.authorName.isEmpty ? const <FilterOption>[] : <FilterOption>[FilterOption(r.lastMessage!.authorName, r.lastMessage!.authorName)],
   space: (r) => r.space == null ? null : FilterOption(r.space!.id, r.space!.name),
   date: (r) => _day(r.lastMessage?.at),
+);
+
+final FilterSpec<Person> peopleSpec = FilterSpec<Person>(
+  key: 'people',
+  text: (p) => '${p.name} ${p.jobTitle ?? ''}',
+  stateOptions: <FilterOption>[for (final r in const <String>['owner', 'admin', 'lead', 'member', 'guest']) FilterOption(r, tr('role.$r'))],
+  states: (p) => <String>{if (p.role != null) p.role!.toLowerCase()},
+  stateLabelKey: 'appshell.filter.rank',
 );

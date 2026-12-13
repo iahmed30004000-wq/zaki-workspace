@@ -225,6 +225,16 @@ Typing a manual time and editing an entry, the report filters by person/project/
 
 Changing the sign-in name, the picture, the theme, the digits style and the notification choices are not built (the theme and digits need the phone's own look to follow the account, which is its own piece of work).
 
+## What F6h is (the people)
+
+«الناس» — `lib/src/people/`: the staff directory the site shows to whoever holds the directory switch (`GET /api/people`): name, title, rank, e-mail, with the strong filter (search and rank), read only; a tap opens the private chat when the site allows it. Without the switch the site refuses and the phone shows its «not here» note: no name is ever drawn.
+
+⚠️ Colleagues' names, titles and e-mails are private to the company. 🔧 They are read live, never kept on the phone, and the search text is never written to it.
+
+### Not in F6h (and why)
+
+Managing accounts (create, suspend, reset a password) stays on the site's People screen: it needs the rank rules and is the owner's to hand out.
+
 ## Layout
 
 ```
