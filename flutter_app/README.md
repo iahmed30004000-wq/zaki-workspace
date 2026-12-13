@@ -144,6 +144,18 @@ Menus, groups and finding things — all on routes the site already has (no new 
 - Preview of a PDF or text inside the app: the phone's own app opens it (the site's page renderer has no phone equivalent yet).
 - Push notifications arriving while the app is closed: F0b (Android host), only provable on a real phone: «مش مفحوص على جوال حقيقي».
 
+## What F6a is (approvals, tickets, ideas)
+
+Three sections of the first slice of «the rest», each with its own native screens, from «المزيد». Through the site's own doors; no new route, no migration.
+
+- **Approvals**: three lists (waiting for me / mine / all — the last is the owner's and a space manager's, the others are told it is closed), one request with its chain, files and — when it is the person's turn — «وافق», «اطلب تعديل», «ارفض» (the last two need a written reason); the requester cancels after confirming; «طلب موافقة» asks a chain of up to three approvers in the order tapped. ⚠️ An approval only records a decision: where an amount is shown the site's warning and its fix sit under it; an amount the person may not see (`amountHidden`) is simply not there.
+- **Tickets**: «تذاكري» (raised or held), one ticket with its comments, a comment box, and the status menu offering only the steps the site allows (a refusal puts the status back). The customer's own number is never read.
+- **Ideas**: the space's ideas, a state filter, a vote drawn at once (taken back when refused), a new idea, the menu for the next state, share with the company, open the task it became, delete.
+
+### Not in F6a (and why)
+
+- Creating a ticket (it happens in a department), forms and resubmitting a request that came back for changes, an amount or files on a new request, converting an idea to a task (needs a project and a board picked): the site's own screens for now.
+
 ## Layout
 
 ```
@@ -164,6 +176,9 @@ lib/src/work/             «اليوم», «مهامي» and one task: models (t
 lib/src/work/ui/          the day, my tasks, the task and its pickers
 lib/src/projects/         projects, one project, one board (pure `BoardLogic`), goals: models, repository, state
 lib/src/projects/ui/      the screens of the above
+lib/src/approvals/        approvals: models, repository, state, screens (chain, decision)
+lib/src/tickets/          tickets: list, one ticket, comments, status steps
+lib/src/ideas/            ideas: list, vote, add, state steps, share
 lib/src/files/            the library: models, repository, state (uploads with their own lines)
 lib/src/notifications/    the bell: models, repository, state (read marks and deletes drawn at once)
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)

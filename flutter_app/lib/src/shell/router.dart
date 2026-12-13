@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
 import '../auth/sign_in_screen.dart';
+import '../approvals/ui/approvals_screens.dart';
 import '../chat/chat_shell.dart';
 import '../chat/ui/chat_list_screen.dart';
 import '../chat/ui/conversation_screen.dart';
 import '../chat/ui/space_screen.dart';
 import '../files/ui/library_screen.dart';
 import '../home/home_screen.dart';
+import '../ideas/ui/ideas_screen.dart';
 import '../notifications/ui/notifications_screen.dart';
 import '../projects/ui/board_screen.dart';
 import '../projects/ui/goals_screen.dart';
@@ -20,6 +22,7 @@ import '../providers.dart';
 import '../work/ui/my_work_screen.dart';
 import '../work/ui/task_screen.dart';
 import '../work/ui/today_screen.dart';
+import '../tickets/ui/tickets_screens.dart';
 import 'nav_shell.dart';
 import 'splash.dart';
 
@@ -74,6 +77,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
             ],
           ),
+          GoRoute(path: '/approvals', builder: (context, state) => const ApprovalsScreen()),
+          GoRoute(path: '/approval/:id', builder: (context, state) => ApprovalScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/tickets', builder: (context, state) => const TicketsScreen()),
+          GoRoute(path: '/ticket/:id', builder: (context, state) => TicketScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/ideas', builder: (context, state) => const IdeasScreen()),
           GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
           GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
           GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),
