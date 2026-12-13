@@ -25,7 +25,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
-| الدخول | مكتوب «Zaki Team» بحروف لاتينية، وما في شعار ولا زينة | اسم «زاكي» بخطه، والزينة المسموحة على باب الدخول |
+| الدخول | شاشة فاضية: ما في شعار ولا زينة، والنموذج على الأرضية مباشرة. (الاسم بالحروف اللاتينية مش غلط: هو الاسم اللي اخترته بـ6/12، والموقع بيكتبه هيك) | ✅ شعار الدلفين فوق الاسم، ونجوم ذهبية خفيفة ورا متل الموقع، والنموذج على بطاقة زجاج؛ والغلط بيطلع بملاحظة واضحة تحت الخانات. وأول دخول لموظف جديد صار على نفس الباب |
 | المهام والمشاريع واللوح والمكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
 
 ## Per screen
@@ -84,8 +84,11 @@ asks («buttons where the Kotlin app has them»); the glass pieces are direction
 
 ![sign in](review/before/sign_in.png)
 
-- **Broken — Latin on screen.** The title is `appshell.name` = «Zaki Team». The brand is «زاكي» in Lalezar (`font-brand`).
+- ~~**Broken — Latin on screen.** The title is `appshell.name` = «Zaki Team». The brand is «زاكي» in Lalezar (`font-brand`).~~ Wrong: «Zaki Team»
+  is the owner's name for the product (2026-12-06, `app.name`, pinned by `tests/arabic-ui.test.ts`), and the site's door writes it the same way, left
+  to right. It stays.
 - **Missing — the door.** The login door is one of the four places D1 allows decoration, and the page is bare. It is always «ليل» while signed out.
+  Step 6 built it (below).
 
 ### Today · My tasks · Task — `before/today.png`, `before/my_tasks.png`, `before/task.png`
 
@@ -229,6 +232,34 @@ A private call rings over the whole screen; any other call is a glass card at th
 - ⚠️ It plays the phone's default ringtone, not a sound chosen in the site. 🔧 As the Kotlin app does; a chosen sound comes with the phone's
   settings screen if the owner asks for it.
 
+## After — the sign-in door (step 6)
+
+The sign-in (always «ليل»: signing out brings the default theme back) and a new person's first step, which is in their own theme. Left «ليل», right
+«تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`).
+
+![sign in, after: the logo, the name, the stars and the card of glass](review/after/sign_in.png)
+![the onboarding, after: the same door, wider](review/after/onboarding.png)
+
+- The door is the site's `DoorShell` (`lib/src/theme/door.dart`): the theme's decoration over the whole screen, the owner's logo (56, the corners of an
+  app icon) over «Zaki Team» written left to right, the line «مساحة العمل» under it (the Kotlin app's), then the form on ONE card of glass at most
+  384 wide (448 for the onboarding) and 16 from the sides.
+- «ليل» and «نهار» wear the site's field of eight-pointed stars in the star's gold (`StarField`, a port of `patternTileSvg`): the ink and the tile
+  reach the app generated from `PATTERN` (`ZkTheme.stars`), and a star is the site's to the hundredth (`door_test.dart`). A flat theme wears nothing,
+  as on the site. Nothing moves: the site's default level («light») is static.
+- The logo is the site's own file, cut to 192 by `scripts/make-icons.mjs` (`flutter_app/assets/brand/logo-192.png`), credited with it. A reader hears
+  «Zaki Team» once: the picture says nothing the name does not.
+- The site's card is opaque because words over a picture need a scrim; here the card is the glass, whose tint is as dense as its words need over any
+  backdrop. On it every word is the text or the quiet text, the two colours the glass is measured for: the title (the theme's title face, the site's
+  wider word gap), the labels (quiet even when the field is focused), the onboarding's step (`text-xs text-fg-muted`, as the site writes it; the
+  Kotlin app's accent would not keep 4.5:1 on glass in seven of the eight themes). Out of the card, «Zaki Team» and its line keep 4.5:1 over a star.
+- A refusal (a wrong password, a session the site ended) is a solid note under the fields: the danger colour on `surface-2` (5.1:1 or more in all
+  eight themes; on glass it would not keep 4.5:1 in six of them), read out the moment it appears.
+- ⚠️ The site's Islamic and neon themes draw pictures at the door (a rosette, its corners and a skyline; a photograph). The app does not carry those
+  files, so in those themes the onboarding's door is plain. 🔧 The sign-in itself is always «ليل» with its stars; the files can be copied into the
+  app if the owner wants them at the onboarding.
+- ⚠️ The site's onboarding has more than its door: a bar of the steps, an icon beside each title, the notice's points in a box, and «تسجيل الخروج»
+  under the card (the app has no way out of the onboarding but finishing it). 🔧 Left for the onboarding's own step; this one gives it the door.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -239,4 +270,5 @@ A private call rings over the whole screen; any other call is a glass card at th
    asked for the look first, and the calls need two real phones to measure.
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
 5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
-6. Sign-in, then the work screens, one pull request each, each with its before and after pictures.
+6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass.
+7. The work screens, one pull request each, each with its before and after pictures.
