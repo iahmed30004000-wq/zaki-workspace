@@ -24,6 +24,9 @@ class Me {
   final bool mustChangePassword;
   final bool transparencyPending;
 
+  /// The same person with another theme key (what `POST /api/me/theme` saved).
+  Me withTheme(String key) => Me(id: id, username: username, email: email, name: name, jobTitle: jobTitle, theme: key, avatarUrl: avatarUrl, hue: hue, mustChangePassword: mustChangePassword, transparencyPending: transparencyPending);
+
   /// A temporary password or the notice is still owed: the onboarding comes before anything else.
   bool get owesOnboarding => mustChangePassword || transparencyPending;
 

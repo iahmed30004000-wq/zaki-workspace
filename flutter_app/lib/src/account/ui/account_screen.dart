@@ -11,6 +11,7 @@ import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../net/api_result.dart';
 import '../../projects/ui/projects_widgets.dart';
+import '../../theme/palettes.g.dart' show zkThemes;
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../account_models.dart';
@@ -119,6 +120,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  Future<void> _setTheme(String key) async {
+    final r = await ref.read(accountRepositoryProvider).setTheme(key);
+    if (!mounted) return;
+    switch (r) {
+      case Ok():
+        ref.read(sessionProvider.notifier).rememberTheme(key);
+      case Err(:final failure):
+        if (failure.signedOut) {
+          unawaited(ref.read(sessionProvider.notifier).expired(failure));
+        } else {
+          toastFailure(context, failure);
+        }
+    }
+  }
+
   String _when(DateTime? t) => t == null ? '' : fmtListTime(t.toLocal());
 
   @override
@@ -150,6 +166,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(key: const Key('pw-save'), onPressed: _busy ? null : _savePassword, child: Text(tr('common.save')))),
               ]),
+            ),
+          SectionHeading(tr('theme.picker')),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('theme.picker_hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+          for (final t in zkThemes)
+            ListRow(
+              key: Key('theme-${t.key}'),
+              leading: CircleAvatar(radius: 14, backgroundColor: t.colors.surface, child: CircleAvatar(radius: 8, backgroundColor: t.colors.accent)),
+              title: t.label,
+              sub: t.mood,
+              trailing: ref.watch(themeKeyProvider) == t.key ? Icon(Icons.check_circle, color: c.accent) : null,
+              onTap: () => _setTheme(t.key),
             ),
           if (ref.watch(lastSeenProvider).data != null && !ref.watch(lastSeenProvider).closed) ...<Widget>[
             SectionHeading(tr('settingsMe.p.lastseen.title')),

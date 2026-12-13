@@ -297,6 +297,10 @@ The strong filter (F6e) on the lists that did not have it yet: approvals, ideas 
 
 «نتفرّج سوا» (`/watch`, `GET /api/watch/home`): the sessions of the person's current space, the live ones first, found by title or by who started them; a tap goes to the session's talk (an ordinary chat). Read only. ⚠️ The video player and the shared remote are not on the phone yet (they need a player plugin and a real phone to prove). 🔧 The screen says so in a note, and the video is opened from the site; starting and ending a session stay there too. An external partner, a switched-off feature and a person without the box get the site's «not here» note.
 
+## What F6s is
+
+«المظهر» inside «حسابي»: the eight themes of the site (name, mood, its two main colours), the current one marked; a tap saves it with `POST /api/me/theme` (the existing door, so it follows the person to every device) and the app changes at once. A refusal keeps the theme as it was and says why. Nothing new on the server.
+
 ## Layout
 
 ```

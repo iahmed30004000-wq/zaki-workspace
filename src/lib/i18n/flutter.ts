@@ -1237,6 +1237,9 @@ export const FLUTTER_KEYS: readonly string[] = [
   "watch.phone.warn",
   "watch.phone.fix",
   "watch.error.load",
+  // F6s theme
+  "theme.picker",
+  "theme.picker_hint",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */
