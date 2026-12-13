@@ -11,6 +11,10 @@ import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../work/ui/work_widgets.dart' show LoadingNote;
 import '../../net/api_result.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_tabs.dart';
+import '../../theme/palettes.g.dart' show ZkColors;
+import '../../theme/size_reporter.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
@@ -20,6 +24,14 @@ import '../outbox.dart';
 import 'chat_row_tile.dart';
 import 'new_chat_sheet.dart';
 import 'search_results.dart';
+
+/// The numbers of the list's floating pieces (Kotlin's chat list: a 56 «جديد» circle, 16 from the corner).
+abstract final class ChatListMetrics {
+  static const double fab = 56;
+
+  /// The room under the last row, so it can scroll above the «جديد» button.
+  static const double fabRoom = fab + 16;
+}
 
 /// The tabs of the list in the order the site shows them: the built-in ones, then the person's own folders.
 List<ListTab> tabsOf(List<ChatFolder> folders, List<ChatRow> rows) => <ListTab>[
@@ -82,6 +94,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     super.dispose();
   }
 
+  /// The height of what floats at the top (the title, the folders, the notes under them): the rows start under it and scroll beneath it.
+  double _topSpace = 0;
+
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
@@ -92,70 +107,148 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final rows = searchRows(applyFilter(byTab, ref.watch(filterProvider(chatsSpec.key)), chatsSpec), _query);
     final pendingOut = ref.watch(outboxProvider);
     final searchQuery = _query.trim();
+    final filterOn = ref.watch(filterProvider(chatsSpec.key).select((f) => f.hidesMore));
+    final canFilter = state.loaded && state.rows.isNotEmpty && canFilterBeyondText(chatsSpec);
+    // the bottom of the screen holds the floating bar of the shell; the rows end above it and above the «جديد» button
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final pad = EdgeInsets.only(top: _topSpace, bottom: bottom + ChatListMetrics.fabRoom);
+    final notes = <Widget>[
+      if (filterOn) FilterOnNote(filterKey: chatsSpec.key),
+      if (state.failure != null && state.failure!.offline) _QuietBar(text: state.failure!.message, color: c.surface2, fg: c.fgMuted),
+      if (pendingOut.isNotEmpty) _OutboxBar(items: pendingOut),
+    ];
     return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                key: const Key('chat-search'),
-                controller: _search,
-                autofocus: true,
-                decoration: InputDecoration(hintText: tr('chatui.search.placeholder'), border: InputBorder.none),
-                onChanged: (v) => setState(() => _query = v),
-              )
-            : Text(tr('chath.title')),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('chat-search-toggle'),
-            tooltip: _searching ? tr('chatui.search.clear') : tr('chatui.search.placeholder'),
-            icon: Icon(_searching ? Icons.close : Icons.search),
-            onPressed: () => setState(() {
-              _searching = !_searching;
-              if (!_searching) {
-                _query = '';
-                _search.clear();
-              }
-            }),
+      body: Stack(children: <Widget>[
+        Positioned.fill(
+          child: !state.loaded
+              ? const LoadingNote()
+              : (state.failure != null && !state.failure!.offline && state.rows.isEmpty)
+                  ? _Failed(failure: state.failure!, onRetry: () => ref.read(chatListProvider.notifier).refresh())
+                  : RefreshIndicator(
+                      edgeOffset: _topSpace,
+                      onRefresh: () => ref.read(chatListProvider.notifier).refresh(),
+                      child: searchQuery.length >= 2
+                          ? _searchBody(rows, searchQuery, state.personal, pad)
+                          : rows.isEmpty
+                              ? ListView(padding: pad, children: <Widget>[Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(emptyText(tab, _query.trim()), style: TextStyle(color: c.fgMuted))))])
+                              : ListView.builder(
+                                  key: const Key('chat-rows'),
+                                  padding: pad,
+                                  itemCount: rows.length,
+                                  itemExtent: RowMetrics.height + RowMetrics.divider,
+                                  itemBuilder: (context, i) {
+                                    final row = rows[i];
+                                    return ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, state.personal));
+                                  },
+                                ),
+                    ),
+        ),
+        // the head floats in glass over the rows (the glass mock-up, docs/flutter/review/glass/chat_list.png): the title with its buttons, then the folders in one pill
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SizeReporter(
+            onSize: (size) {
+              if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
+            },
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                  _searching ? _searchPill(c) : _titleRow(c, canFilter: canFilter, items: byTab),
+                  const SizedBox(height: 8),
+                  GlassTabStrip(
+                    key: const Key('chat-tabs'),
+                    children: <Widget>[
+                      for (final t in tabs)
+                        GlassTab(
+                          key: Key('tab-${t.key}'),
+                          label: tabLabel(t),
+                          count: t == ListTab.all ? 0 : ChatFilter.badge(state.rows, t),
+                          selected: t == tab,
+                          onTap: () => setState(() => _tab = t),
+                        ),
+                    ],
+                  ),
+                  // a note keeps its own solid surface: its red words and its button were measured on it, and glass under them is not
+                  for (final n in notes)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Material(color: c.surface2, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), clipBehavior: Clip.antiAlias, child: n),
+                    ),
+                ]),
+              ),
+            ),
           ),
-          IconButton(key: const Key('open-me'), tooltip: tr('appshell.home_title'), icon: const Icon(Icons.more_vert), onPressed: () => context.push('/me')),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(key: const Key('new-chat'), tooltip: tr('chath.new_dm'), onPressed: _newChat, child: const Icon(Icons.edit)),
-      body: Column(
-        children: <Widget>[
-          _Tabs(tabs: tabs, current: tab, rows: state.rows, onPick: (t) => setState(() => _tab = t)),
-          if (state.loaded && state.rows.isNotEmpty) FilterBar<ChatRow>(spec: chatsSpec, items: byTab, search: false),
-          if (state.failure != null && state.failure!.offline) _QuietBar(text: state.failure!.message, color: c.surface2, fg: c.fgMuted),
-          if (pendingOut.isNotEmpty) _OutboxBar(items: pendingOut),
-          Expanded(
-            child: !state.loaded
-                ? const LoadingNote()
-                : (state.failure != null && !state.failure!.offline && state.rows.isEmpty)
-                    ? _Failed(failure: state.failure!, onRetry: () => ref.read(chatListProvider.notifier).refresh())
-                    : RefreshIndicator(
-                        onRefresh: () => ref.read(chatListProvider.notifier).refresh(),
-                        child: searchQuery.length >= 2
-                            ? _searchBody(rows, searchQuery, state.personal)
-                            : rows.isEmpty
-                                ? ListView(children: <Widget>[Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(emptyText(tab, _query.trim()), style: TextStyle(color: c.fgMuted))))])
-                                : ListView.builder(
-                                    key: const Key('chat-rows'),
-                                    itemCount: rows.length,
-                                    itemExtent: RowMetrics.height + RowMetrics.divider,
-                                    itemBuilder: (context, i) {
-                                      final row = rows[i];
-                                      return ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, state.personal));
-                                    },
-                                  ),
-                      ),
-          ),
-        ],
-      ),
+        ),
+        // «جديد»: a round accent button at the bottom END (the left in Arabic), above the bar (Kotlin's 56 circle)
+        PositionedDirectional(
+          end: 16,
+          bottom: bottom + 16,
+          child: GlassButton(key: const Key('new-chat'), icon: Icons.edit_rounded, label: tr('chath.new_dm'), size: ChatListMetrics.fab, iconSize: 24, tone: GlassTone.accent, onPressed: _newChat),
+        ),
+      ]),
     );
   }
 
+  /// The title at the start; the filter, the search and the way to «المزيد» in one pill at the end.
+  Widget _titleRow(ZkColors c, {required bool canFilter, required List<ChatRow> items}) => Row(children: <Widget>[
+        const SizedBox(width: 8),
+        Expanded(child: Text(tr('chath.title'), key: const Key('chat-list-title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg))),
+        GlassPill(content: GlassContent.icons, children: <Widget>[
+          if (canFilter) FilterPillButton<ChatRow>(spec: chatsSpec, items: items),
+          PillIcon(key: const Key('chat-search-toggle'), icon: Icons.search_rounded, label: tr('chatui.search.placeholder'), onPressed: () => setState(() => _searching = true)),
+          PillIcon(key: const Key('open-me'), icon: Icons.more_vert_rounded, label: tr('appshell.home_title'), onPressed: () => context.push('/me')),
+        ]),
+      ]);
+
+  /// While searching, the title row is the search field, in glass, with the way out at its end.
+  Widget _searchPill(ZkColors c) => Glass(
+        key: const Key('chat-search-pill'),
+        radius: GlassSpec.button / 2,
+        child: SizedBox(
+          height: GlassSpec.button,
+          child: Row(children: <Widget>[
+            const SizedBox(width: 12),
+            Icon(Icons.search_rounded, size: 20, color: c.fgMuted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('chat-search'),
+                controller: _search,
+                autofocus: true,
+                style: TextStyle(fontSize: 16, color: c.fg),
+                decoration: InputDecoration(
+                  hintText: tr('chatui.search.placeholder'),
+                  hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
+                  isDense: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            PillIcon(
+              key: const Key('chat-search-toggle'),
+              icon: Icons.close_rounded,
+              label: tr('chatui.search.clear'),
+              onPressed: () => setState(() {
+                _searching = false;
+                _query = '';
+                _search.clear();
+              }),
+            ),
+          ]),
+        ),
+      );
+
   /// The phone's own rows that match, then what the site found (chats, people, messages) under them. One scroll.
-  Widget _searchBody(List<ChatRow> rows, String q, bool personal) {
-    return ListView(key: const Key('chat-search-results'), children: <Widget>[
+  Widget _searchBody(List<ChatRow> rows, String q, bool personal, EdgeInsets pad) {
+    return ListView(key: const Key('chat-search-results'), padding: pad, children: <Widget>[
       for (final row in rows) SizedBox(height: RowMetrics.height + RowMetrics.divider, child: ChatRowTile(key: ValueKey<String>(row.id), row: row, onTap: () => _open(row), onLongPress: () => _rowMenu(row, personal))),
       ChatSearchSections(
         query: q,
@@ -244,43 +337,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       unawaited(ref.read(chatListProvider.notifier).refresh());
       unawaited(context.push('/chat/$id'));
     }
-  }
-}
-
-class _Tabs extends ConsumerWidget {
-  const _Tabs({required this.tabs, required this.current, required this.rows, required this.onPick});
-  final List<ListTab> tabs;
-  final ListTab current;
-  final List<ChatRow> rows;
-  final ValueChanged<ListTab> onPick;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.zk;
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        key: const Key('chat-tabs'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        itemCount: tabs.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, i) {
-          final t = tabs[i];
-          final selected = t == current;
-          final count = ChatFilter.badge(rows, t);
-          return ChoiceChip(
-            key: Key('tab-${t.key}'),
-            selected: selected,
-            showCheckmark: false,
-            label: Text(count > 0 && t != ListTab.all ? '${tabLabel(t)}  $count' : tabLabel(t)),
-            selectedColor: c.accent,
-            labelStyle: TextStyle(color: selected ? c.accentFg : c.fg, fontSize: 14),
-            onSelected: (_) => onPick(t),
-          );
-        },
-      ),
-    );
   }
 }
 

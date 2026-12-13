@@ -76,7 +76,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final counts = a.counts;
     final total = counts.doneToday + counts.overdue + counts.today;
     final later = _showRest ? a.later : a.later.take(5).toList(growable: false);
-    return ListView(key: const Key('today-list'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: <Widget>[
+    // the floating bar of the shell stands at the bottom (MediaQuery holds it): the day ends above it
+    return ListView(key: const Key('today-list'), physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom), children: <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[

@@ -6,11 +6,15 @@ import 'package:zaki_workspace/src/chat/ui/conversation_screen.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
 import 'package:zaki_workspace/src/store/kv_store.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/theme/glass_tabs.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
 import 'package:zaki_workspace/src/work/work_state.dart';
 
 import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
+import 'support/scroll.dart';
 import 'support/work_fixtures.dart';
 
 class Rigged {
@@ -85,6 +89,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ConversationScreen), findsOneWidget);
       expect(find.byKey(const Key('nav-bar')), findsNothing, reason: 'a conversation is full screen');
+    });
+
+    testWidgets('the bar floats in glass, not a flat strip with a gold pill: 12 from the sides, 8 above the bottom, the place runs behind it', (tester) async {
+      await openApp(tester);
+      expect(find.byType(NavigationBar), findsNothing, reason: 'no flat Material strip');
+      final glass = find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass));
+      expect(glass, findsOneWidget);
+      final pill = tester.getRect(glass);
+      final screen = tester.getSize(find.byType(ZakiApp));
+      expect(pill.left, closeTo(TabSpec.barSide, 0.5));
+      expect(pill.right, closeTo(screen.width - TabSpec.barSide, 0.5));
+      expect(pill.bottom, closeTo(screen.height - TabSpec.barBottom, 0.5), reason: 'it floats 8 above the bottom');
+      // the place scrolls behind it: the shell lets its body run under the bar
+      expect(tester.widget<Scaffold>(find.ancestor(of: find.byKey(const Key('nav-bar')), matching: find.byType(Scaffold)).first).extendBody, isTrue);
+    });
+
+    testWidgets('the chosen place is a solid capsule of the accent at 15% with the accent on it — never the gold; the others are quiet', (tester) async {
+      await openApp(tester);
+      final c = themeOf(defaultThemeKey).colors;
+      final chosen = selectionOn(c, c.surface1);
+      expect(chosen.ink, c.accent);
+      Icon iconOf(String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon)));
+      Text nameOf(String key) => tester.widget<Text>(find.descendant(of: find.byKey(Key(key)), matching: find.text(tr(key == 'nav-chat' ? 'nav.place.chat' : 'nav.place.today'))));
+      Color? fillOf(String key) => (tester.widget<Ink>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Ink))).decoration as ShapeDecoration?)?.color;
+      expect(iconOf('nav-chat').color, c.accent);
+      expect(nameOf('nav-chat').style!.color, c.accent);
+      expect(fillOf('nav-chat'), chosen.fill);
+      expect(iconOf('nav-today').color, c.fgMuted);
+      expect(nameOf('nav-today').style!.color, c.fgMuted);
+      expect(fillOf('nav-today'), isNull, reason: 'the others are the glass itself');
+      expect(tester.getSemantics(find.byKey(const Key('nav-chat'))), matchesSemantics(label: tr('nav.place.chat'), value: '1', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true));
+      await go(tester, 'nav-today');
+      expect(iconOf('nav-today').color, c.accent);
+      expect(fillOf('nav-today'), chosen.fill);
+      expect(iconOf('nav-chat').color, c.fgMuted);
+    });
+
+    testWidgets('more than nine chats waiting: the chat says «9+», as the Kotlin app', (tester) async {
+      final api = FakeApi(signedIn: true);
+      final chat = FakeChatServer(api);
+      chat.rows = <Map<String, dynamic>>[for (var i = 0; i < 12; i++) row('dm$i', title: 'شخص $i', unread: 1)];
+      final r = rig(api: api);
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byKey(const Key('nav-chat')), matching: find.text('9+')), findsOneWidget);
+    });
+
+    testWidgets('the last line of «المزيد» and of the day can scroll above the bar, never stay under it', (tester) async {
+      await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[for (var i = 0; i < 14; i++) todayTask('t$i', 'مهمة $i')]));
+      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      await go(tester, 'nav-today');
+      await scrollToEnd(tester, find.byKey(const Key('today-list')));
+      expect(tester.getRect(find.byKey(const Key('today-task-t13'))).bottom, lessThanOrEqualTo(bar.top), reason: 'the end of the day clears the bar');
+      await go(tester, 'nav-me');
+      await scrollToEnd(tester, find.byType(ListView));
+      expect(tester.getRect(find.byKey(const Key('sign-out'))).bottom, lessThanOrEqualTo(bar.top), reason: 'the end of «المزيد» clears the bar');
     });
   });
 
@@ -193,6 +256,8 @@ void main() {
       });
       await go(tester, 'nav-today');
       await tester.dragUntilVisible(find.text('اتصل بأمي'), find.byKey(const Key('today-list')), const Offset(0, -300));
+      // dragUntilVisible ends with a jump that is laid out only on the next frame: the lines around the reminder are built then
+      await tester.pump();
       expect(find.text(tr('appshell.work.waiting')), findsOneWidget);
       expect(find.text('طلب تسليم: تقرير'), findsOneWidget);
       expect(find.text('موافقة على شراء'), findsOneWidget, reason: 'a page the app does not have yet is still a line');
