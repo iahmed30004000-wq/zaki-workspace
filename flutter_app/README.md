@@ -14,6 +14,20 @@ Not in (⚠️ each is a later phase): any chat or work screen (F1+), the live l
 ⚠️ **مش مفحوص على جوال حقيقي**: the fingerprint lock and the encrypted cookie storage run on a phone's Keystore; the tests here prove the logic and the screens,
 not the hardware. 🔧 Ahmad tries them on a real phone before F1 builds on them.
 
+## What F1a is (the chat list and one conversation)
+
+In: the chat list (the person's folders, search, pins, unread badges, muted and ticks) · one conversation (newest at the bottom, older pages as you scroll up, day
+headings, unread divider, runs, reply quotes, system lines) · write, reply, edit, delete · **the outbox**: a message is kept on the phone, drawn at once as
+«بانتظار الإرسال», and sent with its `clientId`, so a lost connection or a closed app loses nothing and a send whose answer was lost still arrives once · the kept copy
+of the list and of each conversation (the app opens offline) · the foreground live line (`GET /api/chat/sync`, a cursor, every 3 s with a conversation open and
+10 s otherwise) · read marks. Sizes follow `docs/telegram-parity/03` and `06` (Android) and are pinned by tests that measure the widgets.
+Not in (⚠️ each is a later phase): attachments, voice, stickers (F1b) · reactions, the full long-press menu, forwarding, select, pins of messages, spaces and topics as forums,
+groups, search inside a chat (F1c) · «عم يكتب» of other people and a live line while the app is in the pocket (they need the stream and Android code: F0b).
+🔧 Everything above F1a uses routes the site already has; nothing changed on the server.
+
+⚠️ **مش مفحوص على جوال حقيقي**: the tests prove the logic and the screens on a test device, not the keyboard, the scrolling feel or the Keystore on a real phone.
+🔧 Ahmad tries a send with the network off, and the app after a force-stop, before F1b builds on it.
+
 ## Rules of the project
 
 - **No Arabic sentence is written by hand.** Words come from the site's dictionary (`src/lib/i18n/ar*.json`) through `lib/src/i18n/strings.g.dart`; a screen that needs a
@@ -25,6 +39,7 @@ not the hardware. 🔧 Ahmad tries them on a real phone before F1 builds on them
 - **No secret in this folder.** The signing key reaches the build as environment variables (`ZAKI_KEYSTORE_FILE`, `ZAKI_KEYSTORE_PASSWORD`, `ZAKI_KEY_ALIAS`, `ZAKI_KEY_PASSWORD`);
   without them only debug-signed builds of `next` are made, and a release of `prod` refuses to build.
 - **No Telegram asset.** Sizes follow `docs/telegram-parity/` and are pinned by measuring widgets (from F1).
+- **A feature is plain Dart over two calls** — `getJson` and `sendJson` of `WorkspaceApi` — so its data layer is tested with canned answers (`test/support/chat_fixtures.dart`) and never needs the network.
 
 ## Run and test
 
@@ -57,5 +72,9 @@ lib/src/crash/            crash store and reporter
 lib/src/theme/            palettes.g.dart (generated) + the Material theme
 lib/src/i18n/             strings.g.dart (generated) + tr()
 lib/src/shell/            router (go_router, decided by the session) and splash
+lib/src/store/            the phone's kept copies (JSON files, written whole or not at all)
+lib/src/chat/             the chat: models (the server's object kept whole), merge (pure), repository, outbox, state (Riverpod), the live line
+lib/src/chat/ui/          the list, the row, the conversation, the bubble, the composer, the avatar
+lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)
 test/                     unit and widget tests (no phone, no network)
 ```

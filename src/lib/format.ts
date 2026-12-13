@@ -13,28 +13,7 @@
 import { AR } from "./i18n/dict";
 import { interpolate } from "./i18n/interpolate";
 
-/**
- * The Gregorian months under the names used in Jordan, Syria, Lebanon and Palestine. Replace the
- * array to switch to يناير / فبراير / ... everywhere at once.
- */
-const MONTHS: readonly string[] = [
-  "كانون الثاني",
-  "شباط",
-  "آذار",
-  "نيسان",
-  "أيار",
-  "حزيران",
-  "تموز",
-  "آب",
-  "أيلول",
-  "تشرين الأول",
-  "تشرين الثاني",
-  "كانون الأول",
-];
-
-/** Sunday first, as the calendar grid and the week of the goals start. */
-const WEEKDAYS_SHORT: readonly string[] = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
-const WEEKDAYS_LONG: readonly string[] = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+import { MONTHS, WEEKDAYS_SHORT, WEEKDAYS_LONG, MERIDIEM_AM, MERIDIEM_PM } from "./calendar-names";
 
 const DAY_MS = 86_400_000;
 
@@ -77,7 +56,7 @@ export function fmtTime(d: Date | string | number | null | undefined): string {
 export function fmtTime12(d: Date | string | number | null | undefined): string {
   const date = toDate(d);
   if (!date) return "";
-  return `${date.getHours() % 12 || 12}:${pad2(date.getMinutes())} ${date.getHours() < 12 ? "ص" : "م"}`;
+  return `${date.getHours() % 12 || 12}:${pad2(date.getMinutes())} ${date.getHours() < 12 ? MERIDIEM_AM : MERIDIEM_PM}`;
 }
 
 /** "5 تشرين الأول 2026، 14:05" - for event tables and logs. */

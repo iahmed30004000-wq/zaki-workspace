@@ -14,6 +14,7 @@ import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/models.dart';
 import 'package:zaki_workspace/src/net/workspace_api.dart';
 import 'package:zaki_workspace/src/providers.dart';
+import 'package:zaki_workspace/src/store/kv_store.dart';
 
 /// A stand-in for the site: every call is recorded, every answer is set by the test.
 class FakeApi implements WorkspaceApi {
@@ -27,6 +28,10 @@ class FakeApi implements WorkspaceApi {
   ApiResult<void> noticeAnswer = const Ok<void>(null);
   ApiResult<void> clientErrorsAnswer = const Ok<void>(null);
   final List<String> calls = <String>[];
+
+  /// The site's JSON API, scripted: set by a test that needs a feature's data. Without it every call is a lost connection.
+  Future<ApiResult<Map<String, dynamic>>> Function(String method, String path, Map<String, String> query, Object? body)? server;
+  Map<String, Uint8List> bytes = <String, Uint8List>{};
   final List<List<Map<String, Object?>>> sentReports = <List<Map<String, Object?>>>[];
 
   @override
@@ -68,6 +73,25 @@ class FakeApi implements WorkspaceApi {
     sentReports.add(reports);
     return clientErrorsAnswer;
   }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> getJson(String path, {Map<String, String>? query}) async {
+    calls.add('GET $path');
+    final handler = server;
+    if (handler == null) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
+    return handler('GET', path, query ?? const <String, String>{}, null);
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> sendJson(String method, String path, {Object? body, Map<String, String>? query}) async {
+    calls.add('$method $path');
+    final handler = server;
+    if (handler == null) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
+    return handler(method, path, query ?? const <String, String>{}, body);
+  }
+
+  @override
+  Future<Uint8List?> getBytes(String path) async => bytes[path];
 
   @override
   Future<bool> hasSession() async => signedIn;
@@ -125,7 +149,7 @@ class Rig {
 }
 
 /// Everything a screen needs, with stand-ins. [flavor] picks `next` (the banner) or `prod`.
-Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, Flavor flavor = Flavor.prod}) {
+Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod}) {
   final fake = api ?? FakeApi();
   final authenticator = auth ?? FakeAuthenticator();
   final lockStore = lock ?? MemoryLockStore();
@@ -142,6 +166,7 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, Flavor fl
       workspaceApiProvider.overrideWithValue(fake),
       crashStoreProvider.overrideWithValue(store),
       appInfoProvider.overrideWithValue(const AppInfo(version: '5.0.0', versionCode: 100, device: 'test', osVersion: 'test')),
+      kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
       lockStoreProvider.overrideWithValue(lockStore),
       authenticatorProvider.overrideWithValue(authenticator),
     ],

@@ -15,6 +15,7 @@ import 'lock/app_lock.dart';
 import 'net/http_workspace_api.dart';
 import 'net/secure_cookie_storage.dart';
 import 'providers.dart';
+import 'store/kv_store.dart';
 
 /// `--dart-define=BASE_URL=…` points a build at a local copy of the site (development only); without it the app talks to the real site.
 const String _baseFromDefine = String.fromEnvironment('BASE_URL');
@@ -39,6 +40,7 @@ Future<void> bootstrap(Flavor flavor) async {
           workspaceApiProvider.overrideWithValue(api),
           crashStoreProvider.overrideWithValue(store),
           appInfoProvider.overrideWithValue(appInfo),
+          kvStoreProvider.overrideWithValue(FileKvStore(Directory('${support.path}/cache'))),
           lockStoreProvider.overrideWithValue(SecureLockStore()),
           authenticatorProvider.overrideWithValue(LocalAuthenticator()),
         ],

@@ -1,0 +1,234 @@
+import 'json.dart';
+
+/// THE CHAT AS THE SITE'S OWN v2 CHAT PRESENTS IT (src/server/chat/dto.ts; the routes under src/app/api/chat). Each model keeps the server's object whole
+/// and reads typed fields from it: a field the server adds later survives the phone's cache untouched, one it leaves out has a default, and nothing here
+/// ever throws on an unexpected shape.
+
+class Attachment {
+  const Attachment(this.json);
+  final Map<String, dynamic> json;
+
+  String get id => strOr(json, 'id');
+  /// IMAGE · VIDEO · AUDIO · FILE
+  String get kind => strOr(json, 'kind', 'FILE');
+  String get name => strOr(json, 'name');
+  String get mime => strOr(json, 'mime');
+  int get size => intOr(json, 'size');
+  int? get width => intOrNull(json, 'width');
+  int? get height => intOrNull(json, 'height');
+  int? get durationMs => intOrNull(json, 'durationMs');
+  String get url => strOr(json, 'url');
+}
+
+class ReplyRef {
+  const ReplyRef(this.json);
+  final Map<String, dynamic> json;
+
+  String get id => strOr(json, 'id');
+  String? get preview => strOf(json, 'preview');
+  String get authorName => strOr(json, 'authorName');
+  bool get deleted => boolOf(json, 'deleted');
+  String? get quote => strOf(json, 'quote');
+}
+
+class Reaction {
+  const Reaction(this.json);
+  final Map<String, dynamic> json;
+
+  String get emoji => strOr(json, 'emoji');
+  int get count => intOr(json, 'count');
+  bool get mine => boolOf(json, 'mine');
+}
+
+/// The sender's idempotency key and the status of my own message in a private chat: sent · delivered · read.
+class Message {
+  Message(this.json) : createdAt = DateTime.tryParse(strOr(json, 'createdAt')) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  final Map<String, dynamic> json;
+  final DateTime createdAt;
+
+  String get id => strOr(json, 'id');
+  /// TEXT · VOICE · SYSTEM · POLL · CARD · CHECKLIST (anything else is drawn as a plain message)
+  String get kind => strOr(json, 'kind', 'TEXT');
+  String? get body => strOf(json, 'body');
+  bool get deleted => boolOf(json, 'deleted');
+  bool get edited => boolOf(json, 'edited');
+  bool get pinned => boolOf(json, 'pinned');
+  bool get mine => boolOf(json, 'mine');
+  String get authorId => strOr(json, 'authorId');
+  String get authorName => strOr(json, 'authorName');
+  String? get authorAvatar => strOf(json, 'authorAvatar');
+  String? get clientId => strOf(json, 'clientId');
+  String? get status => strOf(json, 'status');
+  bool get silent => boolOf(json, 'silent');
+  ReplyRef? get replyTo => mapOf(json, 'replyTo') == null ? null : ReplyRef(mapOf(json, 'replyTo')!);
+  String? get forwardedFrom => mapOf(json, 'forwardedFrom') == null ? null : strOf(mapOf(json, 'forwardedFrom')!, 'name');
+  List<Attachment> get attachments => listOfMaps(json, 'attachments').map(Attachment.new).toList(growable: false);
+  List<Reaction> get reactions => listOfMaps(json, 'reactions').map(Reaction.new).toList(growable: false);
+
+  /// `{k, p}` of a system line (join, leave, pin, member_added ...): the screen writes the sentence.
+  Map<String, dynamic> get _system => mapOf(json, 'system') ?? const <String, dynamic>{};
+  String get systemKey => strOr(_system, 'k');
+  Map<String, dynamic> get systemParams => mapOf(_system, 'p') ?? const <String, dynamic>{};
+
+  bool get isSystem => kind == 'SYSTEM';
+
+  Message copyWith(Map<String, dynamic> changes) => Message(<String, dynamic>{...json, ...changes});
+
+  Map<String, dynamic> toJson() => json;
+}
+
+class Reader {
+  const Reader(this.json);
+  final Map<String, dynamic> json;
+  String get userId => strOr(json, 'userId');
+  String get name => strOr(json, 'name');
+  String get messageId => strOr(json, 'messageId');
+  String? get readAt => strOf(json, 'readAt');
+  Reader copyWith(Map<String, dynamic> changes) => Reader(<String, dynamic>{...json, ...changes});
+}
+
+/// `GET .../messages?before|after|around=&limit=`: one window, oldest first.
+class MessagesPage {
+  MessagesPage(this.json);
+  final Map<String, dynamic> json;
+
+  late final List<Message> messages = listOfMaps(json, 'messages').map(Message.new).toList(growable: false);
+  bool get hasOlder => boolOf(json, 'hasOlder');
+  bool get hasNewer => boolOf(json, 'hasNewer');
+  String? get firstUnreadId => strOf(json, 'firstUnreadId');
+  List<Reader> get readers => listOfMaps(json, 'readers').map(Reader.new).toList(growable: false);
+}
+
+class RowLast {
+  const RowLast(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get authorName => strOr(json, 'authorName');
+  /// null: a deleted message
+  String? get preview => strOf(json, 'preview');
+  String get kind => strOr(json, 'kind', 'TEXT');
+  String get at => strOr(json, 'at');
+  bool get mine => boolOf(json, 'mine');
+  String? get status => strOf(json, 'status');
+  DateTime? get time => DateTime.tryParse(at);
+}
+
+class RowSpace {
+  const RowSpace(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get name => strOr(json, 'name');
+}
+
+/// One row of the chat list: a private chat, a group, a whole space or one topic.
+class ChatRow {
+  const ChatRow(this.json);
+  final Map<String, dynamic> json;
+
+  String get id => strOr(json, 'id');
+  /// DM · GROUP · SPACE · TOPIC
+  String get kind => strOr(json, 'kind', 'TOPIC');
+  String get title => strOr(json, 'title');
+  String? get emoji => strOf(json, 'emoji');
+  String? get avatarUrl => strOf(json, 'avatarUrl');
+  String? get peerId => strOf(json, 'peerId');
+  bool get verified => boolOf(json, 'verified');
+  RowSpace? get space => mapOf(json, 'space') == null ? null : RowSpace(mapOf(json, 'space')!);
+  RowLast? get lastMessage => mapOf(json, 'lastMessage') == null ? null : RowLast(mapOf(json, 'lastMessage')!);
+  int get unread => intOr(json, 'unread');
+  int get mentionsUnread => intOr(json, 'mentionsUnread');
+  bool get muted => boolOf(json, 'muted');
+  bool get pinnedByMe => boolOf(json, 'pinnedByMe');
+  bool get archivedByMe => boolOf(json, 'archivedByMe');
+  bool get markedUnread => boolOf(json, 'markedUnread');
+  bool get closed => boolOf(json, 'closed');
+  bool get restricted => boolOf(json, 'restricted');
+  bool get isPrivate => kind == 'DM' || kind == 'GROUP';
+  bool get hasUnread => unread > 0 || markedUnread;
+
+  ChatRow copyWith(Map<String, dynamic> changes) => ChatRow(<String, dynamic>{...json, ...changes});
+}
+
+class ChatList {
+  const ChatList(this.json);
+  final Map<String, dynamic> json;
+  String get scope => strOr(json, 'scope', 'all');
+  String? get spaceId => strOf(json, 'spaceId');
+  List<ChatRow> get rows => listOfMaps(json, 'rows').map(ChatRow.new).toList(growable: false);
+  bool get canOversee => boolOf(json, 'canOversee');
+  /// the company's `chatPersonalState` switch: off, there is no pin / archive / mute of my own (absent: on)
+  bool get personal => boolOf(json, 'personal', true);
+}
+
+/// What I may do in a conversation (`GET .../header` → `me`).
+class ConversationMe {
+  const ConversationMe(this.json);
+  final Map<String, dynamic> json;
+  bool get canPost => boolOf(json, 'canPost', true);
+  bool get canModerate => boolOf(json, 'canModerate');
+  bool get muted => boolOf(json, 'muted');
+  bool get canJoin => boolOf(json, 'canJoin');
+  bool get oversight => boolOf(json, 'oversight');
+}
+
+/// `GET /api/chat/conversations/[id]/header`: who, what, and what I may do here: no messages.
+class ConversationHeader {
+  ConversationHeader(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get kind => strOr(json, 'kind');
+  String get title => strOr(json, 'title');
+  String? get emoji => strOf(json, 'emoji');
+  String? get topicType => strOf(json, 'topicType');
+  String? get postingPolicy => strOf(json, 'postingPolicy');
+  bool get closed => boolOf(json, 'closed');
+  bool get restricted => boolOf(json, 'restricted');
+  int get memberCount => intOr(json, 'memberCount');
+  String? get peerLastSeenAt => strOf(json, 'peerLastSeenAt');
+  String? get peerAvatarUrl => mapOf(json, 'peer') == null ? null : strOf(mapOf(json, 'peer')!, 'avatarUrl');
+  ConversationMe get me => ConversationMe(mapOf(json, 'me') ?? const <String, dynamic>{});
+  List<Map<String, dynamic>> get pinnedMessages => listOfMaps(json, 'pinnedMessages');
+}
+
+class ReadMark {
+  const ReadMark(this.json);
+  final Map<String, dynamic> json;
+  String get conversationId => strOr(json, 'conversationId');
+  String get userId => strOr(json, 'userId');
+  String get at => strOr(json, 'lastReadAt');
+}
+
+class DeliveredMark {
+  const DeliveredMark(this.json);
+  final Map<String, dynamic> json;
+  String get conversationId => strOr(json, 'conversationId');
+  String get userId => strOr(json, 'userId');
+  String get at => strOr(json, 'lastDeliveredAt');
+}
+
+/// `GET /api/chat/sync`: everything that changed after `cursor`, for this person. `reset`: reload; `more`: ask again at once.
+class SyncAnswer {
+  SyncAnswer(this.json);
+  final Map<String, dynamic> json;
+  String get cursor => strOr(json, 'cursor');
+  bool get reset => boolOf(json, 'reset');
+  bool get more => boolOf(json, 'more');
+  late final List<Message> messages = listOfMaps(json, 'messages').map(Message.new).toList(growable: false);
+  List<ReadMark> get reads => listOfMaps(json, 'reads').map(ReadMark.new).toList(growable: false);
+  List<DeliveredMark> get delivered => listOfMaps(json, 'delivered').map(DeliveredMark.new).toList(growable: false);
+  List<ChatRow> get rows => listOfMaps(json, 'rows').map(ChatRow.new).toList(growable: false);
+  List<String> get removed => listOfStrings(json, 'removed');
+  List<String> get hidden => listOfStrings(json, 'hidden');
+}
+
+/// One folder of the person's own (`GET /api/me/chat-prefs`).
+class ChatFolder {
+  const ChatFolder(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get name => strOr(json, 'name');
+  String? get emoji => strOf(json, 'emoji');
+  Map<String, dynamic> get include => mapOf(json, 'include') ?? const <String, dynamic>{};
+  Map<String, dynamic> get exclude => mapOf(json, 'exclude') ?? const <String, dynamic>{};
+}

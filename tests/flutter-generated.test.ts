@@ -7,6 +7,8 @@ import { FLUTTER_KEYS, FLUTTER_STRINGS_FILE, dartString, renderFlutterStrings } 
 import { FLUTTER_PALETTES_FILE, renderFlutterPalettes } from "@/lib/themes/flutter";
 import { COLOR_TOKENS, PALETTES } from "@/lib/themes/palettes";
 import { THEME_KEYS } from "@/lib/themes/registry";
+import { MERIDIEM_AM, MERIDIEM_PM, MONTHS, WEEKDAYS_LONG, WEEKDAYS_SHORT } from "@/lib/calendar-names";
+import { fmtDMY, fmtLongDate, fmtTime12, monthName, weekdayLong, weekdayName } from "@/lib/format";
 
 /**
  * The Flutter app (F0, docs/restructure/M3-flutter-app.md) draws with the site's palettes and says the site's own Arabic sentences; both reach it as
@@ -48,6 +50,37 @@ describe("the generated Dart files are the site's", () => {
       const raw = readFileSync(path.join(ROOT, file));
       expect(raw[0]).not.toBe(0xef);
       expect(raw[raw.length - 1]).toBe(0x0a);
+    }
+  });
+});
+
+describe("the phone says dates the way the site does (F1a)", () => {
+  it("every month, every weekday and the two clock letters of the site's dates are in the Dart words, from the SAME arrays format.ts reads", () => {
+    const dart = read(FLUTTER_STRINGS_FILE);
+    MONTHS.forEach((v, i) => expect(dart).toContain(`'format.month.${i}': ${dartString(v)}`));
+    WEEKDAYS_SHORT.forEach((v, i) => expect(dart).toContain(`'format.weekday_short.${i}': ${dartString(v)}`));
+    WEEKDAYS_LONG.forEach((v, i) => expect(dart).toContain(`'format.weekday_long.${i}': ${dartString(v)}`));
+    expect(dart).toContain(`'format.am': ${dartString(MERIDIEM_AM)}`);
+    expect(dart).toContain(`'format.pm': ${dartString(MERIDIEM_PM)}`);
+  });
+  it("the site's own dates still read those arrays (moving them into calendar-names.ts changed nothing)", () => {
+    expect(fmtDMY(new Date(2026, 9, 5))).toBe(`5 ${MONTHS[9]} 2026`);
+    expect(monthName(0)).toBe(MONTHS[0]);
+    expect(weekdayName(3)).toBe(WEEKDAYS_SHORT[3]);
+    expect(weekdayLong(6)).toBe(WEEKDAYS_LONG[6]);
+    expect(fmtLongDate(new Date(2026, 9, 22))).toBe(`${WEEKDAYS_LONG[4]} 22 ${MONTHS[9]} 2026`);
+    expect(fmtTime12(new Date(2026, 9, 5, 18, 49))).toBe(`6:49 ${MERIDIEM_PM}`);
+    expect(fmtTime12(new Date(2026, 9, 5, 0, 5))).toBe(`12:05 ${MERIDIEM_AM}`);
+  });
+  it("the chat words the phone needs are the site's own: a few keys named, each with its sentence", () => {
+    for (const key of ["chath.title", "chatui.row.you", "chatc.send", "chatc.menu.delete_title", "outbox.pending", "outbox.reason.forbidden", "appshell.chat.reply_to"]) {
+      expect(FLUTTER_KEYS).toContain(key);
+      expect(typeof AR[key]).toBe("string");
+    }
+  });
+  it("every plural base the phone reads has its four forms listed (one, two, few, many)", () => {
+    for (const base of ["chatui.row.unread", "chatc.members", "chatc.new_below", "outbox.status.offline", "outbox.status.online", "outbox.status.failed"]) {
+      for (const form of ["one", "two", "few", "many"]) expect(FLUTTER_KEYS).toContain(`${base}.${form}`);
     }
   });
 });

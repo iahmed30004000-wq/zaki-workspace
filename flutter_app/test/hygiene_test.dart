@@ -12,11 +12,13 @@ List<File> dartFiles(String dir) => Directory(dir).listSync(recursive: true).whe
 void main() {
   group('the words', () {
     test('every key the code reads exists in the site\'s dictionary (the generated file)', () {
-      final key = RegExp(r"'((?:appshell|applock|onboarding|auth|login|password|common|client_errors)\.[A-Za-z0-9_.]+|forbidden|validation\.failed|invalid_credentials)'");
+      final key = RegExp(r"'((?:appshell|applock|onboarding|auth|login|password|common|client_errors|chath|chatui|chatc|outbox|format|time)\.[A-Za-z0-9_.]+|chat\.[A-Za-z0-9_.]+|forbidden|validation\.failed|invalid_credentials)'");
       final missing = <String>[];
       for (final f in dartFiles('lib').where((f) => !f.path.endsWith('.g.dart'))) {
         for (final m in key.allMatches(f.readAsStringSync())) {
-          if (!zkStrings.containsKey(m.group(1))) missing.add('${f.path}: ${m.group(1)}');
+          if (m.group(1)!.endsWith('.dart')) continue; // an import path, not a word
+          // a plural base («chatc.members») is read through trPlural: its four forms exist
+          if (!zkStrings.containsKey(m.group(1)) && !zkStrings.containsKey('${m.group(1)}.one')) missing.add('${f.path}: ${m.group(1)}');
         }
       }
       expect(missing, isEmpty);

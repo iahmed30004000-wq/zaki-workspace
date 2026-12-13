@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -112,10 +113,36 @@ class HttpWorkspaceApi implements WorkspaceApi {
       _ok(() => _dio.post<String>('/api/client-errors', data: jsonEncode({'reports': reports}), options: _json));
 
   @override
+  Future<ApiResult<Map<String, dynamic>>> getJson(String path, {Map<String, String>? query}) =>
+      _call(() => _dio.get<String>(path, queryParameters: query, options: Options(headers: _noCache)));
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> sendJson(String method, String path, {Object? body, Map<String, String>? query}) => _call(() => _dio.request<String>(
+        path,
+        data: body == null ? null : jsonEncode(body),
+        queryParameters: query,
+        options: Options(method: method.toUpperCase(), contentType: Headers.jsonContentType),
+      ));
+
+  @override
+  Future<Uint8List?> getBytes(String path) async {
+    try {
+      final res = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
+      final status = res.statusCode ?? 0;
+      final data = res.data;
+      if (status >= 400 || status == 0 || data == null) return null;
+      return Uint8List.fromList(data);
+    } on DioException {
+      return null;
+    }
+  }
+
+  @override
   Future<bool> hasSession() async => (await jar.loadForRequest(_base)).any((c) => c.name == sessionCookieName && c.value.isNotEmpty);
 
   @override
   Future<void> clearSession() => jar.deleteAll();
 
+  static const Map<String, String> _noCache = <String, String>{'Cache-Control': 'no-cache'};
   static final Options _json = Options(contentType: Headers.jsonContentType);
 }

@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
 import '../auth/sign_in_screen.dart';
+import '../chat/chat_shell.dart';
+import '../chat/ui/chat_list_screen.dart';
+import '../chat/ui/conversation_screen.dart';
 import '../home/home_screen.dart';
 import '../providers.dart';
 import 'splash.dart';
@@ -46,7 +49,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/sign-in', builder: (context, state) => const SignInScreen()),
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      // everything a signed-in person sees runs under the live line and the outbox
+      ShellRoute(
+        builder: (context, state, child) => ChatLifecycle(child: child),
+        routes: <RouteBase>[
+          GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
+          GoRoute(path: '/chat/:id', builder: (context, state) => ConversationScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
+          GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);
