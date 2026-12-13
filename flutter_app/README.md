@@ -116,6 +116,20 @@ Menus, groups and finding things — all on routes the site already has (no new 
 - An edit made offline is not kept for later: a tick or a change with no network says so and is not drawn (the chat's outbox is the only one in the app).
 - Nothing here was tried on a real phone: «مش مفحوص على جوال حقيقي».
 
+## What F3 is (projects, the board, goals)
+
+«المشاريع» and «الأهداف» open from «المزيد». Everything goes through the site's own doors; there is no new server route and no migration.
+
+- **Projects**: the space's projects (its quick-task inbox first), «مشروع جديد» where the site allows it, and the cached list while the network is down.
+- **One project**: its status and progress, then three tabs — the boards (a tap opens one, «لوحة جديدة»), the timeline as a list of dated work (the work without a day apart), and the milestones (tick, add with an optional day).
+- **The board**: the columns side by side, the cards in the board's order. A long press lifts a card and it drops into any column (on a card: before it; on the column: at the end), with the columns scrolling under it at the screen's edge. The move is drawn at once and sent through `POST /api/tasks/[id]/move`; a refusal puts the board back and shows the site's reason. Every card also has «انقل إلى» in its menu for a person who does not drag. A viewer sees the board and cannot move or add.
+- **Goals**: the slider writes for a goal the person may edit; a goal computed from key results only shows its number.
+
+### Not in F3 (and why)
+
+- Editing a project's head, deleting a board or a column, reordering columns: the site's settings screens; the phone reads and moves work, it does not restructure.
+- A drag on a real phone (long-press timing, edge scrolling) is «مش مفحوص على جوال حقيقي»; the tests prove the drop, the order sent and the rollback, not the feel.
+
 ## Layout
 
 ```
@@ -134,6 +148,8 @@ lib/src/chat/             the chat: models (the server's object kept whole), mer
 lib/src/chat/ui/          the list, the row, the conversation, the bubble, the composer, the avatar
 lib/src/work/             «اليوم», «مهامي» and one task: models (the server's object kept whole), repository, state (Riverpod), the day in words (pure)
 lib/src/work/ui/          the day, my tasks, the task and its pickers
+lib/src/projects/         projects, one project, one board (pure `BoardLogic`), goals: models, repository, state
+lib/src/projects/ui/      the screens of the above
 lib/src/i18n/dates.dart   the clock and the dates, said as the site says them (names generated from src/lib/calendar-names.ts)
 test/                     unit and widget tests (no phone, no network)
 ```
