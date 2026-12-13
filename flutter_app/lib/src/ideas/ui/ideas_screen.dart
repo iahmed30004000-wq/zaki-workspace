@@ -118,7 +118,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : all == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => _ctl.refresh(),
                       child: items.isEmpty

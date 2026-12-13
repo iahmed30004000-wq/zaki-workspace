@@ -46,7 +46,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : all == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(guideProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(guideProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(guideProvider.notifier).refresh(),
                       child: shown.isEmpty
@@ -122,7 +122,7 @@ class _GuideArticleScreenState extends ConsumerState<GuideArticleScreen> {
       body: state.closed
           ? CenterNote(tr('guide.not_found'))
           : a == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(guideArticleProvider(widget.slug).notifier).refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(guideArticleProvider(widget.slug).notifier).refresh()) : const LoadingNote())
               : ListView(key: const Key('guide-article'), padding: const EdgeInsets.only(bottom: 24), children: <Widget>[
                   Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(a.title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c.fg))),
                   if (a.summary.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(a.summary, style: TextStyle(fontSize: 14, color: c.fgMuted))),

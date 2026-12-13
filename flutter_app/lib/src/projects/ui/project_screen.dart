@@ -79,7 +79,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       body: state.closed
           ? CenterNote(state.failure?.status == 404 ? tr('project.not_found') : tr('section.view_denied'))
           : p == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : Column(children: <Widget>[
                   if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
                   Padding(
@@ -115,7 +115,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   Widget _tabBody(ProjectAnswer p, ProjectData data, ZkColors c) {
     if (_tab == 'timeline') {
       final t = data.timeline;
-      if (t == null) return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 240, child: CenterNote(tr('chath.loading')))]);
+      if (t == null) return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 240, child: const LoadingNote())]);
       if (t.tasks.isEmpty && t.milestones.isEmpty) return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 240, child: CenterNote(tr('timeline.empty')))]);
       final rows = <Widget>[
         for (final m in t.milestones) ListRow(key: Key('timeline-ms-${m.id}'), leading: Icon(Icons.flag_outlined, color: c.accent), title: m.name, sub: dayWords(m.targetDate), trailing: Text(tr(m.done ? 'milestones.done' : 'milestones.open'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
@@ -137,7 +137,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     if (_tab == 'milestones') {
       final ms = data.milestones;
       return ListView(key: const Key('milestones-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-        if (ms == null) SizedBox(height: 240, child: CenterNote(tr('chath.loading')))
+        if (ms == null) SizedBox(height: 240, child: const LoadingNote())
         else if (ms.isEmpty) SizedBox(height: 200, child: CenterNote(tr('milestones.empty'))),
         for (final m in ms ?? const <Milestone>[])
           ListRow(

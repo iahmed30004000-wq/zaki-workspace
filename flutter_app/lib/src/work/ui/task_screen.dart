@@ -126,7 +126,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
       body: state.gone
           ? CenterNote(state.failure?.status == 403 ? tr('section.view_denied') : tr('mytasks.panel.not_found'))
           : s == null
-              ? (state.failure != null ? FailedNote(title: tr('mytasks.panel.error'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('mytasks.panel.loading')))
+              ? (state.failure != null ? FailedNote(title: tr('mytasks.panel.error'), failure: state.failure!, onRetry: () => _ctl.refresh()) : LoadingNote(text: tr('mytasks.panel.loading')))
               : Column(children: <Widget>[
                   if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
                   if (state.busy) const LinearProgressIndicator(minHeight: 2),

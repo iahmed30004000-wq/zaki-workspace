@@ -91,7 +91,7 @@ class _CustomersList extends ConsumerWidget {
     final state = ref.watch(customersProvider);
     final items = state.data;
     if (state.closed) return CenterNote(tr('section.view_denied'));
-    if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(customersProvider.notifier).refresh()) : CenterNote(tr('chath.loading'));
+    if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(customersProvider.notifier).refresh()) : const LoadingNote();
     final shown = applyFilter(items, ref.watch(filterProvider(customersSpec.key)), customersSpec);
     return Column(children: <Widget>[
       if (items.isNotEmpty) FilterBar<Customer>(spec: customersSpec, items: items),
@@ -117,7 +117,7 @@ class _OpportunitiesList extends ConsumerWidget {
     final state = ref.watch(opportunitiesProvider);
     final items = state.data;
     if (state.closed) return CenterNote(tr('section.view_denied'));
-    if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(opportunitiesProvider.notifier).refresh()) : CenterNote(tr('chath.loading'));
+    if (items == null) return state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(opportunitiesProvider.notifier).refresh()) : const LoadingNote();
     final c = ref.zk;
     final shown = applyFilter(items, ref.watch(filterProvider(opportunitiesSpec.key)), opportunitiesSpec);
     return Column(children: <Widget>[

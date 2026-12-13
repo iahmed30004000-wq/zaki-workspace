@@ -52,7 +52,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
           : state.noSpace
               ? CenterNote(tr('docs.no_space'), key: const Key('documents-no-space'))
               : list == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(documentsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(documentsProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(documentsProvider.notifier).refresh(),
                       child: list.items.isEmpty

@@ -108,7 +108,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
           child: state.closed
               ? CenterNote(tr(_view == 'all' ? 'approvals.e.all_denied' : 'section.view_denied'))
               : items == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(approvalsProvider(_view).notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(approvalsProvider(_view).notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(approvalsProvider(_view).notifier).refresh(),
                       child: items.isEmpty
@@ -235,7 +235,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
       body: state.closed
           ? CenterNote(tr('approvals.not_found'))
           : a == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : RefreshIndicator(
                   onRefresh: () => _ctl.refresh(),
                   child: ListView(key: const Key('approval-detail'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: <Widget>[

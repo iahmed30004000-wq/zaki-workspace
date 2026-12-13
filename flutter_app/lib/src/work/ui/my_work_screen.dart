@@ -80,7 +80,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : answer == null && !loaded
-                  ? CenterNote(tr('chath.loading'))
+                  ? const LoadingNote()
                   : answer == null
                       ? FailedNote(title: tr('mytasks.error.load'), failure: failure!, onRetry: () => ref.read(myWorkProvider.notifier).refresh())
                       : RefreshIndicator(

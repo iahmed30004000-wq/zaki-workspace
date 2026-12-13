@@ -90,7 +90,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
       body: state.closed
           ? CenterNote(state.failure?.status == 404 ? tr('board.not_found') : tr('section.view_denied'))
           : b == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : Column(children: <Widget>[
                   if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
                   Expanded(child: b.columns.isEmpty ? CenterNote(tr('board.no_columns')) : _columns(b, c)),

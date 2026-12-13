@@ -59,7 +59,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : a == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(projectsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(projectsProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
                       child: a.spaceId == null

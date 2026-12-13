@@ -39,7 +39,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : a == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(goalsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(goalsProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(goalsProvider.notifier).refresh(),
                       child: a.goals.isEmpty

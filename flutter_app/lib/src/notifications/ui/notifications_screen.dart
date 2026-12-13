@@ -61,7 +61,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : a == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
               : Column(children: <Widget>[
                   if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
                   Expanded(

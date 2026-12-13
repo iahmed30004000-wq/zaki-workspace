@@ -62,7 +62,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
               Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: TextField(key: const Key('knowledge-search'), controller: _q, onChanged: _search, decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('knowledge.search'), border: const OutlineInputBorder(), isDense: true))),
               Expanded(
                 child: list == null
-                    ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text)) : CenterNote(tr('chath.loading')))
+                    ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text)) : const LoadingNote())
                     : RefreshIndicator(
                         onRefresh: () => ref.read(sheetsProvider.notifier).refresh(q: _q.text),
                         child: list.sheets.isEmpty
@@ -122,7 +122,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('sheet-back'), () => context.canPop() ? context.pop() : context.go('/knowledge')), title: Text(s?.name ?? tr('knowledge.title'))),
       body: s == null
-          ? (state.closed ? CenterNote(tr('section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetProvider(widget.id).notifier).refresh()) : CenterNote(tr('chath.loading')))
+          ? (state.closed ? CenterNote(tr('section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetProvider(widget.id).notifier).refresh()) : const LoadingNote())
           : RefreshIndicator(
               onRefresh: () => ref.read(sheetProvider(widget.id).notifier).refresh(),
               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: <Widget>[

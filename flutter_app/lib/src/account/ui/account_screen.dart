@@ -143,7 +143,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           if (sessions.closed)
             CenterNote(tr('section.view_denied'))
           else if (list == null)
-            Padding(padding: const EdgeInsets.all(24), child: sessions.loaded && sessions.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: sessions.failure!, onRetry: () => ref.read(sessionsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+            Padding(padding: const EdgeInsets.all(24), child: sessions.loaded && sessions.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: sessions.failure!, onRetry: () => ref.read(sessionsProvider.notifier).refresh()) : const LoadingNote())
           else if (list.isEmpty)
             Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(tr('settingsMe.v.sessions.none'), style: TextStyle(fontSize: 13, color: c.fgMuted)))
           else

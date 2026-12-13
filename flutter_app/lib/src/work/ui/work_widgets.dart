@@ -141,23 +141,52 @@ class CenterNote extends ConsumerWidget {
   }
 }
 
-/// A refusal with its way out: what the site said, and «جرّب مرة ثانية».
-class FailedNote extends StatelessWidget {
+/// What every screen shows while its first answer is on the way: a calm spinner and the word. It never blocks the back button, and the first slow answer is never mistaken for an empty list.
+class LoadingNote extends ConsumerWidget {
+  const LoadingNote({super.key, this.text});
+
+  /// Defaults to «جارٍ التحميل…».
+  final String? text;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Center(
+      key: const Key('loading-note'),
+      child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: c.accent)),
+        const SizedBox(height: 12),
+        Text(text ?? tr('chath.loading'), style: TextStyle(color: c.fgMuted, fontSize: 14)),
+      ]),
+    );
+  }
+}
+
+/// A refusal with its way out: what the site said, and «جرّب مرة ثانية». A lost connection says so in the site's words and keeps the button within reach.
+class FailedNote extends ConsumerWidget {
   const FailedNote({super.key, required this.title, required this.failure, required this.onRetry});
   final String title;
   final ApiFailure failure;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-          Text(title),
-          const SizedBox(height: 8),
-          Text(failure.message, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          Icon(failure.offline ? Icons.cloud_off_outlined : Icons.error_outline, size: 36, color: failure.offline ? c.fgMuted : c.danger),
+          const SizedBox(height: 10),
+          Text(title, textAlign: TextAlign.center, style: TextStyle(color: c.fg, fontSize: 15, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(failure.message, textAlign: TextAlign.center, style: TextStyle(color: c.fgMuted, fontSize: 13)),
+          const SizedBox(height: 14),
           FilledButton(key: const Key('work-retry'), onPressed: onRetry, child: Text(tr('mytasks.error.retry'))),
         ]),
-      );
+      ),
+    );
+  }
 }
 
 /// A quiet bar on top of a list while the network is down (what is on screen is the phone's last copy).

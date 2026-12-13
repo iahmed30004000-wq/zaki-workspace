@@ -94,7 +94,7 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
       ),
       floatingActionButton: cu == null ? null : FloatingActionButton(key: const Key('opportunity-new'), tooltip: tr('crm.newOpportunity'), onPressed: _addOpportunity, child: const Icon(Icons.add)),
       body: cu == null
-          ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'crm.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : CenterNote(tr('chath.loading')))
+          ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'crm.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
           : RefreshIndicator(
               onRefresh: () => _ctl.refresh(),
               child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[

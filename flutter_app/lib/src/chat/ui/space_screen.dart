@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
+import '../../work/ui/work_widgets.dart' show LoadingNote;
 import '../../theme/zk_theme.dart';
 import '../chat_state.dart';
 import 'chat_row_tile.dart';
@@ -23,7 +24,7 @@ class SpaceScreen extends ConsumerWidget {
         leading: IconButton(key: const Key('space-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_forward), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: topics.when(
-        loading: () => Center(child: Text(tr('chath.loading'), style: TextStyle(color: c.fgMuted))),
+        loading: () => const LoadingNote(),
         error: (_, _) => _failed(ref),
         data: (t) {
           if (t == null) return _failed(ref);

@@ -56,7 +56,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         if (failure != null && failure.offline && answer != null) QuietBar(failure.message),
         Expanded(
           child: !state.loaded && answer == null
-              ? CenterNote(tr('chath.loading'))
+              ? const LoadingNote()
               : state.closed
                   ? CenterNote(tr('section.view_denied'))
                   : answer == null

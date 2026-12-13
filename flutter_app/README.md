@@ -243,6 +243,16 @@ Managing accounts (create, suspend, reset a password) stays on the site's People
 
 The first-steps checklist and the guided tours of the site are tied to the browser's pages and are not built.
 
+## What F6j is
+
+Beauty and smoothness, no new screen. Every list now says what it is doing in the same three ways:
+
+- **Loading** is a small spinner with the site's own word (`LoadingNote`), never a bare line of text; a first answer that never comes leaves the back button working.
+- **Failure** is `FailedNote`: an icon (a cloud when the phone is offline), the reason, and a retry that reads again.
+- **Empty** keeps its own note, and a filter that hides everything says so with a clear button (`FilterNoResult`).
+
+`test/polish_test.dart` proves it for tickets, customers, ideas, approvals and projects: a server that never answers shows `loading-note` and the back key still leaves, and a lost connection shows `work-retry` that recovers once the site answers.
+
 ## Layout
 
 ```

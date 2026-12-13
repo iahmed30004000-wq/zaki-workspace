@@ -158,7 +158,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
           ],
         ),
         body: d == null
-            ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'docs.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: _load) : CenterNote(tr('chath.loading')))
+            ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'docs.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: _load) : const LoadingNote())
             : ListView(padding: const EdgeInsets.all(16), children: <Widget>[
                 if (theirs != null)
                   Container(

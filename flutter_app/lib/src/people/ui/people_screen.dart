@@ -58,7 +58,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           child: state.closed
               ? CenterNote(tr('section.view_denied'))
               : all == null
-                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(peopleProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+                  ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(peopleProvider.notifier).refresh()) : const LoadingNote())
                   : RefreshIndicator(
                       onRefresh: () => ref.read(peopleProvider.notifier).refresh(),
                       child: all.isEmpty

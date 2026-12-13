@@ -49,7 +49,7 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : list == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignsProvider.notifier).refresh()) : CenterNote(tr('chath.loading')))
+              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignsProvider.notifier).refresh()) : const LoadingNote())
               : RefreshIndicator(
                   onRefresh: () => ref.read(campaignsProvider.notifier).refresh(),
                   child: list.isEmpty
@@ -92,7 +92,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
     return Scaffold(
       appBar: AppBar(leading: backButton(context, const Key('campaign-back'), () => context.canPop() ? context.pop() : context.go('/campaigns')), title: Text(d?.title ?? tr('desk.myCampaigns'))),
       body: d == null
-          ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'campaign.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignProvider(widget.id).notifier).refresh()) : CenterNote(tr('chath.loading')))
+          ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'campaign.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignProvider(widget.id).notifier).refresh()) : const LoadingNote())
           : RefreshIndicator(
               onRefresh: () => ref.read(campaignProvider(widget.id).notifier).refresh(),
               child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
