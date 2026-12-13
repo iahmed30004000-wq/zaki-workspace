@@ -5,11 +5,27 @@
 
 ## التطبيق الجاهز للتجربة (Flutter)
 
-- **The final build (all of F1–F6m, from `main` at `7a03e9c9`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49122467419 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 99 MB; it stays until 2027-01-12). You must be signed in to GitHub with the owner's account.
+- **The final build (all of F1–F6s, from `main` at `14333451`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49144139025 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 99 MB; it stays until 2027-01-12). You must be signed in to GitHub with the owner's account.
 - **A newer one later:** GitHub → repository → Actions → workflow «Flutter» → the newest green run on `main` → Artifacts → `zaki-next-debug` (kept 30 days; «Run workflow» on `main` builds a new one).
 - **How:** unzip, send `app-next-debug.apk` to the phone, allow install from that source once, open it. It installs as «زاكي — تجريبي» beside the old app. Full steps: `flutter_app/README.md`, «How to install it on a phone».
 - ⚠️ **مش مفحوص على جوال حقيقي**: fingerprint, camera, notifications and the keyboard feel were never run on a real phone. 🔧 One day of use beside the old app before the switch (F7), which is Ahmad's decision.
 - ⚠️ Debug-signed (no release key in the repository): it updates only by installing a newer file over it. 🔧 The signed release comes with F7.
+
+## شو ضايل بالخطة (M3) — what is built and what is left
+
+Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; every line says what is built, what is left and why.
+
+| Phase | State |
+|---|---|
+| F0 foundation | built (sign-in, onboarding, theme, RTL, fonts, lock, crash reports) |
+| F0b the Android pieces (live line service, notifications while the app is closed, call ring, boot/decline receivers) | **not built.** ⚠️ Android host code that only a real phone can prove; without it the phone gets nothing while the app is closed. 🔧 Built with a phone at hand, together with F5; until then the Kotlin app keeps doing this beside the new one. |
+| F1a–F1c chat | built (list, folders, send/receive, outbox, menus, reactions, forward, pins, groups, topics, bots, search); a chat upload resumes only per file (see below) |
+| F2 today and tasks | built |
+| F3 projects and boards | built |
+| F4 files and notifications | built; ⚠️ the resumable upload of big files needs a server route (below) |
+| F5 calls | **not built.** ⚠️ Needs two real devices to measure. 🔧 With F0b. |
+| F6 the rest | built: approvals, tickets, ideas, CRM, check-ins, campaigns, knowledge sheets, documents, calendar, time, people, departments, spaces, goals, team development, daily routine, reports, requests, watch (list; player not on the phone), guide, account (password, devices, last-seen, theme). Not built on purpose: the list at the end of this file |
+| F7 the switch and the signed release | **not built, Ahmad's word only.** The Kotlin app in `android/` is untouched. |
 
 ## بيستنى أحمد
 
