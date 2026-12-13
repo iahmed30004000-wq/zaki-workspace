@@ -281,6 +281,10 @@ The strong filter (F6e) on the lists that did not have it yet: approvals, ideas 
 
 «الروتين اليومي» (`/production`, `GET /api/production`, `POST /api/production/checklist`): the company's today (the site names the day in the company's zone; the phone only steps it by the calendar) with each recurring job, who it is for, a tick that the site checks again, the day before and after, and the done ratio. The old log of a routine that became a recurring task is shown and cannot be ticked. Managing the routines (create, edit, delete, turn into a task) stays on the site. A person without the section, or an external partner, gets the site's «not here» note.
 
+## What F6o is
+
+«الأقسام» (`/departments`, `GET /api/departments`): each department with its people and the site's numbers (people, projects, open and late tasks, open tickets, counted only over the spaces the viewer may open); a tap lists its people with the lead marked; the strong filter on top. Read only: creating, renaming and deleting a department stay on the site. ⚠️ It is the staff directory: read live, never kept on the phone, and what is typed in its search is never kept either; 🔧 a person without the directory switch, or an external partner, gets the site's «not here» note.
+
 ## Layout
 
 ```

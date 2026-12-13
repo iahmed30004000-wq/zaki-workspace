@@ -1171,6 +1171,16 @@ export const FLUTTER_KEYS: readonly string[] = [
   "prod.unassigned",
   "prod.dup.archived",
   "prod.done",
+  // F6o departments
+  "dept.title",
+  "dept.noDepartments",
+  "dept.noMembers",
+  "dept.lead",
+  "dept.stat.members",
+  "dept.stat.projects",
+  "dept.stat.open",
+  "dept.stat.overdue",
+  "dept.stat.tickets",
 ];
 
 /** A Dart single-quoted string: `\`, `'`, `$` and line breaks escaped. */

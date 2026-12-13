@@ -1,4 +1,5 @@
 import '../approvals/approvals_models.dart' show ApprovalItem;
+import '../departments/departments_state.dart' show Department;
 import '../campaigns/campaigns_models.dart' show CampaignRow, campaignStatusWord;
 import '../chat/chat_models.dart';
 import '../chat/json.dart';
@@ -166,4 +167,10 @@ final FilterSpec<Goal> goalsSpec = FilterSpec<Goal>(
   stateOptions: <FilterOption>[FilterOption('WEEKLY', tr('goal.weekly')), FilterOption('MONTHLY', tr('goal.monthly')), FilterOption('QUARTERLY', tr('okr.quarterly'))],
   states: (g) => <String>{g.period},
   people: (g) => g.ownerName == null ? const <FilterOption>[] : <FilterOption>[FilterOption(g.ownerName!, g.ownerName!)],
+);
+
+/// ⚠️ A department lists people, so what is typed here is never kept on the phone (see `keepsQuery`).
+final FilterSpec<Department> departmentsSpec = FilterSpec<Department>(
+  key: 'departments',
+  text: (d) => '${d.name} ${d.members.map((m) => m.name).join(' ')}',
 );
