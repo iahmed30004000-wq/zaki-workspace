@@ -14,6 +14,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../departments_state.dart';
 import '../../theme/glass_head.dart';
+import '../../theme/sheets.dart';
 
 /// «الأقسام» (F6o): each department with its people and the site's numbers (people, projects, open and late tasks, open tickets). A tap lists its people. Read only:
 /// creating, renaming and deleting a department stay on the site.
@@ -33,7 +34,7 @@ class _DepartmentsScreenState extends ConsumerState<DepartmentsScreen> {
 
   void _people(Department d) {
     final c = ref.zk;
-    unawaited(showModalBottomSheet<void>(
+    unawaited(showZkSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

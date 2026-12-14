@@ -14,6 +14,7 @@ import '../work_state.dart';
 import '../work_text.dart';
 import 'today_hero.dart';
 import 'work_widgets.dart';
+import '../../theme/sheets.dart';
 
 /// The numbers of «اليوم» around its card: the title where the chat list has its own (so the title does not jump between the places of the bar),
 /// and «مهمة جديدة» where the chat list has «جديد».
@@ -57,7 +58,7 @@ class TodayNewTaskButton extends StatelessWidget {
           // the app's messenger, taken now: the button leaves when the day stops offering the quick add while the sheet is open, and the
           // word of where the task landed is still said (the last look at step 7h)
           final messenger = ScaffoldMessenger.of(context);
-          final landed = await showModalBottomSheet<String>(
+          final landed = await showZkSheet<String>(
             context: context,
             useRootNavigator: true,
             isScrollControlled: true,

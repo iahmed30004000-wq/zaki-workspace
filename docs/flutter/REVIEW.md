@@ -982,6 +982,27 @@ Left before, right after («ليل»): the quick add «مهمة جديدة» ove
 whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
 its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
+## After — the sheets' two limits (step 7k)
+
+The site's sheet (`sheet.tsx`) is a bottom sheet of at most 85% of the screen on a phone and, from 768 wide, a panel of 28rem from the end edge. Step 7j drew
+its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/src/theme/sheets.dart`), which the fifteen sheets of the app now open through
+(the same words as `showModalBottomSheet`).
+
+- **Under 768 wide:** a bottom sheet capped at 85% of the height (a ceiling: a short sheet stays as high as its words), at most 640 wide as Material's own.
+  The page shows above it, whatever the sheet holds — the scroll-controlled ones (new chat, forward, the filters, the message menu, the quick add) could
+  reach the status bar before.
+- **From 768 wide** (a tablet, a folded phone, or a phone lying down): a panel 448 wide from the END edge (the left in Arabic), the whole height, solid
+  surface-1 with the muted ring on its start side and 16 round there, coming in from the edge (instantly with less motion asked for), the scrim at 60%, the
+  keyboard lifting what is in it. It hands back what it pops with and a tap on the page closes it with null.
+- The keyboard: the sheets that hold a field (new chat, forward, the quick add) pad themselves by the keyboard inside the sheet, so the cap is 85% of the
+  height PLUS the keyboard (less the grip's 48): what the person sees above the keyboard stays the 85%. In the panel the sheet's own padding is the only lift.
+- Tests: `test/sheets_test.dart` (nine; the source test fails on a new `showModalBottomSheet` outside the helper; the keyboard tests fail on a fixed cap and
+  on a panel that pads twice). The independent review's two blockers (the cap measured without the keyboard; the lift doubled in the panel) are answered
+  by them. The whole suite: 1054 passed.
+
+⚠️ **Noticed, not fixed.** A phone lying down (850 wide) now gets the panel, as the site's `md` does; a form in it has little height above the keyboard.
+🔧 Judged on a real phone. The sheets' own drag-to-close does not exist in the panel (as the site: «لا سحب»; a tap on the page or the system's back).
+مش مفحوص على جوال حقيقي.
 ## After — the message menu's reactions fit a narrow phone (step 7p)
 
 Noticed in 7f: on a phone 320 wide the six reactions and «+» spilled 12 points (7 x 44 + the 24 around them). They now share the width: 44 each where there is
@@ -1019,4 +1040,5 @@ and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
+   - 7k. ✅ The sheets' limits: 85% of the height on a phone, a 448 side panel from 768 wide, one door for all fifteen (the section above).
    - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
