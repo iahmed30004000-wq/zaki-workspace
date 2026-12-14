@@ -12,7 +12,7 @@ import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/chat/ui/attachments.dart';
 import 'package:zaki_workspace/src/chat/ui/media_viewer.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
-import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
+import 'package:zaki_workspace/src/net/api_result.dart' show ApiFailure, failureOf, offlineFailure;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -232,14 +232,51 @@ void main() {
       expect(find.text('0:04'), findsOneWidget);
     });
 
-    testWidgets('a voice message that cannot be fetched says so and plays nothing', (tester) async {
+    // the owner's phone (13/12): one note said only «ما قدرنا نشغّل الرسالة الصوتية», with nothing to tell a lost file from a lost line
+    testWidgets('a voice message whose file the server cannot give says so — a lost file, not a lost line — and plays nothing', (tester) async {
       final s = await openChat(tester, messages: <Map<String, dynamic>>[
         msg('s1', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('va', kind: 'AUDIO', mime: 'audio/mp4', name: 'a.m4a', durationMs: 4000)]}),
       ]);
       await tester.tap(find.byKey(const Key('voice-play')));
       await idle(tester);
-      expect(find.text(tr('appshell.chat.voice_failed')), findsOneWidget);
+      // the attachment door answers a bare 404 for a file it cannot give: its bytes are not on the server, or it is not this person's to read
+      expect(find.text(tr('chat.f.not_found')), findsOneWidget);
+      expect(find.text(tr('appshell.chat.voice_failed')), findsNothing, reason: 'never the blank sentence');
       expect(s.r.playback.log.where((l) => l.startsWith('play')), isEmpty);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget, reason: 'the button is back on «play»: a tap tries again');
+    });
+
+    testWidgets('no line: the voice message says so after one more try, and a tap once the line is back plays it', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[
+        msg('s1', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('va', kind: 'AUDIO', mime: 'audio/mp4', name: 'a.m4a', durationMs: 4000, peaks: <int>[10, 50])]}),
+      ], bytes: <String, Uint8List>{'/api/chat/attachments/va': Uint8List.fromList(<int>[1])});
+      s.api.downloadRefusals['/api/chat/attachments/va'] = <ApiFailure>[offlineFailure('appshell.net.offline'), offlineFailure('appshell.net.offline')];
+      await tester.tap(find.byKey(const Key('voice-play')));
+      await idle(tester);
+      expect(find.text(tr('appshell.net.offline')), findsOneWidget);
+      expect(s.api.downloads['/api/chat/attachments/va'], 2, reason: 'a broken line is tried once more before it is said');
+      expect(s.r.playback.log.where((l) => l.startsWith('play')), isEmpty);
+      await tester.tap(find.byKey(const Key('voice-play')));
+      await idle(tester);
+      expect(s.r.playback.log.last, 'play va from 0 x1.0');
+      expect(find.text(tr('appshell.net.offline')), findsNothing, reason: 'the sentence goes with the try that failed');
+    });
+
+    testWidgets('the phone\'s player refuses the file: the tile says so, the button is back on «play», and the next tap fetches it again', (tester) async {
+      final s = await openChat(tester, messages: <Map<String, dynamic>>[
+        msg('s1', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('va', kind: 'AUDIO', mime: 'audio/mp4', name: 'a.m4a', durationMs: 4000, peaks: <int>[10, 50])]}),
+      ], bytes: <String, Uint8List>{'/api/chat/attachments/va': Uint8List.fromList(<int>[1])});
+      s.r.playback.refuse = true;
+      await tester.tap(find.byKey(const Key('voice-play')));
+      await idle(tester);
+      expect(s.r.playback.log.last, startsWith('refused'));
+      expect(find.text(tr('appshell.chat.voice_failed')), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget, reason: 'never left on «pause» with nothing playing');
+      s.r.playback.refuse = false;
+      await tester.tap(find.byKey(const Key('voice-play')));
+      await idle(tester);
+      expect(s.api.downloads['/api/chat/attachments/va'], 2, reason: 'the copy the player refused is not played again: it is fetched anew');
+      expect(s.r.playback.log.last, 'play va from 0 x1.0');
     });
   });
 

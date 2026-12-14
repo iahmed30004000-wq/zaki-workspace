@@ -9,6 +9,8 @@ import 'package:zaki_workspace/src/chat/media_state.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/chat/ui/attachments.dart' show extensionOf;
 import 'package:zaki_workspace/src/i18n/dates.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'support/fakes.dart';
 
@@ -71,6 +73,43 @@ void main() {
       expect(f2.existsSync(), isFalse);
     });
 
+    // the owner's phone, 13/12: one voice note said only «ما قدرنا نشغّل الرسالة الصوتية» — the reason was thrown away on the way
+    test('a refused file says why: the status and the key of the site\'s answer, and it is not asked twice', () async {
+      api.downloadRefusals['/api/chat/attachments/d1'] = <ApiFailure>[failureOf(404, '{"error":"not_found","message":"files.drive_unavailable"}')];
+      final got = await cache.fetch('/api/chat/attachments/d1');
+      expect(got.file, isNull);
+      expect(got.failure?.status, 404);
+      expect(got.failure?.key, 'files.drive_unavailable');
+      expect(api.downloads['/api/chat/attachments/d1'], 1, reason: 'a refusal would only be refused again');
+      final bare = await cache.fetch('/api/chat/attachments/none');
+      expect(bare.failure?.status, 404, reason: 'the attachment door answers a file it cannot give with a bare 404');
+    });
+
+    test('a line that broke is tried once more at once, and the file comes', () async {
+      api.downloadRefusals['/api/chat/attachments/a1'] = <ApiFailure>[offlineFailure('appshell.net.offline')];
+      final got = await cache.fetch('/api/chat/attachments/a1');
+      expect(got.file, isNotNull);
+      expect(got.failure, isNull);
+      expect(api.downloads['/api/chat/attachments/a1'], 2);
+    });
+
+    test('a line that stays broken: twice, no more, and the reason is the line', () async {
+      api.downloadRefusals['/api/chat/attachments/a1'] = <ApiFailure>[for (var i = 0; i < 3; i++) offlineFailure('appshell.net.offline')];
+      final got = await cache.fetch('/api/chat/attachments/a1');
+      expect(got.file, isNull);
+      expect(got.failure?.offline, isTrue);
+      expect(got.failure?.message, tr('appshell.net.offline'));
+      expect(api.downloads['/api/chat/attachments/a1'], 2);
+    });
+
+    test('a copy that is forgotten is fetched again', () async {
+      await cache.get('/api/chat/attachments/a1');
+      cache.forget('/api/chat/attachments/a1');
+      expect(cache.fileOf('/api/chat/attachments/a1').existsSync(), isFalse);
+      expect(await cache.get('/api/chat/attachments/a1'), isNotNull);
+      expect(api.downloads['/api/chat/attachments/a1'], 2);
+    });
+
     test('the name on disk is the attachment\'s id, safe on any disk', () {
       expect(MediaCache.keyOf('/api/chat/attachments/abc123'), 'abc123');
       expect(MediaCache.keyOf('/brand/zaki-emojis/smile.webp'), 'smile_webp');
@@ -79,13 +118,51 @@ void main() {
   });
 
   group('the voice being heard', () {
+    late FakeApi api;
     late Rig r;
     late ProviderContainer c;
     setUp(() {
-      final api = FakeApi()..bytes = <String, Uint8List>{'/api/chat/attachments/v1': Uint8List(10), '/api/chat/attachments/v2': Uint8List(10)};
+      api = FakeApi()..bytes = <String, Uint8List>{'/api/chat/attachments/v1': Uint8List(10), '/api/chat/attachments/v2': Uint8List(10)};
       r = rig(api: api);
       c = ProviderContainer(overrides: r.overrides);
       addTearDown(c.dispose);
+    });
+
+    test('the sentence under a voice that cannot be had is its reason', () {
+      expect(voiceFailureText(failureOf(404, null)), tr('chat.f.not_found'), reason: 'a lost file');
+      expect(voiceFailureText(failureOf(404, '{"error":"not_found","message":"files.drive_unavailable"}')), tr('appshell.files.drive_unavailable'), reason: 'Drive would not give it now');
+      expect(voiceFailureText(offlineFailure('appshell.net.offline')), tr('appshell.net.offline'), reason: 'no internet');
+      expect(voiceFailureText(offlineFailure('appshell.net.slow')), tr('appshell.net.slow'), reason: 'too slow');
+      expect(voiceFailureText(failureOf(502, null)), tr('appshell.net.server_error'), reason: 'the server failed');
+      expect(voiceFailureText(failureOf(400, null)), tr('appshell.chat.voice_failed'), reason: 'anything else: the plain sentence');
+    });
+
+    test('a voice that cannot be fetched keeps its reason, and a tap asks again', () async {
+      final n = c.read(voicePlaybackProvider.notifier);
+      await n.toggle('/api/chat/attachments/gone');
+      final now = c.read(voicePlaybackProvider);
+      expect(now.failed, isTrue);
+      expect(now.failure, tr('chat.f.not_found'));
+      expect(now.state, PlayState.stopped);
+      expect(r.playback.log, isEmpty);
+      api.bytes['/api/chat/attachments/gone'] = Uint8List(10);
+      await n.toggle('/api/chat/attachments/gone');
+      expect(c.read(voicePlaybackProvider).failed, isFalse);
+      expect(r.playback.log.single, 'play gone from 0 x1.0');
+    });
+
+    test('a file the player refuses: the button does not stay on «pause», the copy is forgotten and fetched again next time', () async {
+      final n = c.read(voicePlaybackProvider.notifier);
+      r.playback.refuse = true;
+      await n.toggle('/api/chat/attachments/v1');
+      final now = c.read(voicePlaybackProvider);
+      expect(now.state, PlayState.stopped, reason: 'nothing plays: the button shows «play» again');
+      expect(now.failure, tr('appshell.chat.voice_failed'));
+      expect(c.read(mediaCacheProvider).fileOf('/api/chat/attachments/v1').existsSync(), isFalse, reason: 'a broken copy is not kept');
+      r.playback.refuse = false;
+      await n.toggle('/api/chat/attachments/v1');
+      expect(api.downloads['/api/chat/attachments/v1'], 2);
+      expect(c.read(voicePlaybackProvider).isPlaying('/api/chat/attachments/v1'), isTrue);
     });
 
     test('pressing another voice stops the first; the speed is kept for the next voice', () async {

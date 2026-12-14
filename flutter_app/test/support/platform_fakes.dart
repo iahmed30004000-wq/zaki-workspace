@@ -81,8 +81,15 @@ class FakePlayback implements AudioPlayback {
   @override
   Stream<void> get completed => completedController.stream;
 
+  /// The phone's player refuses every file (a format it cannot read, a broken copy): `play` throws as the plugin does.
+  bool refuse = false;
+
   @override
   Future<void> play(String path, {Duration from = Duration.zero, double speed = 1}) async {
+    if (refuse) {
+      log.add('refused ${path.split('/').last}');
+      throw StateError('the player refused the file');
+    }
     _current = path;
     log.add('play ${path.split('/').last} from ${from.inMilliseconds} x$speed');
   }

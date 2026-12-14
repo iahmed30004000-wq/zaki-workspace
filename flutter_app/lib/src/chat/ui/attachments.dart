@@ -257,6 +257,7 @@ class VoiceTile extends ConsumerWidget {
     final progress = total.inMilliseconds <= 0 ? 0.0 : (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
     final shown = mine_ && position > Duration.zero ? position.inMilliseconds : (a.durationMs ?? 0);
     final peaks = a.peaks;
+    final failure = mine_ ? now.failure : null;
     final button = mine ? c.accentFg : c.accent;
     final buttonFg = mine ? c.bubbleOut : c.accentFg;
     return SizedBox(
@@ -283,7 +284,8 @@ class VoiceTile extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(now.failed && mine_ ? tr('appshell.chat.voice_failed') : formatDuration(shown), key: const Key('voice-time'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: now.failed && mine_ ? c.danger : fg.withValues(alpha: 0.65))),
+                  // why it could not be heard, said in full (a lost file is not a lost line), in place of the time
+                  child: Text(failure ?? formatDuration(shown), key: const Key('voice-time'), maxLines: failure == null ? 1 : 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: failure != null ? c.danger : fg.withValues(alpha: 0.65))),
                 ),
               ),
               if (mine_ && (playing || now.state == PlayState.paused || now.speed != 1))

@@ -157,8 +157,16 @@ class HttpWorkspaceApi implements WorkspaceApi {
   }
 
   @override
-  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
+  Future<ApiFailure?> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
     final part = File('$savePath.part');
+    void drop() {
+      try {
+        if (part.existsSync()) part.deleteSync();
+      } on FileSystemException {
+        // gone already
+      }
+    }
+
     try {
       final res = await _dio.download(
         path,
@@ -168,18 +176,29 @@ class HttpWorkspaceApi implements WorkspaceApi {
       );
       final status = res.statusCode ?? 0;
       if (status >= 400 || status == 0) {
-        if (part.existsSync()) part.deleteSync();
-        return false;
+        // a refusal's body is the site's small JSON error, written where the file would have gone: read for its key, then thrown away
+        String? text;
+        try {
+          if (part.existsSync() && part.lengthSync() <= _refusalBytes) text = part.readAsStringSync();
+        } on Object {
+          text = null;
+        }
+        drop();
+        return failureOf(status, text);
       }
       part.renameSync(savePath);
-      return true;
-    } on DioException {
-      if (part.existsSync()) part.deleteSync();
-      return false;
+      return null;
+    } on DioException catch (e) {
+      drop();
+      return _connectionFailure(e);
     } on FileSystemException {
-      return false;
+      drop();
+      return diskFailure;
     }
   }
+
+  /// The most of a refusal's body that is read for its key: the site's JSON error is a few hundred bytes.
+  static const int _refusalBytes = 16 * 1024;
 
   @override
   Future<ApiResult<LiveStream>> openStream(String path, {Map<String, String>? query, Map<String, String>? headers}) async {
