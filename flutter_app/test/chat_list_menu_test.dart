@@ -157,6 +157,25 @@ void main() {
       expect(tester.getRect(find.byKey(const Key('group-create'))).bottom, lessThanOrEqualTo(360 - 150 + 0.5), reason: 'above the keyboard');
     });
 
+    testWidgets('what is typed in the search and its focus survive the keyboard making the sheet tight (the layout changes, the field is the same field)', (tester) async {
+      await openList(tester);
+      tester.view.physicalSize = const Size(800, 1200); // 400 x 600: the sheet is 462 high with no keyboard (room), 320 with a 280 keyboard (tight)
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('new-chat')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-chat-scroll')), findsNothing, reason: 'with room: the column, the list under it');
+      await tester.tap(find.byKey(const Key('people-search')));
+      await tester.enterText(find.byKey(const Key('people-search')), 'خالد');
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 560); // 280 points of keyboard
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-chat-scroll')), findsOneWidget, reason: 'the keyboard made it tight: the sheet scrolls');
+      expect(tester.widget<TextField>(find.byKey(const Key('people-search'))).focusNode?.hasFocus ?? FocusManager.instance.primaryFocus != null, isTrue, reason: 'the field kept its focus');
+      expect(find.descendant(of: find.byKey(const Key('people-search')), matching: find.text('خالد')), findsOneWidget, reason: 'and its text');
+      expect(find.byKey(const Key('person-u3')), findsNothing, reason: 'the search still filters the list');
+    });
+
     testWidgets('«مجموعة جديدة»: a name of two letters, at least one person, then it is created and opens', (tester) async {
       final s = await openList(tester);
       await tester.tap(find.byKey(const Key('new-chat')));

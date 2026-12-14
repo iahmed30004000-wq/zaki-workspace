@@ -155,14 +155,25 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
           // With room: the list takes what the form leaves. Without (a phone lying down, the keyboard up) the whole sheet scrolls, the list at a height
           // of its own, so the form is never squeezed to nothing and nothing overflows.
           child: LayoutBuilder(
-            builder: (context, box) => box.maxHeight >= _roomForList
-                ? Column(children: <Widget>[...head, Expanded(child: _list(c)), ...tail])
-                : SingleChildScrollView(key: const Key('new-chat-scroll'), child: Column(children: <Widget>[...head, SizedBox(height: _listWhenTight, child: _list(c)), ...tail])),
+            builder: (context, box) {
+              // The three parts keep their own keys: the keyboard makes the sheet tight (the column becomes a scroll) while a field is being typed in, and a
+              // part that changes parent with a GlobalKey keeps its state — the text, the focus, the list's place — (the independent review of step 7o)
+              final top = KeyedSubtree(key: _headKey, child: Column(mainAxisSize: MainAxisSize.min, children: head));
+              final people = KeyedSubtree(key: _listKey, child: _list(c));
+              final foot = KeyedSubtree(key: _tailKey, child: Column(mainAxisSize: MainAxisSize.min, children: tail));
+              return box.maxHeight >= _roomForList
+                  ? Column(children: <Widget>[top, Expanded(child: people), foot])
+                  : SingleChildScrollView(key: const Key('new-chat-scroll'), child: Column(children: <Widget>[top, SizedBox(height: _listWhenTight, child: people), foot]));
+            },
           ),
         ),
       ),
     );
   }
+
+  final GlobalKey _headKey = GlobalKey();
+  final GlobalKey _listKey = GlobalKey();
+  final GlobalKey _tailKey = GlobalKey();
 
   /// The least height of the sheet that holds the form and a list worth scrolling; under it the sheet scrolls as a whole.
   static const double _roomForList = 420;

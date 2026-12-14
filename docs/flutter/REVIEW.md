@@ -1007,7 +1007,8 @@ its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/
 
 Noticed in 7h: on a phone lying down with the keyboard up the sheet overflowed (by 67 in the test at 640 x 360): its column did not scroll. With room (the
 sheet 420 high or more) it is as before; under it the whole sheet scrolls, the people's list at a height of its own (240), so the form is never squeezed and the
-«إنشاء» button is reachable above the keyboard. `test/chat_list_menu_test.dart` › «مجموعة جديدة on a phone lying down…» fails before («RenderFlex overflowed by 67
+«إنشاء» button is reachable above the keyboard. The three parts (the form, the list, the button) keep a GlobalKey each, so when the keyboard turns the column into
+a scroll while a field is being typed in, the field is the same field: its text and focus stay (the independent review's blocker; a second test fails without it). `test/chat_list_menu_test.dart` › «مجموعة جديدة on a phone lying down…» fails before («RenderFlex overflowed by 67
 pixels»). مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
