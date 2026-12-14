@@ -941,14 +941,14 @@ this step, is noticed below.
 
 Left before, right after («ليل»): the quick add «مهمة جديدة» over «اليوم» (`test/golden/screens_test.dart`).
 
-![the quick add sheet, before: Material's, 28 round, the page only dimmed at 32%, no edge](review/before/sheet_quick_add.png)
-![the quick add sheet, after: surface-1 with the muted ring, 16 round on top, the page dimmed at 60%, the grip in the muted ink](review/after/sheet_quick_add.png)
+![the quick add sheet, before: Material's, 28 round, the page dimmed with black at 54%, no edge](review/before/sheet_quick_add.png)
+![the quick add sheet, after: surface-1 with the muted ring, 16 round on top, the page dimmed at 60% with the theme's scrim, the grip in the muted ink](review/after/sheet_quick_add.png)
 
 - Every bottom sheet of the app (fifteen calls in twelve files: the message menu, the forward sheet, «رسالة جديدة», the calls, the chat list's
-  menus, the attach sheet, the filters, the task sheets, the quick add, the approvers, the departments) is the site's sheet on a phone
+  menus, the file's versions, the attach sheet, the filters, the task sheets, the quick add, the approvers, the departments) is the site's sheet on a phone
   (`src/components/ui/sheet.tsx`), from the theme alone (`bottomSheetTheme`): solid surface-1, 16 round on top (`rounded-t-2xl`) with the muted
-  ring, one soft shadow, the page behind dimmed at the site's 60% (Material's 32% left a busy list readable behind the words), the grip in the
-  muted ink. No sheet's own code changed.
+  ring, one soft shadow, the page behind dimmed with the theme's own scrim at the site's 60% (Material's was black at 54%), the app's grip in the muted ink
+  (the three small menus — the file's versions, two of the chat list's — have none, as before). No sheet's own code changed.
 - Why solid and not glass: the same as 7g. A sheet is read, not looked through; glass over a busy list cannot promise 4.5:1.
 - Tests: `test/floating_test.dart` — the theme of every one of the eight, and a sheet drawn for real in two themes (colour, shape, ring, scrim,
   full width, pinned to the bottom). The only goldens that moved are the two of the quick add, for the reasons above.

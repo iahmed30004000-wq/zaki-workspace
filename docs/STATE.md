@@ -10,7 +10,7 @@ The weekly usage goes first to the order system, the ERP and the media buyer, so
 **Open pull requests (both mine, both only the Flutter app, no server door, no migration, no data):**
 
 - https://github.com/iahmed30004000-wq/zaki-workspace/pull/498 — step 7i, the toast on the conversation page above the composer and «للأحدث». Reviewed (no blocker; its one should-fix answered), CI green, **ready**. Waits to be merged.
-- https://github.com/iahmed30004000-wq/zaki-workspace/pull/499 — step 7j, the bottom sheets as the site draws them (theme only). It was already built when the stop came; **left a draft**: its independent review was still running and its CI not started — mark it ready only once the review is answered and CI is green.
+- https://github.com/iahmed30004000-wq/zaki-workspace/pull/499 — step 7j, the bottom sheets as the site draws them (theme only). It was already built when the stop came; **left a draft**: its independent review is in: no blocker; its doc fixes are made; **still to do before ready:** tests that also assert `clipBehavior`, the elevations and the drawn grip colour (`floating_test.dart`), then CI green.
 
 **The install file.** The run of «Flutter» on `main` at `ce9b1256` (after the Gradle cache merged) failed once on the library site, as ⚠️ 🔧 predicted; its failed job was re-run once: https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49266111403 — if green, `zaki-next-debug` there is the newest file (7h plus the cache). After #498 and #499 merge, point this file at the newest green run of «Flutter» on `main`. The older green one: run `49261377480`.
 
