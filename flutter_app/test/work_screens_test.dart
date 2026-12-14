@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/chat/ui/chat_list_screen.dart' show ChatListScreen;
 import 'package:zaki_workspace/src/chat/ui/conversation_screen.dart';
 import 'package:zaki_workspace/src/filters/list_filter.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
@@ -164,20 +165,27 @@ void main() {
       expect(app.api.calls, contains('GET /api/my-work'), reason: 'the filter came from the screen that was read');
     });
 
-    testWidgets('a popup that still opens on the places\' own navigator (a menu, a dialog): the bar steps aside, keeps its room, and comes back', (tester) async {
+    testWidgets('a popup that still opens on the places\' own navigator (a menu, a dialog): the bar and the place\'s round button step aside, keep their room, and come back', (tester) async {
       await openApp(tester);
       final bar = find.byKey(const Key('nav-bar'));
       final room = tester.getRect(bar);
-      unawaited(showDialog<void>(context: tester.element(find.byKey(const Key('new-chat'))), useRootNavigator: false, builder: (_) => const AlertDialog(content: SizedBox(key: Key('places-popup'), height: 40))));
+      // «جديد» stands in the bar's frame now (step 7h), above the places' navigator: it steps aside with the bar
+      final fab = find.byKey(const Key('new-chat'));
+      final fabRoom = tester.getRect(fab);
+      unawaited(showDialog<void>(context: tester.element(find.byType(ChatListScreen)), useRootNavigator: false, builder: (_) => const AlertDialog(content: SizedBox(key: Key('places-popup'), height: 40))));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('places-popup')), findsOneWidget);
       expect(bar.hitTestable(), findsNothing);
       expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isFalse, reason: 'not drawn over the popup');
       expect(tester.getRect(bar), room, reason: 'its room is kept: nothing behind moves');
+      expect(fab.hitTestable(), findsNothing, reason: 'the round button does not catch the taps meant for the popup');
+      expect(tester.widget<Visibility>(find.byKey(const Key('place-button-room'))).visible, isFalse, reason: 'nor is it drawn over it');
+      expect(tester.getRect(fab), fabRoom, reason: 'its room is kept: a toast does not move');
       await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
       expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isTrue);
       expect(bar.hitTestable(), findsOneWidget);
+      expect(fab.hitTestable(), findsOneWidget);
     });
 
     testWidgets('more than nine chats waiting: the chat says «9+», as the Kotlin app', (tester) async {

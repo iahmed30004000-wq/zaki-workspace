@@ -13,6 +13,7 @@ import '../providers.dart';
 import '../theme/glass.dart';
 import '../theme/glass_head.dart';
 import '../theme/zk_theme.dart';
+import '../work/ui/work_widgets.dart' show toastTo;
 
 /// «المزيد»: who the person is, every other place of the app, the lock switch and the sign-out.
 ///
@@ -98,7 +99,7 @@ class HomeScreen extends ConsumerWidget {
                     onChanged: (on) async {
                       final messenger = ScaffoldMessenger.of(context);
                       final ok = await ref.read(appLockProvider.notifier).setEnabled(on, reason: tr('applock.reason'));
-                      if (!ok) messenger.showSnackBar(SnackBar(content: Text(tr('applock.unavailable'))));
+                      if (!ok) toastTo(messenger, tr('applock.unavailable'));
                     },
                   ),
                   line(),

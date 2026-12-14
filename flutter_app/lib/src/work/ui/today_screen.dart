@@ -28,6 +28,47 @@ abstract final class TodayLook {
   static const double fabRoom = fab + 16 + 8;
 }
 
+/// The day's quick add when the person may add to it, or none: never over «ما إلك صلاحية» (a day kept from before does not open the form to a person
+/// the site now refuses), nor with no space or no project to add to. «مهمة جديدة» stands by it, and the day keeps room at its foot by it. Pure.
+QuickAdd? todayQuickAdd(TodayState state) {
+  final answer = state.answer;
+  final quick = answer?.quickAdd;
+  return !state.closed && answer != null && answer.hasSpaces && quick != null && quick.targets.isNotEmpty ? quick : null;
+}
+
+/// «مهمة جديدة»: «اليوم»'s round accent button at the bottom END (the left in Arabic), 16 above the bar (Kotlin's `RoundFab`, the chat list's
+/// «جديد»). The bar's frame stands it in its floating place while the day is on screen, so a toast floats above it and never over it (step 7h,
+/// `NavShell`). It opens the quick add in a sheet (the site's inline form, Kotlin's dialog), which closes on success, and the day says where the
+/// task landed. The sheet opens over the whole app (the root navigator), so it stands above the keyboard and the phone's own bar: inside the shell
+/// both are taken out of the screen's measures, and the form slid under them (the review of step 7a).
+class TodayNewTaskButton extends StatelessWidget {
+  const TodayNewTaskButton({super.key, required this.quick});
+  final QuickAdd quick;
+
+  @override
+  Widget build(BuildContext context) => GlassButton(
+        key: const Key('today-new-task'),
+        icon: Icons.add_rounded,
+        label: tr('task.new'),
+        size: TodayLook.fab,
+        iconSize: 28,
+        tone: GlassTone.accent,
+        onPressed: () async {
+          // the app's messenger, taken now: the button leaves when the day stops offering the quick add while the sheet is open, and the
+          // word of where the task landed is still said (the last look at step 7h)
+          final messenger = ScaffoldMessenger.of(context);
+          final landed = await showModalBottomSheet<String>(
+            context: context,
+            useRootNavigator: true,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => QuickAddSheet(quick: quick),
+          );
+          if (landed != null) toastTo(messenger, tr('today.quick.added_in', <String, Object?>{'name': landed}));
+        },
+      );
+}
+
 /// «اليوم» (F2): the person's day in the space they are in — the greeting, «المهمّة الجاية», what is late, what is today, what waits for them, what
 /// they were mentioned in, their reminders — and «مهمة جديدة». It opens at once from what the phone kept and says calmly when the network is down.
 class TodayScreen extends ConsumerStatefulWidget {
@@ -59,29 +100,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     toast(context, failure == null ? tr('today.done_toast') : (hasWord(failure.key ?? '') ? failure.message : tr('today.done_failed')));
   }
 
-  /// «مهمة جديدة»: the quick add in a sheet (the site's inline form, Kotlin's dialog). The sheet closes on success and the day says where it landed.
-  /// It opens over the whole app (the root navigator), so it stands above the keyboard and the phone's own bar: inside the shell both are taken out
-  /// of the screen's measures, and the form slid under them (the review of step 7a).
-  Future<void> _newTask(QuickAdd quick) async {
-    final landed = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => QuickAddSheet(quick: quick),
-    );
-    if (landed != null && mounted) toast(context, tr('today.quick.added_in', <String, Object?>{'name': landed}));
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(todayProvider);
     final c = ref.zk;
     final answer = state.answer;
     final failure = state.failure;
-    final quick = answer?.quickAdd;
-    // never over «ما إلك صلاحية»: a day kept from before does not open the form to a person the site now refuses
-    final canAdd = !state.closed && answer != null && answer.hasSpaces && quick != null && quick.targets.isNotEmpty;
+    // the day keeps room at its foot for «مهمة جديدة» by the rule the bar's frame stands the button by
+    final canAdd = todayQuickAdd(state) != null;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: c.surface,
@@ -103,13 +129,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ]),
           ),
         ),
-        // «مهمة جديدة»: a round accent button at the bottom END (the left in Arabic), above the bar
-        if (canAdd)
-          PositionedDirectional(
-            end: 16,
-            bottom: bottom + 16,
-            child: GlassButton(key: const Key('today-new-task'), icon: Icons.add_rounded, label: tr('task.new'), size: TodayLook.fab, iconSize: 28, tone: GlassTone.accent, onPressed: () => _newTask(quick)),
-          ),
       ]),
     );
   }

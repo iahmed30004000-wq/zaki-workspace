@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/chat/ui/chat_list_screen.dart' show ChatListScreen;
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show toast;
 
 import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
@@ -118,6 +121,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.server.told['POST /api/chat/conversations'], <String, Object?>{'kind': 'DM', 'userId': 'u9'});
       expect(find.byKey(const Key('conv-back')), findsOneWidget);
+    });
+
+    testWidgets('a person whose private chat cannot be made: the list says so, replacing a toast already on screen at once (step 7h)', (tester) async {
+      await openApp(tester, setUp: (s) {
+        s.searchAnswer = <String, dynamic>{
+          'chats': <Object>[],
+          'people': <Object>[<String, dynamic>{'id': 'u9', 'name': 'ليلى', 'dmId': null}],
+          'messages': <Object>[],
+        };
+        s.dmRefusal = failureOf(403, '{"error":"forbidden"}');
+      });
+      toast(tester.element(find.byType(ChatListScreen)), 'older');
+      await tester.pumpAndSettle();
+      await typeSearch(tester, 'ليلى');
+      await tester.tap(find.byKey(const Key('hit-person-u9')));
+      await tester.pumpAndSettle();
+      expect(find.text('older'), findsNothing, reason: 'not queued behind it for its four seconds');
+      expect(find.text(tr('chatls.person_failed')), findsOneWidget);
+      expect(find.byKey(const Key('conv-back')), findsNothing, reason: 'no chat opened');
     });
 
     testWidgets('nothing found says so; a failing site says so and the phone\'s rows stay', (tester) async {
