@@ -27,7 +27,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
 | الدخول | شاشة فاضية: ما في شعار ولا زينة، والنموذج على الأرضية مباشرة. (الاسم بالحروف اللاتينية مش غلط: هو الاسم اللي اخترته بـ6/12، والموقع بيكتبه هيك) | ✅ شعار الدلفين فوق الاسم، ونجوم ذهبية خفيفة ورا متل الموقع، والنموذج على بطاقة زجاج؛ والغلط بيطلع بملاحظة واضحة تحت الخانات. وأول دخول لموظف جديد صار على نفس الباب |
-| الشعار وأيقونة التطبيق | أيقونة التطبيق صورة مربّعة: الجوال بيصغّرها جوّا دائرة بيضا، وشاشة الفتح بيضا فاضية، والشعار بكل مكان نسخة أقدم من الدلفين | ✅ الشعار اللي اعتمدته بـ13/12 صار بكل مكان، بس بتغيير حجمه بلا رسم ولا تلوين: بالموقع (أيقونة التبويب، والتطبيق المثبّت، وباب الدخول، والقائمة الجانبية) وبالتطبيق (أيقونة كاملة بشكل الجوال، وشاشة فتح بلون «ليل» والشعار بنصها). ⚠️ ذيل الدلفين بالصورة واصل لطرف الدائرة اللي الجوال بيقصّها، فبهديك الأيقونات بس الشعار أصغر شوي حتى ما ينقص الذيل. 🔧 إذا بدك ياه بحجمه الكامل هناك، ابعتلنا نسخة الدلفين فيها أصغر شوي |
+| الشعار وأيقونة التطبيق | أيقونة التطبيق صورة مربّعة: الجوال بيصغّرها جوّا دائرة بيضا، وشاشة الفتح بيضا فاضية، والشعار بكل مكان نسخة أقدم من الدلفين | ✅ الشعار اللي اعتمدته بـ13/12 صار بكل مكان، بس بتغيير حجمه بلا رسم ولا تلوين: بالموقع (أيقونة التبويب، والتطبيق المثبّت، وباب الدخول، والقائمة الجانبية) وبالتطبيق (أيقونة كاملة بشكل الجوال، وشاشة فتح بلون «ليل» والشعار بنصها). ⚠️ ذيل الدلفين بالصورة واصل لطرف الدائرة اللي الجوال بيقصّها، فبهديك الأيقونات بس الشعار أصغر شوي حتى ما ينقص الذيل. 🔧 إذا بدك ياه بحجمه الكامل هناك، ابعتلنا نسخة الدلفين فيها أصغر شوي. ⚠️ أيقونة الآيفون كمان أصغر شوي، مع إنه الآيفون بيدوّر الزوايا بس وما بيوصل للذيل. 🔧 إذا بدك ياها كاملة، كلمة منك |
 | اليوم | «المهمّة الجاية» بطاقة عادية بلا زينة، والتحية سطر صغير، وخانة «أضف مهمّة» بنص الشاشة | ✅ التحية صارت عنوان الشاشة، بنفس مكان عنوان المحادثات بالزبط. «المهمّة الجاية» صارت بطاقة فيها منظر الغروب والنجمة والطريق متل الموقع، وفوق آخرها لوح زجاج فيه الشريط الذهبي والعنوان و«ابدأ المهمّة» و«خلّصتها». الثيمات السادة إلها بطاقة سادة. و«مهمة جديدة» صارت دائرة بلون الثيم تحت على اليسار، بتفتح نافذة الإضافة |
 | مهامي | شريط عادي فوق، والتبويبات أزرار عادية، والبحث والفلتر سطر لحالهم | ✅ نفس راس المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث، والتبويبات الستة بشريط زجاجي واحد مع عدد كل وحدة |
 | النوافذ اللي بتطلع من تحت | الشريط السفلي كان فوقها: بيغطّي آخرها وبياخد الضغطة («رسالة جديدة»، الفلتر)، و«مهمة جديدة» كانت تنزل تحت لوحة المفاتيح وأزرار الجوال | ✅ صارت تطلع فوق كل التطبيق: فوق الشريط ولوحة المفاتيح وأزرار الجوال، بلا فراغ تحتها، وعالجوال الصغير بتنزل لتحت لحتى توصل للزر |
@@ -313,10 +313,13 @@ Android 8 and later (cut round, as the Pixel launcher does), the app's launch sc
   replaces the first picture of 6/12, an older render of the same dolphin. The script that cleaned that picture's corners is gone with it: run on a
   file the script now writes, it would repaint the approved logo. The approved one has no outline in its corners, and the test still proves it.
 - ⚠️ The tip of the dolphin's tail reaches 0.42 of the size from the centre, past the circle of 0.40 a phone keeps when it cuts an icon round.
-  🔧 Where the phone cuts the icon (the installed site's maskable icon, the iPhone's, the adaptive icon's layer) the logo is set smaller by exactly
+  🔧 Where the phone cuts the icon (the installed site's maskable icon, the adaptive icon's layer) the logo is set smaller by exactly
   that and a pixel more (484 of 512), exactly in the middle, on its own field carried to the edges by repeating its own edge pixels. The test checks that the middle IS the
   logo and that no pixel of the field is anything but the logo's edge. If the owner wants the logo whole there, the fix is a version of the logo
   with the dolphin a little smaller, from him.
+- ⚠️ The iPhone's icon is fitted the same way (168 of 180) only because this repository's test held it to that circle before the approved logo:
+  iOS only rounds the corners and shows everything within 0.5 of the size from the centre, so the whole logo would fit. 🔧 The owner's word: the kind
+  «apple» takes the whole logo in the script, and the test drops the circle for it.
 - The adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) is what every phone the app installs on shows (the floor is Android 8); before it, Android
   shrank the plain square inside a white shape of its own. The launch screen was white (black on a dark phone). It is now the default theme's
   colour «ليل» with the logo in its middle, with the site's rounded corners, before Android 12; from Android 12 the phone draws the launcher icon on
@@ -325,8 +328,30 @@ Android 8 and later (cut round, as the Pixel launcher does), the app's launch sc
   where the old ones weighed 84 KB, and the site's logo 174 KB instead of 67 KB. 🔧 They are fetched once and kept by the browser. A lossy copy would
   change pixels of the logo, so none is used; the test still fails on a file past 256 KB.
 - In the app only the sign-in door's logo changes (`sign_in` and `onboarding`, both themes, drawn again); every other picture is the same.
-- مش مفحوص على جوال حقيقي: the launcher's shape and the launch screen are drawn by the phone, not by Flutter, so no golden picture can show them.
-  The sheet above is drawn from the very files the phone will use.
+- ⚠️ مش مفحوص على جوال حقيقي: the launcher's shape and the launch screen are drawn by the phone, not by Flutter, so no golden picture can show them.
+  The sheet above is drawn from the very files the phone will use. 🔧 Ahmad looks at both on his phone, light and dark, before F7.
+
+### The independent review of the logo, answered
+
+The review found no picture redrawn or recoloured and every Android file valid; its points were about checks that let a wrong picture through.
+Each change it made to the files now fails the tests, on the same pictures that pass:
+
+1. The safe zone is pinned at the maskable rule's 0.40 (at 0.44 the tail went back out with every check green).
+2. "Only resized" is checked pixel by pixel as well as on the mean: no channel more than 8 levels off, not one in a thousand more than 2. A red
+   square of 26 x 26 now fails, and so does a red dot stamped on every picture (17 checks; 12 pictures carried it and passed before).
+3. The approved source is pinned by its SHA-256, the picture of the branch `assets/zaki-team-logo`: a recoloured source fails, and a new logo is a
+   new line in the test, made on purpose.
+4. A fitted icon keeps a pixel to spare inside its circle (1.77 to 2.51 now; the test holds half a pixel), and the check that the mark is no
+   speck follows the logo's own reach: with the dolphin set smaller (0.35 and 0.39 of the size) only the pin of the source fails, where the
+   iPhone's and the maskable icons failed and an adaptive layer came out 0.17 of a pixel past its circle. The seven fitted pictures moved by two
+   to four pixels; the sheet above is drawn again.
+5. The site's WebP has exactly the 512 icon's pixels (a near-lossless file writes the same `VP8L` header and passed).
+6. Android's XML is read without its comments and must be well formed (the logo's layers commented out, as Flutter's template ships them, and a
+   broken file passed).
+7. The launch screen's corners are checked by their geometry: a logo cut to a circle fails.
+8. The iPhone's icon: the reason given was wrong (above); it stays fitted as before, the owner's call.
+9. The small ones: the source is 927 KB (by the file's own rule), the plain launcher icon is described as what it is (no phone that installs
+   the app shows it), and the two lines that lacked a warning's fix have one.
 
 ## After — «اليوم» and «مهامي» (step 7a)
 

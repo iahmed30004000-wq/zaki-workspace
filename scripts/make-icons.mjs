@@ -13,9 +13,9 @@
  *   public/icons/icon-192.png           192x192  purpose "any"        the web app manifest
  *   public/icons/icon-512.png           512x512  purpose "any"
  *   public/icons/icon-maskable-512.png  512x512  purpose "maskable"   the system cuts the shape
- *   src/app/apple-icon.png              180x180  the iPhone home screen (iOS rounds the corners)
+ *   src/app/apple-icon.png              180x180  the iPhone home screen (fitted as the maskable one; see below)
  *   src/app/icon.png                    512x512  the favicon of the tab (Next links it)
- *   flutter_app/.../mipmap-*\/ic_launcher.png             the launcher icon of the Flutter app, five densities (before Android 8)
+ *   flutter_app/.../mipmap-*\/ic_launcher.png             the plain launcher icon, five densities (no phone that installs the app shows it)
  *   flutter_app/.../mipmap-*\/ic_launcher_foreground.png  the adaptive launcher icon's layer, five densities (Android 8 and later)
  *   flutter_app/.../drawable-*\/splash_logo.png           the logo on the app's launch screen, five densities
  *   flutter_app/.../values/colors.xml                    the launch screen's colour and the adaptive icon's background
@@ -24,7 +24,8 @@
  * "Maskable": Android may cut an icon to a circle, a squircle or a rounded square. Everything that matters
  * must lie inside the SAFE ZONE, a circle of 80% of the icon's width in the middle (radius 40% of the size).
  * The approved logo's drawing reaches a little past it (the tip of the dolphin's tail, 0.42 of the size from
- * the centre: `markReach()` measures it), so where a system cuts the icon — the maskable icon and the iPhone's —
+ * the centre: `markReach()` measures it), so where a system cuts the icon — the maskable icon, and the iPhone's, which
+ * this repository's test held to the same circle before the approved logo (iOS itself only rounds the corners) —
  * the logo is set smaller by what it needs and a pixel more (`SAFE_ZONE / reach`, 484 of 512) and its field is carried to
  * the edges by repeating the logo's own edge pixels (`fitted()`): nothing is redrawn and no colour is added.
  * The adaptive icon's layer (108dp, of which a circle of 66dp is always shown) does the same with its own
