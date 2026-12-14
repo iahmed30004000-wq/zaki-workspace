@@ -1,7 +1,7 @@
 # Brand and decoration assets — origin and licences
 
 Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed here (and the Apple icon and the favicon in
-`src/app/`, and the launcher icons of `flutter_app/`). A file that is not listed does not belong in the repository (the repository is public).
+`src/app/`, the owner's approved logo in `docs/brand/`, and the launcher icons of `flutter_app/`). A file that is not listed does not belong in the repository (the repository is public).
 
 | File | What it is | Origin / licence |
 |---|---|---|
@@ -12,11 +12,12 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `sounds/sent.mp3`, `sounds/received.mp3` | The chat's two soft pops: a message of mine went / somebody else's arrived (the second one twice when it mentions me); about 1 KB each, mono mp3 | «pop2» and «pop6» from «Pop sounds» by cogitollc, **CC0** (public domain dedication), https://opengameart.org/content/pop-sounds. Modified: converted from OGG to mono mp3. |
 | `fonts/zaki-digits-{400,500,600,700}.woff2` | "Zaki Digits": the ten Arabic-Indic digits (٠-٩) of IBM Plex Sans Arabic at four weights, also mapped to 0-9, about 1 KB each. Drawn in place of 0-9 when a person picks «الأرقام: ١٢٣» (src/lib/digits.ts) | A Modified Version of IBM Plex Sans Arabic, SIL OFL 1.1 (Copyright 2017 IBM Corp., Reserved Font Name "Plex", so it is renamed); text in `fonts/zaki-digits-OFL.txt`. Built by `scripts/make-digits-fonts.py`. |
 | `fonts/reem-kufi-var.woff2` | Reem Kufi (variable, Arabic subset) for the Islamic themes' headings | SIL Open Font License 1.1, text in `fonts/reem-kufi-OFL.txt`. The Reserved Font Name is "Josefin Sans": keep the name "Reem Kufi" and do not rename the font. |
-| `brand/logo/zaki-team-512.webp` | The logo of «Zaki Team»: a white dolphin with a paper plane on a blue field, a 512x512 full square, lossless WebP, 67 KB. It is the mark in the top bar, the side menu and the sign-in door, and the source of every icon below | The picture was supplied by the owner (2026-12-06) as the logo of his own product; it is his, and nothing of a third party's is known to be in it. The only change: the four corners were repainted with the colour of the field beside them (`scripts/clean-logo-corners.mjs`) to remove a pale outline of an old rounded tile; the dolphin and the plane are pixel for pixel the owner's. Otherwise it is only resized, never redrawn or recoloured. |
-| `icons/icon-192.png`, `icons/icon-512.png` (in `public/`) | The app icon for "any" use (the web app manifest): the logo at that size | Cut from `brand/logo/zaki-team-512.webp` by `scripts/make-icons.mjs`. |
-| `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon: the logo itself, whose drawing already lies inside the 80% safe zone so a round or squircle mask cuts nothing (the script refuses a logo that does not) | Same as above. |
-| `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180) and the favicon of the tab (512x512), opaque | Same as above. |
-| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities | Same as above. |
+| `docs/brand/zaki-team-logo-1024.png` (outside `public/`, never served) | The approved logo of «Zaki Team»: a white dolphin with a paper plane on a blue field, a 1024x1024 full square, opaque PNG, 950 KB. The one source of the logo and of every icon below: `scripts/make-icons.mjs` cuts them from it | The owner's own logo for his own product, approved by him on 2026-12-13 (it replaces the first picture he supplied on 2026-12-06, an older render of the same dolphin); nothing of a third party's is known to be in it. Kept exactly as he approved it. |
+| `brand/logo/zaki-team-512.webp` | The logo the site draws: the mark in the top bar, the side menu and the sign-in door, a 512x512 full square, lossless WebP, 174 KB | Cut from `docs/brand/zaki-team-logo-1024.png` by `scripts/make-icons.mjs`: only resized, pixel for pixel the approved picture at that size, never redrawn or recoloured. |
+| `icons/icon-192.png`, `icons/icon-512.png` (in `public/`) | The app icon for "any" use (the web app manifest): the logo at that size | Cut from `docs/brand/zaki-team-logo-1024.png` by `scripts/make-icons.mjs`, only resized. |
+| `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon. The tip of the dolphin's tail reaches just past the 80% safe zone a round or squircle mask keeps, so here the logo is set a little smaller (95%), exactly in the middle, and its field is carried to the edges by repeating the logo's own edge pixels: nothing redrawn, no colour added | Same as above. |
+| `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180, set smaller as the maskable one, since iOS rounds its corners) and the favicon of the tab (512x512, the whole logo), opaque | Same as above. |
+| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities: the whole logo | Same as above. |
 | `flutter_app/assets/brand/logo-192.png` | The logo inside the Flutter app: its sign-in door draws it at 56 (192x192, sharp up to a density of 3.4) | Same as above. |
 | `flutter_app/assets/brand/dusk.png` | The dusk scene behind «المهمّة الجاية» on «اليوم» inside the Flutter app («ليل» and «نهار», as on the site): `brand/hero/workspace-dusk.svg` rasterised at 1600x800 by `scripts/make-flutter-art.mjs` (the app cannot draw an SVG), about 24 KB | The project's own original drawing (the row of `brand/hero/workspace-dusk.svg`), not redrawn or recoloured. |
 
@@ -36,8 +37,8 @@ and never add anything that reproduces a third party's game, film, brand or char
 
 ## Tooling
 
-`sharp` (a dev dependency, Apache-2.0) is what draws the PNG icons above from the logo (`brand/logo/zaki-team-512.webp`)
-(`node scripts/make-icons.mjs`; the PNGs are committed and the build never runs the script) and what
+`sharp` (a dev dependency, Apache-2.0) is what cuts the logo and the icons above from the approved logo (`docs/brand/zaki-team-logo-1024.png`)
+(`node scripts/make-icons.mjs`; the pictures are committed and the build never runs the script) and what
 `tests/pwa-icons.test.ts` and `tests/pwa-manifest.test.ts` read them with. Its native image library comes as
 separate binary packages (`@img/sharp-libvips-*`), licensed **LGPL-3.0-or-later**.
 

@@ -10,8 +10,8 @@ import { AR } from "@/lib/i18n/dict";
  *
  * - The splash screen and the title bar take the default theme's surface colour, so an installed app opens
  *   in the same paper colour as the page (the icons are drawn on it too: scripts/make-icons.mjs).
- * - Icons are PNGs under /icons/ (committed; `node scripts/make-icons.mjs` redraws them). The maskable one
- *   is a separate file made for the mask, never one file with two purposes.
+ * - Icons are PNGs under /icons/, cut from the owner's approved logo (committed; `node scripts/make-icons.mjs` cuts them again). The
+ *   maskable one is a separate file made for the mask, never one file with two purposes.
  * - `scope: "/"` and `start_url: "/"`: the whole site opens inside the app window. Pages behind the
  *   sign-in redirect to /login as usual (the middleware lets /manifest.webmanifest and /icons/* through).
  * - M1a: `shortcuts` (long-press the icon: «رسالة جديدة» opens the chat with the new-chat dialog ready, «مهامي» opens the person's tasks) and `share_target`
