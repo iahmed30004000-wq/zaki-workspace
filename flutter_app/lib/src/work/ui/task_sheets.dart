@@ -135,7 +135,7 @@ Future<DateTime?> pickReminder(BuildContext context, {DateTime? now}) {
           title: Text(tr('reminder.field.when')),
           onTap: () async {
             final navigator = Navigator.of(context);
-            final day = await showDatePicker(context: context, initialDate: at.add(const Duration(days: 1)), firstDate: at, lastDate: at.add(const Duration(days: 365 * 2)));
+            final day = await showDatePicker(context: context, initialDate: at.add(const Duration(days: 1)), firstDate: at, lastDate: at.add(const Duration(days: 365 * 2)), builder: keepPickerSize);
             if (day != null) navigator.pop(DateTime(day.year, day.month, day.day, 9));
           },
         ),

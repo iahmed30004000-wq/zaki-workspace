@@ -13,6 +13,7 @@ import 'package:zaki_workspace/src/work/work_text.dart';
 import 'support/chat_fixtures.dart';
 import 'support/desk_fixtures.dart';
 import 'support/fakes.dart';
+import 'support/menu_lines.dart';
 import 'support/projects_fixtures.dart';
 import 'support/work_fixtures.dart';
 
@@ -344,6 +345,7 @@ void main() {
       await tester.pumpAndSettle();
       expect((app.server.wrote('POST', '/share').single.body as Map)['shared'], isTrue);
       await tapKey(tester, 'idea-menu-i1');
+      expectDangerLine(tester, 'idea-delete-i1');
       await tester.tap(find.byKey(const Key('idea-delete-i1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-ok')));

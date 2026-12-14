@@ -339,7 +339,8 @@ void main() {
       expect(find.byKey(const Key('chat-list-title')), findsOneWidget, reason: 'back on the chat list');
     });
 
-    testWidgets('a toast lifts «رفع ملف» above it, as it lifted the old button', (tester) async {
+    // step 7g: the toast is the site's floating pill, so it stands above the button instead of pushing it up (Material's fixed bar did)
+    testWidgets('a toast never covers «رفع ملف»: it floats above the button, which stays where it was', (tester) async {
       await openMore(tester, setUp: (s) => s.files = <Map<String, dynamic>>[fileJson('f1', 'العرض.pdf'), fileJson('f2', 'خطة.pdf')]);
       await openPlace(tester, 'home-files');
       final before = rectOf(tester, 'file-upload');
@@ -349,10 +350,11 @@ void main() {
       await tester.tap(find.byKey(const Key('confirm-ok')));
       await tester.pumpAndSettle();
       expect(find.text(tr('files.deleted')), findsOneWidget, reason: 'the toast is on screen');
-      final toast = tester.getRect(find.byType(SnackBar));
+      final toast = tester.getRect(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
       final button = rectOf(tester, 'file-upload');
-      expect(button.bottom, lessThanOrEqualTo(toast.top), reason: 'nothing of the button under the toast');
-      expect(button.left, before.left, reason: 'still at the end of the line');
+      expect(toast.overlaps(button), isFalse, reason: 'nothing of the button under the toast');
+      expect(toast.bottom, lessThanOrEqualTo(button.top), reason: 'the toast floats above the button');
+      expect(button, before, reason: 'the button stays at the end of the line, where it was');
     });
 
     testWidgets('a screen reader says the drawn signs: «تنبيه» with the warning, «الحل» with its fix, each line read as one', (tester) async {

@@ -11,6 +11,7 @@ import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'support/chat_fixtures.dart';
 import 'support/f6b_fixtures.dart';
 import 'support/fakes.dart';
+import 'support/menu_lines.dart';
 import 'support/projects_fixtures.dart';
 import 'support/work_fixtures.dart' hide todayJson;
 
@@ -318,6 +319,8 @@ void main() {
       await openSection(tester, 'home-crm');
       await tapKey(tester, 'customer-c1');
       await tapKey(tester, 'customer-menu');
+      expectDangerLine(tester, 'customer-delete');
+      expect(menuLineInk(tester, 'customer-edit'), isNot(menuLineInk(tester, 'customer-delete')), reason: 'only the line that deletes');
       await tapKey(tester, 'customer-delete');
       await tapKey(tester, 'confirm-cancel');
       expect(r.server.wrote('DELETE', '/api/crm/customers/c1'), isEmpty);

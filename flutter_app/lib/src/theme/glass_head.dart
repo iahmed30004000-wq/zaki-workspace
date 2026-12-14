@@ -227,11 +227,20 @@ class GlassHeadBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: head));
 }
 
-/// Opens [items] as a menu at [anchor] — what `PopupMenuButton` does, for a round glass button that opens a menu («⋯» of one customer). The chosen
-/// value, or null when the menu is closed without a choice.
+/// Opens [items] as a menu at [anchor] — what `PopupMenuButton` does, for a round glass button that opens a menu («⋯» of one customer): under the
+/// button when the theme says so, as every menu of the app opens (step 7g). The chosen value, or null when the menu is closed without a choice.
 Future<T?> showMenuAt<T>(BuildContext anchor, List<PopupMenuEntry<T>> items) {
   final button = anchor.findRenderObject()! as RenderBox;
   final overlay = Navigator.of(anchor).overlay!.context.findRenderObject()! as RenderBox;
-  final at = Rect.fromPoints(button.localToGlobal(Offset.zero, ancestor: overlay), button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay));
+  final down = PopupMenuTheme.of(anchor).position == PopupMenuPosition.under ? Offset(0, button.size.height) : Offset.zero;
+  final at = Rect.fromPoints(button.localToGlobal(down, ancestor: overlay), button.localToGlobal(button.size.bottomRight(down), ancestor: overlay));
   return showMenu<T>(context: anchor, position: RelativeRect.fromRect(at, Offset.zero & overlay.size), items: items);
 }
+
+/// A menu's line that deletes something: its words in the danger colour, as the site's `tone="danger"` (`dropdown-menu.tsx`; 4.5:1 or more on
+/// surface-1 in all eight themes, `test/floating_test.dart`; 6:1 at the lowest today).
+PopupMenuItem<T> dangerMenuItem<T>({Key? key, required T value, required String label}) => PopupMenuItem<T>(
+      key: key,
+      value: value,
+      child: Builder(builder: (context) => Text(label, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    );

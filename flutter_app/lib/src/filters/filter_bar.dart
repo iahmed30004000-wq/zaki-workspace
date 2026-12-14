@@ -180,7 +180,7 @@ class _FilterSheet<T> extends ConsumerWidget {
 
   Future<void> _pick(BuildContext context, WidgetRef ref, ListFilter f) async {
     final now = DateTime.now();
-    final r = await showDateRangePicker(context: context, firstDate: DateTime(now.year - 5), lastDate: DateTime(now.year + 2), initialDateRange: f.from != null && f.to != null ? DateTimeRange(start: f.from!, end: f.to!) : null);
+    final r = await showDateRangePicker(context: context, firstDate: DateTime(now.year - 5), lastDate: DateTime(now.year + 2), initialDateRange: f.from != null && f.to != null ? DateTimeRange(start: f.from!, end: f.to!) : null, builder: keepPickerSize);
     if (r != null) ref.read(filterProvider(spec.key).notifier).set(f.withDates(from: r.start, to: r.end));
   }
 

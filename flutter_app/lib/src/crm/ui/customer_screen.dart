@@ -98,7 +98,7 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
                   onPressed: () async {
                     final v = await showMenuAt<String>(anchor, <PopupMenuEntry<String>>[
                       PopupMenuItem<String>(key: const Key('customer-edit'), value: 'edit', child: Text(tr('common.edit'))),
-                      PopupMenuItem<String>(key: const Key('customer-delete'), value: 'delete', child: Text(tr('common.delete'))),
+                      dangerMenuItem<String>(key: const Key('customer-delete'), value: 'delete', label: tr('common.delete')),
                     ]);
                     if (v == 'edit') unawaited(_edit(cu));
                     if (v == 'delete') unawaited(_delete());

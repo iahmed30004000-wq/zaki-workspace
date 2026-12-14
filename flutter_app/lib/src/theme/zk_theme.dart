@@ -49,6 +49,7 @@ ThemeData materialThemeOf(ZkTheme theme) {
   );
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: bodyFont, scaffoldBackgroundColor: c.surface, dividerColor: c.border);
   final headings = theme.kufiHeadings ? kufiFont : bodyFont;
+  final toastColours = toastOf(theme);
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
       headlineLarge: base.textTheme.headlineLarge?.copyWith(fontFamily: headings),
@@ -57,7 +58,73 @@ ThemeData materialThemeOf(ZkTheme theme) {
     ),
     inputDecorationTheme: InputDecorationTheme(border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
     dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+    // The floating things that are not glass, as the site draws them (step 7g): a dialog stands over the scrim and a menu or a toast is there for a
+    // moment; their words are what is read, so they are solid, with D1's one soft shadow. A dialog (`src/components/ui/dialog.tsx`): surface-1
+    // over the scrim at 60%, 12 round, the whole width but 16 on each side up to the site's 448; its edge is the site's muted ring, since the border alone is under 2:1
+    // against surface-1 and the dimmed page would swallow it. The title is an h2 of the site (the headings face), the words fg-muted.
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surface1,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shadowColor: c.scrim,
+      barrierColor: c.scrim.withValues(alpha: dialogScrim),
+      insetPadding: const EdgeInsets.all(16),
+      // tight at 448, so the insets bring it to the phone's width but 32 (Material's own is as narrow as its words, down to 280)
+      constraints: const BoxConstraints.tightFor(width: dialogWidth),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.muted)),
+      // the site's h1-h3 add 0.18em between words (`globals.css`), as the door's title does: Reem Kufi's own space runs a title's words together
+      titleTextStyle: TextStyle(fontFamily: headings, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, wordSpacing: 16 * 0.18, color: c.fg),
+      contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 24 / 14, color: c.fgMuted),
+    ),
+    // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines, and it opens under its button as the site's does
+    // (Material's opens over the button that opened it). A line is the site's `text-sm`: 14 on a line of 20 at the body's weight, at half strength
+    // when it cannot be chosen. Material 3 draws a line in `labelTextStyle` only (its own is 14 medium, spaced out); `textStyle` is never read.
+    popupMenuTheme: PopupMenuThemeData(
+      position: PopupMenuPosition.under,
+      color: c.surface1,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shadowColor: c.scrim,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.border)),
+      menuPadding: const EdgeInsets.all(4),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(fontFamily: bodyFont, fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: states.contains(WidgetState.disabled) ? c.fg.withValues(alpha: 0.5) : c.fg),
+      ),
+    ),
+    // the toast (`toast.tsx`): a pill 16 round floating 16 from the sides, in [toastOf]'s colours; an action is its own words, as the site's
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: toastColours.fill,
+      contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 1.5, color: toastColours.ink),
+      actionTextColor: toastColours.ink,
+      // a close «×» is the toast's own ink too (Material's is the page's surface: 1.2:1 on a dark theme's pill)
+      closeIconColor: toastColours.ink,
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
+    ),
   );
+}
+
+/// How dark the page goes behind a dialog: the site's `bg-scrim/60`.
+const double dialogScrim = 0.6;
+
+/// The widest a dialog gets: the site's default `max-w-md`. On a phone the dialog is the whole width but 16 on each side.
+const double dialogWidth = 448;
+
+/// The `builder:` of every `showDatePicker` and `showDateRangePicker` of the app. Material's pickers are dialogs of their own size (a day 360
+/// wide standing and 496 lying down, a range the whole screen), which [dialogWidth] must not reach: this gives them back Material's own rule (at
+/// least 280, as wide as the picker asks) and keeps the rest of the theme (`test/floating_test.dart` holds every picker to it).
+Widget keepPickerSize(BuildContext context, Widget? child) {
+  final theme = Theme.of(context);
+  return Theme(data: theme.copyWith(dialogTheme: theme.dialogTheme.copyWith(constraints: const BoxConstraints(minWidth: 280))), child: child!);
+}
+
+/// The toast's colours, the site's on a phone: on a light theme the text colour with the page's surface on it, on a dark one surface-2 with the
+/// text colour (4.5:1 or more in all eight themes, `test/floating_test.dart`; 11.6:1 at the lowest today). Pure.
+({Color fill, Color ink}) toastOf(ZkTheme theme) {
+  final c = theme.colors;
+  return theme.dark ? (fill: c.surface2, ink: c.fg) : (fill: c.fg, ink: c.surface);
 }
 
 /// The theme of the person: follows `Me.theme` (the site's key; «system» and an unknown key mean the default, as on the site).

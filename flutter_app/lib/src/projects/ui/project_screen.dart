@@ -65,7 +65,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final name = await askText(context, title: tr('milestones.new'), hint: tr('milestones.namePlaceholder'), confirm: tr('milestones.create'));
     if (name == null || name.trim().isEmpty || !mounted) return;
     final now = DateTime.now();
-    final picked = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 5), helpText: tr('milestones.target'), cancelText: tr('milestones.noDate'));
+    final picked = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 5), helpText: tr('milestones.target'), cancelText: tr('milestones.noDate'), builder: keepPickerSize);
     if (!mounted) return;
     final out = await _ctl.addMilestone(name, picked == null ? null : dayText(picked));
     if (!mounted || out.ok) return;
