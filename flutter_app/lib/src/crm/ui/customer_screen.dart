@@ -108,6 +108,8 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
           ],
         ),
       ),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
       floatingActionButton: cu == null
           ? null
           : GlassButton(key: const Key('opportunity-new'), icon: Icons.add_rounded, label: tr('crm.newOpportunity'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _addOpportunity),

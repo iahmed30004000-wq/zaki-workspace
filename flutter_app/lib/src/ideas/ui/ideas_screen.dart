@@ -110,6 +110,8 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
     final items = applyFilter(byStatus, ref.watch(filterProvider(ideasSpec.key)), ideasSpec);
     return Scaffold(
       appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('ideas-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('ideas.title'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
       floatingActionButton: all == null || state.closed ? null : GlassButton(key: const Key('idea-new'), icon: Icons.add_rounded, label: tr('ideas.add'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add),
       body: Column(children: <Widget>[
         SingleChildScrollView(

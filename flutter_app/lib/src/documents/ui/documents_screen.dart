@@ -54,6 +54,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final shown = list == null ? const <DocListItem>[] : applyFilter(list.items, ref.watch(filterProvider(documentsSpec.key)), documentsSpec);
     return Scaffold(
       appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('documents-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('docs.title'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
       floatingActionButton: list != null && list.canCreate ? GlassButton(key: const Key('document-new'), icon: Icons.add_rounded, label: tr('docs.new'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add) : null,
       body: state.closed
           ? CenterNote(tr('section.view_denied'))

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
@@ -213,6 +216,44 @@ void main() {
       await docs.openApp(tester);
       await docs.openDocuments(tester);
       expectNewButton(tester, 'document-new');
+    });
+  });
+
+  group('with less motion asked, a «new» button comes whole and straight from its first frame (D1 §5)', () {
+    /// The phone asks for less motion; [path] opens over what is on screen and its round button [key] is watched coming in, frame by frame.
+    Future<void> expectStillEntrance(WidgetTester tester, String path, String key) async {
+      unawaited(GoRouter.of(tester.element(find.byType(Scaffold).last)).push(path));
+      for (var frame = 0; frame < 120 && find.byKey(Key(key)).evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final button = find.byKey(Key(key));
+      expect(button, findsOneWidget, reason: '$key came');
+      expect(tester.widget<ScaleTransition>(find.ancestor(of: button, matching: find.byType(ScaleTransition)).first).scale.value, 1.0, reason: '$key: whole from its first frame');
+      expect(tester.widget<RotationTransition>(find.ancestor(of: button, matching: find.byType(RotationTransition)).first).turns.value % 1.0, 0.0, reason: '$key: straight from its first frame');
+      await tester.pumpAndSettle();
+    }
+
+    void stillPhone(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    }
+
+    testWidgets('«فكرة جديدة» of the ideas', (tester) async {
+      stillPhone(tester);
+      await desk.openApp(tester, setUp: (s) => s.ideas = <Map<String, dynamic>>[ideaJson('i1', 'فكرة التوصيل')]);
+      await expectStillEntrance(tester, '/ideas', 'idea-new');
+    });
+
+    testWidgets('«مستند جديد» of the documents', (tester) async {
+      stillPhone(tester);
+      await docs.openApp(tester);
+      await expectStillEntrance(tester, '/documents', 'document-new');
+    });
+
+    testWidgets('«فرصة جديدة» of one customer', (tester) async {
+      stillPhone(tester);
+      await f6b.openApp(tester, setUp: (s) => s.customers = <Map<String, dynamic>>[customerJson('c1', 'شركة النور')]);
+      await expectStillEntrance(tester, '/customer/c1', 'opportunity-new');
     });
   });
 

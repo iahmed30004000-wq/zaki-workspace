@@ -69,6 +69,8 @@ class _CrmScreenState extends ConsumerState<CrmScreen> {
     final customers = ref.watch(customersProvider);
     return Scaffold(
       appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('crm-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('nav.crm'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
       floatingActionButton: customers.closed || _opps ? null : GlassButton(key: const Key('customer-new'), icon: Icons.add_rounded, label: tr('crm.newCustomer'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add),
       body: Column(children: <Widget>[
         Padding(
