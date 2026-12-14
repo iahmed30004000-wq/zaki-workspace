@@ -1023,6 +1023,18 @@ Noticed in 7f: swiping back while the conversation's search is open left the con
 Back now closes what the person opened over the conversation — the picked messages, then the search — and only then leaves. `test/chat_search_test.dart` ›
 «back while searching closes the search and stays in the conversation» fails before (the composer was gone: the person had left). ⚠️ Noticed, not fixed: the chat LIST's own search has the same habit (back leaves the list
 instead of closing the search). 🔧 Its own small step. مش مفحوص على جوال حقيقي.
+## After — «رسالة جديدة» scrolls when it is tight (step 7o)
+
+Noticed in 7h: on a phone lying down with the keyboard up the sheet overflowed (by 67 in the test at 640 x 360): its column did not scroll. With room (the
+sheet 420 high or more) it is as before; under it the whole sheet scrolls, the people's list at a height of its own (240), so the form is never squeezed and the
+«إنشاء» button is reachable above the keyboard. The three parts (the form, the list, the button) keep a GlobalKey each, so when the keyboard turns the column into
+a scroll while a field is being typed in, the field is the same field: its text and focus stay (the independent review's blocker; a second test fails without it). `test/chat_list_menu_test.dart` › «مجموعة جديدة on a phone lying down…» fails before («RenderFlex overflowed by 67
+pixels»). مش مفحوص على جوال حقيقي.
+## After — the message menu's reactions fit a narrow phone (step 7p)
+
+Noticed in 7f: on a phone 320 wide the six reactions and «+» spilled 12 points (7 x 44 + the 24 around them). They now share the width: 44 each where there is
+room, 42 on a 320 phone, never under a 40 target (seven at 40 need 280 wide: no supported phone is narrower); the emoji grows and shrinks with its circle. `test/chat_menus_test.dart` › «on a phone 320 wide the six reactions
+and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on the right»). مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
 
@@ -1059,3 +1071,5 @@ instead of closing the search). 🔧 Its own small step. مش مفحوص على 
    - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
    - 7m. ✅ The composer's toast after an `await` says nothing when the page is gone (the section above).
    - 7n. ✅ Back while searching closes the search first (the section above).
+   - 7o. ✅ «رسالة جديدة» scrolls when it is tight (the section above).
+   - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).

@@ -91,6 +91,25 @@ void main() {
       expect(s.api.calls.where((c) => c == 'POST /api/chat/messages/m1/react'), hasLength(2));
     });
 
+    testWidgets('on a phone 320 wide the six reactions and «+» fit the row: nothing overflows, each stands whole inside the screen', (tester) async {
+      await openChat(tester);
+      tester.view.physicalSize = const Size(640, 1600);
+      await tester.pumpAndSettle();
+      await openMenu(tester, 'm1');
+      expect(tester.takeException(), isNull, reason: 'the row spilled');
+      final keys = <String>[...quickReactions.map((e) => 'react-$e'), 'react-more'];
+      Rect? prev;
+      for (final k in keys) {
+        final r = tester.getRect(find.byKey(Key(k)));
+        // in Arabic the first reaction stands at the right and each next one to its left, none over another
+        if (prev != null) expect(r.right, lessThanOrEqualTo(prev.left + 0.5), reason: '$k does not overlap the one before it');
+        prev = r;
+        expect(r.left, greaterThanOrEqualTo(0), reason: k);
+        expect(r.right, lessThanOrEqualTo(320), reason: k);
+        expect(r.width, greaterThanOrEqualTo(40), reason: '$k stays a target of at least 40');
+      }
+    });
+
     testWidgets('a reaction the site refuses is drawn back to what it was, and the person is told', (tester) async {
       final s = await openChat(tester, setUp: (s) => s.reactRefused = true);
       await openMenu(tester, 'm1');

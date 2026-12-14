@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,27 +78,33 @@ class _MessageSheetState extends ConsumerState<_MessageSheet> {
                 if (canPost)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: <Widget>[
-                      for (final e in quickReactions)
-                        InkResponse(
-                          key: Key('react-$e'),
-                          radius: 26,
-                          onTap: () => Navigator.of(context).pop(MessageChoice.react(e)),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: m.reactions.any((r) => r.emoji == e && r.mine) ? c.accent.withValues(alpha: 0.2) : null),
-                            child: Text(e, style: const TextStyle(fontSize: 26)),
+                    // the six and «+» share the width: 44 each where there is room, a little less on a narrow phone (320 wide: 42), never under a 40 target
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final size = math.max(40.0, math.min(44.0, box.maxWidth / (quickReactions.length + 1)));
+                        return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: <Widget>[
+                          for (final e in quickReactions)
+                            InkResponse(
+                              key: Key('react-$e'),
+                              radius: 26,
+                              onTap: () => Navigator.of(context).pop(MessageChoice.react(e)),
+                              child: Container(
+                                width: size,
+                                height: size,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: m.reactions.any((r) => r.emoji == e && r.mine) ? c.accent.withValues(alpha: 0.2) : null),
+                                child: Text(e, style: TextStyle(fontSize: 26 * size / 44)),
+                              ),
+                            ),
+                          InkResponse(
+                            key: const Key('react-more'),
+                            radius: 26,
+                            onTap: () => setState(() => _more = true),
+                            child: Container(width: size, height: size, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface2), child: Icon(Icons.add, color: c.fgMuted)),
                           ),
-                        ),
-                      InkResponse(
-                        key: const Key('react-more'),
-                        radius: 26,
-                        onTap: () => setState(() => _more = true),
-                        child: Container(width: 44, height: 44, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface2), child: Icon(Icons.add, color: c.fgMuted)),
-                      ),
-                    ]),
+                        ]);
+                      },
+                    ),
                   ),
                 if (canPost) ListTile(key: const Key('menu-reply'), leading: const Icon(Icons.reply), title: Text(tr('chatc.menu.reply')), onTap: () => pop(MessageAction.reply)),
                 if (hasText) ListTile(key: const Key('menu-copy'), leading: const Icon(Icons.copy), title: Text(tr('chatc.menu.copy')), onTap: () => pop(MessageAction.copy)),
