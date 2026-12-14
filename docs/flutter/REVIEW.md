@@ -27,6 +27,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
 | الدخول | شاشة فاضية: ما في شعار ولا زينة، والنموذج على الأرضية مباشرة. (الاسم بالحروف اللاتينية مش غلط: هو الاسم اللي اخترته بـ6/12، والموقع بيكتبه هيك) | ✅ شعار الدلفين فوق الاسم، ونجوم ذهبية خفيفة ورا متل الموقع، والنموذج على بطاقة زجاج؛ والغلط بيطلع بملاحظة واضحة تحت الخانات. وأول دخول لموظف جديد صار على نفس الباب |
+| الشعار وأيقونة التطبيق | أيقونة التطبيق صورة مربّعة: الجوال بيصغّرها جوّا دائرة بيضا، وشاشة الفتح بيضا فاضية، والشعار بكل مكان نسخة أقدم من الدلفين | ✅ الشعار اللي اعتمدته بـ13/12 صار بكل مكان، بس بتغيير حجمه بلا رسم ولا تلوين: بالموقع (أيقونة التبويب، والتطبيق المثبّت، وباب الدخول، والقائمة الجانبية) وبالتطبيق (أيقونة كاملة بشكل الجوال، وشاشة فتح بلون «ليل» والشعار بنصها). ⚠️ ذيل الدلفين بالصورة واصل لطرف الدائرة اللي الجوال بيقصّها، فبهديك الأيقونات بس الشعار أصغر شوي حتى ما ينقص الذيل. 🔧 إذا بدك ياه بحجمه الكامل هناك، ابعتلنا نسخة الدلفين فيها أصغر شوي |
 | اليوم | «المهمّة الجاية» بطاقة عادية بلا زينة، والتحية سطر صغير، وخانة «أضف مهمّة» بنص الشاشة | ✅ التحية صارت عنوان الشاشة، بنفس مكان عنوان المحادثات بالزبط. «المهمّة الجاية» صارت بطاقة فيها منظر الغروب والنجمة والطريق متل الموقع، وفوق آخرها لوح زجاج فيه الشريط الذهبي والعنوان و«ابدأ المهمّة» و«خلّصتها». الثيمات السادة إلها بطاقة سادة. و«مهمة جديدة» صارت دائرة بلون الثيم تحت على اليسار، بتفتح نافذة الإضافة |
 | مهامي | شريط عادي فوق، والتبويبات أزرار عادية، والبحث والفلتر سطر لحالهم | ✅ نفس راس المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث، والتبويبات الستة بشريط زجاجي واحد مع عدد كل وحدة |
 | النوافذ اللي بتطلع من تحت | الشريط السفلي كان فوقها: بيغطّي آخرها وبياخد الضغطة («رسالة جديدة»، الفلتر)، و«مهمة جديدة» كانت تنزل تحت لوحة المفاتيح وأزرار الجوال | ✅ صارت تطلع فوق كل التطبيق: فوق الشريط ولوحة المفاتيح وأزرار الجوال، بلا فراغ تحتها، وعالجوال الصغير بتنزل لتحت لحتى توصل للزر |
@@ -37,6 +38,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان وحجم عناوين الشاشات التانية مهما كبّرت الخط، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
+| المحادثة: لما تحدد رسائل، أو تدوّر جوّاها، أو تفتح صورة | شريط عادي فوق بيغطّي الرسائل، وزر الحذف أحمر، وسهم «تحويل» بيأشّر لورا. والصورة فوقها شريط رمادي عريض فيه كلام وإكس عاديين | ✅ صاروا زجاج متل راس المحادثة والرسائل بتمرق من تحتهم. لما تحدد: إكس زجاجي، وعدد الرسائل بحبّة، والتحويل والنسخ والحذف بحبّة وحدة، والحذف بيسألك قبل بالأحمر. البحث: رجوع زجاجي وخانة بحبّة زجاج بتكبر لما تكبّر الخط، وآخر نتيجة ما بتنزل تحت أزرار الجوال. الصورة: إكس زجاجي و«1 من 2» بحبّة زجاج، وساعة الجوال وبطاريته بيضا وتحتها شريط غامق رفيع قدّها بس، فبتنقرا حتى فوق صورة بيضا متل صورة الشاشة. سهم «تحويل» صار بيأشّر لقدّام، وقارئ الشاشة رجع يقول اسم المحادثة لما تفتحها |
 | القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. ⚠️ بشاشة «اليوم» الرسالة اللي بتطلع بعد ما تخلّص مهمة بتغطّي زر «مهمة جديدة» كم ثانية (وكانت تغطّيه قبل كمان). 🔧 الخطوة الجاية بتخلّيها تطلع فوقه |
 
 ## Per screen
@@ -286,7 +288,7 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
 - «ليل» and «نهار» wear the site's field of eight-pointed stars in the star's gold (`StarField`, a port of `patternTileSvg`): the ink and the tile
   reach the app generated from `PATTERN` (`ZkTheme.stars`), and a star is the site's to the hundredth (`door_test.dart`). A flat theme wears nothing,
   as on the site. Nothing moves: the site's default level («light») is static.
-- The logo is the site's own file, cut to 192 by `scripts/make-icons.mjs` (`flutter_app/assets/brand/logo-192.png`), credited with it. A reader hears
+- The logo is the owner's approved picture, cut to 192 by `scripts/make-icons.mjs` (`flutter_app/assets/brand/logo-192.png`), credited with it. A reader hears
   «Zaki Team» once: the picture says nothing the name does not.
 - The site's card is opaque because words over a picture need a scrim; here the card is the glass, whose tint is as dense as its words need over any
   backdrop. On it every word is the text or the quiet text, the two colours the glass is measured for: the title (the theme's title face, the site's
@@ -299,6 +301,35 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
   app if the owner wants them at the onboarding.
 - ⚠️ The site's onboarding has more than its door: a bar of the steps, an icon beside each title, the notice's points in a box, and «تسجيل الخروج»
   under the card (the app has no way out of the onboarding but finishing it). 🔧 Left for the onboarding's own step; this one gives it the door.
+
+## After — the approved logo (its own pull request)
+
+![before, from left to right: the installed site's icon cut round, the iPhone's icon, the app's launcher icon (a plain square that Android shrinks inside a white circle), the app's blank white launch screen, the older dolphin on the sign-in door](review/before/logo.png)
+![after: the approved dolphin in each, the launcher icon a full adaptive icon cut round, the launch screen the night colour with the logo in its middle](review/after/logo.png)
+
+From left to right: the installed site's icon as a round mask cuts it, the iPhone's icon in its rounded square, the Flutter app's launcher icon on
+Android 8 and later (cut round, as the Pixel launcher does), the app's launch screen before Android 12, and the logo on the sign-in door.
+
+- The owner's approved logo (`docs/brand/zaki-team-logo-1024.png`, 13/12) is the one source. `scripts/make-icons.mjs` cuts every size from it
+  (the site's logo, the web icons, the favicon, the iPhone icon, the Flutter app's launcher icons, its adaptive icon and its launch screen logo) and
+  redraws nothing: each is the picture at that size, pixel for pixel (`tests/pwa-icons.test.ts` resizes the approved file itself and compares). It
+  replaces the first picture of 6/12, an older render of the same dolphin. The script that cleaned that picture's corners is gone with it: run on a
+  file the script now writes, it would repaint the approved logo. The approved one has no outline in its corners, and the test still proves it.
+- ⚠️ The tip of the dolphin's tail reaches 0.42 of the size from the centre, past the circle of 0.40 a phone keeps when it cuts an icon round.
+  🔧 Where the phone cuts the icon (the installed site's maskable icon, the iPhone's, the adaptive icon's layer) the logo is set smaller by exactly
+  that (95%), exactly in the middle, on its own field carried to the edges by repeating its own edge pixels. The test checks that the middle IS the
+  logo and that no pixel of the field is anything but the logo's edge. If the owner wants the logo whole there, the fix is a version of the logo
+  with the dolphin a little smaller, from him.
+- The adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) is what every phone the app installs on shows (the floor is Android 8); before it, Android
+  shrank the plain square inside a white shape of its own. The launch screen was white (black on a dark phone). It is now the default theme's
+  colour «ليل» with the logo in its middle, with the site's rounded corners, before Android 12; from Android 12 the phone draws the launcher icon on
+  that colour (`values-v31` and `values-night-v31`: on a dark phone `values-night` would otherwise win). The colours are written by the script.
+- ⚠️ The approved picture has a fine grain (about one level of noise in its flat blue), which lossless files keep: the 512 icons weigh about 220 KB
+  where the old ones weighed 84 KB, and the site's logo 174 KB instead of 67 KB. 🔧 They are fetched once and kept by the browser. A lossy copy would
+  change pixels of the logo, so none is used; the test still fails on a file past 256 KB.
+- In the app only the sign-in door's logo changes (`sign_in` and `onboarding`, both themes, drawn again); every other picture is the same.
+- مش مفحوص على جوال حقيقي: the launcher's shape and the launch screen are drawn by the phone, not by Flutter, so no golden picture can show them.
+  The sheet above is drawn from the very files the phone will use.
 
 ## After — «اليوم» and «مهامي» (step 7a)
 
@@ -606,7 +637,7 @@ but the calendar, whose month is today's — and one space of the chat list); ei
   calendar's note (`work_widgets.dart`). 🔧 Their own step; the head is measured on them, the page is not.
 - The calendar has no golden: its month and its day are today's. 🔧 Its head is measured in the tests.
 - The conversation's selection and search bars and the media viewer still use Material's bar. 🔧 They belong to the conversation: its own
-  step.
+  step. ✅ Step 7f (below).
 - A word the app builds from a key at run time, as the approvals' views were, is checked by no test. 🔧 A test over every such family: its
   own step.
 - A document saves its title without the spaces at its ends but keeps them in the field, so after saving «خطة جديدة » the page still says
@@ -628,6 +659,70 @@ The independent review found nothing high, two medium findings and three low one
   that failed before). The CRM's button coming back from «الفرص» with less motion asked has its test.
 - Low: «the title is whole» held for the lists, not for one thing opened from a list, whose name keeps one line with «…» as Material's bar
   did. Said so above.
+
+## After — the conversation's selection, its search and the picture viewer (step 7f)
+
+Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`: `conversation_select`, `conversation_search`,
+`viewer`, `viewer_tall`), each before and after. The golden pictures draw no clock: the band at the top of the last pair is where the
+phone puts it.
+
+![two messages picked, before: Material's bar over the messages, delete in red, forward pointing back](review/before/conversation_select.png)
+![two messages picked, after: the way out, the count and the three actions in glass, the messages under it](review/after/conversation_select.png)
+![the conversation searched, before: Material's bar with a bare field](review/before/conversation_search.png)
+![the conversation searched, after: the way out in round glass and the field in a glass pill, the hits under it](review/after/conversation_search.png)
+![a picture opened, before: the bar's words and its cross straight on the picture's black](review/before/viewer.png)
+![a picture opened, after: the way out and «1 من 2» in glass over it](review/after/viewer.png)
+![a tall white picture (a phone's screenshot), before: Material's bar, its 60% scrim over the status bar and 56 points more](review/before/viewer_tall.png)
+![the same, after: the way out in glass, and a band of the scrim only as tall as the status bar, under the phone's clock](review/after/viewer_tall.png)
+
+- While messages are picked, the selection's head (`ConversationSelectionHead`) stands in the glass header's place and the messages pass
+  under it, as under the header: the way out in round glass, how many are picked in ONE pill, and forward, copy and delete in one glass
+  pill — the site's selection bar (`selection-bar.tsx`) in glass. Its icons are the glass's text colour: the danger colour does not keep
+  3:1 on glass in five themes (2.02 to 2.98), and deleting still asks first, in the danger colour. Delete is quiet while nothing picked
+  may be deleted (somebody else's message, for somebody who does not moderate).
+- While the conversation is searched, the search's head (`ConversationSearchHead`): the way out in round glass (it closes the search; the
+  conversation stays) and the field in a glass pill, as the lists' search, with the keyboard open at once. The pill is 44 high and grows
+  with large letters, and the last hits end above the phone's own bar.
+- The picture viewer has no bar over the picture: the way out in round glass, and «1 من 2» in a glass pill beside it when the message has
+  more than one. Material's bar set the phone's clock and battery light and laid its 60% scrim under them and 56 points more. Without it
+  they stay light (`statusBarOverPicture`), and a flat band of the scrim at the same 60% lies under them, exactly as tall as the status
+  bar (`MediaViewer.statusScrim`): over the dark scrim it does not show; over a picture that reaches the top (a phone's screenshot, a picture
+  zoomed in) it keeps the clock at 4.5:1 in all eight themes, white picture or black. They are the theme's own again once it closes.
+- Each names the page as Material's bars did, so TalkBack says it (`namesPage`): the conversation's name, read with the line under it as one,
+  without its picture's letter before it («س سارة»); how many are picked while picking; the picture's place in the viewer.
+- «تحويل» in the message's menu is an arrow that turns with the reading direction (`Icons.forward_rounded`, as in the selection's head): it
+  pointed back, toward the start of the line.
+- Tests: `chat_menus_test.dart`, `chat_search_test.dart` and `chat_attachments_test.dart` ask for each head and its glass, the colours of the
+  three actions, the page's name and the viewer's status bar in «تيليجرام نهاري»; `chat_screens_test.dart` the conversation's name. Against
+  the step's base, the heads in glass, the conversation's name and the count heard as the page's name, and the forward arrow fail. The
+  viewer's light clock and its page name do NOT: Material's bar already gave both, so that test guards what the step keeps without the bar,
+  and it fails at the step's own first commit, which had lost them. The band, the search's pill and the last hits fail without their fixes
+  (below).
+
+### The independent review of step 7f, answered
+
+1. (medium) Over a picture that reaches the top, the white clock had nothing under it: white on a white screenshot, where Material's bar had
+   kept it at about 5.3:1. Now the band above (`viewer-status-scrim`), proven at 4.5:1 or more in all eight themes, and the `viewer_tall` pair.
+2. The last hits could end under the phone's three-button bar: the list's own padding had dropped the system's inset. Now 16 plus the inset.
+3. The docs called a `PillIcon` "the same 44 target" as a round button; it is 40 (the pill's 2 points around it take no tap). The docs say
+   so now. ⚠️ Every pill's icons are 40 targets (the conversation's call buttons since step 2, the lists' filter and search, the selection's
+   three actions), under the round buttons' 44. 🔧 Pills 48 high with 44 icons, on every screen with a pill, in a step of its own.
+4. At twice the letters the search field did not fit its 44-high pill (it needs 56): the pill grows now, as the count's pill does.
+5. The test of the viewer's place under the status bar compared against a status bar of 0, so it could not fail: it now has one of 24 (it
+   fails with the head's `SafeArea` taken away). This section and the owner's line claimed a "before" the step's base never had (a dark
+   clock); both now say what was there.
+6. Found and left (not made worse here): the count is cut with «…» on a phone 320 wide from ×1.6 (one message) or ×2 (any count), as
+   Material's bar's title was.
+7. A blank line at the end of `conversation_header.dart`: gone.
+
+⚠️ Noticed, not fixed in this step:
+- The picture's letter (`ZkAvatar`) is silent in the conversation's head only: the chat list's rows, the search, the forward and new-chat
+  sheets, a group's bubbles, the call screens and the task's comments still read it before the name beside it. 🔧 Silenced place by place
+  in its own step.
+- The icons in pills are 40 targets (point 3 above). 🔧 Their own step.
+- From before this step, not made worse (the independent review): swiping back while searching leaves the conversation instead of closing
+  the search; the message menu's row of reactions spills 12 points on a phone 320 wide; in a light theme the lock screen shown over the
+  viewer keeps its light clock, as Material's bar did. 🔧 Each its own small fix.
 
 ## After — the floating things that are not glass: a menu, a dialog and the toast (step 7g)
 
@@ -682,8 +777,7 @@ question before deleting it, and the toast after — each before and after.
   (`variant="danger"`); the app's dialogs keep Material's buttons, the accent for «حذف». 🔧 The dialogs' buttons, in a step of their own.
 - The question before deleting a file of the library asks «حذف هذا الإصدار؟», and the toast after says «حُذف الملف»; the site deletes a file
   without asking (`files-view.tsx`). 🔧 The words are the site's: a decision for Ahmad, then one key.
-- The comment that describes `materialThemeOf` sits above `statusBarOf` (since step 7e). 🔧 Moved once step 7f, which adds a function beside
-  them, is merged.
+- The comment that describes `materialThemeOf` sits above `statusBarOf` (since step 7e). 🔧 A one-line move, in a change of its own.
 
 ## Order of the fixes
 
@@ -696,7 +790,8 @@ question before deleting it, and the toast after — each before and after.
    asked for the look first, and the calls need two real phones to measure.
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
 5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
-6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass.
+6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass. Then the owner's approved logo everywhere, with
+   the app's adaptive launcher icon and its launch screen (its own pull request, the section after step 6).
 7. The work screens, one pull request each, each with its before and after pictures:
    - 7a. ✅ «اليوم» and «مهامي»; the sheets over the whole app; the independent review answered (the section above).
    - 7b. ✅ One task: the glass head pinned at the top, the capsules, «إكمال», the comments as bubbles, the glass comment box (the section above).
@@ -706,5 +801,7 @@ question before deleting it, and the toast after — each before and after.
      task page's head on the account, a warning and its fix in one note (the section above).
    - 7e. ✅ The pages opened from «المزيد» that still had Material's bar (twenty-seven, and one space of the chat list): the chat list's head on
      the lists, the task page's head on one thing opened from a list, the round accent «new» buttons (the section above).
+   - 7f. ✅ The conversation's selection, its search and the picture viewer: their heads in glass in the header's place, nothing of
+     Material's bar left in the chat; the page's name heard; the status bar light over a picture (the section above).
    - 7g. ✅ The floating things that are not glass, as the site draws them: every dialog, every menu (under its button, «حذف» in the danger
      colour) and the toast (a floating pill that leaves the page's button where it was) (the section above).

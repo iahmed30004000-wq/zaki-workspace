@@ -74,7 +74,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # The logo of «Zaki Team» drawn on the sign-in door: cut from public/brand/logo/zaki-team-512.webp by scripts/make-icons.mjs; the dusk scene
+  # The logo of «Zaki Team» drawn on the sign-in door: cut from the approved docs/brand/zaki-team-logo-1024.png by scripts/make-icons.mjs; the dusk scene
   # behind «المهمّة الجاية» on «اليوم»: public/brand/hero/workspace-dusk.svg rasterised by scripts/make-flutter-art.mjs. Both credited in
   # public/brand/CREDITS.md, never drawn by hand.
   assets:

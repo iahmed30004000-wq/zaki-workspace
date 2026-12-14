@@ -19,6 +19,9 @@ SystemUiOverlayStyle statusBarOf(ZkTheme theme) => SystemUiOverlayStyle(
       statusBarIconBrightness: theme.dark ? Brightness.light : Brightness.dark,
     );
 
+/// The phone's status bar over a picture on the dark scrim (the picture viewer), in every theme: transparent, its icons light.
+const SystemUiOverlayStyle statusBarOverPicture = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarBrightness: Brightness.dark, statusBarIconBrightness: Brightness.light);
+
 ThemeData materialThemeOf(ZkTheme theme) {
   final c = theme.colors;
   // what is CHOSEN (a chip, the indicator of a bar, a tonal button) is the accent at 15% with the accent on it (D1: one accent; Kotlin's PillTab) —

@@ -9,6 +9,8 @@ import 'package:zaki_workspace/src/chat/ui/forward_sheet.dart';
 import 'package:zaki_workspace/src/chat/ui/message_sheet.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -53,6 +55,9 @@ String? chip(WidgetTester tester, String emoji) {
   if (f.evaluate().isEmpty) return null;
   return tester.widget<Text>(find.descendant(of: f, matching: find.byType(Text)).first).data;
 }
+
+/// The colour the icon of the button [key] is drawn in.
+Color? iconColour(WidgetTester tester, String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon))).color;
 
 void main() {
   cardTests();
@@ -328,6 +333,18 @@ void main() {
       expect(find.byKey(const Key('selected-m1')), findsOneWidget);
       expect(find.byKey(const Key('unselected-m3')), findsOneWidget);
       expect(find.byKey(const Key('composer-field')), findsNothing);
+      // the selection's head is in the glass header's place, never a bar: the way out in round glass, the count in a glass pill, forward, copy
+      // and delete in one glass pill — in the glass's text colour (the danger colour on glass is under 3:1 in five themes)
+      expect(find.byType(AppBar), findsNothing);
+      expect(tester.widget(find.byKey(const Key('sel-close'))), isA<GlassButton>());
+      expect(find.descendant(of: find.byKey(const Key('sel-count-pill')), matching: find.text(trPlural('chatsel.bar.count', 1))), findsOneWidget);
+      final c = themeOf(defaultThemeKey).colors;
+      for (final key in <String>['sel-forward', 'sel-copy', 'sel-delete']) {
+        expect(find.ancestor(of: find.byKey(Key(key)), matching: find.byType(GlassPill)), findsOneWidget, reason: '$key in the pill');
+      }
+      expect(iconColour(tester, 'sel-forward'), c.fg);
+      expect(iconColour(tester, 'sel-copy'), c.fg);
+      expect(iconColour(tester, 'sel-delete'), c.fgMuted, reason: 'somebody else\'s message cannot be deleted: quiet');
       await tester.tap(find.byKey(const Key('select-m3')));
       await tester.pumpAndSettle();
       expect(find.text(trPlural('chatsel.bar.count', 2)), findsOneWidget);
@@ -338,6 +355,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('composer-field')), findsOneWidget);
       expect(find.byKey(const Key('selected-m1')), findsNothing);
+    });
+
+    testWidgets('while messages are picked, how many names the page and is heard as a heading, as Material\'s bar did', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openChat(tester);
+      await openMenu(tester, 'm1');
+      await tester.tap(find.byKey(const Key('menu-select')));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byKey(const Key('sel-count'))), isSemantics(isHeader: true, namesRoute: true, label: trPlural('chatsel.bar.count', 1)));
+      semantics.dispose();
+    });
+
+    testWidgets('forwarding is an arrow that points ahead in Arabic: it turns with the reading direction, in the menu and in the selection\'s head', (tester) async {
+      await openChat(tester);
+      await openMenu(tester, 'm1');
+      IconData iconOf(String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon))).icon!;
+      expect(iconOf('menu-forward').matchTextDirection, isTrue, reason: 'the message\'s menu');
+      await tester.tap(find.byKey(const Key('menu-select')));
+      await tester.pumpAndSettle();
+      expect(iconOf('sel-forward').matchTextDirection, isTrue, reason: 'the selection\'s head');
     });
 
     testWidgets('copy puts the ticked messages on the clipboard, oldest first, each with who and when', (tester) async {
@@ -391,6 +428,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('select-m1')));
       await tester.pumpAndSettle();
+      // in the glass's text colour, not the danger colour: on glass the danger colour is under 3:1 in five themes (the dialog that follows says
+      // what will go)
+      expect(iconColour(tester, 'sel-delete'), themeOf(defaultThemeKey).colors.fg);
       await tester.tap(find.byKey(const Key('sel-delete')));
       await tester.pumpAndSettle();
       expect(find.text(tr('chatsel.del.title')), findsOneWidget);

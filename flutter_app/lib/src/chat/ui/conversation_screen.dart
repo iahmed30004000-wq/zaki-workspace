@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../net/api_result.dart';
-import '../../theme/palettes.g.dart' show ZkColors;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
@@ -127,7 +126,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
     }
     final me = header?.me;
-    final floating = !_selecting && !_searching;
     final pins = !_selecting && header != null && header.pinnedMessages.isNotEmpty
         ? PinBar(pins: header.pinnedMessages, index: _pinIndex, onTap: _pinTapped, onUnpinAll: me != null && me.canPost ? _unpinAll : null)
         : null;
@@ -136,7 +134,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (state.failure != null && state.failure!.offline) Container(key: const Key('quiet-bar'), width: double.infinity, color: c.surface2, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(state.failure!.message, style: TextStyle(fontSize: 13, color: c.fgMuted))),
     ];
     final showJump = (_showToNewest || state.window.hasNewer) && !_selecting;
-    final list = _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group, top: floating ? _topSpace + 4 : 8);
+    final list = _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group, top: _topSpace + 4);
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
@@ -144,27 +142,31 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       },
       child: Scaffold(
         backgroundColor: c.chatWallpaper,
-        appBar: _selecting ? _selectionBar(c) : _searching ? _searchBar(c) : null,
         body: ChatWallpaper(
           child: Column(children: <Widget>[
-            if (!floating) ...<Widget>[?pins, ...notes],
             Expanded(
               child: Stack(children: <Widget>[
                 Positioned.fill(child: list),
-                if (floating)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: SizeReporter(
-                      onSize: (size) {
-                        if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
-                      },
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                // the head floats over the messages, which pass under its glass: the conversation's, or while messages are picked the
+                // selection's, or while the chat is searched the search's — in the same place, so nothing under it moves
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SizeReporter(
+                    onSize: (size) {
+                      if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
+                    },
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                          if (_selecting)
+                            _selectionHead()
+                          else if (_searching)
+                            ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
+                          else
                             ConversationGlassHeader(
                               title: title,
                               avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
@@ -176,13 +178,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
                               onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
                             ),
-                            if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
-                            for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
-                          ]),
-                        ),
+                          if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
+                          for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
+                        ]),
                       ),
                     ),
                   ),
+                ),
                 // ONE button to the newest message: at the end of the messages, above the composer, never over it (the Kotlin app's place)
                 if (showJump)
                   PositionedDirectional(
@@ -486,48 +488,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     ];
   }
 
-  PreferredSizeWidget _selectionBar(ZkColors c) {
+  /// The selection's head (`ConversationSelectionHead`): forward and copy while something is picked, delete while something picked may be deleted
+  /// (one's own, or anybody's for a moderator).
+  Widget _selectionHead() {
     final n = _picked.length;
     final header = ref.read(conversationProvider(widget.id)).header;
-    final canDelete =
-        _pickedMessages().isNotEmpty &&
-        _pickedMessages().any(
-          (m) => m.mine || (header?.me.canModerate ?? false),
-        );
-    return AppBar(
-      leading: IconButton(
-        key: const Key('sel-close'),
-        tooltip: tr('chatsel.bar.close'),
-        icon: const Icon(Icons.close),
-        onPressed: _endSelection,
-      ),
-      title: Text(
-        trPlural('chatsel.bar.count', n),
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-      ),
-      actions: <Widget>[
-        IconButton(
-          key: const Key('sel-forward'),
-          tooltip: tr('chatsel.bar.forward'),
-          icon: const Icon(Icons.shortcut),
-          onPressed: n == 0 ? null : () => _forward(_pickedMessages()),
-        ),
-        IconButton(
-          key: const Key('sel-copy'),
-          tooltip: tr('chatsel.bar.copy'),
-          icon: const Icon(Icons.copy),
-          onPressed: n == 0 ? null : _copySelected,
-        ),
-        IconButton(
-          key: const Key('sel-delete'),
-          tooltip: tr('chatsel.bar.delete'),
-          icon: Icon(
-            Icons.delete,
-            color: n == 0 || !canDelete ? null : c.danger,
-          ),
-          onPressed: n == 0 || !canDelete ? null : _deleteSelected,
-        ),
-      ],
+    final canDelete = _pickedMessages().isNotEmpty && _pickedMessages().any((m) => m.mine || (header?.me.canModerate ?? false));
+    return ConversationSelectionHead(
+      count: n,
+      onClose: _endSelection,
+      onForward: n == 0 ? null : () => _forward(_pickedMessages()),
+      onCopy: n == 0 ? null : _copySelected,
+      onDelete: n == 0 || !canDelete ? null : _deleteSelected,
     );
   }
 
@@ -655,17 +627,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   // ── search inside the conversation ───────────────────────────────────────────────────────────────────────
 
-  PreferredSizeWidget _searchBar(ZkColors c) => AppBar(
-        leading: IconButton(key: const Key('conv-search-close'), tooltip: tr('chatc.search.close'), icon: const Icon(Icons.arrow_back_rounded), onPressed: _closeSearch),
-        title: TextField(
-          key: const Key('conv-search-field'),
-          controller: _searchField,
-          autofocus: true,
-          decoration: InputDecoration(hintText: tr('chatc.search.placeholder'), border: InputBorder.none),
-          onChanged: (v) => setState(() => _q = v),
-        ),
-      );
-
   void _closeSearch() => setState(() {
         _searching = false;
         _q = '';
@@ -684,6 +645,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         if (list.isEmpty) return note('chatc.search.none', const Key('conv-search-none'));
         return ListView.separated(
           key: const Key('conv-search-hits'),
+          // the hits start under the floating head and end above the phone's own bar (a padding of its own drops the list's inset)
+          padding: EdgeInsets.only(top: _topSpace + 4, bottom: 16 + MediaQuery.paddingOf(context).bottom),
           itemCount: list.length,
           separatorBuilder: (_, _) => Divider(height: 1, color: c.border),
           itemBuilder: (context, i) => MessageHitTile(
