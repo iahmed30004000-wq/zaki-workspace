@@ -256,7 +256,8 @@ class VoiceTile extends ConsumerWidget {
     final position = mine_ ? now.position : Duration.zero;
     final progress = total.inMilliseconds <= 0 ? 0.0 : (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
     final shown = mine_ && position > Duration.zero ? position.inMilliseconds : (a.durationMs ?? 0);
-    final peaks = a.peaks;
+    // against the note's own loudest moment: a quiet note keeps its shape
+    final bars = toLoudest(barsFor(a.peaks, 28));
     final failure = mine_ ? now.failure : null;
     final button = mine ? c.accentFg : c.accent;
     final buttonFg = mine ? c.bubbleOut : c.accentFg;
@@ -277,7 +278,7 @@ class VoiceTile extends ConsumerWidget {
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) => ref.read(voicePlaybackProvider.notifier).seek(a.url, _fraction(context, d.localPosition.dx, box.maxWidth), total),
                 onHorizontalDragUpdate: (d) => ref.read(voicePlaybackProvider.notifier).seek(a.url, _fraction(context, d.localPosition.dx, box.maxWidth), total),
-                child: SizedBox(height: 28, width: double.infinity, child: CustomPaint(painter: WavePainter(bars: barsFor(peaks, 28), progress: progress, played: fg, rest: fg.withValues(alpha: 0.35), textDirection: Directionality.of(context)))),
+                child: SizedBox(height: 28, width: double.infinity, child: CustomPaint(painter: WavePainter(bars: bars, progress: progress, played: fg, rest: fg.withValues(alpha: 0.35), textDirection: Directionality.of(context)))),
               );
             }),
             Row(children: <Widget>[
@@ -310,7 +311,8 @@ class VoiceTile extends ConsumerWidget {
   static String _speedText(double s) => s == s.roundToDouble() ? '${s.round()}x' : '${s}x';
 }
 
-/// The bars of a wave, the played part drawn in full and the rest dimmed.
+/// The bars of a wave, the played part drawn in full and the rest dimmed. A wave with nothing measured (stored flat, or never stored) is a plain line
+/// with the same played part: a row of dots read as a broken player (the owner's phone, 13/12).
 class WavePainter extends CustomPainter {
   WavePainter({required this.bars, required this.progress, required this.played, required this.rest, required this.textDirection});
   final List<int> bars;
@@ -319,12 +321,34 @@ class WavePainter extends CustomPainter {
   final Color rest;
   final TextDirection textDirection;
 
+  /// The thickness of the line of a wave with no shape.
+  static const double lineWidth = 3;
+
+  /// Drawn as the plain line (nothing measured)?
+  bool get line => !hasShape(bars);
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (bars.isEmpty) return;
+    final rtl = textDirection == TextDirection.rtl;
+    if (line) {
+      const inset = lineWidth / 2;
+      final y = size.height / 2;
+      final start = rtl ? size.width - inset : inset;
+      final end = rtl ? inset : size.width - inset;
+      canvas.drawLine(Offset(start, y), Offset(end, y), Paint()
+        ..color = rest
+        ..strokeWidth = lineWidth
+        ..strokeCap = StrokeCap.round);
+      if (progress > 0) {
+        canvas.drawLine(Offset(start, y), Offset(start + (end - start) * progress.clamp(0.0, 1.0), y), Paint()
+          ..color = played
+          ..strokeWidth = lineWidth
+          ..strokeCap = StrokeCap.round);
+      }
+      return;
+    }
     final slot = size.width / bars.length;
     final barW = (slot * 0.55).clamp(1.5, 4.0);
-    final rtl = textDirection == TextDirection.rtl;
     for (var i = 0; i < bars.length; i++) {
       final h = (3 + (bars[i] / 100) * (size.height - 3)).clamp(3.0, size.height);
       final cx = (rtl ? size.width - (i + 0.5) * slot : (i + 0.5) * slot);

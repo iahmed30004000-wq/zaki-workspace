@@ -278,6 +278,30 @@ void main() {
       expect(s.api.downloads['/api/chat/attachments/va'], 2, reason: 'the copy the player refused is not played again: it is fetched anew');
       expect(s.r.playback.log.last, 'play va from 0 x1.0');
     });
+
+    testWidgets('a quiet voice keeps its shape: its wave is drawn against its own loudest moment', (tester) async {
+      await openChat(tester, messages: <Map<String, dynamic>>[
+        msg('s1', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('va', kind: 'AUDIO', mime: 'audio/mp4', name: 'a.m4a', durationMs: 4000, peaks: <int>[2, 6, 12, 6, 3])]}),
+      ]);
+      final painter = tester.widget<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WavePainter)).painter! as WavePainter;
+      expect(painter.bars.reduce((a, b) => a > b ? a : b), 100, reason: 'the loudest moment fills the height');
+      expect(painter.bars.reduce((a, b) => a < b ? a : b), greaterThan(0), reason: 'and the quietest is still seen');
+    });
+
+    // the owner's phone (13/12): his own note showed a row of dots, read as a broken player
+    testWidgets('a voice with no wave stored is one plain line, never a row of dots', (tester) async {
+      await openChat(tester, messages: <Map<String, dynamic>>[
+        msg('s1', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('va', kind: 'AUDIO', mime: 'audio/mp4', name: 'a.m4a', durationMs: 4000, peaks: <int>[0, 0, 0, 0])]}),
+        msg('s2', body: '', extra: <String, dynamic>{'kind': 'VOICE', 'attachments': <Object>[att('vb', kind: 'AUDIO', mime: 'audio/mp4', name: 'b.m4a', durationMs: 3000)]}),
+      ]);
+      final waves = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WavePainter);
+      expect(waves, findsNWidgets(2));
+      for (final wave in waves.evaluate()) {
+        final box = wave.renderObject!;
+        expect(box, paints..line(), reason: 'one line');
+        expect(box, paintsExactlyCountTimes(#drawRRect, 0), reason: 'no dots');
+      }
+    });
   });
 
   group('writing: files, voice, emoji', () {

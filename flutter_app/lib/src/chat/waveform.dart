@@ -28,6 +28,28 @@ List<int> barsFor(List<int> peaks, int bars) {
   return out;
 }
 
+/// The wave drawn against its OWN loudest bar (as Telegram draws it): a quiet recording keeps its shape instead of lying flat as a row of dots (the
+/// owner's phone, 13/12). A wave with nothing measured stays all zeros — the player draws a plain line for it, never a made-up shape.
+List<int> toLoudest(List<int> bars) {
+  var loudest = 0;
+  for (final b in bars) {
+    if (b > loudest) loudest = b;
+  }
+  if (loudest <= 0) return List<int>.filled(bars.length, 0);
+  return <int>[for (final b in bars) ((b.clamp(0, loudest) * 100) / loudest).round()];
+}
+
+/// Has the wave anything to draw (a bar above silence)?
+bool hasShape(List<int> bars) => bars.any((b) => b > 0);
+
+/// The wave a recording made on this phone is sent with: its levels cut to [max] bars, against the take's loudest moment (the Kotlin app's
+/// `Peaks.of`), so the site and the other phones draw its shape whatever the microphone's level. A take where nothing was measured sends NO wave
+/// (empty), never a row of zeros that would claim the note was silent.
+List<int> takePeaks(List<num> samples, {int max = 100}) {
+  final peaks = toLoudest(toPeaks(samples, max: max));
+  return hasShape(peaks) ? peaks : const <int>[];
+}
+
 /// A level in decibels (about -60 quiet .. 0 loud) as 0..100 for the wave.
 int peakOfDb(double db) {
   if (db.isNaN) return 0;
