@@ -194,6 +194,21 @@ void main() {
       expect(find.byKey(const Key('to-newest')), findsOneWidget);
     });
 
+    testWidgets('back while searching closes the search and stays in the conversation (it left the conversation)', (tester) async {
+      await inDm(tester);
+      await tester.tap(find.byKey(const Key('conv-search')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('conv-search-field')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('conv-search-field')), findsNothing, reason: 'the search is closed');
+      expect(find.byKey(const Key('composer-field')), findsOneWidget, reason: 'and the person is still in the conversation, the composer back');
+      // a second back leaves, as always
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('composer-field')), findsNothing);
+    });
+
     testWidgets('no hits and a failing search each say so', (tester) async {
       final s = await inDm(tester, setUp: (s) => s.conversationHits['dm1'] = <Map<String, dynamic>>[]);
       await tester.tap(find.byKey(const Key('conv-search')));
