@@ -10,6 +10,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../time_models.dart';
 import '../time_state.dart';
+import '../../theme/glass_head.dart';
 
 /// The live number of a running timer, redrawn every second from the server's start and the server's clock (never the phone's date).
 class RunningClock extends StatefulWidget {
@@ -99,7 +100,7 @@ class _TimeScreenState extends ConsumerState<TimeScreen> {
     final timer = my?.timer;
     final rep = report.data;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('time-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('tt.today.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('time-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('tt.today.title'))),
       body: mine.closed
           ? CenterNote(tr('section.view_denied'))
           : my == null

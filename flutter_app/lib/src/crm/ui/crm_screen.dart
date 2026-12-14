@@ -16,6 +16,8 @@ import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
 import '../crm_models.dart';
 import '../crm_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 import 'crm_forms.dart';
 
 Color stageTone(ZkColors c, String stage) => switch (stage) {
@@ -66,8 +68,10 @@ class _CrmScreenState extends ConsumerState<CrmScreen> {
   Widget build(BuildContext context) {
     final customers = ref.watch(customersProvider);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('crm-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.crm'))),
-      floatingActionButton: customers.closed || _opps ? null : FloatingActionButton(key: const Key('customer-new'), tooltip: tr('crm.newCustomer'), onPressed: _add, child: const Icon(Icons.add)),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('crm-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('nav.crm'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
+      floatingActionButton: customers.closed || _opps ? null : GlassButton(key: const Key('customer-new'), icon: Icons.add_rounded, label: tr('crm.newCustomer'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add),
       body: Column(children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),

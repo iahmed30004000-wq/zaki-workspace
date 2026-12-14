@@ -110,6 +110,13 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   (`GlassListHead.minFit`), so a reader of large letters never gets less than the usual size: a name longer than the line is broken there,
   the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
   whole and at once when the phone asks for less motion (`floatingMotion`).
+- The pages opened from «المزيد» (step 7e) keep their Scaffold, body, refresh and floating button and swap only Material's bar for a glass
+  head: `GlassHeadBar` (`theme/glass_head.dart`) holds `GlassListHead` on a list and `GlassPageHead` on one thing opened from a list, in the
+  app bar's slot. A page head's own buttons are round glass after its pill; a menu opens at its button (`showMenuAt`, the customer's «⋯»);
+  a button that cannot be pressed is clear glass, the accent only while it can (the document's «حفظ»: clear while nothing changed and while
+  a save is on its way). Every «new» button is a round accent `GlassButton` of `GlassSpec.fab` (56, Material's floating button) in the
+  page's floating place, with `floatingMotion`. The title of both heads is a heading that names the page (`namesPage`), as Material's bar
+  marked its own, and the status bar's icons follow the theme from the app's root (`statusBarOf`), as Material's bar set them.
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
   are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The
   initial keeps the size of its disc whatever the letters (a picture does not grow either) and is silent to a screen reader, as on «حسابي»;

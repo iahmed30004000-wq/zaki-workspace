@@ -11,6 +11,8 @@ import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
 import '../crm_models.dart';
 import '../crm_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 import 'crm_forms.dart';
 import 'crm_screen.dart';
 
@@ -80,19 +82,37 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
     final cu = state.data;
     final c = ref.zk;
     return Scaffold(
-      appBar: AppBar(
-        leading: backButton(context, const Key('customer-back'), () => context.canPop() ? context.pop() : context.go('/crm')),
-        title: Text(cu?.name ?? tr('crm.customer')),
-        actions: <Widget>[
-          if (cu != null)
-            PopupMenuButton<String>(
-              key: const Key('customer-menu'),
-              onSelected: (v) => v == 'edit' ? unawaited(_edit(cu)) : unawaited(_delete()),
-              itemBuilder: (context) => <PopupMenuEntry<String>>[PopupMenuItem<String>(key: const Key('customer-edit'), value: 'edit', child: Text(tr('common.edit'))), PopupMenuItem<String>(key: const Key('customer-delete'), value: 'delete', child: Text(tr('common.delete')))],
-            ),
-        ],
+      appBar: GlassHeadBar(
+        head: GlassPageHead(
+          backKey: const Key('customer-back'),
+          onBack: () => context.canPop() ? context.pop() : context.go('/crm'),
+          title: cu?.name ?? tr('crm.customer'),
+          actions: <Widget>[
+            // «⋯»: edit or delete the customer — the same menu, opened from a round glass button
+            if (cu != null)
+              Builder(
+                builder: (anchor) => GlassButton(
+                  key: const Key('customer-menu'),
+                  icon: Icons.more_vert_rounded,
+                  label: tr('nav.tab.more'),
+                  onPressed: () async {
+                    final v = await showMenuAt<String>(anchor, <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(key: const Key('customer-edit'), value: 'edit', child: Text(tr('common.edit'))),
+                      PopupMenuItem<String>(key: const Key('customer-delete'), value: 'delete', child: Text(tr('common.delete'))),
+                    ]);
+                    if (v == 'edit') unawaited(_edit(cu));
+                    if (v == 'delete') unawaited(_delete());
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
-      floatingActionButton: cu == null ? null : FloatingActionButton(key: const Key('opportunity-new'), tooltip: tr('crm.newOpportunity'), onPressed: _addOpportunity, child: const Icon(Icons.add)),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
+      floatingActionButton: cu == null
+          ? null
+          : GlassButton(key: const Key('opportunity-new'), icon: Icons.add_rounded, label: tr('crm.newOpportunity'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _addOpportunity),
       body: cu == null
           ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'crm.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
           : RefreshIndicator(

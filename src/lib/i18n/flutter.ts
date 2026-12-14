@@ -710,6 +710,10 @@ export const FLUTTER_KEYS: readonly string[] = [
   "files.unsupported",
   "files.missing_storage",
   // F6a: approvals, tickets, ideas (the site's own words: ar.approvals / ar.tickets / ar.ideas / ar.errors)
+  // the three views' chips (`tr('approvals.view.$v')`: built from a variable, so no word test saw them missing until step 7e's pictures)
+  "approvals.view.waiting",
+  "approvals.view.mine",
+  "approvals.view.all",
   "approvals.cancel.button",
   "approvals.cancel.confirm",
   "approvals.cancel.hint",

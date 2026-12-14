@@ -16,6 +16,8 @@ import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
 import '../ideas_models.dart';
 import '../ideas_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 
 Color ideaTone(ZkColors c, String status) => switch (status) {
       'ACCEPTED' || 'LAUNCHED' => c.ok,
@@ -107,8 +109,10 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
     final byStatus = all == null ? const <Idea>[] : <Idea>[for (final i in all) if (_filter == 'ALL' || i.status == _filter) i];
     final items = applyFilter(byStatus, ref.watch(filterProvider(ideasSpec.key)), ideasSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('ideas-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('ideas.title'))),
-      floatingActionButton: all == null || state.closed ? null : FloatingActionButton(key: const Key('idea-new'), tooltip: tr('ideas.add'), onPressed: _add, child: const Icon(Icons.add)),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('ideas-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('ideas.title'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
+      floatingActionButton: all == null || state.closed ? null : GlassButton(key: const Key('idea-new'), icon: Icons.add_rounded, label: tr('ideas.add'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add),
       body: Column(children: <Widget>[
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,

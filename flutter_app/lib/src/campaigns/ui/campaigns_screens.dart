@@ -16,6 +16,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../campaigns_models.dart';
 import '../campaigns_state.dart';
+import '../../theme/glass_head.dart';
 
 String campaignStatusText(String status) => hasWord(campaignStatusWord(status)) ? tr(campaignStatusWord(status)) : status;
 
@@ -50,7 +51,7 @@ class _CampaignsScreenState extends ConsumerState<CampaignsScreen> {
     final list = state.data;
     final shown = list == null ? const <CampaignRow>[] : applyFilter(list, ref.watch(filterProvider(campaignsSpec.key)), campaignsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('campaigns-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('desk.myCampaigns'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('campaigns-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('desk.myCampaigns'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : list == null
@@ -100,7 +101,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
     final d = state.data;
     final c = ref.zk;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('campaign-back'), () => context.canPop() ? context.pop() : context.go('/campaigns')), title: Text(d?.title ?? tr('desk.myCampaigns'))),
+      appBar: GlassHeadBar(head: GlassPageHead(backKey: const Key('campaign-back'), onBack: () => context.canPop() ? context.pop() : context.go('/campaigns'), title: d?.title ?? tr('desk.myCampaigns'))),
       body: d == null
           ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'campaign.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(campaignProvider(widget.id).notifier).refresh()) : const LoadingNote())
           : RefreshIndicator(

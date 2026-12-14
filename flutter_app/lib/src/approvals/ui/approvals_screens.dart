@@ -22,6 +22,8 @@ import '../../work/ui/work_widgets.dart';
 import '../approvals_models.dart';
 import '../../net/api_result.dart';
 import '../approvals_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 
 /// A status colour as the site's `statusTone`: waiting warn, approved ok, rejected danger, changes info, the rest muted.
 Color approvalTone(ZkColors c, String status) => switch (status) {
@@ -97,8 +99,10 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
     final all = state.data;
     final items = all == null ? null : applyFilter(all, ref.watch(filterProvider(approvalsSpec.key)), approvalsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('approvals-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('approvals.title'))),
-      floatingActionButton: FloatingActionButton(key: const Key('approval-new'), tooltip: tr('approvals.new'), onPressed: _create, child: const Icon(Icons.add)),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('approvals-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('approvals.title'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
+      floatingActionButton: GlassButton(key: const Key('approval-new'), icon: Icons.add_rounded, label: tr('approvals.new'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _create),
       body: Column(children: <Widget>[
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -239,7 +243,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen> {
     final c = ref.zk;
     final a = state.data;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('approval-back'), () => context.canPop() ? context.pop() : context.go('/approvals')), title: Text(a?.title ?? tr('approvals.title'), maxLines: 1, overflow: TextOverflow.ellipsis)),
+      appBar: GlassHeadBar(head: GlassPageHead(backKey: const Key('approval-back'), onBack: () => context.canPop() ? context.pop() : context.go('/approvals'), title: a?.title ?? tr('approvals.title'))),
       body: state.closed
           ? CenterNote(tr('approvals.not_found'))
           : a == null

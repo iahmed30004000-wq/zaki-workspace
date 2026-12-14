@@ -7,6 +7,13 @@ import '../i18n/i18n.dart';
 import 'glass.dart';
 import 'zk_theme.dart';
 
+/// Material's bar marked its title as the page's name on Android (TalkBack says it when the page opens, and it is a heading); the heads that took
+/// its place mark theirs the same way, on the same systems.
+bool? namesPage(BuildContext context) => switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.fuchsia || TargetPlatform.linux || TargetPlatform.windows => true,
+      TargetPlatform.iOS || TargetPlatform.macOS => null,
+    };
+
 /// The head of a page that was opened from another — one task, one project, one board (docs/flutter/GLASS.md): the way back in a round glass button
 /// at the start, the page's name in ONE pill of glass with what it belongs to under it, and the page's own buttons in round glass at the end — the
 /// conversation's header, without an app bar. What scrolls passes under its glass.
@@ -52,7 +59,12 @@ class GlassPageHead extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
+                          Semantics(
+                            container: true,
+                            header: true,
+                            namesRoute: namesPage(context),
+                            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
+                          ),
                           if (under != null && under.isNotEmpty)
                             Text(under, key: subKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted)),
                         ],
@@ -72,13 +84,13 @@ class GlassPageHead extends ConsumerWidget {
 /// While the list is searched its field takes the place of the title and the pill, and the way back stays where it was ([search],
 /// `GlassListSearch`). Without a pill or a way back it is a place's title («المزيد»), on the same line as the others.
 class GlassListHead extends ConsumerWidget {
-  const GlassListHead({super.key, this.backKey, this.onBack, required this.titleKey, required this.title, this.sub, this.pill = const <Widget>[], this.search});
+  const GlassListHead({super.key, this.backKey, this.onBack, this.titleKey, required this.title, this.sub, this.pill = const <Widget>[], this.search});
 
   final Key? backKey;
 
   /// The way back; none on a place of the bar.
   final VoidCallback? onBack;
-  final Key titleKey;
+  final Key? titleKey;
   final String title;
 
   /// What the list belongs to (a space); nothing when it is empty.
@@ -157,7 +169,8 @@ class GlassListHead extends ConsumerWidget {
             Expanded(child: field)
           else
             Expanded(
-              child: LayoutBuilder(
+              // the page's name, heard as its name (`namesPage`)
+              child: Semantics(container: true, header: true, namesRoute: namesPage(context), child: LayoutBuilder(
                 builder: (context, room) {
                   // measured on the spans the text below is drawn from: its default style, made bold when the phone asks for bold letters
                   // (`Text` does the same), under which the title and what it belongs to keep their own styles
@@ -188,7 +201,7 @@ class GlassListHead extends ConsumerWidget {
                     ),
                   );
                 },
-              ),
+              )),
             ),
           // a breath between a title that fills its room and the pill (the way back keeps its own)
           if (field == null && pill.isNotEmpty) ...<Widget>[const SizedBox(width: 6), GlassPill(content: GlassContent.icons, children: pill)],
@@ -196,4 +209,29 @@ class GlassListHead extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A glass head in the place of Material's app bar (step 7e): the pages opened from «المزيد» keep their `Scaffold`, its body, its refresh and its
+/// floating button, and swap `AppBar` for this — [GlassListHead] on a list, [GlassPageHead] on one thing opened from a list. The head stands under
+/// the phone's status bar on the page's own surface and takes the height it needs, taller with large letters; the page starts under it.
+class GlassHeadBar extends StatelessWidget implements PreferredSizeWidget {
+  const GlassHeadBar({super.key, required this.head});
+
+  final Widget head;
+
+  /// The most the head may take: `Scaffold` lays its bar out loosely up to this, and the head's own height is what the page starts under.
+  @override
+  Size get preferredSize => const Size.fromHeight(240);
+
+  @override
+  Widget build(BuildContext context) => SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: head));
+}
+
+/// Opens [items] as a menu at [anchor] — what `PopupMenuButton` does, for a round glass button that opens a menu («⋯» of one customer). The chosen
+/// value, or null when the menu is closed without a choice.
+Future<T?> showMenuAt<T>(BuildContext anchor, List<PopupMenuEntry<T>> items) {
+  final button = anchor.findRenderObject()! as RenderBox;
+  final overlay = Navigator.of(anchor).overlay!.context.findRenderObject()! as RenderBox;
+  final at = Rect.fromPoints(button.localToGlobal(Offset.zero, ancestor: overlay), button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay));
+  return showMenu<T>(context: anchor, position: RelativeRect.fromRect(at, Offset.zero & overlay.size), items: items);
 }

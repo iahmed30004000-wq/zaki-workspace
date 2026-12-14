@@ -16,6 +16,8 @@ import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
 import '../documents_models.dart';
 import '../documents_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 
 /// «المستندات» (F6c): the text documents of the space the person is in, the freshest first; a new one asks for its title and opens it.
 class DocumentsScreen extends ConsumerStatefulWidget {
@@ -51,8 +53,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final list = state.list;
     final shown = list == null ? const <DocListItem>[] : applyFilter(list.items, ref.watch(filterProvider(documentsSpec.key)), documentsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('documents-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('docs.title'))),
-      floatingActionButton: list != null && list.canCreate ? FloatingActionButton(key: const Key('document-new'), tooltip: tr('docs.new'), onPressed: _add, child: const Icon(Icons.add)) : null,
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('documents-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('docs.title'))),
+      // the round «new» button comes in still when the phone asks for less motion (D1 §5)
+      floatingActionButtonAnimator: floatingMotion(context),
+      floatingActionButton: list != null && list.canCreate ? GlassButton(key: const Key('document-new'), icon: Icons.add_rounded, label: tr('docs.new'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add) : null,
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : state.noSpace

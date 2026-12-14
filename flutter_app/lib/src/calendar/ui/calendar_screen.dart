@@ -12,6 +12,7 @@ import '../../work/ui/work_widgets.dart';
 import '../calendar_logic.dart';
 import '../calendar_models.dart';
 import '../calendar_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «التقويم» (F6b): the month's grid, Sunday first, a dot under every day that has a task due; a tap on a day lists its tasks and a tap on a task opens it. «مهامي فقط» narrows it.
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -41,7 +42,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final tasks = a == null ? const <String, List<CalendarTask>>{} : CalendarLogic.byDay(a.tasks, zone: a.timeZone);
     final selected = _picked ?? ((a != null && a.month == month && a.todayIso.startsWith('$month')) ? a.todayIso : null);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('calendar-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('cal.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('calendar-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('cal.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : month == null || a == null

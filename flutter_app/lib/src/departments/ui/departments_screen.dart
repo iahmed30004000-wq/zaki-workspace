@@ -13,6 +13,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../departments_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الأقسام» (F6o): each department with its people and the site's numbers (people, projects, open and late tasks, open tickets). A tap lists its people. Read only:
 /// creating, renaming and deleting a department stay on the site.
@@ -56,7 +57,7 @@ class _DepartmentsScreenState extends ConsumerState<DepartmentsScreen> {
     final all = state.data;
     final shown = all == null ? const <Department>[] : applyFilter(all, ref.watch(filterProvider(departmentsSpec.key)), departmentsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('departments-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('dept.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('departments-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('dept.title'))),
       body: Column(children: <Widget>[
         if (all != null && all.isNotEmpty) FilterBar<Department>(spec: departmentsSpec, items: all),
         if (state.failure != null && state.failure!.offline && all != null) QuietBar(state.failure!.message),

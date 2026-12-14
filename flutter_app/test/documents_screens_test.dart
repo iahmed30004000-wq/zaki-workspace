@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/store/kv_store.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/work/work_text.dart';
 
 import 'support/chat_fixtures.dart';
@@ -118,7 +119,8 @@ void main() {
     final s = await openApp(tester, setUp: (s) => s.docs['d1'] = docJson('d1', 'خطة', 'نص أول'));
     await openDocuments(tester);
     await tapKey(tester, 'doc-d1');
-    expect(tester.widget<IconButton>(find.byKey(const Key('doc-save'))).onPressed, isNull, reason: 'nothing changed, nothing to save');
+    // «حفظ» is a round glass button in the head since step 7e
+    expect(tester.widget<GlassButton>(find.byKey(const Key('doc-save'))).onPressed, isNull, reason: 'nothing changed, nothing to save');
     await tester.enterText(find.byKey(const Key('doc-body')), 'نص معدّل');
     await tester.pump();
     await tapKey(tester, 'doc-save');

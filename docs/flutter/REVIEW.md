@@ -36,6 +36,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ نفس راس المحادثات: رجوع، والعنوان، وحبّة زجاج فيها الفلتر والبحث (وبالإشعارات «تحديد الكل كمقروء»)، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. العنوان الطويل بينزل لسطرين عالجوال الصغير بدل ما ينقطع، والكلمة الوحدة ما بتنقسم بنصها: بتصغر شوي لتطلع كاملة. كل ملف علامته رمادية بدائرة، و«رفع ملف» دائرة بلون الثيم تحت، والرسالة اللي بتطلع تحت بترفعها فوقها. تنبيه التخزين وحلّه صاروا بملاحظة وحدة بإشارة مرسومة، والإشعار الجديد عريض مع نقطة بلون الثيم |
 | المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان وحجم عناوين الشاشات التانية مهما كبّرت الخط، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
+| باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
 
 ## Per screen
 
@@ -553,6 +554,80 @@ earlier steps made. Every key, route and write is the one the pages had.
 ![the same, after: the name whole](review/after/head_bold.png)
 ![the library on a phone 360 wide: the title on two lines, 6 points from the pill rather than touching it](review/after/library_360.png)
 
+## After — the pages opened from «المزيد» (step 7e)
+
+Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/rest_screens_test.dart`: twenty-six pages — every page of the step
+but the calendar, whose month is today's — and one space of the chat list); eight of them here, each before and after.
+
+![the approvals, before: Material's bar with its flat arrow, the three views written as their keys](review/before/rest_approvals.png)
+![the approvals, after: the chat list's head, the three views in the site's words](review/after/rest_approvals.png)
+![one approval, before: Material's bar](review/before/rest_approval.png)
+![one approval, after: the way back and ONE pill with its title](review/after/rest_approval.png)
+![the ideas, before: Material's bar and a square «new» button](review/before/rest_ideas.png)
+![the ideas, after: the chat list's head and the round accent «إضافة فكرة» at the bottom end](review/after/rest_ideas.png)
+![one customer, before: Material's bar with its menu](review/before/rest_customer.png)
+![one customer, after: its name in the pill, «⋯» a round glass button, the round «فرصة جديدة»](review/after/rest_customer.png)
+![one document, before: Material's bar with a tick and a bin](review/before/rest_document.png)
+![one document, after: its title in the pill, «حفظ» quiet glass while nothing changed, «حذف» round glass](review/after/rest_document.png)
+![one campaign, before: Material's bar](review/before/rest_campaign.png)
+![one campaign, after: its name in the pill](review/after/rest_campaign.png)
+![an article of the guide, before: Material's bar](review/before/rest_guide_article.png)
+![an article of the guide, after: its title in the pill](review/after/rest_guide_article.png)
+![a space of the chat list, before: Material's bar](review/before/rest_space.png)
+![a space of the chat list, after: the chat list's head over its topics](review/after/rest_space.png)
+
+- Every list opened from «المزيد» has the chat list's head in the place of Material's bar (`GlassHeadBar` holding `GlassListHead`): the way
+  back in round glass and the title beside it — the calendar, the documents, the product sheets, the campaigns, the people, the spaces, the
+  team's growth, the goals, the check-ins, the time, the guide, the production, the departments, the analytics, the requests, the watch, the
+  approvals, the tickets, the ideas, the CRM, and one space of the chat list over its topics. Each page keeps its body, its refresh and its
+  floating button; only the bar changes, and every key, route and door stays.
+- One thing opened from a list has the task page's head (`GlassPageHead`): the way back and ONE pill with its name — one approval, one ticket
+  (its number), one customer, one product sheet, one campaign, one article of the guide, one document. Its own buttons are round glass beside
+  the pill: the customer's «⋯» opens the same edit and delete menu at its button; the document's «حفظ» is the accent only while it can be
+  pressed — quiet glass while nothing changed and while a save is on its way; «حذف» is round glass. Its name keeps one line, cut with «…»
+  when it is long, as Material's bar did; the page under it shows it whole.
+- The page's name is heard as its name: the title of both heads is a heading that names the page, as Material's bar marked its title, so
+  TalkBack says it when the page opens (`namesPage`; it also covers «مهامي», «المزيد», the library, the notifications, the projects and
+  every other page with these heads).
+- The phone's status bar follows the theme: its clock and battery dark over a light theme and light over a dark one (`statusBarOf`, at the
+  app's root). Material's bar set them; without it nothing did, since the first glass screens.
+- Every «new» button — «طلب موافقة», «إضافة فكرة», «عميل جديد», «فرصة جديدة», «مستند جديد» — is the round 56 accent glass button at the
+  bottom end, as the chat list's and the library's, and comes in still when the phone asks for less motion (the CRM's too when it comes back
+  from «الفرص»).
+- At twice the letters on a phone 320 wide, every list's title and the space's name stay whole inside the head and the page starts under it;
+  the name of one thing stays inside its pill (`test/rest_glass_test.dart`).
+- Found on the way: the approvals' three views showed their keys («approvals.view.waiting»): their words were never sent to the app. They
+  say «بانتظاري», «طلباتي» and «كل الطلبات» now (`src/lib/i18n/flutter.ts`, with a test).
+
+⚠️ Noticed, not fixed in this step:
+- At twice the letters on a phone 320 wide some pages' own rows spill: the approvals' chain row and empty note, the tickets' status row, a
+  product sheet, the check-ins, the requests, the watch's failure note, the CRM, the topics of a space (`chat_row_tile.dart`), the
+  calendar's note (`work_widgets.dart`). 🔧 Their own step; the head is measured on them, the page is not.
+- The calendar has no golden: its month and its day are today's. 🔧 Its head is measured in the tests.
+- The conversation's selection and search bars and the media viewer still use Material's bar. 🔧 They belong to the conversation: its own
+  step.
+- A word the app builds from a key at run time, as the approvals' views were, is checked by no test. 🔧 A test over every such family: its
+  own step.
+- A document saves its title without the spaces at its ends but keeps them in the field, so after saving «خطة جديدة » the page still says
+  «في تعديلات لسا ما انحفظت» and «حفظ» stays the accent (`document_screen.dart`, since the documents were built). 🔧 Its own fix.
+- `GlassSpec.fab` (56) stands beside four screens' own 56 (`ChatListMetrics.fab`, `TodayLook.fab`, `LibraryLook.upload`,
+  `ProjectsLook.create`). 🔧 One constant, in their own step.
+
+The independent review found nothing high, two medium findings and three low ones, each answered before the pull request:
+- Medium: the test at twice the letters read the first paragraph of the head — the way back's arrow — not the title, so a title cut to one
+  line passed. It reads the title by its words now (held to one line, seven pages fail it), and the space and the single things have their
+  own tests at twice the letters.
+- Medium: a screen reader no longer heard the page's name: Material's bar marked its title as a heading naming the page, the glass heads did
+  not. Both heads do now (above); a test asks it of every page of the step (each failed before).
+- Low: nothing set the status bar's icons any more (Material's bar did): on a light theme they could be white on white. They follow the
+  theme now (above; a test in «تيليجرام نهاري» and «ليل», each failed before). ⚠️ Not seen on a real phone. 🔧 Ahmad's phone.
+- Low: the docs said what the code does not: «twenty-six» pages (twenty lists with the calendar, seven single things, and the space), the
+  «new» buttons' words, «أرشفة» for a button that says «حذف», two missing spills; and the document's «حفظ» stayed the accent while its save was
+  on its way, which the rule of the step («a button that cannot be pressed is clear glass») forbids — it is quiet glass then now (a test
+  that failed before). The CRM's button coming back from «الفرص» with less motion asked has its test.
+- Low: «the title is whole» held for the lists, not for one thing opened from a list, whose name keeps one line with «…» as Material's bar
+  did. Said so above.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -572,4 +647,5 @@ earlier steps made. Every key, route and write is the one the pages had.
      cards of the board (the section above).
    - 7d. ✅ «المزيد», the library, the notifications and the account: the chat list's head on the lists, the person on the accent, the
      task page's head on the account, a warning and its fix in one note (the section above).
-   - 7e. The pages opened from «المزيد» that still have Material's bar (about twenty-five): the same two heads, one pull request.
+   - 7e. ✅ The pages opened from «المزيد» that still had Material's bar (twenty-seven, and one space of the chat list): the chat list's head on
+     the lists, the task page's head on one thing opened from a list, the round accent «new» buttons (the section above).

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/approvals/approvals_models.dart';
+import 'package:zaki_workspace/src/approvals/approvals_state.dart' show approvalViews;
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/ideas/ideas_models.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
@@ -82,6 +83,16 @@ void main() {
   });
 
   group('approvals', () {
+    testWidgets('the three views say the site\'s words, not their keys', (tester) async {
+      await openApp(tester);
+      await openSection(tester, 'home-approvals');
+      for (final v in approvalViews) {
+        final label = tester.widget<Text>(find.descendant(of: find.byKey(Key('approvals-view-$v')), matching: find.byType(Text))).data!;
+        expect(label, isNot(startsWith('approvals.')), reason: '$v: a word, not a key');
+        expect(hasWord('approvals.view.$v'), isTrue, reason: '$v: the site\'s word is in the app\'s list');
+      }
+    });
+
     testWidgets('«بانتظاري» lists what waits for the person; the other lists answer from the site', (tester) async {
       await openApp(tester, setUp: (s) {
         s.approvals['waiting'] = <Map<String, dynamic>>[approvalJson('a1', 'شراء لابتوب')];

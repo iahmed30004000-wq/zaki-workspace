@@ -17,6 +17,7 @@ import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
 import '../tickets_models.dart';
 import '../tickets_state.dart';
+import '../../theme/glass_head.dart';
 
 Color ticketTone(ZkColors c, String status) => switch (status) {
       'OPEN' => c.warn,
@@ -52,7 +53,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     final items = state.data;
     final shown = items == null ? const <TicketRow>[] : applyFilter(items, ref.watch(filterProvider(ticketsSpec.key)), ticketsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('tickets-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.tickets'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('tickets-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('nav.tickets'))),
       body: Column(children: <Widget>[
         if (items != null && items.isNotEmpty) FilterBar<TicketRow>(spec: ticketsSpec, items: items),
         if (state.failure != null && state.failure!.offline && items != null) QuietBar(state.failure!.message),
@@ -132,7 +133,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final c = ref.zk;
     final t = state.data;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('ticket-back'), () => context.canPop() ? context.pop() : context.go('/tickets')), title: Text(t == null ? tr('nav.tickets') : '#${t.number}')),
+      appBar: GlassHeadBar(head: GlassPageHead(backKey: const Key('ticket-back'), onBack: () => context.canPop() ? context.pop() : context.go('/tickets'), title: t == null ? tr('nav.tickets') : '#${t.number}')),
       body: state.closed
           ? CenterNote(tr('ticket.not_found'))
           : t == null

@@ -12,6 +12,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../checkins_models.dart';
 import '../checkins_state.dart';
+import '../../theme/glass_head.dart';
 
 Color rosterTone(ZkColors c, String status) => switch (status) {
       'answered' => c.ok,
@@ -53,7 +54,7 @@ class _CheckinsScreenState extends ConsumerState<CheckinsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('checkins-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('checkins.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('checkins-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('checkins.title'))),
       body: Column(children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
