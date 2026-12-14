@@ -1,19 +1,30 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../i18n/i18n.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart' show namesPage;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../media_state.dart';
 
 /// Full screen: the pictures and videos of one message, swiped through. A picture zooms with two fingers; a video plays with its own controls.
+/// No bar hides the top of the picture: the way out (round glass) and, for a message of several, where this one stands among them (a glass
+/// pill) float over it, as the conversation's head floats over the messages.
 class MediaViewer extends ConsumerStatefulWidget {
   const MediaViewer({super.key, required this.items, this.initial = 0});
   final List<Attachment> items;
   final int initial;
+
+  /// The phone's clock and battery are light over the picture (`statusBarOverPicture`), and a picture that reaches the top (a phone's
+  /// screenshot, any picture zoomed in) can be as light as they are. So a flat band of the scrim at this opacity lies under them, exactly as
+  /// tall as the status bar, as Material's bar had: over the dark scrim it does not show, over a white picture it keeps them at 4.5:1 in all
+  /// eight themes. The head needs none: its controls are glass.
+  static const double statusScrim = 0.6;
 
   @override
   ConsumerState<MediaViewer> createState() => _MediaViewerState();
@@ -33,26 +44,78 @@ class _MediaViewerState extends ConsumerState<MediaViewer> {
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
-    return Scaffold(
-      key: const Key('media-viewer'),
-      backgroundColor: c.scrim,
-      appBar: AppBar(
-        backgroundColor: c.scrim.withValues(alpha: 0.6),
-        foregroundColor: c.onPhoto,
-        elevation: 0,
-        title: widget.items.length > 1 ? Text(tr('chatalb.position', {'n': '${_at + 1}', 'total': '${widget.items.length}'}), style: TextStyle(fontSize: 16, color: c.onPhoto)) : null,
-        leading: IconButton(key: const Key('viewer-close'), icon: Icon(Icons.close_rounded, semanticLabel: tr('chatalb.close')), onPressed: () => Navigator.of(context).maybePop()),
-      ),
-      extendBodyBehindAppBar: true,
-      body: PageView.builder(
-        controller: _pages,
-        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
-        itemCount: widget.items.length,
-        onPageChanged: (i) => setState(() => _at = i),
-        itemBuilder: (context, i) {
-          final a = widget.items[i];
-          return a.isVideo ? VideoPage(attachment: a, autoPlay: i == widget.initial) : _ZoomableImage(attachment: a, onZoom: (z) => setState(() => _zoomed = z));
-        },
+    // over the dark scrim the status bar's icons are light, in every theme (`statusBarOverPicture`), with the band under them (`statusScrim`)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarOverPicture,
+      child: Scaffold(
+        key: const Key('media-viewer'),
+        backgroundColor: c.scrim,
+        body: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: PageView.builder(
+                controller: _pages,
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: widget.items.length,
+                onPageChanged: (i) => setState(() => _at = i),
+                itemBuilder: (context, i) {
+                  final a = widget.items[i];
+                  return a.isVideo ? VideoPage(attachment: a, autoPlay: i == widget.initial) : _ZoomableImage(attachment: a, onZoom: (z) => setState(() => _zoomed = z));
+                },
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: IgnorePointer(child: ColoredBox(key: const Key('viewer-status-scrim'), color: c.scrim.withValues(alpha: MediaViewer.statusScrim))),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                  child: Row(
+                    children: <Widget>[
+                      GlassButton(key: const Key('viewer-close'), icon: Icons.close_rounded, label: tr('chatalb.close'), onPressed: () => Navigator.of(context).maybePop()),
+                      if (widget.items.length > 1) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Glass(
+                          key: const Key('viewer-position'),
+                          radius: GlassSpec.button / 2,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: GlassSpec.button),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                // where the picture stands names the page, as Material's bar did (`namesPage`)
+                                child: Semantics(
+                                  container: true,
+                                  header: true,
+                                  namesRoute: namesPage(context),
+                                  child: Text(
+                                    tr('chatalb.position', {'n': '${_at + 1}', 'total': '${widget.items.length}'}),
+                                    style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

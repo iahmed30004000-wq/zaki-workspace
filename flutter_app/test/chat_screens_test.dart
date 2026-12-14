@@ -324,6 +324,13 @@ void main() {
       expect(first.top, greaterThanOrEqualTo(header.bottom));
     });
 
+    testWidgets('the conversation\'s name is heard as the page\'s name and a heading, as every page\'s title is — the name, not the letter of its picture', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openDm(tester);
+      expect(tester.getSemantics(find.descendant(of: find.byKey(const Key('conv-identity')), matching: find.text('سارة'))), isSemantics(isHeader: true, namesRoute: true, label: 'سارة'));
+      semantics.dispose();
+    });
+
     testWidgets('no call buttons where calls are off: the company switched them off, or I may not call', (tester) async {
       await openDm(tester, setUp: (s) => s.headers['dm1']!['calls'] = false);
       expect(find.byKey(const Key('conv-call')), findsNothing);

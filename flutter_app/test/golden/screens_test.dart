@@ -1,9 +1,15 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
+import 'package:zaki_workspace/src/chat/media_state.dart' show mediaCacheProvider;
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 
 import '../support/call_fakes.dart';
+import '../support/chat_fixtures.dart' show msg;
 import 'support/shots.dart';
 import 'support/tour.dart';
 
@@ -111,6 +117,100 @@ void main() {
         await tester.enterText(find.byKey(const Key('composer-field')), 'تمام، بشوفك بكرة');
         await tester.pumpAndSettle();
         await shot(tester, '$theme/composer_typing');
+      });
+
+      screenTest('a conversation while messages are picked: the selection\'s head in glass, in the header\'s place', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/chat/dm1');
+        await tester.longPress(find.byKey(const Key('bubble-m09')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('menu-select')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('select-m10')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('selected-m10')), findsOneWidget);
+        await shot(tester, '$theme/conversation_select');
+      });
+
+      screenTest('a conversation searched: the search\'s head in glass, and what it found under it', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        // what the site found, on fixed days of THIS year (a hit says its day and month: «20 كانون الثاني» reads the same whatever day the picture is taken)
+        final year = DateTime.now().year;
+        String on(int day, int hour, int minute) => DateTime(year, 1, day, hour, minute).toUtc().toIso8601String();
+        t.chat.conversationHits['dm1'] = <Map<String, dynamic>>[
+          <String, dynamic>{'id': 'j2', 'conversationId': 'dm1', 'conversationTitle': 'سارة', 'authorName': 'سارة', 'at': on(20, 9, 15), 'snippet': 'في تأخير بالطلبية الثانية، بنحكي بكرة؟'},
+          <String, dynamic>{'id': 'j1', 'conversationId': 'dm1', 'conversationTitle': 'سارة', 'authorName': 'أحمد', 'at': on(12, 10, 5), 'snippet': 'الطلبية الأولى وصلت كاملة على المستودع'},
+        ];
+        await t.push(tester, '/chat/dm1');
+        await tester.tap(find.byKey(const Key('conv-search')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('conv-search-field')), 'الطلبية');
+        // the search waits for the typing to stop before it asks the site
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('conv-hit-j2')), findsOneWidget);
+        await shot(tester, '$theme/conversation_search');
+      });
+
+      screenTest('a picture opened from a message: the way out and where it stands, in glass over it', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        // the app's own picture of the dusk (assets/brand), as two pictures of one message in the sales group
+        final dusk = File('assets/brand/dusk.png').readAsBytesSync();
+        Map<String, dynamic> picture(String id) => <String, dynamic>{'id': id, 'kind': 'IMAGE', 'name': '$id.png', 'mime': 'image/png', 'size': dusk.length, 'width': 1600, 'height': 800, 'url': '/api/chat/attachments/$id'};
+        t.api.bytes['/api/chat/attachments/p1'] = dusk;
+        t.api.bytes['/api/chat/attachments/p2'] = dusk;
+        t.chat.messages['g1'] = <Map<String, dynamic>>[
+          ...t.chat.messages['g1']!,
+          msg('g1-2', body: '', at: at(0, 9, 3), extra: <String, dynamic>{'attachments': <Object>[picture('p1'), picture('p2')]}),
+        ];
+        // the phone's copy of the first picture, decoded off the test's clock before the viewer asks for it (as the viewer asks: `Image.file`,
+        // 2048 wide): a picture asked for on the test's clock would never be decoded
+        final copy = t.container.read(mediaCacheProvider).fileOf('/api/chat/attachments/p1');
+        await tester.runAsync(() async {
+          copy.parent.createSync(recursive: true);
+          copy.writeAsBytesSync(dusk);
+          await precacheImage(ResizeImage.resizeIfNeeded(2048, null, FileImage(copy)), tester.element(find.byType(Navigator).first));
+        });
+        await t.push(tester, '/chat/g1');
+        await tester.tap(find.byKey(const Key('album-cell-0')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('viewer-position')), findsOneWidget);
+        await shot(tester, '$theme/viewer');
+      });
+
+      screenTest('a tall light picture (a phone\'s screenshot) reaches the top: a band of the scrim keeps the clock readable over it', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        // the worst picture for a light clock, drawn here: a white page 540 x 1200 with grey lines, as a phone's screenshot
+        late Uint8List page;
+        await tester.runAsync(() async {
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder)..drawRect(const Rect.fromLTWH(0, 0, 540, 1200), Paint()..color = const Color(0xFFFFFFFF));
+          final line = Paint()..color = const Color(0xFFDADDE2);
+          for (var i = 0; i < 18; i++) {
+            canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(40, 140.0 + i * 56, i.isEven ? 460 : 320, 22), const Radius.circular(11)), line);
+          }
+          final image = await recorder.endRecording().toImage(540, 1200);
+          page = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+        });
+        t.api.bytes['/api/chat/attachments/s1'] = page;
+        t.chat.messages['g1'] = <Map<String, dynamic>>[
+          ...t.chat.messages['g1']!,
+          msg('g1-3', body: '', at: at(0, 9, 4), extra: <String, dynamic>{
+            'attachments': <Object>[<String, dynamic>{'id': 's1', 'kind': 'IMAGE', 'name': 's1.png', 'mime': 'image/png', 'size': page.length, 'width': 540, 'height': 1200, 'url': '/api/chat/attachments/s1'}],
+          }),
+        ];
+        final copy = t.container.read(mediaCacheProvider).fileOf('/api/chat/attachments/s1');
+        await tester.runAsync(() async {
+          copy.parent.createSync(recursive: true);
+          copy.writeAsBytesSync(page);
+          await precacheImage(ResizeImage.resizeIfNeeded(2048, null, FileImage(copy)), tester.element(find.byType(Navigator).first));
+        });
+        await t.push(tester, '/chat/g1');
+        await tester.tap(find.byKey(const Key('album-cell-0')).last);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('viewer-status-scrim')), findsOneWidget);
+        await shot(tester, '$theme/viewer_tall');
       });
 
       screenTest('«اليوم»', (tester) async {
