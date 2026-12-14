@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -175,6 +177,40 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('viewer-position')), findsOneWidget);
         await shot(tester, '$theme/viewer');
+      });
+
+      screenTest('a tall light picture (a phone\'s screenshot) reaches the top: a band of the scrim keeps the clock readable over it', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        // the worst picture for a light clock, drawn here: a white page 540 x 1200 with grey lines, as a phone's screenshot
+        late Uint8List page;
+        await tester.runAsync(() async {
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder)..drawRect(const Rect.fromLTWH(0, 0, 540, 1200), Paint()..color = const Color(0xFFFFFFFF));
+          final line = Paint()..color = const Color(0xFFDADDE2);
+          for (var i = 0; i < 18; i++) {
+            canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(40, 140.0 + i * 56, i.isEven ? 460 : 320, 22), const Radius.circular(11)), line);
+          }
+          final image = await recorder.endRecording().toImage(540, 1200);
+          page = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+        });
+        t.api.bytes['/api/chat/attachments/s1'] = page;
+        t.chat.messages['g1'] = <Map<String, dynamic>>[
+          ...t.chat.messages['g1']!,
+          msg('g1-3', body: '', at: at(0, 9, 4), extra: <String, dynamic>{
+            'attachments': <Object>[<String, dynamic>{'id': 's1', 'kind': 'IMAGE', 'name': 's1.png', 'mime': 'image/png', 'size': page.length, 'width': 540, 'height': 1200, 'url': '/api/chat/attachments/s1'}],
+          }),
+        ];
+        final copy = t.container.read(mediaCacheProvider).fileOf('/api/chat/attachments/s1');
+        await tester.runAsync(() async {
+          copy.parent.createSync(recursive: true);
+          copy.writeAsBytesSync(page);
+          await precacheImage(ResizeImage.resizeIfNeeded(2048, null, FileImage(copy)), tester.element(find.byType(Navigator).first));
+        });
+        await t.push(tester, '/chat/g1');
+        await tester.tap(find.byKey(const Key('album-cell-0')).last);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('viewer-status-scrim')), findsOneWidget);
+        await shot(tester, '$theme/viewer_tall');
       });
 
       screenTest('«اليوم»', (tester) async {

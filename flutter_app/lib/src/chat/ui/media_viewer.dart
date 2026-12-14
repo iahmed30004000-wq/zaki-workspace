@@ -20,6 +20,12 @@ class MediaViewer extends ConsumerStatefulWidget {
   final List<Attachment> items;
   final int initial;
 
+  /// The phone's clock and battery are light over the picture (`statusBarOverPicture`), and a picture that reaches the top (a phone's
+  /// screenshot, any picture zoomed in) can be as light as they are. So a flat band of the scrim at this opacity lies under them, exactly as
+  /// tall as the status bar, as Material's bar had: over the dark scrim it does not show, over a white picture it keeps them at 4.5:1 in all
+  /// eight themes. The head needs none: its controls are glass.
+  static const double statusScrim = 0.6;
+
   @override
   ConsumerState<MediaViewer> createState() => _MediaViewerState();
 }
@@ -38,7 +44,7 @@ class _MediaViewerState extends ConsumerState<MediaViewer> {
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
-    // over the dark scrim the status bar's icons are light, in every theme (`statusBarOverPicture`)
+    // over the dark scrim the status bar's icons are light, in every theme (`statusBarOverPicture`), with the band under them (`statusScrim`)
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: statusBarOverPicture,
       child: Scaffold(
@@ -57,6 +63,13 @@ class _MediaViewerState extends ConsumerState<MediaViewer> {
                   return a.isVideo ? VideoPage(attachment: a, autoPlay: i == widget.initial) : _ZoomableImage(attachment: a, onZoom: (z) => setState(() => _zoomed = z));
                 },
               ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: IgnorePointer(child: ColoredBox(key: const Key('viewer-status-scrim'), color: c.scrim.withValues(alpha: MediaViewer.statusScrim))),
             ),
             Positioned(
               top: 0,

@@ -15,6 +15,7 @@ import 'package:zaki_workspace/src/chat/ui/media_viewer.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show ApiFailure, failureOf, offlineFailure;
+import 'package:zaki_workspace/src/theme/palettes.g.dart' show zkThemes;
 import 'package:zaki_workspace/src/theme/zk_theme.dart' show themeKeyProvider;
 
 import 'support/chat_fixtures.dart';
@@ -69,6 +70,17 @@ Future<void> idle(WidgetTester tester) async {
 }
 
 LocalFile photo(String name, {int size = 5000}) => LocalFile(path: '/cache/$name', name: name, kind: 'IMAGE', size: size, mime: 'image/jpeg');
+
+/// The phone's status bar, 24 high: a test that asks what lies under it needs one (the test view has none).
+const double statusBar = 24;
+
+void withStatusBar(WidgetTester tester) {
+  final top = FakeViewPadding(top: statusBar * tester.view.devicePixelRatio);
+  tester.view.padding = top;
+  tester.view.viewPadding = top;
+  addTearDown(tester.view.resetPadding);
+  addTearDown(tester.view.resetViewPadding);
+}
 
 void main() {
   group('pictures and videos of a message', () {
@@ -140,6 +152,7 @@ void main() {
       await openChat(tester, messages: <Map<String, dynamic>>[
         msg('p1', body: '', extra: <String, dynamic>{'attachments': <Object>[att('a1'), att('a2')]}),
       ], bytes: <String, Uint8List>{'/api/chat/attachments/a1': tinyPng, '/api/chat/attachments/a2': tinyPng});
+      withStatusBar(tester);
       ProviderScope.containerOf(tester.element(find.byType(ZakiApp))).read(themeKeyProvider.notifier).follow('tg-day');
       await tester.pumpAndSettle();
       expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark, reason: 'a light theme: dark over the conversation');
@@ -148,12 +161,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light, reason: 'the scrim under the picture is dark in every theme');
       expect(SystemChrome.latestStyle?.statusBarColor, Colors.transparent);
+      // a picture that reaches the top (a phone's screenshot) could be as light as the clock: a band of the scrim lies under it, exactly the
+      // status bar, above the picture and under the glass (the independent review of 7f: white on a white screenshot)
+      final band = find.byKey(const Key('viewer-status-scrim'));
+      expect(tester.getRect(band), Rect.fromLTWH(0, 0, tester.view.physicalSize.width / tester.view.devicePixelRatio, statusBar));
+      final scrim = zkThemes.firstWhere((t) => t.key == 'tg-day').colors.scrim;
+      expect(tester.widget<ColoredBox>(band).color, scrim.withValues(alpha: MediaViewer.statusScrim));
+      expect(find.ancestor(of: band, matching: find.byType(IgnorePointer)), findsWidgets, reason: 'it takes no touch from the picture');
       final where = tr('chatalb.position', {'n': '2', 'total': '2'});
       expect(tester.getSemantics(find.text(where)), isSemantics(isHeader: true, namesRoute: true, label: where));
       await tester.tap(find.byKey(const Key('viewer-close')));
       await tester.pumpAndSettle();
       expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark, reason: 'back over the conversation');
       semantics.dispose();
+    });
+
+    test('the band keeps the light clock at 4.5:1 over a white picture in all eight themes, and over a black one', () {
+      double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+      for (final t in zkThemes) {
+        final scrim = t.colors.scrim.withValues(alpha: MediaViewer.statusScrim);
+        for (final picture in <Color>[Colors.white, Colors.black]) {
+          final under = Color.alphaBlend(scrim, picture);
+          expect(contrastOf(lum(Colors.white), lum(under)), greaterThanOrEqualTo(4.5), reason: '${t.key}: the clock over $picture');
+        }
+      }
     });
 
     testWidgets('a video is a still tile with the play mark and its length; a round video is a circle', (tester) async {
