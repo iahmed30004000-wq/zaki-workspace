@@ -1,6 +1,12 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/theme/glass_head.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
+import 'package:zaki_workspace/src/theme/zk_theme.dart';
 
 import 'support/shots.dart';
 import 'support/tour.dart';
@@ -29,11 +35,76 @@ void expectWordsWhole(WidgetTester tester, String key, {required String at}) {
   }
 }
 
-/// The letter size a title is drawn at: its own size through the letters it was given.
+/// The letter size a title is drawn at: the size of its first words (the title, before what it belongs to) through the letters it was given.
 double drawnSize(WidgetTester tester, String key) {
   final title = paragraphOf(tester, find.byKey(Key(key)));
-  final style = (title.text as TextSpan).style ?? (title.text as TextSpan).children!.first.style!;
-  return title.textScaler.scale(style.fontSize!);
+  double? size;
+  void walk(InlineSpan span, TextStyle above) {
+    final style = above.merge(span.style);
+    if (span is! TextSpan) return;
+    if (size == null && (span.text ?? '').isNotEmpty) size = style.fontSize;
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      walk(child, style);
+    }
+  }
+
+  walk(title.text, const TextStyle());
+  return title.textScaler.scale(size!);
+}
+
+/// Every run of the title that [run] matches stands on one line (a name the text engine may break at its hyphens, or may not break at its
+/// no-break spaces).
+void expectRunsWhole(WidgetTester tester, String key, RegExp run, {required String at}) {
+  final title = paragraphOf(tester, find.byKey(Key(key)));
+  final text = title.text.toPlainText();
+  for (final m in run.allMatches(text)) {
+    final lines = title.getBoxesForSelection(TextSelection(baseOffset: m.start, extentOffset: m.end)).map((b) => b.top.round()).toSet();
+    expect(lines, hasLength(1), reason: '$key: «${m.group(0)}» whole on one line at $at');
+  }
+}
+
+/// The projects' head alone, as the projects page holds it on a phone [width] wide (8 points each side, the way back, the filter and the search
+/// in the pill), with the space's name [sub], the phone's letters at [scale] and its bold letters when [bold], in [theme].
+Future<void> hostHead(WidgetTester tester, {required double width, required String sub, double scale = 1, bool bold = false, String theme = 'night'}) async {
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  container.read(themeKeyProvider.notifier).follow(theme);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: materialThemeOf(themeOf(theme)),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), boldText: bold),
+        child: Directionality(textDirection: TextDirection.rtl, child: child!),
+      ),
+      home: Scaffold(
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SizedBox(
+                width: width - 16,
+                child: GlassListHead(
+                  backKey: const Key('head-back'),
+                  onBack: () {},
+                  titleKey: const Key('head-title'),
+                  title: tr('nav.projects'),
+                  sub: sub,
+                  pill: <Widget>[
+                    PillIcon(icon: Icons.tune_rounded, label: tr('appshell.filter.search'), onPressed: () {}),
+                    PillIcon(icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: () {}),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -95,6 +166,48 @@ void main() {
       }
     });
   }
+
+  group('a space\'s name is measured as the text engine breaks it (the last look at #487)', () {
+    testWidgets('a name of hyphens breaks at its hyphens: the title keeps its size', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'Marketing-and-Sales-Middle-East');
+      expect(drawnSize(tester, 'head-title'), closeTo(26, 0.01), reason: 'the phone\'s own size: no run of the name is too long');
+      expectRunsWhole(tester, 'head-title', RegExp(r'[^ \-]+'), at: '320 ×1');
+      expect(paragraphOf(tester, find.byKey(const Key('head-title'))).didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('a name joined by no-break spaces is one run: it stays whole', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'فريق\u00A0المبيعات\u00A0والتسويق', scale: 1.3);
+      expectRunsWhole(tester, 'head-title', RegExp('[^ ]+'), at: '320 ×1.3');
+      expect(paragraphOf(tester, find.byKey(const Key('head-title'))).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with the phone\'s bold letters the name is measured bold: it stays whole', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'Internationalization', scale: 1.3, bold: true);
+      expectWordsWhole(tester, 'head-title', at: '320 ×1.3 bold');
+      expect(paragraphOf(tester, find.byKey(const Key('head-title'))).didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('a name longer than the line is broken, the title is not drawn smaller than three quarters for it', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'ZakiWorkspaceZakiWorkspaceZakiWorkspace');
+      expect(drawnSize(tester, 'head-title'), greaterThanOrEqualTo(26 * 0.75 - 0.01));
+      expectRunsWhole(tester, 'head-title', RegExp(tr('nav.projects')), at: '320 ×1');
+      expect(paragraphOf(tester, find.byKey(const Key('head-title'))).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('three quarters of the size the person\'s letters give it: at twice the letters the title is never smaller than the usual size', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'ZakiWorkspaceZakiWorkspaceZakiWorkspace', scale: 2);
+      expect(drawnSize(tester, 'head-title'), greaterThanOrEqualTo(26 * GlassSpec.titleScale * 0.75 - 0.01), reason: 'three quarters of 34.84: no less than the 26 of the usual letters');
+      expectRunsWhole(tester, 'head-title', RegExp(tr('nav.projects')), at: '320 ×2');
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   testWidgets('at twice the letters, the person\'s initial stays inside its disc, on «المزيد» and on «حسابي»', (tester) async {
     asPhone(tester);
