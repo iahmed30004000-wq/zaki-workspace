@@ -1017,6 +1017,12 @@ saw it (noticed in 7i). It is now the first line of the sheet's send bar, 14 sem
 that goes the moment a pick is taken back or another is made.
 `test/chat_menus_test.dart` › «at most ten places…» now asserts the word is inside the sheet, no toast stands, and it goes when a pick is taken back (it fails
 on the toast). مش مفحوص على جوال حقيقي.
+## After — back while searching closes the search (step 7n)
+
+Noticed in 7f: swiping back while the conversation's search is open left the conversation instead of closing the search (the selection already closed first).
+Back now closes what the person opened over the conversation — the picked messages, then the search — and only then leaves. `test/chat_search_test.dart` ›
+«back while searching closes the search and stays in the conversation» fails before (the composer was gone: the person had left). ⚠️ Noticed, not fixed: the chat LIST's own search has the same habit (back leaves the list
+instead of closing the search). 🔧 Its own small step. مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
 
@@ -1052,3 +1058,4 @@ on the toast). مش مفحوص على جوال حقيقي.
    - 7k. ✅ The sheets' limits: 85% of the height on a phone, a 448 side panel from 768 wide, one door for all fifteen (the section above).
    - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
    - 7m. ✅ The composer's toast after an `await` says nothing when the page is gone (the section above).
+   - 7n. ✅ Back while searching closes the search first (the section above).

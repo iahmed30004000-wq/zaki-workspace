@@ -137,9 +137,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final showJump = (_showToNewest || state.window.hasNewer) && !_selecting;
     final list = _searching && _q.trim().length >= 2 ? _searchResults() : _body(state, reversed, group, top: _topSpace + 4);
     return PopScope(
-      canPop: !_selecting,
+      // back first closes what the person opened over the conversation — the picked messages, then the search — and only then leaves
+      canPop: !_selecting && !_searching,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selecting) _endSelection();
+        if (didPop) return;
+        if (_selecting) {
+          _endSelection();
+        } else if (_searching) {
+          _closeSearch();
+        }
       },
       // the wallpaper stands behind the whole page, the composer's foot too, so the composer floats on it (step 7i)
       child: ChatWallpaper(
