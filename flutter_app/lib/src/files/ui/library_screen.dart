@@ -25,6 +25,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../files_models.dart';
 import '../files_state.dart';
+import '../../theme/sheets.dart';
 
 /// «مكتبة مساحة العمل» (F4): the files of the space the person is in, newest first. A tap opens one (a picture in the viewer, anything else handed to the phone's own app after
 /// it is downloaded); «رفع ملف» sends picked files one after the other; the menu has the versions and the delete (the site decides who may). ⚠️ While Drive is not connected the
@@ -99,7 +100,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
       toast(context, tr('files.not_found'));
       return;
     }
-    await showModalBottomSheet<void>(
+    await showZkSheet<void>(
       context: context,
       builder: (context) => SafeArea(
         child: ListView(key: const Key('versions-list'), shrinkWrap: true, children: <Widget>[
