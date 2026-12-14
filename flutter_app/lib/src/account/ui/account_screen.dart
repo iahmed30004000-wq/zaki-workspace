@@ -11,7 +11,11 @@ import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../net/api_result.dart';
 import '../../projects/ui/projects_widgets.dart';
-import '../../theme/palettes.g.dart' show zkThemes;
+import '../../chat/ui/avatar.dart';
+import '../../net/models.dart';
+import '../../theme/glass_head.dart';
+import '../../theme/glass_page.dart';
+import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../account_models.dart';
@@ -19,6 +23,9 @@ import '../account_state.dart';
 
 /// «حسابي» (F6g): who the person is, the password, the devices signed in, and «اطلع من كل الأجهزة». Every rule is the site's: the phone only asks.
 /// ⚠️ «اطلع من كل الأجهزة» ends this phone too and disconnects every paired phone and browser. 🔧 The site's own warning and fix are shown before the button and the person is asked first.
+///
+/// In glass (step 7d): the floating head of a page opened from another (the way back and «حسابي» in one pill), the person at the top — picture, name,
+/// @name — then the groups with thin lines between them; each warning sits with its fix in one note.
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
@@ -141,79 +148,184 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(sessionProvider).me;
     final sessions = ref.watch(sessionsProvider);
+    final lastSeen = ref.watch(lastSeenProvider);
     final c = ref.zk;
     final list = sessions.data;
+    final current = ref.watch(themeKeyProvider);
+    Widget line() => Divider(height: 1, thickness: 0.5, indent: 16, endIndent: 16, color: c.border);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('account-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('profile.title'))),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(sessionsProvider.notifier).refresh(),
-        child: ListView(key: const Key('account-body'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: <Widget>[
-          ListRow(key: const Key('account-me'), title: me?.name ?? '', sub: <String>[if ((me?.jobTitle ?? '').isNotEmpty) me!.jobTitle!, if ((me?.username ?? '').isNotEmpty) me!.username!, if ((me?.email ?? '').isNotEmpty) me!.email!].join(' · ')),
-          SectionHeading(tr('profile.changePassword')),
-          if (!_open)
-            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(key: const Key('password-open'), onPressed: () => setState(() => _open = true), child: Text(tr('profile.changePassword')))))
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Column(children: <Widget>[
-                PasswordField(fieldKey: const Key('pw-current'), controller: _current, label: tr('profile.currentPassword'), shown: _shown, onToggle: () => setState(() => _shown = !_shown)),
-                const SizedBox(height: 8),
-                PasswordField(fieldKey: const Key('pw-new'), controller: _new, label: tr('onboarding.new_password'), shown: _shown),
-                const SizedBox(height: 8),
-                PasswordField(fieldKey: const Key('pw-confirm'), controller: _confirm, label: tr('onboarding.confirm_password'), shown: _shown, action: TextInputAction.done, onSubmitted: _savePassword),
-                Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('onboarding.password_rule'), style: TextStyle(fontSize: 12, color: c.fgMuted)))),
-                if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(_error!, key: const Key('pw-error'), style: TextStyle(fontSize: 13, color: c.danger)))),
-                const SizedBox(height: 8),
-                Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(key: const Key('pw-save'), onPressed: _busy ? null : _savePassword, child: Text(tr('common.save')))),
-              ]),
-            ),
-          SectionHeading(tr('theme.picker')),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('theme.picker_hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-          for (final t in zkThemes)
-            ListRow(
-              key: Key('theme-${t.key}'),
-              leading: CircleAvatar(radius: 14, backgroundColor: t.colors.surface, child: CircleAvatar(radius: 8, backgroundColor: t.colors.accent)),
-              title: t.label,
-              sub: t.mood,
-              trailing: ref.watch(themeKeyProvider) == t.key ? Icon(Icons.check_circle, color: c.accent) : null,
-              onTap: () => _setTheme(t.key),
-            ),
-          if (ref.watch(lastSeenProvider).data != null && !ref.watch(lastSeenProvider).closed) ...<Widget>[
-            SectionHeading(tr('settingsMe.p.lastseen.title')),
-            SwitchListTile(key: const Key('last-seen-hide'), value: ref.watch(lastSeenProvider).data!, title: Text(tr('lastSeen.hide.title')), subtitle: Text(tr('lastSeen.hide.hint')), onChanged: _setHide),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[Text(tr('lastSeen.hide.warning'), key: const Key('last-seen-warning'), style: TextStyle(fontSize: 12, color: c.warn)), Text(tr('lastSeen.hide.fix'), key: const Key('last-seen-fix'), style: TextStyle(fontSize: 12, color: c.fgMuted))])),
-          ],
-          SectionHeading(tr('settingsMe.v.sessions')),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('settingsMe.v.sessions.hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-          if (sessions.closed)
-            CenterNote(tr('section.view_denied'))
-          else if (list == null)
-            Padding(padding: const EdgeInsets.all(24), child: sessions.loaded && sessions.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: sessions.failure!, onRetry: () => ref.read(sessionsProvider.notifier).refresh()) : const LoadingNote())
-          else if (list.isEmpty)
-            Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(tr('settingsMe.v.sessions.none'), style: TextStyle(fontSize: 13, color: c.fgMuted)))
-          else
-            for (final s in list)
-              ListRow(
-                key: Key('session-${s.id}'),
-                leading: Icon(s.fromApp ? Icons.phone_android : Icons.computer_outlined, color: s.current ? c.accent : c.fgMuted),
-                title: s.current ? tr('settingsMe.v.sessions.current') : (s.fromApp ? tr('settingsMe.v.sessions.app') : tr('settingsMe.v.sessions')),
-                sub: <String>[if (s.lastSeenAt != null) tr('settingsMe.v.sessions.last', <String, Object?>{'when': _when(s.lastSeenAt)}), if (s.createdAt != null) tr('settingsMe.v.sessions.since', <String, Object?>{'when': _when(s.createdAt)})].join(' · '),
-                trailing: TextButton(key: Key('session-end-${s.id}'), onPressed: () => _end(s), child: Text(tr('settingsMe.v.sessions.end'))),
-              ),
-          SectionHeading(tr('settingsMe.v.everywhere')),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Text(tr('settingsMe.v.everywhere.hint'), style: TextStyle(fontSize: 13, color: c.fg)),
-              const SizedBox(height: 4),
-              Text('⚠️ ${tr('settingsMe.v.everywhere.warn')}', key: const Key('everywhere-warn'), style: TextStyle(fontSize: 12, color: c.fgMuted)),
-              Text('🔧 ${tr('settingsMe.v.everywhere.fix')}', style: TextStyle(fontSize: 12, color: c.fgMuted)),
-              const SizedBox(height: 8),
-              OutlinedButton(key: const Key('everywhere'), onPressed: _everywhere, child: Text(tr('settingsMe.v.everywhere'))),
-            ]),
+      backgroundColor: c.surface,
+      body: SafeArea(
+        bottom: false,
+        child: GlassHeadedPage(
+          scrollKey: const Key('account-body'),
+          onRefresh: () => ref.read(sessionsProvider.notifier).refresh(),
+          head: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+            child: GlassPageHead(backKey: const Key('account-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('profile.title'), identityKey: const Key('account-identity')),
           ),
-        ]),
+          slivers: <Widget>[
+            SliverList.list(
+              children: <Widget>[
+                _Person(me: me),
+                line(),
+                SectionHeading(tr('profile.changePassword')),
+                if (!_open)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton.icon(key: const Key('password-open'), icon: const Icon(Icons.lock_outline_rounded, size: 18), onPressed: () => setState(() => _open = true), label: Text(tr('profile.changePassword')))),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Column(children: <Widget>[
+                      PasswordField(fieldKey: const Key('pw-current'), controller: _current, label: tr('profile.currentPassword'), shown: _shown, onToggle: () => setState(() => _shown = !_shown)),
+                      const SizedBox(height: 8),
+                      PasswordField(fieldKey: const Key('pw-new'), controller: _new, label: tr('onboarding.new_password'), shown: _shown),
+                      const SizedBox(height: 8),
+                      PasswordField(fieldKey: const Key('pw-confirm'), controller: _confirm, label: tr('onboarding.confirm_password'), shown: _shown, action: TextInputAction.done, onSubmitted: _savePassword),
+                      Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('onboarding.password_rule'), style: TextStyle(fontSize: 12, color: c.fgMuted)))),
+                      if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(_error!, key: const Key('pw-error'), style: TextStyle(fontSize: 13, color: c.danger)))),
+                      const SizedBox(height: 8),
+                      Align(alignment: AlignmentDirectional.centerStart, child: FilledButton(key: const Key('pw-save'), onPressed: _busy ? null : _savePassword, child: Text(tr('common.save')))),
+                    ]),
+                  ),
+                line(),
+                SectionHeading(tr('theme.picker')),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('theme.picker_hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+                for (final t in zkThemes)
+                  ListRow(
+                    key: Key('theme-${t.key}'),
+                    leading: _Swatch(theme: t),
+                    title: t.label,
+                    sub: t.mood,
+                    strong: current == t.key,
+                    trailing: current == t.key ? Icon(Icons.check_circle, color: c.accent) : null,
+                    onTap: () => _setTheme(t.key),
+                  ),
+                if (lastSeen.data != null && !lastSeen.closed) ...<Widget>[
+                  SectionHeading(tr('settingsMe.p.lastseen.title')),
+                  SwitchListTile(
+                    key: const Key('last-seen-hide'),
+                    value: lastSeen.data!,
+                    contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 0),
+                    title: Text(tr('lastSeen.hide.title'), style: TextStyle(fontSize: 15, color: c.fg)),
+                    subtitle: Text(tr('lastSeen.hide.hint'), style: TextStyle(fontSize: 12.5, height: 1.4, color: c.fgMuted)),
+                    onChanged: _setHide,
+                  ),
+                  WarnFixNote(warning: tr('lastSeen.hide.warning'), fix: tr('lastSeen.hide.fix'), warningKey: const Key('last-seen-warning'), fixKey: const Key('last-seen-fix'), margin: const EdgeInsets.fromLTRB(16, 2, 16, 8)),
+                ],
+                line(),
+                SectionHeading(tr('settingsMe.v.sessions')),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('settingsMe.v.sessions.hint'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+                if (sessions.closed)
+                  CenterNote(tr('section.view_denied'))
+                else if (list == null)
+                  Padding(padding: const EdgeInsets.all(24), child: sessions.loaded && sessions.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: sessions.failure!, onRetry: () => ref.read(sessionsProvider.notifier).refresh()) : const LoadingNote())
+                else if (list.isEmpty)
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(tr('settingsMe.v.sessions.none'), style: TextStyle(fontSize: 13, color: c.fgMuted)))
+                else
+                  for (final s in list)
+                    ListRow(
+                      key: Key('session-${s.id}'),
+                      leading: RowMark(icon: s.fromApp ? Icons.phone_android_rounded : Icons.computer_rounded, color: s.current ? c.accent : c.fgMuted),
+                      title: s.current ? tr('settingsMe.v.sessions.current') : (s.fromApp ? tr('settingsMe.v.sessions.app') : tr('settingsMe.v.sessions')),
+                      strong: s.current,
+                      sub: <String>[if (s.lastSeenAt != null) tr('settingsMe.v.sessions.last', <String, Object?>{'when': _when(s.lastSeenAt)}), if (s.createdAt != null) tr('settingsMe.v.sessions.since', <String, Object?>{'when': _when(s.createdAt)})].join(' · '),
+                      trailing: TextButton(key: Key('session-end-${s.id}'), onPressed: () => _end(s), child: Text(tr('settingsMe.v.sessions.end'))),
+                    ),
+                line(),
+                SectionHeading(tr('settingsMe.v.everywhere')),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(tr('settingsMe.v.everywhere.hint'), style: TextStyle(fontSize: 13, color: c.fg))),
+                WarnFixNote(warning: tr('settingsMe.v.everywhere.warn'), fix: tr('settingsMe.v.everywhere.fix'), warningKey: const Key('everywhere-warn'), margin: const EdgeInsets.fromLTRB(16, 0, 16, 10)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('everywhere'),
+                      style: OutlinedButton.styleFrom(foregroundColor: c.danger, side: BorderSide(color: c.danger.withValues(alpha: 0.6))),
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      onPressed: _everywhere,
+                      label: Text(tr('settingsMe.v.everywhere')),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// The measures of the account (step 7d).
+abstract final class AccountLook {
+  /// The person's picture at the top (Telegram's profile, the site's `Initial` grown).
+  static const double picture = 84;
+}
+
+/// Who the person is, at the top of their account (the site's `Initial` on its accent-tinted disc when there is no picture): the picture, the name, the
+/// @name written left to right, the job and the e-mail.
+class _Person extends ConsumerWidget {
+  const _Person({required this.me});
+  final Me? me;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final person = me;
+    final name = person?.name ?? '';
+    final picture = person?.avatarUrl ?? '';
+    final handle = (person?.username ?? '').isNotEmpty ? '@${person!.username}' : '';
+    final more = <String>[if ((person?.jobTitle ?? '').isNotEmpty) person!.jobTitle!, if ((person?.email ?? '').isNotEmpty) person!.email!].join(' · ');
+    return Padding(
+      key: const Key('account-me'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        children: <Widget>[
+          if (picture.isNotEmpty)
+            ZkAvatar(name: name, url: picture, size: AccountLook.picture)
+          else
+            Container(
+              key: const Key('account-initial'),
+              width: AccountLook.picture,
+              height: AccountLook.picture,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: AccountInitial.fill(c)),
+              child: Text(initialOf(name), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: c.fg)),
+            ),
+          const SizedBox(height: 10),
+          Text(name, key: const Key('account-name'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: c.fg)),
+          if (handle.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(handle, key: const Key('account-handle'), textDirection: TextDirection.ltr, style: TextStyle(fontSize: 14, color: c.fgMuted))),
+          if (more.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(more, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.fgMuted))),
+        ],
+      ),
+    );
+  }
+}
+
+/// The disc of the person's initial: the accent, faint, over the page (the site's `bg-accent/15`), the letter in the text colour on it.
+abstract final class AccountInitial {
+  static Color fill(ZkColors c) => Color.alphaBlend(c.accent.withValues(alpha: 0.15), c.surface);
+}
+
+/// A theme as a small picture of itself: its page with its accent on it, inside the line of the current page.
+class _Swatch extends ConsumerWidget {
+  const _Swatch({required this.theme});
+  final ZkTheme theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = theme.colors;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: t.surface, border: Border.all(color: ref.zk.border)),
+      alignment: Alignment.center,
+      child: Container(width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent)),
     );
   }
 }
