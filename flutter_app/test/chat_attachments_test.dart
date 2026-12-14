@@ -11,6 +11,7 @@ import 'package:zaki_workspace/src/chat/local_file.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/chat/ui/attachments.dart';
 import 'package:zaki_workspace/src/chat/ui/media_viewer.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show ApiFailure, failureOf, offlineFailure;
 
@@ -122,6 +123,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsOneWidget);
       expect(find.text(tr('chatalb.position', {'n': '2', 'total': '2'})), findsOneWidget);
+      // no bar hides the top of the picture: the way out is round glass and where the picture stands is a glass pill, floating over it
+      expect(find.descendant(of: find.byType(MediaViewer), matching: find.byType(AppBar)), findsNothing);
+      expect(tester.widget(find.byKey(const Key('viewer-close'))), isA<GlassButton>());
+      expect(tester.widget(find.byKey(const Key('viewer-position'))), isA<Glass>());
+      expect(find.descendant(of: find.byKey(const Key('viewer-position')), matching: find.text(tr('chatalb.position', {'n': '2', 'total': '2'}))), findsOneWidget);
+      expect(tester.getRect(find.byKey(const Key('viewer-close'))).top, greaterThanOrEqualTo(tester.view.padding.top / tester.view.devicePixelRatio), reason: 'under the phone\'s status bar');
       await tester.tap(find.byKey(const Key('viewer-close')));
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsNothing);

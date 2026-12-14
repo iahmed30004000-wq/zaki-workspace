@@ -84,3 +84,110 @@ class ConversationGlassHeader extends ConsumerWidget {
     ]);
   }
 }
+
+/// While messages are picked, the conversation's head is the selection's, in the glass header's place (the messages still pass under its glass):
+/// the way out in round glass at the start, how many are picked in ONE pill, and what can be done with them in one glass pill at the end —
+/// forward, copy, delete — the site's selection bar (`selection-bar.tsx`) in glass. The icons are the text colour: the danger colour does not
+/// keep 3:1 on glass in every theme, and deleting asks first in the danger colour.
+class ConversationSelectionHead extends ConsumerWidget {
+  const ConversationSelectionHead({super.key, required this.count, required this.onClose, this.onForward, this.onCopy, this.onDelete});
+
+  final int count;
+  final VoidCallback onClose;
+
+  /// Null: the action cannot be done with what is picked (its icon is quiet).
+  final VoidCallback? onForward;
+  final VoidCallback? onCopy;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Row(children: <Widget>[
+      GlassButton(key: const Key('sel-close'), icon: Icons.close_rounded, label: tr('chatsel.bar.close'), onPressed: onClose),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Glass(
+          key: const Key('sel-count-pill'),
+          radius: GlassSpec.button / 2,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: GlassSpec.button),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  trPlural('chatsel.bar.count', count),
+                  key: const Key('sel-count'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      GlassPill(content: GlassContent.icons, children: <Widget>[
+        PillIcon(key: const Key('sel-forward'), icon: Icons.forward_rounded, label: tr('chatsel.bar.forward'), onPressed: onForward),
+        PillIcon(key: const Key('sel-copy'), icon: Icons.copy_rounded, label: tr('chatsel.bar.copy'), onPressed: onCopy),
+        PillIcon(key: const Key('sel-delete'), icon: Icons.delete_outline_rounded, label: tr('chatsel.bar.delete'), onPressed: onDelete),
+      ]),
+    ]);
+  }
+}
+
+/// While the conversation is searched, its head is the search, in the glass header's place: the way out in round glass at the start (it closes
+/// the search; the conversation stays), and the field in a glass pill — the lists' search (`GlassSearchPill`), for the messages of one chat.
+class ConversationSearchHead extends ConsumerWidget {
+  const ConversationSearchHead({super.key, required this.controller, required this.onChanged, required this.onClose});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Row(children: <Widget>[
+      GlassButton(key: const Key('conv-search-close'), icon: Icons.arrow_back_rounded, label: tr('chatc.search.close'), onPressed: onClose),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Glass(
+          key: const Key('conv-search-pill'),
+          radius: GlassSpec.button / 2,
+          child: SizedBox(
+            height: GlassSpec.button,
+            child: Row(children: <Widget>[
+              const SizedBox(width: 12),
+              Icon(Icons.search_rounded, size: 20, color: c.fgMuted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('conv-search-field'),
+                  controller: controller,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  style: TextStyle(fontSize: 16, color: c.fg),
+                  decoration: InputDecoration(
+                    hintText: tr('chatc.search.placeholder'),
+                    hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  onChanged: onChanged,
+                ),
+              ),
+              const SizedBox(width: 12),
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+

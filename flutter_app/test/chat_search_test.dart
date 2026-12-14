@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
 
 import 'support/back_arrow.dart';
 import 'support/chat_fixtures.dart';
@@ -155,6 +156,10 @@ void main() {
       await tester.tap(find.byKey(const Key('conv-search')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('composer-field')), findsNothing, reason: 'the composer steps aside while searching');
+      // the search is the head, in the glass header's place, never a bar: the way out in round glass, the field in a glass pill
+      expect(find.byType(AppBar), findsNothing);
+      expect(tester.widget(find.byKey(const Key('conv-search-close'))), isA<GlassButton>());
+      expect(find.descendant(of: find.byKey(const Key('conv-search-pill')), matching: find.byKey(const Key('conv-search-field'))), findsOneWidget);
       await tester.enterText(find.byKey(const Key('conv-search-field')), 'رقم 7');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
