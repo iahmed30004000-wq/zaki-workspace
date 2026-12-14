@@ -203,3 +203,30 @@ class QuietBar extends ConsumerWidget {
 
 /// Tap feedback for a tick: a light click.
 void tickFeedback() => HapticFeedback.selectionClick();
+
+/// A status, a priority or a day — under a task's title, beside a project's name (the Kotlin app's `StatusPill`): the colour of what it says on a solid `surface-2` capsule —
+/// 5:1 or more in every theme, measured in `task_screen_test.dart` — never on glass.
+class StateCapsule extends ConsumerWidget {
+  const StateCapsule({super.key, required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: color),
+        ),
+      ),
+    );
+  }
+}

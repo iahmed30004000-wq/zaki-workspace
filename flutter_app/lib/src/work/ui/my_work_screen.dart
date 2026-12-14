@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../filters/filter_bar.dart';
 import '../../filters/filter_state.dart';
+import '../../filters/glass_search.dart';
 import '../../filters/list_filter.dart';
 import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
@@ -106,7 +107,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: <Widget>[
-          Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 0), child: _searching ? _searchPill(c) : _titleRow(c, items: all, canFilter: answer != null && canFilterBeyondText(tasksSpec))),
+          Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 0), child: _searching ? _searchPill() : _titleRow(c, items: all, canFilter: answer != null && canFilterBeyondText(tasksSpec))),
           Expanded(
             child: Stack(children: <Widget>[
               Positioned.fill(
@@ -203,36 +204,12 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
       ]);
 
   /// While searching, the title row is the search field, in glass, with the way out at its end (which also clears the words).
-  Widget _searchPill(ZkColors c) => Glass(
-        key: const Key('mywork-search-pill'),
-        radius: GlassSpec.button / 2,
-        child: SizedBox(
-          height: GlassSpec.button,
-          child: Row(children: <Widget>[
-            const SizedBox(width: 12),
-            Icon(Icons.search_rounded, size: 20, color: c.fgMuted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                key: Key('filter-search-${tasksSpec.key}'),
-                controller: _search,
-                autofocus: _search.text.isEmpty,
-                textInputAction: TextInputAction.search,
-                style: TextStyle(fontSize: 16, color: c.fg),
-                decoration: InputDecoration(
-                  hintText: tr('appshell.filter.search'),
-                  hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
-                  isDense: true,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                ),
-                onChanged: _query,
-              ),
-            ),
-            PillIcon(key: const Key('mywork-search-toggle'), icon: Icons.close_rounded, label: tr('chatui.search.clear'), onPressed: _closeSearch),
-          ]),
-        ),
+  Widget _searchPill() => GlassSearchPill(
+        pillKey: const Key('mywork-search-pill'),
+        filterKey: tasksSpec.key,
+        controller: _search,
+        onChanged: _query,
+        onClose: _closeSearch,
+        closeKey: const Key('mywork-search-toggle'),
       );
 }

@@ -8,6 +8,7 @@ import '../../chat/ui/avatar.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 import '../../theme/glass_page.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/size_reporter.dart';
@@ -286,10 +287,10 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                   spacing: 6,
                   runSpacing: 6,
                   children: <Widget>[
-                    TaskCapsule(key: const Key('task-pill-status'), text: s.status, color: s.done ? c.ok : c.info),
-                    TaskCapsule(key: const Key('task-pill-priority'), text: priorityText(s.priority), color: priorityColor(c, s.priority)),
-                    if (day != null) TaskCapsule(key: const Key('task-pill-due'), text: day, color: late ? c.danger : c.fgMuted),
-                    if (s.private) TaskCapsule(key: const Key('task-pill-private'), text: tr('mytasks.panel.private'), color: c.fgMuted),
+                    StateCapsule(key: const Key('task-pill-status'), text: s.status, color: s.done ? c.ok : c.info),
+                    StateCapsule(key: const Key('task-pill-priority'), text: priorityText(s.priority), color: priorityColor(c, s.priority)),
+                    if (day != null) StateCapsule(key: const Key('task-pill-due'), text: day, color: late ? c.danger : c.fgMuted),
+                    if (s.private) StateCapsule(key: const Key('task-pill-private'), text: tr('mytasks.panel.private'), color: c.fgMuted),
                   ],
                 ),
               ),
@@ -450,79 +451,16 @@ class _TaskHead extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
     final s = sheet;
-    final board = s == null || s.boardName.isEmpty ? null : tr('task.inBoard', <String, Object?>{'name': s.boardName});
-    return Row(
-      children: <Widget>[
-        GlassButton(key: const Key('task-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: onBack),
-        const SizedBox(width: 6),
-        Expanded(
-          child: s == null
-              ? const SizedBox(height: GlassSpec.button)
-              : Glass(
-                  key: const Key('task-identity'),
-                  radius: GlassSpec.button / 2,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
-                    // at least the buttons' height, and taller with large letters: the board under the key is never cut
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: GlassSpec.button - 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            s.key,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
-                          ),
-                          if (board != null)
-                            Text(
-                              board,
-                              key: const Key('task-board'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        if (onRemind != null) ...<Widget>[
-          const SizedBox(width: 6),
-          GlassButton(key: const Key('task-remind'), icon: Icons.alarm_add_rounded, label: tr('reminder.add'), color: c.accent, onPressed: onRemind),
-        ],
+    return GlassPageHead(
+      backKey: const Key('task-back'),
+      onBack: onBack,
+      title: s?.key,
+      sub: s == null || s.boardName.isEmpty ? null : tr('task.inBoard', <String, Object?>{'name': s.boardName}),
+      identityKey: const Key('task-identity'),
+      subKey: const Key('task-board'),
+      actions: <Widget>[
+        if (onRemind != null) GlassButton(key: const Key('task-remind'), icon: Icons.alarm_add_rounded, label: tr('reminder.add'), color: c.accent, onPressed: onRemind),
       ],
-    );
-  }
-}
-
-/// A status, a priority or a day under the title (the Kotlin app's `StatusPill`): the colour of what it says on a solid `surface-2` capsule —
-/// 5:1 or more in every theme, measured in `task_screen_test.dart` — never on glass.
-class TaskCapsule extends ConsumerWidget {
-  const TaskCapsule({super.key, required this.text, required this.color});
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.zk;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: color),
-        ),
-      ),
     );
   }
 }
