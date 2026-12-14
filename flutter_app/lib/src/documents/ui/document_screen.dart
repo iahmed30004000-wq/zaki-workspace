@@ -6,11 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
-import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../documents_models.dart';
 import '../documents_state.dart';
+import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 
 /// One document (F6c): its title and text, saved by the button (the version the person started from travels with the save). When somebody saved first the site answers 409 and nothing is overwritten:
 /// the screen shows both copies — «خلّي نسختي», «خذ نسختهم», «انسخ نصي». ⚠️ There is no live co-editing (the last save that knows the newest version wins). 🔧 The site's own warning is on the screen.
@@ -149,13 +150,18 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
         if (!didPop) unawaited(_leave());
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: backButton(context, const Key('document-back'), () => unawaited(_leave())),
-          title: Text(d == null || d.title.isEmpty ? tr('docs.title') : d.title),
-          actions: <Widget>[
-            if (writable) IconButton(key: const Key('doc-save'), tooltip: tr('task.save'), onPressed: _busy || !_dirty ? null : () => _save(), icon: const Icon(Icons.check)),
-            if (d != null && d.canManage && !d.archived) IconButton(key: const Key('doc-delete'), tooltip: tr('docs.archive'), onPressed: _archive, icon: const Icon(Icons.delete_outline)),
-          ],
+        appBar: GlassHeadBar(
+          head: GlassPageHead(
+            backKey: const Key('document-back'),
+            onBack: () => unawaited(_leave()),
+            title: d == null || d.title.isEmpty ? tr('docs.title') : d.title,
+            actions: <Widget>[
+              // «حفظ» in the accent (it is what the page is for); quiet while nothing changed
+              if (writable)
+                GlassButton(key: const Key('doc-save'), icon: Icons.check_rounded, label: tr('task.save'), tone: GlassTone.accent, onPressed: _busy || !_dirty ? null : () => _save()),
+              if (d != null && d.canManage && !d.archived) GlassButton(key: const Key('doc-delete'), icon: Icons.delete_outline_rounded, label: tr('docs.archive'), onPressed: _archive),
+            ],
+          ),
         ),
         body: d == null
             ? (state.closed ? CenterNote(tr(state.failure?.status == 404 ? 'docs.not_found' : 'section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: _load) : const LoadingNote())

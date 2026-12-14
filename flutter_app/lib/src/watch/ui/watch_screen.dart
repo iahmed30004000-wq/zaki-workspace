@@ -14,6 +14,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../watch_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «نتفرّج سوا» (F6r): the sessions of the person's space, the live ones first. A tap goes to the session's talk (an ordinary chat). ⚠️ The video player and the shared remote are not on the phone yet;
 /// 🔧 the screen says so, and the video is opened from the site. Starting and ending a session stay on the site. A person without the box, or an external partner, gets the site's «not here» note.
@@ -51,7 +52,7 @@ class _WatchScreenState extends ConsumerState<WatchScreen> {
     final live = <WatchSession>[for (final s in shown) if (s.live) s];
     final past = <WatchSession>[for (final s in shown) if (!s.live) s];
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('watch-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('watch.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('watch-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('watch.title'))),
       body: Column(children: <Widget>[
         Container(
           key: const Key('watch-note'),

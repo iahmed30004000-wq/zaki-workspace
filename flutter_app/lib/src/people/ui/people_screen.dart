@@ -16,6 +16,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../people_models.dart';
 import '../people_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الناس» (F6h): the staff directory the site shows to whoever holds the directory switch — name, title, rank, e-mail — read only. A tap opens a private chat when the site allows it.
 class PeopleScreen extends ConsumerStatefulWidget {
@@ -50,7 +51,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     final all = state.data;
     final shown = all == null ? const <Person>[] : applyFilter(all, ref.watch(filterProvider(peopleSpec.key)), peopleSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('people-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('teams.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('people-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('teams.title'))),
       body: Column(children: <Widget>[
         if (all != null && all.isNotEmpty) FilterBar<Person>(spec: peopleSpec, items: all),
         if (state.failure != null && state.failure!.offline && all != null) QuietBar(state.failure!.message),

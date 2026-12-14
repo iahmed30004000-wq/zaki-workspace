@@ -6,6 +6,7 @@ import '../../i18n/i18n.dart';
 import '../../work/ui/work_widgets.dart' show LoadingNote;
 import '../../theme/zk_theme.dart';
 import '../chat_state.dart';
+import '../../theme/glass_head.dart';
 import 'chat_row_tile.dart';
 
 /// One space as a forum (F1c): its topics, newest activity first, each a chat row. A tap opens the topic. Asked again each time it opens.
@@ -19,10 +20,7 @@ class SpaceScreen extends ConsumerWidget {
     final topics = ref.watch(spaceTopicsProvider(id));
     final name = topics.maybeWhen(data: (t) => t == null ? null : '${(t.emoji ?? '').isEmpty ? '' : '${t.emoji} '}${t.name}', orElse: () => null);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(name ?? tr('chath.title')),
-        leading: IconButton(key: const Key('space-back'), tooltip: tr('chatc.back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
-      ),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('space-back'), onBack: () => context.canPop() ? context.pop() : context.go('/'), title: name ?? tr('chath.title'))),
       body: topics.when(
         loading: () => const LoadingNote(),
         error: (_, _) => _failed(ref),

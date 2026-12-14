@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
-import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../analytics_state.dart';
+import '../../theme/glass_head.dart';
 
 const List<String> _priorities = <String>['URGENT', 'HIGH', 'NORMAL', 'LOW', 'NONE'];
 const List<String> _ideaStatuses = <String>['NEW', 'UNDER_REVIEW', 'PLANNING', 'LAUNCHED', 'REJECTED'];
@@ -65,7 +65,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final c = ref.zk;
     final a = state.data;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('analytics-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('analytics.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('analytics-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('analytics.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : a == null

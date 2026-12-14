@@ -15,6 +15,7 @@ import '../../work/ui/work_widgets.dart';
 import '../../work/work_text.dart';
 import '../guide_models.dart';
 import '../guide_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الدليل» (F6i): the short Arabic articles of the site, with search. The words are the site's own.
 class GuideScreen extends ConsumerStatefulWidget {
@@ -38,7 +39,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
     final all = state.data;
     final shown = all == null ? const <GuideEntry>[] : applyFilter(all, ref.watch(filterProvider(guideSpec.key)), guideSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('guide-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('guide.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('guide-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('guide.title'))),
       body: Column(children: <Widget>[
         if (all != null && all.isNotEmpty) FilterBar<GuideEntry>(spec: guideSpec, items: all),
         if (state.failure != null && state.failure!.offline && all != null) QuietBar(state.failure!.message),
@@ -118,7 +119,7 @@ class _GuideArticleScreenState extends ConsumerState<GuideArticleScreen> {
     final a = state.data;
     final cta = a?.ctaHref == null ? null : appRouteOf(a!.ctaHref);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('guide-article-back'), () => context.canPop() ? context.pop() : context.go('/guide')), title: Text(a?.title ?? tr('guide.title'))),
+      appBar: GlassHeadBar(head: GlassPageHead(backKey: const Key('guide-article-back'), onBack: () => context.canPop() ? context.pop() : context.go('/guide'), title: a?.title ?? tr('guide.title'))),
       body: state.closed
           ? CenterNote(tr('guide.not_found'))
           : a == null

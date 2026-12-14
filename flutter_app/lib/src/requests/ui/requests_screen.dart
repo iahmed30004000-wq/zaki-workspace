@@ -10,6 +10,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../requests_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الطلبات» (F6q): everything that waits for the person's decision in one place («بانتظاري»), and what they asked that still waits («طلباتي»): approvals, task assignments, tickets, product sheets
 /// and cards. A tap opens the row's own screen, where the site's rules decide who may act; a row the phone has no screen for stays a plain line. External partners and a switched-off feature get the site's «not here» note.
@@ -37,7 +38,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
     final a = state.data;
     final sections = a == null ? const <RequestSection>[] : <RequestSection>[for (final s in a.sections) if (s.rows.isNotEmpty) s];
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('requests-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('workreq.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('requests-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('workreq.title'))),
       body: Column(children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),

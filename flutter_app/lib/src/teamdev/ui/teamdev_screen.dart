@@ -10,6 +10,7 @@ import '../../theme/palettes.g.dart' show ZkColors;
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../teamdev_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الأداء والتطوير» (F6k): the people the viewer reads, each with the score, band and light the site computed for the current period. Read only:
 /// reviews, skills and goals stay on the site. ⚠️ The score says «اقتراح النظام» next to the light the supervisor has not set. 🔧 The words are the site's.
@@ -35,7 +36,7 @@ class _TeamDevScreenState extends ConsumerState<TeamDevScreen> {
     final c = ref.zk;
     final rows = state.data;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('teamdev-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('teamdev.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('teamdev-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('teamdev.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : rows == null

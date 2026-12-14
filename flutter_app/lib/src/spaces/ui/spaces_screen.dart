@@ -9,6 +9,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../spaces_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «كل المساحات» (F6k): one row per space with its numbers (open, overdue, messages waiting, people), read only. A tap opens the space's topics.
 /// Arranging, archiving and deleting stay on the site: the phone only looks.
@@ -33,7 +34,7 @@ class _SpacesScreenState extends ConsumerState<SpacesScreen> {
     final a = state.data;
     final cards = a?.cards ?? const <SpaceCard>[];
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('spaces-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('spaces.overview.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('spaces-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('spaces.overview.title'))),
       body: state.closed
           ? CenterNote(tr('spaces.manage_denied'))
           : a == null

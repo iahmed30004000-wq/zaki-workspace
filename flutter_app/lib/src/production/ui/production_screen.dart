@@ -10,6 +10,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../production_state.dart';
+import '../../theme/glass_head.dart';
 
 /// «الروتين اليومي» (F6n): the day's recurring jobs with who they are for; a tick marks one done (the site checks the person again), and the arrows go to the day before or after.
 /// A person without the section gets the site's «not here» note; an external partner is refused by the site and sees the same.
@@ -40,7 +41,7 @@ class _ProductionScreenState extends ConsumerState<ProductionScreen> {
     final list = state.data;
     final parsed = list == null ? null : DateTime.tryParse(list.day);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('production-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('prod.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('production-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('prod.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : list == null

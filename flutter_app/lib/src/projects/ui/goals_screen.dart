@@ -13,7 +13,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../projects_models.dart';
 import '../projects_state.dart';
-import 'projects_widgets.dart';
+import '../../theme/glass_head.dart';
 
 /// «الأهداف» (F3): the goals the person may see, each with its progress; the slider writes through the site for a goal the person may edit and that is not computed from key
 /// results (`fromKeyResults`: the number moves with the work, so there is nothing to set by hand — said on the row).
@@ -37,7 +37,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final a = state.data;
     final shown = a == null ? const <Goal>[] : applyFilter(a.goals, ref.watch(filterProvider(goalsSpec.key)), goalsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('goals-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('nav.goals'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('goals-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('nav.goals'))),
       body: Column(children: <Widget>[
         if (a != null && a.goals.isNotEmpty) FilterBar<Goal>(spec: goalsSpec, items: a.goals),
         if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),

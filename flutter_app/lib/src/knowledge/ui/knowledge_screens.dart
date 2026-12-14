@@ -15,6 +15,7 @@ import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../knowledge_models.dart';
 import '../knowledge_state.dart';
+import '../../theme/glass_head.dart';
 
 String moneyText(num value, String? currency) {
   final n = value == value.roundToDouble() ? value.round().toString() : (((value * 100).round()) / 100).toString();
@@ -61,7 +62,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     final list = state.data;
     final shown = list == null ? const <SheetRow>[] : applyFilter(list.sheets, ref.watch(filterProvider(sheetsSpec.key)), sheetsSpec);
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('knowledge-back'), () => context.canPop() ? context.pop() : context.go('/me')), title: Text(tr('knowledge.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('knowledge-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('knowledge.title'))),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : Column(children: <Widget>[
@@ -129,7 +130,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
     final s = state.data;
     final c = ref.zk;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('sheet-back'), () => context.canPop() ? context.pop() : context.go('/knowledge')), title: Text(s?.name ?? tr('knowledge.title'))),
+      appBar: GlassHeadBar(head: GlassPageHead(backKey: const Key('sheet-back'), onBack: () => context.canPop() ? context.pop() : context.go('/knowledge'), title: s?.name ?? tr('knowledge.title'))),
       body: s == null
           ? (state.closed ? CenterNote(tr('section.view_denied')) : state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(sheetProvider(widget.id).notifier).refresh()) : const LoadingNote())
           : RefreshIndicator(
