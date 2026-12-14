@@ -140,11 +140,13 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   (`materialThemeOf`: `dialogTheme`, `popupMenuTheme`, `snackBarTheme`). Their words are what is read, and they stand over anything — the
   dimmed page, a busy list, a picture — where glass cannot promise 4.5:1.
   - A dialog: surface-1, 12 round, with the muted ring (the border alone is under 2:1 against surface-1), over the scrim at 60%; the whole
-    width but 16 on each side, up to 448; its title in the headings face at 16, its words fg-muted.
-  - A menu: surface-1, 12 round with the border, 4 around its lines, under the button that opened it (`showMenuAt` too); a line that deletes
-    is in the danger colour (`dangerMenuItem`).
+    width but 16 on each side, up to 448; its title in the headings face at 16 with the site's gap between words, its words fg-muted.
+    Material's own pickers keep their own size: every `showDatePicker` and `showDateRangePicker` passes `builder: keepPickerSize`.
+  - A menu: surface-1, 12 round with the border, 4 around its lines, under the button that opened it (`showMenuAt` too); a line is 14 on a
+    line of 20 at the body's weight (`labelTextStyle`: Material 3 reads no other), and a line that deletes is in the danger colour
+    (`dangerMenuItem`).
   - The toast: a floating pill 16 round, 16 from the sides; the text colour with the page's colour on it on a light theme, surface-2 with the
-    text colour on a dark one (`toastOf`, 11.6:1 or more in all eight themes).
+    text colour on a dark one (`toastOf`: 4.5:1 or more in all eight themes, held by `test/floating_test.dart`; 11.6:1 at the lowest today).
 
 ## Settings of the phone
 
