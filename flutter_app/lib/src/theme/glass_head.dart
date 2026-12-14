@@ -7,6 +7,13 @@ import '../i18n/i18n.dart';
 import 'glass.dart';
 import 'zk_theme.dart';
 
+/// Material's bar marked its title as the page's name on Android (TalkBack says it when the page opens, and it is a heading); the heads that took
+/// its place mark theirs the same way, on the same systems.
+bool? namesPage(BuildContext context) => switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.fuchsia || TargetPlatform.linux || TargetPlatform.windows => true,
+      TargetPlatform.iOS || TargetPlatform.macOS => null,
+    };
+
 /// The head of a page that was opened from another — one task, one project, one board (docs/flutter/GLASS.md): the way back in a round glass button
 /// at the start, the page's name in ONE pill of glass with what it belongs to under it, and the page's own buttons in round glass at the end — the
 /// conversation's header, without an app bar. What scrolls passes under its glass.
@@ -52,7 +59,12 @@ class GlassPageHead extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
+                          Semantics(
+                            container: true,
+                            header: true,
+                            namesRoute: namesPage(context),
+                            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
+                          ),
                           if (under != null && under.isNotEmpty)
                             Text(under, key: subKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted)),
                         ],
@@ -149,7 +161,8 @@ class GlassListHead extends ConsumerWidget {
             Expanded(child: field)
           else
             Expanded(
-              child: LayoutBuilder(
+              // the page's name, heard as its name (`namesPage`)
+              child: Semantics(container: true, header: true, namesRoute: namesPage(context), child: LayoutBuilder(
                 builder: (context, room) {
                   final base = DefaultTextStyle.of(context).style;
                   final fit = wordsFit(context, room.maxWidth, <(String, TextStyle)>[(title, base.merge(big)), if (under != null && under.isNotEmpty) (' · $under', base.merge(small))]);
@@ -172,7 +185,7 @@ class GlassListHead extends ConsumerWidget {
                     ),
                   );
                 },
-              ),
+              )),
             ),
           // a breath between a title that fills its room and the pill (the way back keeps its own)
           if (field == null && pill.isNotEmpty) ...<Widget>[const SizedBox(width: 6), GlassPill(content: GlassContent.icons, children: pill)],
