@@ -113,6 +113,12 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   a save is on its way). Every «new» button is a round accent `GlassButton` of `GlassSpec.fab` (56, Material's floating button) in the
   page's floating place, with `floatingMotion`. The title of both heads is a heading that names the page (`namesPage`), as Material's bar
   marked its own, and the status bar's icons follow the theme from the app's root (`statusBarOf`), as Material's bar set them.
+- The conversation's other heads (step 7f) take the glass header's place, so the messages pass under them too: while messages are picked,
+  `ConversationSelectionHead` — the way out in round glass, the count in one `Glass` pill, forward, copy and delete in one `GlassPill` in
+  the glass's text colour (the danger colour is under 3:1 on glass in five themes; deleting asks first in it); while the chat is searched,
+  `ConversationSearchHead` — the way out in round glass and the field in a 44-high glass pill. The picture viewer has no bar: the way out in
+  round glass and the picture's place in a glass pill over the picture, the status bar's icons light over its scrim
+  (`statusBarOverPicture`: the scrim is dark in all eight themes). Each names the page as Material's bar did (`namesPage`).
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
   are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The
   initial keeps the size of its disc whatever the letters (a picture does not grow either) and is silent to a screen reader, as on «حسابي»;

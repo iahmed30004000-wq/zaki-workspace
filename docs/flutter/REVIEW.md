@@ -37,6 +37,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان وحجم عناوين الشاشات التانية مهما كبّرت الخط، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
+| المحادثة: لما تحدد رسائل، أو تدوّر جوّاها، أو تفتح صورة | شريط عادي فوق بيغطّي الرسائل، وزر الحذف أحمر، وسهم «تحويل» بيأشّر لورا. والصورة فوقها كلام وإكس عاديين، وساعة الجوال ممكن تطلع سودا على الأسود | ✅ صاروا زجاج متل راس المحادثة والرسائل بتمرق من تحتهم. لما تحدد: إكس زجاجي، وعدد الرسائل بحبّة، والتحويل والنسخ والحذف بحبّة وحدة، والحذف بيسألك قبل بالأحمر. البحث: رجوع زجاجي وخانة بحبّة زجاج. الصورة: إكس زجاجي و«1 من 2» بحبّة زجاج، وساعة الجوال وبطاريته بيضا فوق الصورة بكل الثيمات. سهم «تحويل» صار بيأشّر لقدّام، وقارئ الشاشة رجع يقول اسم المحادثة لما تفتحها |
 
 ## Per screen
 
@@ -587,7 +588,7 @@ but the calendar, whose month is today's — and one space of the chat list); ei
   calendar's note (`work_widgets.dart`). 🔧 Their own step; the head is measured on them, the page is not.
 - The calendar has no golden: its month and its day are today's. 🔧 Its head is measured in the tests.
 - The conversation's selection and search bars and the media viewer still use Material's bar. 🔧 They belong to the conversation: its own
-  step.
+  step. ✅ Step 7f (below).
 - A word the app builds from a key at run time, as the approvals' views were, is checked by no test. 🔧 A test over every such family: its
   own step.
 - A document saves its title without the spaces at its ends but keeps them in the field, so after saving «خطة جديدة » the page still says
@@ -610,6 +611,41 @@ The independent review found nothing high, two medium findings and three low one
 - Low: «the title is whole» held for the lists, not for one thing opened from a list, whose name keeps one line with «…» as Material's bar
   did. Said so above.
 
+## After — the conversation's selection, its search and the picture viewer (step 7f)
+
+Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`: `conversation_select`, `conversation_search`,
+`viewer`), each before and after.
+
+![two messages picked, before: Material's bar over the messages, delete in red, forward pointing back](review/before/conversation_select.png)
+![two messages picked, after: the way out, the count and the three actions in glass, the messages under it](review/after/conversation_select.png)
+![the conversation searched, before: Material's bar with a bare field](review/before/conversation_search.png)
+![the conversation searched, after: the way out in round glass and the field in a glass pill, the hits under it](review/after/conversation_search.png)
+![a picture opened, before: the bar's words and its cross straight on the picture's black](review/before/viewer.png)
+![a picture opened, after: the way out and «1 من 2» in glass over it](review/after/viewer.png)
+
+- While messages are picked, the selection's head (`ConversationSelectionHead`) stands in the glass header's place and the messages pass
+  under it, as under the header: the way out in round glass, how many are picked in ONE pill, and forward, copy and delete in one glass
+  pill — the site's selection bar (`selection-bar.tsx`) in glass. Its icons are the glass's text colour: the danger colour does not keep
+  3:1 on glass in five themes (2.02 to 2.98), and deleting still asks first, in the danger colour. Delete is quiet while nothing picked
+  may be deleted (somebody else's message, for somebody who does not moderate).
+- While the conversation is searched, the search's head (`ConversationSearchHead`): the way out in round glass (it closes the search; the
+  conversation stays) and the field in a glass pill, as the lists' search, with the keyboard open at once.
+- The picture viewer has no bar over the picture: the way out in round glass, and «1 من 2» in a glass pill beside it when the message has
+  more than one. The phone's clock and battery are light over its scrim, which is dark in all eight themes (`statusBarOverPicture`), and
+  are the theme's own again once it closes: Material's bar set them, and without it a light theme left them dark on the dark scrim.
+- Each names the page as Material's bars did, so TalkBack says it (`namesPage`): the conversation's name, read with the line under it as one,
+  without its picture's letter before it («س سارة»); how many are picked while picking; the picture's place in the viewer.
+- «تحويل» in the message's menu is an arrow that turns with the reading direction (`Icons.forward_rounded`, as in the selection's head): it
+  pointed back, toward the start of the line.
+- Tests: `chat_menus_test.dart`, `chat_search_test.dart` and `chat_attachments_test.dart` ask for each head and its glass, the colours of the
+  three actions, the page's name and the viewer's status bar in «تيليجرام نهاري»; `chat_screens_test.dart` the conversation's name. Each
+  failed before.
+
+⚠️ Noticed, not fixed in this step:
+- The picture's letter (`ZkAvatar`) is silent in the conversation's head only: the chat list's rows, the search, the forward and new-chat
+  sheets, a group's bubbles, the call screens and the task's comments still read it before the name beside it. 🔧 Silenced place by place
+  in its own step.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -631,3 +667,5 @@ The independent review found nothing high, two medium findings and three low one
      task page's head on the account, a warning and its fix in one note (the section above).
    - 7e. ✅ The pages opened from «المزيد» that still had Material's bar (twenty-seven, and one space of the chat list): the chat list's head on
      the lists, the task page's head on one thing opened from a list, the round accent «new» buttons (the section above).
+   - 7f. ✅ The conversation's selection, its search and the picture viewer: their heads in glass in the header's place, nothing of
+     Material's bar left in the chat; the page's name heard; the status bar light over a picture (the section above).
