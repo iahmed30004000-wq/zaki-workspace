@@ -162,23 +162,30 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
   api.server = null;
   final projects = FakeProjectsServer(api);
   final projectsSite = api.server!;
-  projects.projects = projectsJson(projects: <Map<String, dynamic>>[
-    projectRowJson('p1', 'مشروع المبيعات', tasks: 12, boards: 2),
-    projectRowJson('p2', 'إطلاق المنتج الجديد', tasks: 7),
-    projectRowJson('p3', 'تجديد المستودع', status: 'ON_HOLD', tasks: 4),
-  ]);
-  projects.project['p1'] = projectJson('p1', 'مشروع المبيعات', boards: <Map<String, dynamic>>[
+  // made on fixed days of THIS year (as the task's comments above); no project or card day that the pictures would read as «متأخرة» one month and
+  // not the next: a card's day is today or tomorrow, which read «اليوم» and «بكرا» whenever the pictures are taken
+  projects.projects = projectsJson(
+    inboxes: <Map<String, dynamic>>[projectRowJson('in1', 'صندوق المهام', tasks: 3)],
+    projects: <Map<String, dynamic>>[
+      projectRowJson('p1', 'مشروع المبيعات', tasks: 12, boards: 2, description: 'خطة البيع للربع الجاي مع الموزعين الجدد.', createdAt: on(5, 9, 30), createdByName: 'سارة'),
+      projectRowJson('p2', 'إطلاق المنتج الجديد', status: 'AT_RISK', tasks: 7, createdAt: on(8, 11, 0), createdByName: 'أحمد'),
+      projectRowJson('p3', 'تجديد المستودع', status: 'ON_HOLD', tasks: 4, createdAt: on(2, 10, 15)),
+      projectRowJson('p4', 'حملة رمضان', status: 'COMPLETED', tasks: 9, boards: 1, createdAt: on(1, 8, 0), createdByName: 'ليلى'),
+    ],
+  );
+  projects.project['p1'] = projectJson('p1', 'مشروع المبيعات', description: 'خطة البيع للربع الجاي مع الموزعين الجدد.', boards: <Map<String, dynamic>>[
     <String, dynamic>{'id': 'b1', 'name': 'لوحة المبيعات', 'tasks': 6},
+    <String, dynamic>{'id': 'b2', 'name': 'متابعة الزبائن', 'tasks': 2},
   ]);
   projects.boards['b1'] = boardJson('b1', 'لوحة المبيعات', columns: <Map<String, dynamic>>[
     columnJson('c1', 'للعمل'),
     columnJson('c2', 'قيد التنفيذ', color: '#f59e0b'),
     columnJson('c3', 'منتهي', done: true, color: '#22c55e'),
   ], cards: <Map<String, dynamic>>[
-    cardJson('k1', 'اتصل بالزبائن القدامى', 'c1'),
-    cardJson('k2', 'جهّز عرض الأسعار', 'c1'),
-    cardJson('k3', 'حدّث جدول المخزون', 'c2'),
-    cardJson('k4', 'راجع العقد', 'c3', completed: true),
+    cardJson('k1', 'اتصل بالزبائن القدامى', 'c1', priority: 'HIGH', due: at(0, 15, 0), comments: 3, createdBy: 'سارة', createdText: '5 كانون الثاني 09:30', labels: <Map<String, dynamic>>[<String, dynamic>{'id': 'l1', 'name': 'زبائن', 'color': '#3b82f6'}]),
+    cardJson('k2', 'جهّز عرض الأسعار', 'c1', due: at(-1, 12, 0), stepsDone: 1, stepsTotal: 3, assignees: <String>['أحمد', 'ليلى'], createdBy: 'أحمد', createdText: '8 كانون الثاني 11:00'),
+    cardJson('k3', 'حدّث جدول المخزون', 'c2', priority: 'URGENT', pinned: true, createdBy: 'أحمد', createdText: '9 كانون الثاني 10:20'),
+    cardJson('k4', 'راجع العقد', 'c3', completed: true, priority: 'LOW', createdBy: 'ليلى', createdText: '2 كانون الثاني 14:00'),
   ]);
 
   api.server = null;

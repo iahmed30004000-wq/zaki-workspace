@@ -614,6 +614,9 @@ export const FLUTTER_KEYS: readonly string[] = [
   "timeline.undated",
   "work.inbox.line",
   "work.inbox.name",
+  // step 7c: the inbox's row says what it is for and that it is pinned, as the site's card does
+  "work.inbox.hint",
+  "work.inbox.pinned",
   "enum.ProjectStatus.ACTIVE",
   "enum.ProjectStatus.ON_HOLD",
   "enum.ProjectStatus.AT_RISK",
