@@ -46,6 +46,23 @@ void main() {
       }
     });
 
+    test('a bottom sheet: solid surface-1 over the scrim at 60%, 16 round on top with the muted ring, the grip in the muted ink', () {
+      for (final t in zkThemes) {
+        final c = t.colors;
+        final b = materialThemeOf(t).bottomSheetTheme;
+        expect(b.backgroundColor, c.surface1, reason: t.key);
+        expect(b.surfaceTintColor, Colors.transparent, reason: '${t.key}: no Material tint over the surface');
+        expect(b.modalBackgroundColor, c.surface1, reason: t.key);
+        expect(b.modalBarrierColor, c.scrim.withValues(alpha: 0.6), reason: '${t.key}: the site\'s bg-scrim/60');
+        expect(b.shape, isA<RoundedRectangleBorder>(), reason: t.key);
+        final shape = b.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, const BorderRadius.vertical(top: Radius.circular(16)), reason: '${t.key}: rounded-t-2xl');
+        expect(shape.side.color, c.muted, reason: '${t.key}: ring-muted');
+        expect(b.dragHandleColor, c.muted, reason: t.key);
+        expect(b.showDragHandle, isNull, reason: '${t.key}: each sheet still says it');
+      }
+    });
+
     test('a menu: solid surface-1, 12 round with the border, 4 around its lines, under the button that opened it', () {
       for (final t in zkThemes) {
         final c = t.colors;
@@ -160,6 +177,32 @@ void main() {
         expect(tester.getRect(find.byWidget(card)).right, moreOrLessEquals(392 - 16, epsilon: 0.5));
         expect(tester.renderObject<RenderParagraph>(find.text('w')).text.style?.color, t.colors.fgMuted);
         expect(tester.renderObject<RenderParagraph>(find.text('t')).text.style?.wordSpacing, 16 * 0.18, reason: 'the title\'s words apart, as the site\'s');
+      });
+
+      testWidgets('[$theme] a bottom sheet opens solid on surface-1, 16 round on top with the muted ring, over the scrim at 60%, with its grip', (tester) async {
+        final t = themeOf(theme);
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => const SizedBox(width: double.infinity, height: 200, child: Text('w'))),
+            child: const Text('o'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final card = tester.widget<Material>(find.ancestor(of: find.text('w'), matching: find.byType(Material)).first);
+        expect(card.color, t.colors.surface1);
+        expect(card.surfaceTintColor, Colors.transparent);
+        final shape = card.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, const BorderRadius.vertical(top: Radius.circular(16)));
+        expect(shape.side.color, t.colors.muted);
+        final barrier = tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).last;
+        expect(barrier.color, t.colors.scrim.withValues(alpha: 0.6));
+        final rect = tester.getRect(find.byWidget(card));
+        expect(rect.left, 0, reason: 'the whole width');
+        expect(rect.bottom, moreOrLessEquals(850, epsilon: 0.5), reason: 'pinned to the bottom');
       });
 
       testWidgets('[$theme] on a wide screen a dialog stops at the site\'s 448, in the middle', (tester) async {

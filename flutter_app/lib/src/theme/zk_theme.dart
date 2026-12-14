@@ -76,6 +76,20 @@ ThemeData materialThemeOf(ZkTheme theme) {
       titleTextStyle: TextStyle(fontFamily: headings, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, wordSpacing: 16 * 0.18, color: c.fg),
       contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 24 / 14, color: c.fgMuted),
     ),
+    // A bottom sheet (`sheet.tsx` on a phone): solid surface-1 over the scrim at 60%, 16 round on top (rounded-t-2xl) with the muted ring, one soft shadow.
+    // Its words are what is read, so it is solid as the dialog is (step 7j); the grip is the muted ink.
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surface1,
+      modalBackgroundColor: c.surface1,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      modalElevation: 6,
+      shadowColor: c.scrim,
+      modalBarrierColor: c.scrim.withValues(alpha: dialogScrim),
+      shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(16)), side: BorderSide(color: c.muted)),
+      dragHandleColor: c.muted,
+      clipBehavior: Clip.antiAlias,
+    ),
     // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines, and it opens under its button as the site's does
     // (Material's opens over the button that opened it). A line is the site's `text-sm`: 14 on a line of 20 at the body's weight, at half strength
     // when it cannot be chosen. Material 3 draws a line in `labelTextStyle` only (its own is 14 medium, spaced out); `textStyle` is never read.
