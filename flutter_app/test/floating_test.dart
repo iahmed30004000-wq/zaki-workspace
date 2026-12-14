@@ -55,9 +55,14 @@ void main() {
         expect(shape.borderRadius, BorderRadius.circular(12), reason: t.key);
         expect(shape.side.color, c.border, reason: t.key);
         expect(m.menuPadding, const EdgeInsets.all(4), reason: '${t.key}: p-1');
-        expect(m.textStyle?.color, c.fg, reason: t.key);
-        expect(m.textStyle?.fontFamily, bodyFont, reason: t.key);
-        expect(m.textStyle?.fontSize, 14, reason: t.key);
+        // Material 3 draws a line in `labelTextStyle` alone
+        final line = m.labelTextStyle?.resolve(<WidgetState>{});
+        expect(line?.color, c.fg, reason: t.key);
+        expect(line?.fontFamily, bodyFont, reason: t.key);
+        expect(line?.fontSize, 14, reason: '${t.key}: text-sm');
+        expect(line?.height, 20 / 14, reason: '${t.key}: on a line of 20');
+        expect(line?.fontWeight, FontWeight.w400, reason: '${t.key}: the body\'s weight (Material\'s is medium)');
+        expect(m.labelTextStyle?.resolve(<WidgetState>{WidgetState.disabled})?.color, c.fg.withValues(alpha: 0.5), reason: '${t.key}: opacity-50 when it cannot be chosen');
       }
     });
 
@@ -207,6 +212,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.renderObject<RenderParagraph>(find.text('d')).text.style?.color, t.colors.danger);
         expect(tester.renderObject<RenderParagraph>(find.text('m')).text.style?.color, t.colors.fg);
+        // both drawn as the site's text-sm at the body's weight (Material 3 drew its own: 14 medium, spaced out, on a line of 20)
+        for (final word in <String>['m', 'd']) {
+          final style = tester.renderObject<RenderParagraph>(find.text(word)).text.style;
+          expect(style?.fontFamily, bodyFont, reason: word);
+          expect(style?.fontSize, 14, reason: word);
+          expect(style?.height, 20 / 14, reason: word);
+          expect(style?.fontWeight, FontWeight.w400, reason: word);
+          expect(style?.letterSpacing ?? 0, 0, reason: word);
+        }
       });
 
       testWidgets('[$theme] a menu button opens its menu under it, as the site\'s does', (tester) async {

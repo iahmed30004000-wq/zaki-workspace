@@ -75,9 +75,9 @@ ThemeData materialThemeOf(ZkTheme theme) {
       titleTextStyle: TextStyle(fontFamily: headings, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, color: c.fg),
       contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 24 / 14, color: c.fgMuted),
     ),
-    // a menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines
     // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines, and it opens under its button as the site's does
-    // (Material's opens over the button that opened it).
+    // (Material's opens over the button that opened it). A line is the site's `text-sm`: 14 on a line of 20 at the body's weight, at half strength
+    // when it cannot be chosen. Material 3 draws a line in `labelTextStyle` only (its own is 14 medium, spaced out); `textStyle` is never read.
     popupMenuTheme: PopupMenuThemeData(
       position: PopupMenuPosition.under,
       color: c.surface1,
@@ -86,7 +86,9 @@ ThemeData materialThemeOf(ZkTheme theme) {
       shadowColor: c.scrim,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.border)),
       menuPadding: const EdgeInsets.all(4),
-      textStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, color: c.fg),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(fontFamily: bodyFont, fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: states.contains(WidgetState.disabled) ? c.fg.withValues(alpha: 0.5) : c.fg),
+      ),
     ),
     // the toast (`toast.tsx`): a pill 16 round floating 16 from the sides, in [toastOf]'s colours; an action is its own words, as the site's
     snackBarTheme: SnackBarThemeData(
