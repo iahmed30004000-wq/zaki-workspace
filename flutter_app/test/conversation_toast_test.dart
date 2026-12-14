@@ -74,6 +74,20 @@ void main() {
     expect(pill.bottom, lessThanOrEqualTo(before.top));
   });
 
+  testWidgets('with a home indicator and the keyboard up the composer stands on the keyboard, with no gap of the indicator over it', (tester) async {
+    await openDm(tester);
+    // as a phone reports it: the keyboard covers the indicator, so `padding` is 0 while `viewPadding` keeps it
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    tester.view.padding = FakeViewPadding.zero;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(composer(tester).bottom, greaterThan(800 - 250 - 20), reason: 'it stands right on the keyboard (250 points of the 800), the indicator is under the keyboard');
+    expect(composer(tester).bottom, lessThanOrEqualTo(800 - 250 + 0.5));
+  });
+
   testWidgets('«للأحدث» stays where it stood, and a toast floats above it and above the composer', (tester) async {
     await openDm(tester);
     await scrollFarUp(tester);

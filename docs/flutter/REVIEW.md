@@ -954,7 +954,9 @@ conversation), so every toast of the page covered it; «للأحدث» stood in 
 
 **The tests** (`test/conversation_toast_test.dart`, six; each of the first four fails on `main`): the toast above the composer, which does not
 move; the same with the keyboard up; «للأحدث» where it stood, and the toast above it and the composer; it comes and goes without moving the
-composer; a newer word replaces the older (the composer's own «اضغط مطوّلاً» included). The whole suite: 1041 passed.
+composer; a newer word replaces the older (the composer's own «اضغط مطوّلاً» included); a home indicator under the keyboard. The independent review: no blocker; its should-fix (the page rebuilt on every keyboard frame) is answered by `_KeyboardLift`, which reads the inset alone. The whole suite: 1041 passed.
+
+⚠️ Also noticed: the composer's picker toasts after an `await` without a `mounted` check (as before this step). 🔧 `toastTo` with a messenger taken before the await, own small step.
 
 ⚠️ **Noticed, not fixed.** The forward sheet's «chatfwd.max» is still drawn by the page UNDER the sheet, which covers most of the screen:
 nobody sees it (the same on `main`). 🔧 Said inside the sheet, in its own small step. A phone lying down with the keyboard up leaves no room

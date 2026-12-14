@@ -208,7 +208,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           // the composer is the page's own foot, so the body ends above it and a toast floats above it. The keyboard lifts it (this slot keeps
           // the view insets; the body is resized by them)
           bottomNavigationBar: !_selecting && !_searching
-              ? Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: _bottom(header))
+              ? _KeyboardLift(child: _bottom(header))
               : null,
         ),
       ),
@@ -755,4 +755,13 @@ class _AboveComposer extends FloatingActionButtonLocation {
     final x = geometry.textDirection == TextDirection.rtl ? 12.0 : geometry.scaffoldSize.width - size.width - 12;
     return Offset(x, geometry.contentBottom - size.height - 12);
   }
+}
+
+/// Lifts the composer by the keyboard. It reads the inset itself, so only the composer rebuilds while the keyboard moves, not the whole page.
+class _KeyboardLift extends StatelessWidget {
+  const _KeyboardLift({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: child);
 }
