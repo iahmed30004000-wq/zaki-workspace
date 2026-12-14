@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/ui/chat_list_screen.dart';
 import 'package:zaki_workspace/src/home/home_screen.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/shell/nav_shell.dart' show roomForPlaceButton;
 import 'package:zaki_workspace/src/shell/router.dart';
 import 'package:zaki_workspace/src/theme/palettes.g.dart' show themeOf;
@@ -15,6 +16,7 @@ import 'package:zaki_workspace/src/theme/zk_theme.dart';
 import 'package:zaki_workspace/src/work/ui/my_work_screen.dart';
 import 'package:zaki_workspace/src/work/ui/task_screen.dart';
 import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show toast;
+import 'package:zaki_workspace/src/work/work_state.dart' show todayProvider;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -228,6 +230,22 @@ void main() {
     expect(toastWords(tester), <String>[tr('applock.unavailable')]);
   });
 
+  testWidgets('«المزيد»\'s lock: its word replaces a toast already on screen at once, as every word of the places does', (tester) async {
+    final auth = SlowAuth();
+    await openApp(tester, auth: auth);
+    await go(tester, 'nav-me');
+    await tester.scrollUntilVisible(find.byKey(const Key('lock-switch')), 300);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    toast(tester.element(find.byType(HomeScreen)), 'older');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lock-switch')));
+    await tester.pump();
+    auth.answer.complete(false);
+    await tester.pumpAndSettle();
+    expect(toastWords(tester), <String>[tr('applock.unavailable')], reason: 'not queued behind the older word for its four seconds');
+  });
+
   for (final keyboard in <double>[230, 260]) {
     testWidgets('a phone lying down, the keyboard up ($keyboard): the toast stays on the screen; «جديد» steps aside and comes back with the keyboard down', (tester) async {
       await openApp(tester, size: const Size(800, 360));
@@ -264,6 +282,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(work.wrote('POST', '/api/tasks').where((w) => w.path == '/api/tasks'), hasLength(1));
     expect(toastWords(tester), <String>[tr('today.quick.added_in', <String, Object?>{'name': 'المبيعات'})], reason: 'the button that opened the sheet is still there to say where the task landed');
+  });
+
+  testWidgets('«مهمة جديدة» leaves when the day stops offering the quick add while its sheet is open: the toast still says where the task landed', (tester) async {
+    final work = await openApp(tester);
+    await go(tester, 'nav-today');
+    await go(tester, 'today-new-task');
+    // while the person types, a fresh answer of the site closes the day (a refusal): the day offers no quick add, so the button leaves; the sheet stays
+    work.todayFailure = failureOf(403, '{"error":"forbidden","message":"section.view_denied"}');
+    await ProviderScope.containerOf(tester.element(find.byType(ZakiApp))).read(todayProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+    work.todayFailure = null;
+    expect(find.byKey(const Key('today-new-task'), skipOffstage: false), findsNothing, reason: 'gone, not only stepped aside');
+    await tester.enterText(find.byKey(const Key('quick-add-field')), 'راجع العقد');
+    await tester.tap(find.byKey(const Key('quick-add-send')));
+    await tester.pumpAndSettle();
+    expect(work.wrote('POST', '/api/tasks').where((w) => w.path == '/api/tasks'), hasLength(1));
+    expect(toastWords(tester), <String>[tr('today.quick.added_in', <String, Object?>{'name': 'المبيعات'})],
+        reason: 'the app\'s messenger, taken before the sheet opened, says it (on main the day itself did)');
   });
 
   testWidgets('a phone lying down with a cutout or its keys on the left: the round button keeps 16 from them, never under them', (tester) async {

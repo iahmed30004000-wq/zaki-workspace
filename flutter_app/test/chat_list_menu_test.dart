@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/mute.dart';
+import 'package:zaki_workspace/src/chat/ui/chat_list_screen.dart' show ChatListScreen;
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
+import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show toast;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -106,6 +108,17 @@ void main() {
       expect(find.text(tr('chatps.pins_full')), findsOneWidget);
       await rowMenu(tester, 'g1');
       expect(find.text(tr('chatui.menu.pin')), findsOneWidget, reason: 'still unpinned');
+    });
+
+    testWidgets('the refusal replaces a toast already on screen at once, as every word of the places does (step 7h)', (tester) async {
+      await openList(tester, setUp: (s) => s.meRefusal = failureOf(400, '{"error":"validation_failed","details":[{"message":"chatps.pins_full"}]}'));
+      toast(tester.element(find.byType(ChatListScreen)), 'older');
+      await tester.pumpAndSettle();
+      await rowMenu(tester, 'g1');
+      await tester.tap(find.byKey(const Key('row-pin')));
+      await tester.pumpAndSettle();
+      expect(find.text('older'), findsNothing, reason: 'not queued behind it for its four seconds');
+      expect(find.text(tr('chatps.pins_full')), findsOneWidget);
     });
   });
 

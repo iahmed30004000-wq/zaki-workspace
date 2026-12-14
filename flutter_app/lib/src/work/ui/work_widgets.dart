@@ -9,8 +9,12 @@ import '../../theme/zk_theme.dart';
 import '../work_text.dart';
 
 /// A one-line message at the bottom (a refusal of the site, in the site's own words).
-void toast(BuildContext context, String text) {
-  final messenger = ScaffoldMessenger.of(context);
+void toast(BuildContext context, String text) => toastTo(ScaffoldMessenger.of(context), text);
+
+/// [toast] through a messenger taken before an await. The app keeps one, above every page (step 7h), so the word is said even when what asked
+/// is gone by the answer: «مهمة جديدة» once the day stops offering the quick add, «المزيد» once the person is elsewhere.
+void toastTo(ScaffoldMessengerState messenger, String text) {
+  if (!messenger.mounted) return;
   // the newest word replaces the one still on screen (two ticks in a row must not queue)
   messenger.clearSnackBars();
   messenger.showSnackBar(SnackBar(content: Text(text)));

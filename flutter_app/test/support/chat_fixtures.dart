@@ -91,6 +91,8 @@ class FakeChatServer {
 
   /// A refusal of `PUT .../me` (the tenth pin).
   ApiFailure? meRefusal;
+  /// A refusal of `POST /api/chat/conversations` for a private chat.
+  ApiFailure? dmRefusal;
   /// The answer of `GET /api/search?scope=chat` (null: it fails) and of the in-conversation search, by conversation.
   Map<String, dynamic>? searchAnswer;
   final Map<String, List<Map<String, dynamic>>> conversationHits = <String, List<Map<String, dynamic>>>{};
@@ -352,6 +354,7 @@ class FakeChatServer {
     if (method == 'POST' && path == '/api/chat/conversations') {
       final b = body as Map<String, Object?>;
       if (b['kind'] == 'GROUP' && (b['memberIds'] as List).isEmpty) return Err<Map<String, dynamic>>(failureOf(400, '{"error":"validation_failed"}'));
+      if (b['kind'] == 'DM' && dmRefusal != null) return Err<Map<String, dynamic>>(dmRefusal!);
       return Ok(<String, dynamic>{'id': b['kind'] == 'GROUP' ? 'new-group' : 'dm-${b['userId']}'});
     }
     if (method == 'PUT' && p.length >= 6 && p[5] == 'me') return meRefusal != null ? Err<Map<String, dynamic>>(meRefusal!) : const Ok(<String, dynamic>{});

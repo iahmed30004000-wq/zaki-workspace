@@ -9,7 +9,7 @@ import '../../filters/filter_state.dart';
 import '../../filters/list_filter.dart';
 import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
-import '../../work/ui/work_widgets.dart' show LoadingNote;
+import '../../work/ui/work_widgets.dart' show LoadingNote, toast;
 import '../../net/api_result.dart';
 import '../../theme/glass.dart';
 import '../../theme/glass_tabs.dart';
@@ -270,7 +270,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       if (r is Ok<String>) {
         id = r.value;
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('chatls.person_failed'))));
+        toast(context, tr('chatls.person_failed'));
         return;
       }
     }
@@ -330,7 +330,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         failure = await list.mine(row, mutedUntil: mutedUntilOf(preset, DateTime.now()));
     }
     if (failure != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure.detail == 'chatps.pins_full' ? failure.message : tr('chatps.failed'))));
+      toast(context, failure.detail == 'chatps.pins_full' ? failure.message : tr('chatps.failed'));
     }
   }
 }
