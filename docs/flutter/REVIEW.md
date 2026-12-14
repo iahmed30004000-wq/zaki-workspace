@@ -962,6 +962,25 @@ composer; a newer word replaces the older (the composer's own «اضغط مطو�
 nobody sees it (the same on `main`). 🔧 Said inside the sheet, in its own small step. A phone lying down with the keyboard up leaves no room
 above the composer for a toast of two lines (the places have `roomForPlaceButton` for it). 🔧 The same guard here, in its own step.
 Before and after pictures: not taken in this step (the layout is the same by its goldens); ⚠️ مش مفحوص على جوال حقيقي.
+## After — the bottom sheets (step 7j)
+
+Left before, right after («ليل»): the quick add «مهمة جديدة» over «اليوم» (`test/golden/screens_test.dart`).
+
+![the quick add sheet, before: Material's, 28 round, the page dimmed with black at 54%, no edge](review/before/sheet_quick_add.png)
+![the quick add sheet, after: surface-1 with the muted ring, 16 round on top, the page dimmed at 60% with the theme's scrim, the grip in the muted ink](review/after/sheet_quick_add.png)
+
+- Every bottom sheet of the app (fifteen calls in twelve files: the message menu, the forward sheet, «رسالة جديدة», the calls, the chat list's
+  menus, the file's versions, the attach sheet, the filters, the task sheets, the quick add, the approvers, the departments) is the site's sheet on a phone
+  (`src/components/ui/sheet.tsx`), from the theme alone (`bottomSheetTheme`): solid surface-1, 16 round on top (`rounded-t-2xl`) with the muted
+  ring, one soft shadow, the page behind dimmed with the theme's own scrim at the site's 60% (Material's was black at 54%), the app's grip in the muted ink
+  (the three small menus — the file's versions, two of the chat list's — have none, as before). No sheet's own code changed.
+- Why solid and not glass: the same as 7g. A sheet is read, not looked through; glass over a busy list cannot promise 4.5:1.
+- Tests: `test/floating_test.dart` — the theme of every one of the eight, and a sheet drawn for real in two themes (colour, shape, ring, scrim,
+  full width, pinned to the bottom). The only goldens that moved are the two of the quick add, for the reasons above.
+
+⚠️ **Noticed, not fixed.** The site's sheet is at most 85% of the screen high; Material's modal sheet that is `isScrollControlled` may be the
+whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
+its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
 
@@ -993,3 +1012,4 @@ Before and after pictures: not taken in this step (the layout is the same by its
      one toast at a time, the places' own words in place of the one on screen; the independent review and its last look answered (the
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
+   - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).

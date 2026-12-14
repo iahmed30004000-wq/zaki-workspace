@@ -3,6 +3,26 @@
 > Written by the build sessions. A phase that needs a new server route or a migration does not stop the build: the part that needs it is written here, the rest is built.
 > (AGENTS.md: «a phase that needs a new server route or a migration stops for the owner's word».)
 
+## وقفنا هون — Workspace session (2026-12-14, 14:10 Amman) — STOPPED on the coordinator's word
+
+The weekly usage goes first to the order system, the ERP and the media buyer, so this session stopped: **no new step until the coordinator says continue.**
+
+**Open pull requests (both mine, both only the Flutter app, no server door, no migration, no data):**
+
+- #498 — step 7i, the toast on the conversation page: **merged**.
+- https://github.com/iahmed30004000-wq/zaki-workspace/pull/499 — step 7j, the bottom sheets as the site draws them (theme only). It was already built when the stop came; **left a draft**: its independent review is in: no blocker; its doc fixes are made; its tests now also assert `clipBehavior`, the elevations and the drawn grip colour; **ready once CI is green** (main merged in).
+
+**The install file.** The run of «Flutter» on `main` at `ce9b1256` (after the Gradle cache merged) failed once on the library site, as ⚠️ 🔧 predicted; its failed job was re-run once and is **green**: https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49266111403 — `zaki-next-debug` there is the newest install file (7h plus the cache). After #498 and #499 merge, point this file at the newest green run of «Flutter» on `main`. The older green one: run `49261377480`.
+
+**The next steps, in this order** (each a small draft pull request from an up-to-date `main`; one independent look per step):
+
+1. After #498 / #499 merge: the install file's link here, from the newest green «Flutter» run on `main`.
+2. The sheets' two limits (noticed in 7j): the site's 85% height cap, and the side panel on a wide screen. A small wrapper where sheets are opened.
+3. The small ones noticed in `docs/flutter/REVIEW.md` (the ⚠️ lists under 7f, 7h, 7i, 7j), each its own step: the forward sheet's «chatfwd.max» drawn under the sheet; a toast with no room above the composer when the phone lies down with the keyboard up; the composer's picker toast after an `await` with no `mounted` check.
+4. The rest of the glass screens, one per pull request; the site's phone-width pictures beside the app's in `REVIEW.md` (needs a network that reaches `workspace.zakiai.io`).
+
+**بيستنى أحمد** (not built, each needs a new server door and his word): notifications while the app is closed · calls · the resumable upload · the round video · the rank on «المزيد» · F7, the switch and the signed release. ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone.
+
 ## تحديث (2026-12-14, المنسّقة بعد التسليم)
 
 Merged: #496 (the build keeps Gradle's downloads — next step 3 is done) and #497 (the hand-over). Step 7i (next step 2) is built on its own
