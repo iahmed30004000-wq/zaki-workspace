@@ -168,7 +168,7 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
       final r = tester.getRect(fab);
       final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
-      // in the page's floating place (step 7h), whose way in ends on a whole turn: a hair off in floating point
+      // in the floating place of the bar's frame (step 7h, `NavShell`), whose way in ends on a whole turn: a hair off in floating point
       expect(r.width, closeTo(56, 0.01));
       expect(r.height, closeTo(56, 0.01));
       expect(r.left, closeTo(16, 0.5), reason: 'the end of a right-to-left screen is its left');
