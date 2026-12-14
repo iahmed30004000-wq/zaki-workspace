@@ -123,7 +123,8 @@ class NavShell extends ConsumerWidget {
   /// «جديد» on the chat, «مهمة جديدة» on «اليوم» when the person may add, nothing on the other two (each its own, so Material lets one go and grows
   /// the other when the person changes place). It steps aside with the bar while a popup of the places is open, its room kept: the toast does not
   /// move. And it leaves the floating place while the room above it cannot hold a toast ([roomForPlaceButton]: a phone lying down with the keyboard
-  /// up), so the toast stands above the keyboard, on screen; it is kept alive meanwhile (`Offstage`), so what it opened still finishes.
+  /// up), so the toast stands above the keyboard, on screen; it is kept alive meanwhile (`Offstage`), so what it opened still finishes, and it
+  /// takes no focus.
   Widget? _placeButton(BuildContext context, WidgetRef ref) {
     final (Widget? button, double size) = switch (path) {
       '/' => (const NewChatButton(), ChatListMetrics.fab),
@@ -134,10 +135,13 @@ class NavShell extends ConsumerWidget {
       _ => (null, 0.0),
     };
     if (button == null) return null;
-    return Offstage(
+    final room = roomForPlaceButton(MediaQuery.of(context), Theme.of(context), size);
+    // out of the floating place it takes no focus either: a keyboard or a switch moving through the screen never lands on what is not there
+    // (`Offstage` hides it from the eye, the taps and the reader, not from focus; the last look at step 7h)
+    return ExcludeFocus(
       key: ValueKey<String>('place-button $path'),
-      offstage: !roomForPlaceButton(MediaQuery.of(context), Theme.of(context), size),
-      child: _StepsAside(popups: popups, room: const Key('place-button-room'), child: button),
+      excluding: !room,
+      child: Offstage(offstage: !room, child: _StepsAside(popups: popups, room: const Key('place-button-room'), child: button)),
     );
   }
 }

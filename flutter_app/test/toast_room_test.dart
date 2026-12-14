@@ -266,6 +266,30 @@ void main() {
     });
   }
 
+  testWidgets('a round button that stepped aside takes no focus: a keyboard or a switch moving through the screen never lands on it', (tester) async {
+    await openApp(tester, size: const Size(800, 360));
+    await go(tester, 'chat-search-toggle');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 460);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-chat')), findsNothing, reason: 'stepped aside: no room for it and a toast');
+    final hidden = find.byKey(const Key('new-chat'), skipOffstage: false).evaluate().single;
+    bool inHidden(FocusNode? node) {
+      var found = false;
+      final context = node?.context;
+      if (context == null) return false;
+      if (context == hidden) return true;
+      context.visitAncestorElements((e) => !(found = e == hidden));
+      return found;
+    }
+
+    for (var step = 1; step <= 20; step++) {
+      FocusManager.instance.primaryFocus?.nextFocus();
+      await tester.pump();
+      expect(inHidden(FocusManager.instance.primaryFocus), isFalse, reason: 'step $step');
+    }
+  });
+
   testWidgets('«مهمة جديدة» is kept alive while it steps aside: what it opened still finishes and says so (a phone lying down, the sheet\'s keyboard up)', (tester) async {
     final work = await openApp(tester, size: const Size(800, 360));
     await go(tester, 'nav-today');
