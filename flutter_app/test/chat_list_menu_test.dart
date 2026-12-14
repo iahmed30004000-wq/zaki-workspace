@@ -141,6 +141,22 @@ void main() {
       expect(find.text('خالد'), findsWidgets);
     });
 
+    testWidgets('«مجموعة جديدة» on a phone lying down (640 x 360) with the keyboard up: the sheet scrolls, nothing overflows, the create button is reachable', (tester) async {
+      await openList(tester);
+      tester.view.physicalSize = const Size(1280, 720);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('new-chat')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('new-group')));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300); // 150 points
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'the column did not scroll: it overflowed');
+      await tester.scrollUntilVisible(find.byKey(const Key('group-create')), 60, scrollable: find.descendant(of: find.byKey(const Key('new-chat-scroll')), matching: find.byType(Scrollable)).first);
+      expect(tester.getRect(find.byKey(const Key('group-create'))).bottom, lessThanOrEqualTo(360 - 150 + 0.5), reason: 'above the keyboard');
+    });
+
     testWidgets('«مجموعة جديدة»: a name of two letters, at least one person, then it is created and opens', (tester) async {
       final s = await openList(tester);
       await tester.tap(find.byKey(const Key('new-chat')));

@@ -115,45 +115,59 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
+    final head = <Widget>[
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr(_group ? 'chath.group.title' : 'chath.dm.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+      ),
+      if (_group)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: TextField(key: const Key('group-name'), controller: _name, maxLength: 60, decoration: InputDecoration(labelText: tr('chath.group.name'), hintText: tr('chath.group.name_hint'), isDense: true, counterText: '')),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: TextField(
+          key: const Key('people-search'),
+          decoration: InputDecoration(hintText: tr('chath.dm.search_hint'), prefixIcon: const Icon(Icons.search), isDense: true),
+          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+        ),
+      ),
+      if (!_group)
+        ListTile(key: const Key('new-group'), leading: CircleAvatar(backgroundColor: c.accent, child: Icon(Icons.group_add, color: c.accentFg)), title: Text(tr('chath.group.new')), onTap: () => setState(() => _group = true)),
+      if (_group) Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 2), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('chath.group.people'), style: TextStyle(fontSize: 13, color: c.fgMuted, fontWeight: FontWeight.w600)))),
+      if (_group && _picked.isNotEmpty) _chips(c),
+    ];
+    final tail = <Widget>[
+      if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Text(_error!, key: const Key('new-chat-error'), style: TextStyle(color: c.danger))),
+      if (_group)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          child: SizedBox(width: double.infinity, child: FilledButton(key: const Key('group-create'), onPressed: _busy ? null : _create, child: Text(tr('chath.group.create')))),
+        ),
+    ];
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: SizedBox(
           height: MediaQuery.sizeOf(context).height * 0.78,
-          child: Column(children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr(_group ? 'chath.group.title' : 'chath.dm.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-            ),
-            if (_group)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: TextField(key: const Key('group-name'), controller: _name, maxLength: 60, decoration: InputDecoration(labelText: tr('chath.group.name'), hintText: tr('chath.group.name_hint'), isDense: true, counterText: '')),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: TextField(
-                key: const Key('people-search'),
-                decoration: InputDecoration(hintText: tr('chath.dm.search_hint'), prefixIcon: const Icon(Icons.search), isDense: true),
-                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              ),
-            ),
-            if (!_group)
-              ListTile(key: const Key('new-group'), leading: CircleAvatar(backgroundColor: c.accent, child: Icon(Icons.group_add, color: c.accentFg)), title: Text(tr('chath.group.new')), onTap: () => setState(() => _group = true)),
-            if (_group) Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 2), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('chath.group.people'), style: TextStyle(fontSize: 13, color: c.fgMuted, fontWeight: FontWeight.w600)))),
-            if (_group && _picked.isNotEmpty) _chips(c),
-            Expanded(child: _list(c)),
-            if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Text(_error!, key: const Key('new-chat-error'), style: TextStyle(color: c.danger))),
-            if (_group)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-                child: SizedBox(width: double.infinity, child: FilledButton(key: const Key('group-create'), onPressed: _busy ? null : _create, child: Text(tr('chath.group.create')))),
-              ),
-          ]),
+          // With room: the list takes what the form leaves. Without (a phone lying down, the keyboard up) the whole sheet scrolls, the list at a height
+          // of its own, so the form is never squeezed to nothing and nothing overflows.
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxHeight >= _roomForList
+                ? Column(children: <Widget>[...head, Expanded(child: _list(c)), ...tail])
+                : SingleChildScrollView(key: const Key('new-chat-scroll'), child: Column(children: <Widget>[...head, SizedBox(height: _listWhenTight, child: _list(c)), ...tail])),
+          ),
         ),
       ),
     );
   }
+
+  /// The least height of the sheet that holds the form and a list worth scrolling; under it the sheet scrolls as a whole.
+  static const double _roomForList = 420;
+
+  /// The list's height inside the scrolling sheet.
+  static const double _listWhenTight = 240;
 
   Widget _chips(ZkColors c) {
     final byId = <String, DirectoryPerson>{for (final p in _people ?? const <DirectoryPerson>[]) p.userId: p};

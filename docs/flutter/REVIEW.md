@@ -982,6 +982,13 @@ Left before, right after («ليل»): the quick add «مهمة جديدة» ove
 whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
 its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
+## After — «رسالة جديدة» scrolls when it is tight (step 7o)
+
+Noticed in 7h: on a phone lying down with the keyboard up the sheet overflowed (by 67 in the test at 640 x 360): its column did not scroll. With room (the
+sheet 420 high or more) it is as before; under it the whole sheet scrolls, the people's list at a height of its own (240), so the form is never squeezed and the
+«إنشاء» button is reachable above the keyboard. `test/chat_list_menu_test.dart` › «مجموعة جديدة on a phone lying down…» fails before («RenderFlex overflowed by 67
+pixels»). مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1013,3 +1020,4 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
+   - 7o. ✅ «رسالة جديدة» scrolls when it is tight (the section above).
