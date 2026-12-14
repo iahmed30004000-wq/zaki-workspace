@@ -133,6 +133,7 @@ void main() {
       await openChat(tester, messages: <Map<String, dynamic>>[
         msg('p1', body: '', extra: <String, dynamic>{'attachments': <Object>[att('a1'), att('a2')]}),
       ], bytes: <String, Uint8List>{'/api/chat/attachments/a1': tinyPng, '/api/chat/attachments/a2': tinyPng});
+      withStatusBar(tester);
       await tester.tap(find.byKey(const Key('album-cell-1')));
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsOneWidget);
@@ -142,7 +143,7 @@ void main() {
       expect(tester.widget(find.byKey(const Key('viewer-close'))), isA<GlassButton>());
       expect(tester.widget(find.byKey(const Key('viewer-position'))), isA<Glass>());
       expect(find.descendant(of: find.byKey(const Key('viewer-position')), matching: find.text(tr('chatalb.position', {'n': '2', 'total': '2'}))), findsOneWidget);
-      expect(tester.getRect(find.byKey(const Key('viewer-close'))).top, greaterThanOrEqualTo(tester.view.padding.top / tester.view.devicePixelRatio), reason: 'under the phone\'s status bar');
+      expect(tester.getRect(find.byKey(const Key('viewer-close'))).top, greaterThanOrEqualTo(statusBar), reason: 'under the phone\'s status bar');
       await tester.tap(find.byKey(const Key('viewer-close')));
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsNothing);
