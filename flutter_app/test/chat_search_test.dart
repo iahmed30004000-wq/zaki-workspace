@@ -191,5 +191,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('composer-field')), findsOneWidget);
     });
+
+    testWidgets('the last hits end above the phone\'s own bar (three buttons, 48 high), never under it (the independent review of 7f)', (tester) async {
+      await inDm(tester, setUp: (s) => s.conversationHits['dm1'] = <Map<String, dynamic>>[
+            for (var i = 0; i < 30; i++)
+              <String, dynamic>{'id': 'h$i', 'conversationId': 'dm1', 'conversationTitle': 'سارة', 'authorName': 'سارة', 'at': '2026-12-10T08:${i.toString().padLeft(2, '0')}:00.000Z', 'snippet': 'الطلبية رقم $i'},
+          ]);
+      final dpr = tester.view.devicePixelRatio;
+      tester.view.padding = FakeViewPadding(bottom: 48 * dpr);
+      tester.view.viewPadding = FakeViewPadding(bottom: 48 * dpr);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await tester.tap(find.byKey(const Key('conv-search')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('conv-search-field')), 'الطلبية');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byKey(const Key('conv-search-hits')), const Offset(0, -20000));
+      await tester.pumpAndSettle();
+      final screen = tester.view.physicalSize.height / dpr;
+      expect(tester.getRect(find.byKey(const Key('conv-hit-h29'))).bottom, lessThanOrEqualTo(screen - 48), reason: 'the last hit stands above the phone\'s bar');
+    });
+
+    testWidgets('at twice the letters the field stands whole in its pill, which grows with it (the independent review of 7f)', (tester) async {
+      await inDm(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('conv-search')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'nothing spills');
+      final field = tester.renderObject<RenderBox>(find.byKey(const Key('conv-search-field')));
+      expect(field.size.height, greaterThanOrEqualTo(field.getMinIntrinsicHeight(field.size.width) - 0.01), reason: 'the field is not squeezed into 44');
+      final pill = tester.getRect(find.byKey(const Key('conv-search-pill')));
+      final box = tester.getRect(find.byKey(const Key('conv-search-field')));
+      expect(pill.top <= box.top && box.bottom <= pill.bottom, isTrue, reason: 'the pill holds the whole field');
+      expect(pill.height, greaterThan(GlassSpec.button), reason: 'taller than 44 at twice the letters');
+    });
   });
 }

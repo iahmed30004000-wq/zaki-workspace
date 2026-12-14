@@ -645,8 +645,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         if (list.isEmpty) return note('chatc.search.none', const Key('conv-search-none'));
         return ListView.separated(
           key: const Key('conv-search-hits'),
-          // the hits start under the floating head
-          padding: EdgeInsets.only(top: _topSpace + 4, bottom: 16),
+          // the hits start under the floating head and end above the phone's own bar (a padding of its own drops the list's inset)
+          padding: EdgeInsets.only(top: _topSpace + 4, bottom: 16 + MediaQuery.paddingOf(context).bottom),
           itemCount: list.length,
           separatorBuilder: (_, _) => Divider(height: 1, color: c.border),
           itemBuilder: (context, i) => MessageHitTile(

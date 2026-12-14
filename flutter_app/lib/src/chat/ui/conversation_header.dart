@@ -171,8 +171,9 @@ class ConversationSearchHead extends ConsumerWidget {
         child: Glass(
           key: const Key('conv-search-pill'),
           radius: GlassSpec.button / 2,
-          child: SizedBox(
-            height: GlassSpec.button,
+          // 44 high, and taller when the letters are large, as the count's pill: the field is never cut by its pill
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: GlassSpec.button),
             child: Row(children: <Widget>[
               const SizedBox(width: 12),
               Icon(Icons.search_rounded, size: 20, color: c.fgMuted),
@@ -204,4 +205,3 @@ class ConversationSearchHead extends ConsumerWidget {
     ]);
   }
 }
-
