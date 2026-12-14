@@ -150,7 +150,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
     return Scaffold(
       backgroundColor: c.surface,
       // «رفع ملف»: the round accent button at the bottom, at the end of the line (the left in Arabic) — «مشروع جديد»'s — in the page's floating place,
-      // so a toast lifts it as it lifted the old button
+      // so a toast floats above it and it stays where it is (step 7g)
       floatingActionButton: canUpload
           ? GlassButton(key: const Key('file-upload'), icon: Icons.upload_rounded, label: tr('files.upload'), size: LibraryLook.upload, iconSize: 28, tone: GlassTone.accent, onPressed: _pick)
           : null,

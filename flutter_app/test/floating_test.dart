@@ -1,0 +1,206 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zaki_workspace/src/theme/glass.dart';
+import 'package:zaki_workspace/src/theme/glass_head.dart' show showMenuAt;
+import 'package:zaki_workspace/src/theme/palettes.g.dart';
+import 'package:zaki_workspace/src/theme/zk_theme.dart';
+import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show toast;
+
+/// Step 7g: the floating things that are not glass — a dialog, a menu and the toast — as the site draws them (`src/components/ui/dialog.tsx`,
+/// `dropdown-menu.tsx`, `toast.tsx`): solid, over the scrim for a dialog, every word in them readable in all eight themes. The values are written out
+/// here from the tokens, so this file says what the site draws and fails on a theme that draws Material's own.
+void main() {
+  double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+  double contrast(Color a, Color b) => contrastOf(lum(a), lum(b));
+
+  // the toast of the site on a phone: on a light theme the text colour with the page's surface on it, on a dark one surface-2 with the text colour
+  ({Color fill, Color ink}) siteToast(ZkTheme t) => t.dark ? (fill: t.colors.surface2, ink: t.colors.fg) : (fill: t.colors.fg, ink: t.colors.surface);
+
+  group('the theme of every one of the eight', () {
+    test('a dialog: solid surface-1 over the scrim at 60%, 12 round with the muted ring, the title in the headings face, the words quiet', () {
+      for (final t in zkThemes) {
+        final c = t.colors;
+        final d = materialThemeOf(t).dialogTheme;
+        expect(d.backgroundColor, c.surface1, reason: t.key);
+        expect(d.surfaceTintColor, Colors.transparent, reason: '${t.key}: no Material tint over the surface');
+        expect(d.barrierColor, c.scrim.withValues(alpha: 0.6), reason: '${t.key}: the site\'s bg-scrim/60');
+        expect(d.shape, isA<RoundedRectangleBorder>(), reason: t.key);
+        final shape = d.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, BorderRadius.circular(12), reason: '${t.key}: rounded-xl');
+        expect(shape.side.color, c.muted, reason: '${t.key}: ring-muted');
+        expect(shape.side.width, 1, reason: t.key);
+        expect(d.insetPadding, const EdgeInsets.all(16), reason: '${t.key}: the whole width but 1rem on each side');
+        expect(d.constraints, const BoxConstraints.tightFor(width: 448), reason: '${t.key}: up to the site\'s max-w-md');
+        expect(d.titleTextStyle?.color, c.fg, reason: t.key);
+        expect(d.titleTextStyle?.fontFamily, t.kufiHeadings ? kufiFont : bodyFont, reason: '${t.key}: an h2 of the site, in the headings face');
+        expect(d.titleTextStyle?.fontSize, 16, reason: t.key);
+        expect(d.titleTextStyle?.fontWeight, FontWeight.w600, reason: t.key);
+        expect(d.contentTextStyle?.color, c.fgMuted, reason: t.key);
+        expect(d.contentTextStyle?.fontFamily, bodyFont, reason: t.key);
+        expect(d.contentTextStyle?.fontSize, 14, reason: t.key);
+      }
+    });
+
+    test('a menu: solid surface-1, 12 round with the border, 4 around its lines', () {
+      for (final t in zkThemes) {
+        final c = t.colors;
+        final m = materialThemeOf(t).popupMenuTheme;
+        expect(m.color, c.surface1, reason: t.key);
+        expect(m.surfaceTintColor, Colors.transparent, reason: t.key);
+        expect(m.shape, isA<RoundedRectangleBorder>(), reason: t.key);
+        final shape = m.shape! as RoundedRectangleBorder;
+        expect(shape.borderRadius, BorderRadius.circular(12), reason: t.key);
+        expect(shape.side.color, c.border, reason: t.key);
+        expect(m.menuPadding, const EdgeInsets.all(4), reason: '${t.key}: p-1');
+        expect(m.textStyle?.color, c.fg, reason: t.key);
+        expect(m.textStyle?.fontFamily, bodyFont, reason: t.key);
+        expect(m.textStyle?.fontSize, 14, reason: t.key);
+      }
+    });
+
+    test('the toast: a floating pill 16 round, the site\'s colours, its words in the same colour', () {
+      for (final t in zkThemes) {
+        final s = materialThemeOf(t).snackBarTheme;
+        final want = siteToast(t);
+        expect(s.behavior, SnackBarBehavior.floating, reason: t.key);
+        expect(s.backgroundColor, want.fill, reason: t.key);
+        expect(s.contentTextStyle?.color, want.ink, reason: t.key);
+        expect(s.contentTextStyle?.fontFamily, bodyFont, reason: t.key);
+        expect(s.contentTextStyle?.fontSize, 14, reason: t.key);
+        expect(s.actionTextColor, want.ink, reason: '${t.key}: an action is the toast\'s own words, as the site\'s underlined one');
+        expect(s.shape, isA<RoundedRectangleBorder>(), reason: t.key);
+        expect((s.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(16), reason: '${t.key}: rounded-2xl');
+        expect(s.insetPadding?.horizontal, 32, reason: '${t.key}: 1rem from each side, as the site\'s px-4');
+      }
+    });
+
+    test('every word in them keeps 4.5:1, and the dialog\'s ring 3:1 against the dialog, in all eight themes', () {
+      for (final t in zkThemes) {
+        final c = t.colors;
+        expect(contrast(c.fg, c.surface1), greaterThanOrEqualTo(4.5), reason: '${t.key}: a title, a menu\'s line');
+        expect(contrast(c.fgMuted, c.surface1), greaterThanOrEqualTo(4.5), reason: '${t.key}: a dialog\'s words');
+        expect(contrast(c.accent, c.surface1), greaterThanOrEqualTo(4.5), reason: '${t.key}: a dialog\'s button in the accent');
+        expect(contrast(c.danger, c.surface1), greaterThanOrEqualTo(4.5), reason: '${t.key}: «حذف» in the danger colour');
+        expect(contrast(c.accentFg, c.accent), greaterThanOrEqualTo(4.5), reason: '${t.key}: a filled button of a dialog');
+        expect(contrast(c.muted, c.surface1), greaterThanOrEqualTo(3), reason: '${t.key}: the ring that keeps the dialog\'s edge');
+        final toastColours = siteToast(t);
+        expect(contrast(toastColours.ink, toastColours.fill), greaterThanOrEqualTo(4.5), reason: '${t.key}: the toast');
+      }
+    });
+  });
+
+  group('drawn for real', () {
+    Widget host(String theme, Widget Function(BuildContext context) page) {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(themeKeyProvider.notifier).follow(theme);
+      return UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: materialThemeOf(themeOf(theme)),
+          builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: Scaffold(body: Center(child: Builder(builder: page))),
+        ),
+      );
+    }
+
+    void phone(WidgetTester tester, {double width = 392}) {
+      tester.view.physicalSize = Size(width * 2, 850 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+    }
+
+    for (final theme in <String>['night', 'tg-day']) {
+      testWidgets('[$theme] a dialog opens solid on surface-1 with the muted ring, over the scrim at 60%', (tester) async {
+        final t = themeOf(theme);
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => AlertDialog(title: const Text('t'), content: const Text('w'), actions: <Widget>[TextButton(onPressed: () {}, child: const Text('a'))]),
+            ),
+            child: const Text('o'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final card = tester.widget<Material>(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first);
+        expect(card.color, t.colors.surface1);
+        expect(card.shape, isA<RoundedRectangleBorder>());
+        expect((card.shape! as RoundedRectangleBorder).side.color, t.colors.muted);
+        expect((card.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(12));
+        final barrier = tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).last;
+        expect(barrier.color, t.colors.scrim.withValues(alpha: 0.6));
+        // the whole width but 16 on each side, however short its words (Material's is as narrow as they are, down to 280)
+        expect(tester.getRect(find.byWidget(card)).left, moreOrLessEquals(16, epsilon: 0.5));
+        expect(tester.getRect(find.byWidget(card)).right, moreOrLessEquals(392 - 16, epsilon: 0.5));
+        expect(tester.renderObject<RenderParagraph>(find.text('w')).text.style?.color, t.colors.fgMuted);
+      });
+
+      testWidgets('[$theme] on a wide screen a dialog stops at the site\'s 448, in the middle', (tester) async {
+        phone(tester, width: 1000);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showDialog<void>(context: context, builder: (_) => const AlertDialog(content: Text('w'))),
+            child: const Text('o'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final card = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first;
+        expect(tester.getSize(card).width, 448);
+        expect(tester.getCenter(card).dx, moreOrLessEquals(500, epsilon: 0.5));
+      });
+
+      testWidgets('[$theme] a menu opens solid on surface-1, 12 round with the border', (tester) async {
+        final t = themeOf(theme);
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showMenuAt<int>(context, <PopupMenuEntry<int>>[const PopupMenuItem<int>(value: 1, child: Text('m'))]),
+            child: const Text('o'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final menus = tester
+            .widgetList<Material>(find.ancestor(of: find.text('m'), matching: find.byType(Material)))
+            .where((m) => m.shape is RoundedRectangleBorder && (m.shape! as RoundedRectangleBorder).side.style != BorderStyle.none);
+        expect(menus, hasLength(1), reason: 'the menu\'s card has the border');
+        final menu = menus.single;
+        expect(menu.color, t.colors.surface1);
+        expect((menu.shape! as RoundedRectangleBorder).side.color, t.colors.border);
+        expect((menu.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(12));
+      });
+
+      testWidgets('[$theme] a toast floats as a pill in the site\'s colours, 16 from the sides', (tester) async {
+        final t = themeOf(theme);
+        final want = siteToast(t);
+        phone(tester);
+        await tester.pumpWidget(host(theme, (context) => TextButton(key: const Key('open'), onPressed: () => toast(context, 'x'), child: const Text('o'))));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final bar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(bar.behavior ?? Theme.of(tester.element(find.byType(SnackBar))).snackBarTheme.behavior, SnackBarBehavior.floating);
+        final pill = tester.widget<Material>(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
+        expect(pill.color, want.fill);
+        expect((pill.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(16));
+        expect(tester.renderObject<RenderParagraph>(find.text('x')).text.style?.color, want.ink);
+        final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final rect = tester.getRect(find.byWidget(pill));
+        expect(rect.left, moreOrLessEquals(16, epsilon: 0.5));
+        expect(rect.right, moreOrLessEquals(screen.width - 16, epsilon: 0.5));
+        expect(rect.bottom, lessThan(screen.height), reason: 'it floats above the bottom, not along it');
+      });
+    }
+  });
+}
