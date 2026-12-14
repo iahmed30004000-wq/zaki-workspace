@@ -5,6 +5,7 @@ import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
 import '../work_models.dart';
 import '../work_text.dart';
+import '../../theme/sheets.dart';
 
 /// A line of text asked of the person (a title, a reason, a description). Null when they cancelled.
 Future<String?> askText(BuildContext context, {required String title, String initial = '', String? hint, bool multiline = false, String? confirm}) {
@@ -48,7 +49,7 @@ class _AskTextState extends State<_AskText> {
 
 /// One choice out of a few (a priority, a column). Null when the person closed it.
 Future<T?> pickOne<T>(BuildContext context, {required String title, required List<({T value, String label, bool selected, Color? color})> options}) {
-  return showModalBottomSheet<T>(
+  return showZkSheet<T>(
     context: context,
     showDragHandle: true,
     builder: (context) => SafeArea(
@@ -70,7 +71,7 @@ Future<T?> pickOne<T>(BuildContext context, {required String title, required Lis
 
 /// «لمين»: the people of the task's space, several at a time; the first ticked is the primary. A person of a higher rank carries «طلب»: giving them the task is only asking.
 Future<List<String>?> pickPeople(BuildContext context, {required List<SheetPerson> people, required List<String> selected}) {
-  return showModalBottomSheet<List<String>>(
+  return showZkSheet<List<String>>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -122,7 +123,7 @@ class _PeopleState extends ConsumerState<_People> {
 Future<DateTime?> pickReminder(BuildContext context, {DateTime? now}) {
   final at = now ?? DateTime.now();
   final moments = quickMoments(at);
-  return showModalBottomSheet<DateTime>(
+  return showZkSheet<DateTime>(
     context: context,
     showDragHandle: true,
     builder: (context) => SafeArea(

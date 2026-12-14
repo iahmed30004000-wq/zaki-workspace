@@ -5,6 +5,7 @@ import '../../i18n/i18n.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import 'emoji_panel.dart';
+import '../../theme/sheets.dart';
 
 /// The six reactions on top of the message menu: the site's own six (`CHAT_REACTIONS` in `src/lib/chat-reactions.ts`;
 /// `tests/flutter-quick-reactions.test.ts` fails when they differ).
@@ -30,7 +31,7 @@ Future<MessageChoice?> showMessageSheet(
   required bool canForward,
 }) {
   final m = message;
-  return showModalBottomSheet<MessageChoice>(
+  return showZkSheet<MessageChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

@@ -24,6 +24,7 @@ import '../outbox.dart';
 import 'chat_row_tile.dart';
 import 'new_chat_sheet.dart';
 import 'search_results.dart';
+import '../../theme/sheets.dart';
 
 /// The numbers of the list's floating pieces (Kotlin's chat list: a 56 «جديد» circle, 16 from the corner).
 abstract final class ChatListMetrics {
@@ -292,7 +293,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     final archived = row.archivedByMe;
     final read = row.hasUnread;
     // over the whole app, above the bar (see `showFilterSheet`)
-    final result = await showModalBottomSheet<String>(
+    final result = await showZkSheet<String>(
       context: context,
       useRootNavigator: true,
       builder: (ctx) => SafeArea(
@@ -317,7 +318,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       case 'archive':
         failure = await list.mine(row, archived: !archived);
       case 'mute':
-        final preset = await showModalBottomSheet<MutePreset>(
+        final preset = await showZkSheet<MutePreset>(
           context: context,
           useRootNavigator: true,
           builder: (ctx) => SafeArea(
