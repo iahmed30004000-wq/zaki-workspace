@@ -108,7 +108,7 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   bold letters (`GlassListHead.wordsFit`: «الإشعارات» beside a pill of three on a phone 320 wide; a space's name breaks at its hyphens and
   never at a no-break space). For a space's name the title goes no smaller than three quarters of the size the person's letters give it
   (`GlassListHead.minFit`), so a reader of large letters never gets less than the usual size: a name longer than the line is broken there,
-  the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
+  the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast floats above it and it stays where it is (step 7g); it comes in
   whole and at once when the phone asks for less motion (`floatingMotion`).
 - The pages opened from «المزيد» (step 7e) keep their Scaffold, body, refresh and floating button and swap only Material's bar for a glass
   head: `GlassHeadBar` (`theme/glass_head.dart`) holds `GlassListHead` on a list and `GlassPageHead` on one thing opened from a list, in the
@@ -128,6 +128,15 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
   screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator
   (a menu, a dialog, a list that drops down) makes the bar step aside: neither drawn nor touchable (`PopupWatch`), its room kept.
+- What floats but is not glass (step 7g): a dialog, a menu and the toast are solid, as the site draws them, from the theme alone
+  (`materialThemeOf`: `dialogTheme`, `popupMenuTheme`, `snackBarTheme`). Their words are what is read, and they stand over anything — the
+  dimmed page, a busy list, a picture — where glass cannot promise 4.5:1.
+  - A dialog: surface-1, 12 round, with the muted ring (the border alone is under 2:1 against surface-1), over the scrim at 60%; the whole
+    width but 16 on each side, up to 448; its title in the headings face at 16, its words fg-muted.
+  - A menu: surface-1, 12 round with the border, 4 around its lines, under the button that opened it (`showMenuAt` too); a line that deletes
+    is in the danger colour (`dangerMenuItem`).
+  - The toast: a floating pill 16 round, 16 from the sides; the text colour with the page's colour on it on a light theme, surface-2 with the
+    text colour on a dark one (`toastOf`, 11.6:1 or more in all eight themes).
 
 ## Settings of the phone
 

@@ -37,6 +37,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان وحجم عناوين الشاشات التانية مهما كبّرت الخط، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
+| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. ⚠️ بشاشة «اليوم» الرسالة اللي بتطلع بعد ما تخلّص مهمة بتغطّي زر «مهمة جديدة» كم ثانية (وكانت تغطّيه قبل كمان). 🔧 الخطوة الجاية بتخلّيها تطلع فوقه |
 
 ## Per screen
 
@@ -628,6 +629,62 @@ The independent review found nothing high, two medium findings and three low one
 - Low: «the title is whole» held for the lists, not for one thing opened from a list, whose name keeps one line with «…» as Material's bar
   did. Said so above.
 
+## After — the floating things that are not glass: a menu, a dialog and the toast (step 7g)
+
+Left «ليل», right «تيليجرام نهاري». From the golden test `test/golden/floating_screens_test.dart`: one file of the library — its menu, the
+question before deleting it, and the toast after — each before and after.
+
+![a file's menu, before: Material's, over the button that opened it, without an edge in «ليل»](review/before/floating_menu.png)
+![a file's menu, after: under its button, surface-1 with the border, 12 round, «حذف» in the danger colour](review/after/floating_menu.png)
+![the question before deleting, before: Material's, as narrow as its words, 28 round, without an edge](review/before/floating_dialog.png)
+![the question before deleting, after: the whole width but 16 on each side, surface-1 with the muted ring, 12 round, the words quiet](review/after/floating_dialog.png)
+![the toast, before: a bar along the bottom edge, «رفع ملف» pushed up above it](review/before/floating_toast.png)
+![the toast, after: a floating pill in the site's colours, «رفع ملف» where it was](review/after/floating_toast.png)
+
+- Every dialog of the app (fourteen, in eleven screens: the questions before deleting, «اطلع من كل الأجهزة», the forms of a customer and an
+  opportunity, the conversation's three questions ...) is the site's (`src/components/ui/dialog.tsx`), from the theme alone (`dialogTheme`):
+  - surface-1, 12 round, over the scrim at 60%;
+  - its edge is the site's muted ring: the border alone is under 2:1 against surface-1, and the dimmed page would swallow the dialog's edge;
+  - it takes the whole width but 16 on each side, up to the site's 448 on a wide screen. Material's was as narrow as its words (down to 280),
+    28 round and tinted;
+  - the title is the site's h2: the headings face (Reem Kufi in «ليل», «نهار» and «إسلامي ملحمي», as on the site), 16, semibold. The words are
+    fg-muted at 14.
+- Every menu — the four menu buttons (a file, a notification, an idea, a card of a board) and the customer's «⋯» — is the site's
+  (`dropdown-menu.tsx`, `popupMenuTheme`):
+  - surface-1, 12 round with the border, 4 around its lines;
+  - it opens under the button that opened it, as the site's does. Material's covered the button: the dots stay in sight now, and the
+    customer's round glass button opens its menu the same way (`showMenuAt`);
+  - a line that deletes is in the danger colour, as the site's `tone="danger"` (`dangerMenuItem`): the file's, the notification's, the
+    idea's and the customer's «حذف».
+- The toast (every message after an action: `toast()` and the six that call Material directly) is the site's pill (`toast.tsx`,
+  `snackBarTheme`):
+  - 16 round and floating, 16 from the sides;
+  - on a light theme the text colour with the page's colour on it, on a dark one surface-2 with the text colour (`toastOf`): 11.6:1 or more
+    in all eight themes;
+  - it floats above the round button that stands in its page's floating place (the library's «رفع ملف»), which stays where it was.
+    Material's bar along the bottom pushed «رفع ملف» up above it; the test that held that push now holds the opposite
+    (`test/more_glass_test.dart`).
+- Why not glass: a dialog stands over the dimmed page, and a menu or a toast for a moment over whatever is there — a busy list, a picture.
+  Their words are what is read, and glass over a busy page cannot promise 4.5:1. The site draws them solid; so does the app, with D1's one soft
+  shadow. Every word in them keeps 4.5:1 and the dialog's ring 3:1 in all eight themes (`test/floating_test.dart`).
+
+⚠️ Noticed, not fixed in this step:
+- The site's toast stands at the top of a phone, under its bar; the app's stays at the bottom, floating, where Material and Telegram put it
+  on Android. 🔧 If Ahmad wants it at the top: one place (`toast()`), under each page's head, in a step of its own.
+- On the four places of the bar a toast belongs to the bar's frame (`nav_shell.dart`), which does not know the place's round button: it
+  floats above the bar and over that button. Measured on «اليوم» after a tick, on a phone 392 wide: it covers 43 of the 56 points of «مهمة
+  جديدة»; Material's bar covered 32. «اليوم» toasts after every tick and every quick add; the chat list, over its «new», only on a failure.
+  🔧 Step 7h, the next pull request: each place its own messenger and its round button in the page's floating place, so the toast floats
+  above it as the library's does.
+- The site's toast has an icon by its kind (done, failed, for information) and a close button 44 wide, and can carry an action; `toast()`
+  takes the words alone. 🔧 A kind on `toast()`, every call site saying which: a step of its own.
+- The site's dialog has a footer with a line above it and a close «×» in its corner, and its delete button is the danger colour
+  (`variant="danger"`); the app's dialogs keep Material's buttons, the accent for «حذف». 🔧 The dialogs' buttons, in a step of their own.
+- The question before deleting a file of the library asks «حذف هذا الإصدار؟», and the toast after says «حُذف الملف»; the site deletes a file
+  without asking (`files-view.tsx`). 🔧 The words are the site's: a decision for Ahmad, then one key.
+- The comment that describes `materialThemeOf` sits above `statusBarOf` (since step 7e). 🔧 Moved once step 7f, which adds a function beside
+  them, is merged.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -649,3 +706,5 @@ The independent review found nothing high, two medium findings and three low one
      task page's head on the account, a warning and its fix in one note (the section above).
    - 7e. ✅ The pages opened from «المزيد» that still had Material's bar (twenty-seven, and one space of the chat list): the chat list's head on
      the lists, the task page's head on one thing opened from a list, the round accent «new» buttons (the section above).
+   - 7g. ✅ The floating things that are not glass, as the site draws them: every dialog, every menu (under its button, «حذف» in the danger
+     colour) and the toast (a floating pill that leaves the page's button where it was) (the section above).
