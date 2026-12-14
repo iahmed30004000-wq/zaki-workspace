@@ -39,7 +39,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
 | المحادثة: لما تحدد رسائل، أو تدوّر جوّاها، أو تفتح صورة | شريط عادي فوق بيغطّي الرسائل، وزر الحذف أحمر، وسهم «تحويل» بيأشّر لورا. والصورة فوقها شريط رمادي عريض فيه كلام وإكس عاديين | ✅ صاروا زجاج متل راس المحادثة والرسائل بتمرق من تحتهم. لما تحدد: إكس زجاجي، وعدد الرسائل بحبّة، والتحويل والنسخ والحذف بحبّة وحدة، والحذف بيسألك قبل بالأحمر. البحث: رجوع زجاجي وخانة بحبّة زجاج بتكبر لما تكبّر الخط، وآخر نتيجة ما بتنزل تحت أزرار الجوال. الصورة: إكس زجاجي و«1 من 2» بحبّة زجاج، وساعة الجوال وبطاريته بيضا وتحتها شريط غامق رفيع قدّها بس، فبتنقرا حتى فوق صورة بيضا متل صورة الشاشة. سهم «تحويل» صار بيأشّر لقدّام، وقارئ الشاشة رجع يقول اسم المحادثة لما تفتحها |
-| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. ⚠️ بشاشة «اليوم» الرسالة اللي بتطلع بعد ما تخلّص مهمة بتغطّي زر «مهمة جديدة» كم ثانية (وكانت تغطّيه قبل كمان). 🔧 الخطوة الجاية بتخلّيها تطلع فوقه |
+| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. وبالأماكن الأربعة اللي بالشريط تحت (الدردشة، اليوم، مهامي، المزيد) بتطلع فوق الزر المدوّر («جديد» و«مهمة جديدة») وفوق الشريط، وما بتغطّيهم |
 
 ## Per screen
 
@@ -814,24 +814,51 @@ Nothing high, two medium findings, three low ones and five small ones. Each one 
 ⚠️ Noticed, not fixed in this step:
 - The site's toast stands at the top of a phone, under its bar; the app's stays at the bottom, floating, where Material and Telegram put it
   on Android. 🔧 If Ahmad wants it at the top: one place (`toast()`), under each page's head, in a step of its own.
-- On the four places of the bar a toast belongs to the bar's frame (`nav_shell.dart`), which does not know the place's round button: it
-  floats above the bar and over that button. Measured on «اليوم» after a tick, on a phone 392 wide: it covers 43 of the 56 points of «مهمة
-  جديدة»; Material's bar covered 32. «اليوم» toasts after every tick and every quick add; the chat list, over its «new», only on a failure.
-  🔧 Step 7h, the next pull request: each place its own messenger and its round button in the page's floating place, so the toast floats
-  above it as the library's does.
+- ✅ Fixed by step 7h (the next section). On the four places of the bar a toast belonged to the bar's frame (`nav_shell.dart`), which did not
+  know the place's round button: on «اليوم» after a tick, on a phone 392 wide, it covered 43 of the 56 points of «مهمة جديدة» (Material's
+  bar covered 32).
 - The site's toast has an icon by its kind (done, failed, for information) and a close button 44 wide, and can carry an action; `toast()`
   takes the words alone. 🔧 A kind on `toast()`, every call site saying which: a step of its own.
 - The site's dialog has a footer with a line above it and a close «×» in its corner, and its delete button is the danger colour
   (`variant="danger"`); the app's dialogs keep Material's buttons, the accent for «حذف». 🔧 The dialogs' buttons, in a step of their own.
 - The question before deleting a file of the library asks «حذف هذا الإصدار؟», and the toast after says «حُذف الملف»; the site deletes a file
   without asking (`files-view.tsx`). 🔧 The words are the site's: a decision for Ahmad, then one key.
-- The comment that describes `materialThemeOf` sits above `statusBarOf` (since step 7e). 🔧 A one-line move, in a change of its own.
+- ✅ The comment that describes `materialThemeOf` sat above `statusBarOf` (since step 7e): moved in a change of its own,
+  [#494](https://github.com/iahmed30004000-wq/zaki-workspace/pull/494).
 - The quick add of «اليوم» picks its project in Material's drop-down (`DropdownButton`): the canvas colour, square corners, and it opens
   over its button. 🔧 Its colour and corners (`dropdownColor`, `borderRadius`), in a step of its own.
 - The site's menu is at least 192 wide (`min-w-[12rem]`); the app's keeps Material's 112. 🔧 A width on each menu button (`constraints:`),
   in a step of its own.
 - On a wide screen the toast takes the whole width but 32 (968 on 1000); the site's stops at 384, and at 448 from a tablet up. 🔧 A width for
   wide screens, in a step of its own.
+
+## After — the toast on the four places of the bar (step 7h)
+
+Left «ليل», right «تيليجرام نهاري». From the golden test `test/golden/floating_screens_test.dart`: «اليوم» just after a tick, before and after.
+
+![«اليوم» after a tick, before: the toast covers «مهمة جديدة», a sliver of it above the toast](review/before/today_toast.png)
+![«اليوم» after a tick, after: the toast floats above «مهمة جديدة», which stays where it was](review/after/today_toast.png)
+
+- On the four places of the bar («الدردشة», «اليوم», «مهامي», «المزيد») a toast floats above the place's round button and above the bar,
+  never over them, as the library's floats above «رفع ملف»; the button stays where it was.
+  - Material shows a toast in the outermost Scaffold of its messenger. On the four places that was the bar's frame (`nav_shell.dart`),
+    which knows the bar but not the place's button.
+  - Now the places have a messenger of their own, and their round button («جديد» of the chat list, «مهمة جديدة» of «اليوم») stands in
+    the page's floating place: 16 from the end and 16 above the bar, as before.
+  - The bar's room reaches the places as the bottom the system keeps for them (`viewPadding`), which in the app only Material's floating
+    place reads: a test holds that nothing else reads it (`test/toast_room_test.dart`).
+- Measured on a phone 392 wide, «اليوم» after a tick: the toast from 655 to 704 and the button from 714 to 770, as before; the bar from
+  786. On «مهامي» and «المزيد», which have no round button, the toast ends at 776, above the bar. With the keyboard up, «جديد» stands 16
+  above it, as before.
+- Every toast the four places send comes from the page itself («اليوم»'s tick and quick add, «مهامي», the chat list's two failures,
+  «المزيد»'s lock), so every one floats in its place.
+- When «مهمة جديدة» appears after the page has opened (once «اليوم» has arrived), it comes in as the library's «رفع ملف» does: in 200 ms,
+  and at once when the phone asks for less motion (`floatingMotion`).
+
+⚠️ Noticed, not fixed in this step:
+- A toast sent from over the whole app (a sheet or a dialog on the root navigator) while a place is open would still float in the bar's
+  frame, over the place's round button. None does today. 🔧 Such a sheet hands its toast to the page that opened it, as the quick add
+  does.
 
 ## Order of the fixes
 
@@ -859,3 +886,4 @@ Nothing high, two medium findings, three low ones and five small ones. Each one 
      Material's bar left in the chat; the page's name heard; the status bar light over a picture (the section above).
    - 7g. ✅ The floating things that are not glass, as the site draws them: every dialog, every menu (under its button, «حذف» in the danger
      colour) and the toast (a floating pill that leaves the page's button where it was); the independent review answered (the section above).
+   - 7h. ✅ The toast on the four places of the bar: above their round button and above the bar, never over them (the section above).

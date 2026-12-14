@@ -79,7 +79,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - «اليوم» (`today_hero.dart`): the app's only glass over a picture. In «ليل» and «نهار» ONE clear `Glass` panel (radius 12, padding 16×12)
   sits 12 from the card's sides over the last 56 points of the dusk scene, and only the text and the quiet text are written on it; the ribbon, the
   priority capsule and the two buttons are solid, their colours measured on their own fill. The flat themes have no picture and no glass.
-  «مهمة جديدة» is a 56 accent `GlassButton` at the bottom end, as the chat list's «جديد».
+  «مهمة جديدة» is a 56 accent `GlassButton` at the bottom end, as the chat list's «جديد»; both stand in their page's floating place, so a
+  toast floats above them (step 7h).
 - «مهامي» (`my_work_screen.dart`): the chat list's head — the title, ONE `GlassPill` with the filter and the search, the search as a glass
   field, the six tabs in a `GlassTabStrip` floating over the rows; its notes are solid `surface-2`.
 - One task (`task_screen.dart`): the conversation's head (`GlassPageHead`, `theme/glass_head.dart`, shared by the pages opened from another) —
@@ -147,6 +148,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
     (`dangerMenuItem`).
   - The toast: a floating pill 16 round, 16 from the sides; the text colour with the page's colour on it on a light theme, surface-2 with the
     text colour on a dark one (`toastOf`: 4.5:1 or more in all eight themes, held by `test/floating_test.dart`; 11.6:1 at the lowest today).
+    On the four places of the bar it belongs to the place, which has a messenger of its own (step 7h), so it floats above the place's
+    round button and above the bar.
 
 ## Settings of the phone
 
