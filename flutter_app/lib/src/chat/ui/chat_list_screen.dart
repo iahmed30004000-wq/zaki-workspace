@@ -196,7 +196,13 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   /// The title at the start; the filter, the search and the way to «المزيد» in one pill at the end.
   Widget _titleRow(ZkColors c, {required bool canFilter, required List<ChatRow> items}) => Row(children: <Widget>[
         const SizedBox(width: 8),
-        Expanded(child: Text(tr('chath.title'), key: const Key('chat-list-title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg))),
+        // the title of every place of the bar grows with the phone's letters as far as the others do (`GlassSpec.titleScale`)
+        Expanded(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: GlassSpec.titleScale,
+            child: Text(tr('chath.title'), key: const Key('chat-list-title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg)),
+          ),
+        ),
         GlassPill(content: GlassContent.icons, children: <Widget>[
           if (canFilter) FilterPillButton<ChatRow>(spec: chatsSpec, items: items),
           PillIcon(key: const Key('chat-search-toggle'), icon: Icons.search_rounded, label: tr('chatui.search.placeholder'), onPressed: () => setState(() => _searching = true)),

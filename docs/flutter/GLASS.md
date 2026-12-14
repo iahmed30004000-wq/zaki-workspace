@@ -98,10 +98,14 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   page, the title (with its space after a dot), and ONE `GlassPill` with the list's own buttons; while the list is searched
   (`GlassListSearch`, `filters/glass_search.dart`) the `GlassSearchPill` takes the title's and the pill's place and the way back stays.
   The library, the notifications, «مهامي» and «المشاريع» use it; «المزيد», a place of the bar, uses it with no pill and no way back —
-  except when the chat list's «⋮» opened it on top of the list — so its title stands where the other places' titles stand. The title is
-  never cut: up to three lines on a narrow phone, the round buttons on its first line (the search opens without moving them), and it grows
-  with the phone's letters only as far as Material's bar let its title (1.34; measured with the real fonts in `test/golden/head_fit_test.dart`).
-  «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it.
+  except when the chat list's «⋮» opened it on top of the list (decided as Material's bar decided it: a page under it in its own navigator) —
+  so its title stands where the other places' titles stand. The four places' titles grow with the phone's letters only as far as Material's
+  bar let its title (`GlassSpec.titleScale`, 1.34), so they keep one size on one line whatever the letters. A list's title takes up to three
+  lines before «…», breaking between its words, with the round buttons on its first line (the search opens without moving them), and 6
+  points from the pill; a word wider than its line is never broken: the title is drawn a little smaller until it fits whole
+  (`GlassListHead.wordsFit`: «الإشعارات» beside a pill of three on a phone 320 wide). Measured with the real fonts in
+  `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
+  whole and at once when the phone asks for less motion (`floatingMotion`).
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
   are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The
   initial keeps the size of its disc whatever the letters (a picture does not grow either) and is silent to a screen reader, as on «حسابي»;

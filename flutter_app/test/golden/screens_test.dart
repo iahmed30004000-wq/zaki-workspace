@@ -186,6 +186,13 @@ void main() {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/notifications');
         await shot(tester, '$theme/notifications');
+        // on a phone 320 wide at twice the letters «الإشعارات», beside the way back and a pill of three, is drawn a little smaller and stays whole,
+        // never broken inside the word (the last look at step 7d)
+        asPhone(tester, size: const Size(320, 850));
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/notifications_narrow');
       });
     });
   }

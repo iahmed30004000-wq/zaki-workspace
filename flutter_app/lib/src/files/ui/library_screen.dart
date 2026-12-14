@@ -154,6 +154,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
       floatingActionButton: canUpload
           ? GlassButton(key: const Key('file-upload'), icon: Icons.upload_rounded, label: tr('files.upload'), size: LibraryLook.upload, iconSize: 28, tone: GlassTone.accent, onPressed: _pick)
           : null,
+      floatingActionButtonAnimator: floatingMotion(context),
       body: SafeArea(
         bottom: false,
         child: Column(
