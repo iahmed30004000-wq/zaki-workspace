@@ -99,6 +99,14 @@ describe("the generated Dart files are the site's", () => {
   it("a Dart string is escaped: quote, backslash, dollar and line break", () => {
     expect(dartString("a'b\\c$d\ne")).toBe("'a\\'b\\\\c\\$d\\ne'");
   });
+  it("a mark that turns the direction of the text is written as its escape, never as itself (the Dart analyzer refuses a hidden one)", () => {
+    // «أنشأها {name}» carries the two isolates the site puts round a name; the embeddings, the overrides and the two plain marks go the same way
+    expect(dartString("\u2068{name}\u2069")).toBe("'\\u2068{name}\\u2069'");
+    for (const mark of ["\u200e", "\u200f", "\u202a", "\u202b", "\u202c", "\u202d", "\u202e", "\u2066", "\u2067", "\u2068", "\u2069"]) {
+      expect(dartString(mark)).toBe(`'\\u${mark.codePointAt(0)!.toString(16).padStart(4, "0")}'`);
+    }
+    expect(dartString("أنشأها")).toBe("'أنشأها'");
+  });
   it("the files carry no byte-order mark and end with a line break", () => {
     for (const file of [FLUTTER_PALETTES_FILE, FLUTTER_STRINGS_FILE]) {
       const raw = readFileSync(path.join(ROOT, file));
