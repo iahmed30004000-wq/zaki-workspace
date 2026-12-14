@@ -183,13 +183,11 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             ),
           ),
         ),
-        // «جديد»: a round accent button at the bottom END (the left in Arabic), above the bar (Kotlin's 56 circle)
-        PositionedDirectional(
-          end: 16,
-          bottom: bottom + 16,
-          child: GlassButton(key: const Key('new-chat'), icon: Icons.edit_rounded, label: tr('chath.new_dm'), size: ChatListMetrics.fab, iconSize: 24, tone: GlassTone.accent, onPressed: _newChat),
-        ),
       ]),
+      // «جديد»: a round accent button at the bottom END (the left in Arabic), 16 above the bar (Kotlin's 56 circle), in the page's floating place,
+      // so a toast floats above it and never over it (step 7h)
+      floatingActionButton: GlassButton(key: const Key('new-chat'), icon: Icons.edit_rounded, label: tr('chath.new_dm'), size: ChatListMetrics.fab, iconSize: 24, tone: GlassTone.accent, onPressed: _newChat),
+      floatingActionButtonAnimator: floatingMotion(context),
     );
   }
 

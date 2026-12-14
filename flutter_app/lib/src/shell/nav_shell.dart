@@ -85,7 +85,20 @@ class NavShell extends ConsumerWidget {
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
     return Scaffold(
       extendBody: true,
-      body: child,
+      // A place's toast floats above the place's round button and above the bar, never over them (step 7h). Material shows a toast in the
+      // outermost Scaffold of its messenger — this frame, which knows the bar but not the place's button — so the places have a messenger of
+      // their own, and the bar's room is the bottom that the system keeps for them (`viewPadding`): their page's Scaffold then lays out the
+      // round button 16 above the bar and the toast above that button, as the library's page does over the screen's edge. Only Material's
+      // Scaffold reads `viewPadding` in the app; everything else reads `padding`, which already holds the bar.
+      body: Builder(
+        builder: (context) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(viewPadding: media.viewPadding.copyWith(bottom: math.max(media.viewPadding.bottom, media.padding.bottom))),
+            child: ScaffoldMessenger(child: child),
+          );
+        },
+      ),
       bottomNavigationBar: _StepsAside(
         popups: popups,
         child: GlassTabBar(

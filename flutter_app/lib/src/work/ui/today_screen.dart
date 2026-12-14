@@ -103,14 +103,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ]),
           ),
         ),
-        // «مهمة جديدة»: a round accent button at the bottom END (the left in Arabic), above the bar
-        if (canAdd)
-          PositionedDirectional(
-            end: 16,
-            bottom: bottom + 16,
-            child: GlassButton(key: const Key('today-new-task'), icon: Icons.add_rounded, label: tr('task.new'), size: TodayLook.fab, iconSize: 28, tone: GlassTone.accent, onPressed: () => _newTask(quick)),
-          ),
       ]),
+      // «مهمة جديدة»: a round accent button at the bottom END (the left in Arabic), 16 above the bar, in the page's floating place, so a toast
+      // floats above it and never over it (step 7h)
+      floatingActionButton: canAdd
+          ? GlassButton(key: const Key('today-new-task'), icon: Icons.add_rounded, label: tr('task.new'), size: TodayLook.fab, iconSize: 28, tone: GlassTone.accent, onPressed: () => _newTask(quick))
+          : null,
+      floatingActionButtonAnimator: floatingMotion(context),
     );
   }
 
