@@ -179,18 +179,20 @@ void main() {
       expectPageHead(tester, 'guide-article-back', title);
     });
 
-    testWidgets('one document: its title in the pill; «حفظ» the accent glass button, quiet until something changed; «أرشفة» round glass', (tester) async {
+    testWidgets('one document: its title in the pill; «حفظ» quiet glass until something changed, then the accent; «أرشفة» round glass', (tester) async {
       await docs.openApp(tester, setUp: (s) => s.docs['d1'] = docJson('d1', 'خطة', 'نص أول'));
       await docs.openDocuments(tester);
       await docs.tapKey(tester, 'doc-d1');
       expectPageHead(tester, 'document-back', 'خطة');
       final save = tester.widget<GlassButton>(find.byKey(const Key('doc-save')));
-      expect(save.tone, GlassTone.accent);
       expect(save.onPressed, isNull, reason: 'nothing changed, nothing to save');
+      expect(save.tone, GlassTone.clear, reason: 'quiet glass while nothing can be saved, not the accent');
       expect(tester.widget(find.byKey(const Key('doc-delete'))), isA<GlassButton>());
       await tester.enterText(find.byKey(const Key('doc-body')), 'نص ثاني');
       await tester.pump();
-      expect(tester.widget<GlassButton>(find.byKey(const Key('doc-save'))).onPressed, isNotNull, reason: 'something to save');
+      final changed = tester.widget<GlassButton>(find.byKey(const Key('doc-save')));
+      expect(changed.onPressed, isNotNull, reason: 'something to save');
+      expect(changed.tone, GlassTone.accent, reason: 'the accent once there is something to save');
     });
   });
 

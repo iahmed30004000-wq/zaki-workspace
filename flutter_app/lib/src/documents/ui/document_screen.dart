@@ -156,9 +156,15 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
             onBack: () => unawaited(_leave()),
             title: d == null || d.title.isEmpty ? tr('docs.title') : d.title,
             actions: <Widget>[
-              // «حفظ» in the accent (it is what the page is for); quiet while nothing changed
+              // «حفظ»: clear glass with a quiet tick while nothing changed (nothing to save), the accent once something did — what the page waits for
               if (writable)
-                GlassButton(key: const Key('doc-save'), icon: Icons.check_rounded, label: tr('task.save'), tone: GlassTone.accent, onPressed: _busy || !_dirty ? null : () => _save()),
+                GlassButton(
+                  key: const Key('doc-save'),
+                  icon: Icons.check_rounded,
+                  label: tr('task.save'),
+                  tone: _dirty ? GlassTone.accent : GlassTone.clear,
+                  onPressed: _busy || !_dirty ? null : () => _save(),
+                ),
               if (d != null && d.canManage && !d.archived) GlassButton(key: const Key('doc-delete'), icon: Icons.delete_outline_rounded, label: tr('docs.archive'), onPressed: _archive),
             ],
           ),
