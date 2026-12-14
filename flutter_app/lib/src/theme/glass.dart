@@ -63,6 +63,10 @@ abstract final class GlassSpec {
   static const double selection = 0.15;
 }
 
+/// How a round button in a page's floating place comes in: Material's growing turn, or whole and at once when the phone asks for less motion
+/// (D1 §5). For `Scaffold.floatingActionButtonAnimator`.
+FloatingActionButtonAnimator? floatingMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? FloatingActionButtonAnimator.noAnimation : null;
+
 /// The colours of the glass of one theme. Pure: everything comes from the theme.
 @immutable
 class GlassLook {

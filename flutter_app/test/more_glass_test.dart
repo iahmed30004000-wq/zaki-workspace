@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -391,6 +393,40 @@ void main() {
       final job = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('home-me-job')), matching: find.byType(RichText)));
       expect((handle.didExceedMaxLines, job.didExceedMaxLines), (false, false), reason: 'neither is cut');
       expect(rectOf(tester, 'home-me-job').top, greaterThanOrEqualTo(rectOf(tester, 'home-me-handle').bottom), reason: 'the job on the next line');
+    });
+  });
+
+  group('the last look at step 7d', () {
+    testWidgets('«المزيد» opened from the bar has no way back, even when it is drawn again while a dialog is open over it', (tester) async {
+      await openMore(tester);
+      expect(find.byKey(const Key('home-back')), findsNothing);
+      final page = tester.element(find.byType(HomeScreen));
+      unawaited(showDialog<void>(context: page, builder: (_) => const AlertDialog(content: SizedBox(width: 40, height: 40))));
+      await tester.pumpAndSettle();
+      // anything that draws the page again while the dialog is open: a theme, the letters, a count of the bell that changed
+      page.markNeedsBuild();
+      await tester.pump();
+      expect(find.byKey(const Key('home-back')), findsNothing, reason: 'the dialog is not a page under «المزيد»');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing, reason: 'closed');
+      expect(find.byKey(const Key('home-back')), findsNothing, reason: 'nor after it closed');
+    });
+
+    testWidgets('when the phone asks for less motion, «رفع ملف» comes whole and straight from its first frame: it neither grows nor turns (D1 §5)', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await openMore(tester, setUp: withFiles);
+      await tester.tap(find.byKey(const Key('home-files')));
+      // frame by frame: the button comes with the list
+      for (var frame = 0; frame < 120 && find.byKey(const Key('file-upload')).evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final upload = find.byKey(const Key('file-upload'));
+      expect(upload, findsOneWidget);
+      expect(tester.widget<ScaleTransition>(find.ancestor(of: upload, matching: find.byType(ScaleTransition)).first).scale.value, 1.0, reason: 'whole from its first frame');
+      expect(tester.widget<RotationTransition>(find.ancestor(of: upload, matching: find.byType(RotationTransition)).first).turns.value % 1.0, 0.0, reason: 'straight from its first frame');
+      await tester.pumpAndSettle();
     });
   });
 }
