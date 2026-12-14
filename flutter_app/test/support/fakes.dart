@@ -119,14 +119,20 @@ class FakeApi implements WorkspaceApi {
   /// How many downloads were asked, by path.
   final Map<String, int> downloads = <String, int>{};
 
+  /// Answers given to the downloads of a path BEFORE its bytes, one per try, in order (a broken line, then the file). A path with no bytes and no
+  /// answer left is answered as the site's attachment door answers a file it cannot give: a bare 404.
+  final Map<String, List<ApiFailure>> downloadRefusals = <String, List<ApiFailure>>{};
+
   @override
-  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
+  Future<ApiFailure?> downloadFile(String path, String savePath, {void Function(double progress)? onProgress}) async {
     downloads[path] = (downloads[path] ?? 0) + 1;
+    final refusals = downloadRefusals[path];
+    if (refusals != null && refusals.isNotEmpty) return refusals.removeAt(0);
     final data = bytes[path];
-    if (data == null) return false;
+    if (data == null) return failureOf(404, null);
     File(savePath).writeAsBytesSync(data); // sync: a test's fake clock cannot wait for real disk IO
     onProgress?.call(1);
-    return true;
+    return null;
   }
 
   /// The live line (`/api/rt`), scripted: every line the app opens is kept here, for a test to write the site's frames on and to end. While

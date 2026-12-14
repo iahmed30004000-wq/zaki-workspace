@@ -40,6 +40,25 @@ void main() {
       expect(cut, hasLength(100));
       expect(cut.first, 0);
     });
+    // the owner's phone, 13/12: his own voice note showed only dots
+    test('a wave is drawn against its own loudest bar: a quiet note keeps its shape', () {
+      expect(toLoudest(<int>[2, 4, 8, 4]), <int>[25, 50, 100, 50]);
+      expect(toLoudest(<int>[50, 100]), <int>[50, 100], reason: 'a loud note is drawn as it was');
+      expect(toLoudest(<int>[0, 0, 0]), <int>[0, 0, 0], reason: 'nothing measured stays nothing: no made-up shape');
+      expect(toLoudest(const <int>[]), isEmpty);
+      expect(hasShape(<int>[0, 0]), isFalse);
+      expect(hasShape(<int>[0, 1]), isTrue);
+    });
+
+    test('a take of this phone is sent against its loudest moment; a take where nothing was measured sends no wave', () {
+      expect(takePeaks(<num>[10, 20, 5]), <int>[50, 100, 25]);
+      expect(takePeaks(<num>[0, 0, 0]), isEmpty, reason: 'never a row of zeros that claims the note was silent');
+      expect(takePeaks(const <num>[]), isEmpty);
+      final long = takePeaks(List<num>.generate(250, (i) => 1 + (i % 5)));
+      expect(long.length, 100);
+      expect(long.reduce((a, b) => a > b ? a : b), 100);
+    });
+
     test('barsFor stretches and shrinks to exactly the bars asked', () {
       expect(barsFor(<int>[10, 20], 4), <int>[10, 10, 20, 20]);
       expect(barsFor(<int>[10, 20, 30, 40], 2), <int>[15, 35]);

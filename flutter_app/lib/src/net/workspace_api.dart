@@ -29,8 +29,10 @@ abstract class WorkspaceApi {
   /// The bytes of a picture or file the site serves behind the session (an avatar, an attachment): [path] starts with `/`. Null when it cannot be had.
   Future<Uint8List?> getBytes(String path);
 
-  /// Streams the answer of a `GET` to [savePath] (a big video never sits whole in memory). True when the whole file was saved; a partial file is never left behind.
-  Future<bool> downloadFile(String path, String savePath, {void Function(double progress)? onProgress});
+  /// Streams the answer of a `GET` to [savePath] (a big video never sits whole in memory). Null when the whole file was saved; otherwise WHY it was
+  /// not — the server's refusal with its status and key, or the lost connection — so a screen can say it (the voice message that will not come). A
+  /// partial file is never left behind.
+  Future<ApiFailure?> downloadFile(String path, String savePath, {void Function(double progress)? onProgress});
 
   /// A `GET` the site keeps open and writes to as things happen (the live line, `/api/rt`): its bytes as they come. Ok once the answer's head says 200;
   /// otherwise the failure (a 401 is a person signed out). [headers] are added to the app's own (`Last-Event-ID`). [LiveStream.close] ends it from

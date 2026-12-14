@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
 
 import '../support/call_fakes.dart';
 import 'support/shots.dart';
@@ -34,6 +35,17 @@ void main() {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/chat/dm1');
         await shot(tester, '$theme/conversation');
+      });
+
+      // the owner's phone (13/12): an incoming voice message said only «ما قدرنا نشغّل الرسالة الصوتية»
+      screenTest('a voice message that cannot be heard says why, in place of its time', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/chat/dm1');
+        // the tour serves no voice file: the attachment door answers a bare 404, as for a file whose bytes are not on the server
+        await tester.tap(find.byKey(const Key('voice-play')));
+        await tester.pumpAndSettle();
+        expect(find.text(tr('chat.f.not_found')), findsOneWidget);
+        await shot(tester, '$theme/voice_failed');
       });
 
       screenTest('a conversation scrolled up: the call lines and the button back to the newest', (tester) async {
