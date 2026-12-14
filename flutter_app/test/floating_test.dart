@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -257,6 +259,28 @@ void main() {
         expect(rect.right, moreOrLessEquals(screen.width - 16, epsilon: 0.5));
         expect(rect.bottom, lessThan(screen.height), reason: 'it floats above the bottom, not along it');
       });
+    }
+  });
+
+  test('every picker of Material in the app keeps its own size: each one is opened with `builder: keepPickerSize`', () {
+    // the site's 448 is for the app's own dialogs: a day's picker is 360 wide standing and 496 lying down, a range's the whole screen
+    // (`test/task_screen_test.dart` and `test/filters_test.dart` measure two of them on their screens)
+    final calls = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final s = f.readAsStringSync();
+      for (final m in RegExp(r'\b(showDatePicker|showDateRangePicker|showTimePicker)\s*(<[^>]*>)?\(').allMatches(s)) {
+        // the call's own words, to its closing bracket
+        var depth = 0, i = m.end - 1;
+        for (; i < s.length; i++) {
+          if (s[i] == '(') depth++;
+          if (s[i] == ')' && --depth == 0) break;
+        }
+        calls.add('${f.path}: ${s.substring(m.start, i + 1)}');
+      }
+    }
+    expect(calls.length, greaterThanOrEqualTo(4), reason: 'a milestone\'s day, a task\'s due day, a task\'s later day and a list\'s days');
+    for (final c in calls) {
+      expect(c, contains('builder: keepPickerSize'), reason: c);
     }
   });
 }

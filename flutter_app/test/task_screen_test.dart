@@ -402,4 +402,23 @@ void main() {
       }
     }
   });
+
+  testWidgets('the due day: Material\'s picker keeps its own size, 360 wide standing and 496 lying down (step 7g\'s 448 is for the app\'s own dialogs)', (tester) async {
+    await openTask(tester);
+    final card = find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(Material)).first;
+    tester.view.physicalSize = const Size(860, 1864); // a big phone standing, 430 x 932
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-due')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(card).width, 360);
+    await tester.tap(find.text(tr('task.cancel')));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(1700, 784); // a phone lying down, 850 x 392
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('task-due')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-due')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(card).width, 496);
+  });
 }

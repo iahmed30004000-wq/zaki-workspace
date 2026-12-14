@@ -112,6 +112,14 @@ const double dialogWidth = 448;
 /// The toast's colours, the site's on a phone: on a light theme the text colour with the page's surface on it, on a dark one surface-2 with the
 /// text colour (11.6:1 or more in all eight themes; `test/floating_test.dart`). Pure.
 ({Color fill, Color ink}) toastOf(ZkTheme theme) {
+/// The `builder:` of every `showDatePicker` and `showDateRangePicker` of the app. Material's pickers are dialogs of their own size (a day 360
+/// wide standing and 496 lying down, a range the whole screen), which [dialogWidth] must not reach: this gives them back Material's own rule (at
+/// least 280, as wide as the picker asks) and keeps the rest of the theme (`test/floating_test.dart` holds every picker to it).
+Widget keepPickerSize(BuildContext context, Widget? child) {
+  final theme = Theme.of(context);
+  return Theme(data: theme.copyWith(dialogTheme: theme.dialogTheme.copyWith(constraints: const BoxConstraints(minWidth: 280))), child: child!);
+}
+
   final c = theme.colors;
   return theme.dark ? (fill: c.surface2, ink: c.fg) : (fill: c.fg, ink: c.surface);
 }

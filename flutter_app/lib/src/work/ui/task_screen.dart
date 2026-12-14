@@ -123,6 +123,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
       lastDate: DateTime(now.year + 5),
       helpText: tr('task.due'),
       cancelText: tr('task.cancel'),
+      builder: keepPickerSize,
     );
     if (day != null) await _run(_ctl.due(day));
   }

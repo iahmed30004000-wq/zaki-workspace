@@ -235,6 +235,17 @@ void main() {
       expect(find.byKey(const Key('filter-on-tickets')), findsNothing);
     });
 
+    testWidgets('tickets: the days of the list are picked on Material\'s range picker, the whole of a wide screen (step 7g\'s 448 is for the app\'s own dialogs)', (tester) async {
+      await openApp(tester, setUp: (s) => s.tickets = tickets());
+      tester.view.physicalSize = const Size(2000, 1700); // 1000 x 850
+      await tester.pumpAndSettle();
+      await openSection(tester, 'home-tickets');
+      await tapKey(tester, 'filter-button-tickets');
+      await tapKey(tester, 'filter-date-pick');
+      final card = find.descendant(of: find.byType(DateRangePickerDialog), matching: find.byType(Material)).first;
+      expect(tester.getSize(card).width, 1000);
+    });
+
     testWidgets('tickets: the sheet offers only the people and departments that are in the list; a filter with no result says so and clears', (tester) async {
       await openApp(tester, setUp: (s) => s.tickets = tickets());
       await openSection(tester, 'home-tickets');
