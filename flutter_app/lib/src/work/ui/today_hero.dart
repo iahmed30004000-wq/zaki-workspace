@@ -41,9 +41,13 @@ abstract final class HeroLook {
 /// priority and the two buttons are solid, each in colours the palette gate measured on their own fill. The other themes are flat (D1): the same
 /// card on `surface-1`, no picture and no glass. The picture is not read aloud and catches no tap.
 class TodayHero extends ConsumerWidget {
-  const TodayHero({super.key, required this.mission, required this.onOpen, required this.onDone});
+  const TodayHero({super.key, required this.mission, required this.onOpen, required this.onDone, this.canAdd = false});
 
   final TodayTask? mission;
+
+  /// «مهمة جديدة» stands on the screen: the empty card points to it (on the site it points to the form under the card); without it the card only
+  /// says the day is free.
+  final bool canAdd;
   final VoidCallback onOpen;
   final VoidCallback onDone;
 
@@ -91,7 +95,7 @@ class TodayHero extends ConsumerWidget {
   Widget _content(BuildContext context, ZkColors c) {
     final m = mission;
     if (m == null) {
-      return Text(tr('today.mission.empty_body'), key: const Key('mission-empty'), style: TextStyle(fontSize: 14, height: 1.7, color: c.fgMuted));
+      return Text(tr(canAdd ? 'appshell.today.mission_empty' : 'today.empty.title'), key: const Key('mission-empty'), style: TextStyle(fontSize: 14, height: 1.7, color: c.fgMuted));
     }
     final where = <String>[m.projectName, m.dueLabel ?? ''].where((s) => s.isNotEmpty).join(' · ');
     // the theme's own button words (its font), at the site's size: a bare TextStyle would drop the font and draw boxes for Arabic

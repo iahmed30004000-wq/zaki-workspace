@@ -108,7 +108,7 @@ void main() {
         await shot(tester, '$theme/today');
       });
 
-      screenTest('«مهمة جديدة» over «اليوم»: the sheet, the bar stepped aside', (tester) async {
+      screenTest('«مهمة جديدة» over «اليوم»: the sheet over the whole app, room under its button', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.go(tester, '/today');
         await settleAssetImages(tester);

@@ -23,10 +23,11 @@ int navIndexOf(String path) {
   return i < 0 ? 0 : i;
 }
 
-/// Counts the sheets and menus open on the navigator of the four places (the chat list's «رسالة جديدة», the filter of «مهامي», «مهمة جديدة» of
-/// «اليوم»). The bar is drawn ABOVE that navigator, so without this it covered the foot of every sheet and caught the taps meant for it. A sheet
-/// counts from the moment it is pushed until its last frame on screen ([TransitionRoute.completed]), and the count is settled after the frame: a
-/// route may come and go while the navigator builds.
+/// Counts the popups open on the navigator of the four places (a menu, a dialog, the list of a dropdown). The bar is drawn ABOVE that navigator, so
+/// without this it covered the foot of a popup and caught the taps meant for it. The places' own sheets («رسالة جديدة», the filter, «مهمة جديدة»)
+/// open over the whole app instead, where the keyboard and the phone's bar are measured and no room of the bar is kept under them (the review of
+/// step 7a); this guards whatever still opens on the places' navigator. A popup counts from the moment it is pushed until its last frame on screen
+/// ([TransitionRoute.completed]), and the count is settled after the frame: a route may come and go while the navigator builds.
 class PopupWatch extends NavigatorObserver {
   /// How many are open.
   final ValueNotifier<int> open = ValueNotifier<int>(0);

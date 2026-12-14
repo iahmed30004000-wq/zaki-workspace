@@ -333,6 +333,10 @@ export const FLUTTER_KEYS: readonly string[] = [
   "today.mission.start",
   "today.mission.empty_body",
   "today.mission.done_aria",
+  // the empty card on the phone: «مهمة جديدة» is a round button, not a form under the card (a phone-only line in ar.app-shell); without a
+  // project to add to it only says the day is free (the review of step 7a)
+  "appshell.today.mission_empty",
+  "today.empty.title",
   "today.mentions.title",
   "today.follow.title",
   "today.dash.week",
