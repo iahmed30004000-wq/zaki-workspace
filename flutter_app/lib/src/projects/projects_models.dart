@@ -14,6 +14,11 @@ class ProjectRow {
   String? get targetDate => strOf(json, 'targetDate');
   int get tasks => intOr(json, 'tasks');
   int get boards => intOr(json, 'boards');
+  String? get description => strOf(json, 'description');
+
+  /// When it was made and by whom (the site's card: «أنشأها أحمد · 25 تشرين الثاني 14:30»); an older site sends neither.
+  String? get createdAt => strOf(json, 'createdAt');
+  String? get createdByName => strOf(json, 'createdByName');
 }
 
 /// `GET /api/work/projects`: the projects of the space the person is in; the space's quick-task inbox apart.
@@ -88,6 +93,10 @@ class BoardCard {
   List<String> get assigneeNames => listOfStrings(json, 'assigneeNames');
   String? get assigneeName => mapOf(json, 'assignee') == null ? null : strOf(mapOf(json, 'assignee')!, 'name');
   List<Map<String, dynamic>> get labels => listOfMaps(json, 'labels');
+
+  /// Who made it and when, as the site says it in the company's time zone (`createdBy`, `createdText` — «25 تشرين الثاني 14:30»).
+  String? get createdBy => strOf(json, 'createdBy');
+  String? get createdText => strOf(json, 'createdText');
   int get stepsDone => intOr(mapOf(json, 'steps') ?? const <String, dynamic>{}, 'done');
   int get stepsTotal => intOr(mapOf(json, 'steps') ?? const <String, dynamic>{}, 'total');
 

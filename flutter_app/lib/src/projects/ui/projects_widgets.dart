@@ -36,13 +36,16 @@ String? dayWords(String? iso) {
 
 /// A thin full-width row: a title and a line under it, with whatever [trailing] says (D1: lists, not cards).
 class ListRow extends ConsumerWidget {
-  const ListRow({super.key, required this.title, this.sub, this.trailing, this.leading, this.onTap, this.titleColor});
+  const ListRow({super.key, required this.title, this.sub, this.trailing, this.leading, this.onTap, this.titleColor, this.strong = false});
   final String title;
   final String? sub;
   final Widget? trailing;
   final Widget? leading;
   final VoidCallback? onTap;
   final Color? titleColor;
+
+  /// The title in the half-bold of a name (a board, a milestone), not the plain weight of a line.
+  final bool strong;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,12 +61,70 @@ class ListRow extends ConsumerWidget {
             if (leading != null) Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: leading),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, color: titleColor ?? c.fg)),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: strong ? FontWeight.w600 : null, color: titleColor ?? c.fg)),
                 if (sub != null && sub!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.fgMuted))),
               ]),
             ),
             ?trailing,
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The mark at the start of a row (a board, a milestone, a dated task): its icon in [color] on a round `surface-2` (3:1 or more in every theme, measured
+/// in `projects_glass_test.dart`).
+class RowMark extends ConsumerWidget {
+  const RowMark({super.key, required this.icon, required this.color, this.size = 40});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface2),
+      child: Icon(icon, size: 22, color: color),
+    );
+  }
+}
+
+/// The sign at the end of a row that opens a page: it points the way the reading goes — «‹» in Arabic. Material's `chevron_right` turns with the
+/// reading direction (`matchTextDirection`), so in a right-to-left page it is drawn pointing left; `chevron_left` would point back at the start.
+class RowChevron extends ConsumerWidget {
+  const RowChevron({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Icon(Icons.chevron_right_rounded, size: 20, color: ref.zk.fgMuted);
+}
+
+/// The last row of a list that adds to it («لوحة جديدة», «معلم جديد»): the accent «+» in its round mark and the accent words — a row of the list,
+/// not a button of its own (the task page's «إضافة خطوة»).
+class AddRow extends ConsumerWidget {
+  const AddRow({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Material(
+      color: c.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
+          child: Row(
+            children: <Widget>[
+              RowMark(icon: Icons.add_rounded, color: c.accent),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.accent))),
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
+import '../../theme/glass_head.dart';
+import '../../theme/glass_page.dart';
+import '../../theme/glass_tabs.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/task_sheets.dart';
@@ -15,6 +18,10 @@ import '../projects_state.dart';
 import 'projects_widgets.dart';
 
 /// ONE PROJECT (F3): its head and progress, then three tabs — the boards (a tap opens one), the timeline as a list of dated work, the milestones.
+///
+/// In glass (step 7c): the head floats over the page as one task's does — the way back and ONE pill with the project's name and its space — and is
+/// pinned at the top while the page runs under it. Under it: the state and the day as solid capsules, what it is about, the progress bar, the tabs in
+/// one glass strip (the «مهامي» strip), and the tab's rows as a list with their marks; «لوحة جديدة» and «معلم جديد» are the last row of their list.
 class ProjectScreen extends ConsumerStatefulWidget {
   const ProjectScreen({super.key, required this.id});
   final String id;
@@ -39,6 +46,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     if (tab == 'timeline') unawaited(_ctl.loadTimeline());
     if (tab == 'milestones') unawaited(_ctl.loadMilestones());
   }
+
+  void _back() => context.canPop() ? context.pop() : context.go('/projects');
 
   Future<void> _addBoard() async {
     final name = await askText(context, title: tr('board.new'), hint: tr('board.name'), confirm: tr('board.create'));
@@ -73,87 +82,199 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     final state = ref.watch(projectProvider(widget.id));
     final c = ref.zk;
     final data = state.data;
-    final p = data?.project;
+    final p = state.closed ? null : data?.project;
+    final offline = state.failure != null && state.failure!.offline && p != null;
+    final head = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          GlassPageHead(
+            backKey: const Key('project-back'),
+            onBack: _back,
+            title: p?.name,
+            sub: p?.workspaceName,
+            identityKey: const Key('project-identity'),
+            subKey: const Key('project-space'),
+          ),
+          if (offline)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: ClipRRect(borderRadius: BorderRadius.circular(12), child: QuietBar(state.failure!.message)),
+            ),
+        ],
+      ),
+    );
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      appBar: AppBar(leading: backButton(context, const Key('project-back'), () => context.canPop() ? context.pop() : context.go('/projects')), title: Text(p?.name ?? '')),
-      body: state.closed
-          ? CenterNote(state.failure?.status == 404 ? tr('project.not_found') : tr('section.view_denied'))
-          : p == null
-              ? (state.loaded && state.failure != null ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh()) : const LoadingNote())
-              : Column(children: <Widget>[
-                  if (state.failure != null && state.failure!.offline) QuietBar(state.failure!.message),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                      Row(children: <Widget>[
-                        Text(statusText(p.status), key: const Key('project-status'), style: TextStyle(fontSize: 13, color: statusColor(c, p.status), fontWeight: FontWeight.w600)),
-                        if (dayWords(p.targetDate) != null) Padding(padding: const EdgeInsetsDirectional.only(start: 12), child: Text(tr('proj.dueLine', <String, Object?>{'date': dayWords(p.targetDate)}), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-                      ]),
-                      if ((p.description ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(p.description!, style: TextStyle(fontSize: 13, color: c.fg))),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(value: p.pct / 100, minHeight: 4, backgroundColor: c.surface2, color: c.ok),
-                      const SizedBox(height: 2),
-                      Text(tr('proj.progressLine', <String, Object?>{'open': p.open, 'done': p.done, 'pct': p.pct}), key: const Key('project-progress'), style: TextStyle(fontSize: 12, color: c.fgMuted)),
-                    ]),
+      backgroundColor: c.surface,
+      // the page starts under the phone's clock: nothing runs behind the clock, only behind the glass
+      body: SafeArea(
+        bottom: false,
+        // one page from the first frame: the head floats over it and the boards run under its glass; it is measured while the project is on
+        // its way, so the project lands below it, and a row brought into sight stops below it
+        child: GlassHeadedPage(
+          scrollKey: const Key('project-body'),
+          head: head,
+          onRefresh: () => _ctl.refresh(),
+          slivers: p != null
+              ? <Widget>[
+                  SliverToBoxAdapter(child: _summary(p, c)),
+                  ..._tabBody(p, data!, c),
+                  SliverToBoxAdapter(child: SizedBox(height: bottom + 24)),
+                ]
+              : <Widget>[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: state.closed
+                        ? CenterNote(state.failure?.status == 404 ? tr('project.not_found') : tr('section.view_denied'))
+                        : state.loaded && state.failure != null
+                            ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => _ctl.refresh())
+                            : const LoadingNote(),
                   ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(children: <Widget>[
-                      for (final t in <String>['boards', 'timeline', if (p.milestonesOn) 'milestones'])
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: ChoiceChip(key: Key('project-tab-$t'), label: Text(tr(switch (t) { 'timeline' => 'projpage.tab.timeline', 'milestones' => 'milestones.title', _ => 'projpage.settings.boards' })), selected: _tab == t, onSelected: (_) => _show(t)),
-                        ),
-                    ]),
-                  ),
-                  Expanded(child: RefreshIndicator(onRefresh: () => _ctl.refresh(), child: _tabBody(p, data!, c))),
-                ]),
+                ],
+        ),
+      ),
     );
   }
 
-  Widget _tabBody(ProjectAnswer p, ProjectData data, ZkColors c) {
+  /// Under the head: the state and the day, what the project is about, its progress, and the tabs.
+  Widget _summary(ProjectAnswer p, ZkColors c) {
+    final due = dayWords(p.targetDate);
+    final about = p.description ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              StateCapsule(key: const Key('project-status'), text: statusText(p.status), color: statusColor(c, p.status)),
+              if (due != null) StateCapsule(key: const Key('project-due'), text: tr('proj.dueLine', <String, Object?>{'date': due}), color: c.fgMuted),
+            ],
+          ),
+          if (about.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(about, key: const Key('project-about'), style: TextStyle(fontSize: 15, height: 1.5, color: c.fg)),
+            ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(key: const Key('project-bar'), value: (p.pct / 100).clamp(0.0, 1.0), minHeight: 6, backgroundColor: c.surface2, color: c.ok),
+          ),
+          const SizedBox(height: 6),
+          Text(tr('proj.progressLine', <String, Object?>{'open': p.open, 'done': p.done, 'pct': p.pct}), key: const Key('project-progress'), style: TextStyle(fontSize: 13, color: c.fgMuted)),
+          const SizedBox(height: 16),
+          GlassTabStrip(
+            key: const Key('project-tabs'),
+            children: <Widget>[
+              for (final t in <String>['boards', 'timeline', if (p.milestonesOn) 'milestones'])
+                GlassTab(
+                  key: Key('project-tab-$t'),
+                  label: tr(switch (t) { 'timeline' => 'projpage.tab.timeline', 'milestones' => 'milestones.title', _ => 'projpage.settings.boards' }),
+                  count: t == 'boards' ? p.boards.length : 0,
+                  selected: _tab == t,
+                  onTap: () => _show(t),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The chosen tab's rows, as slivers of the one page.
+  List<Widget> _tabBody(ProjectAnswer p, ProjectData data, ZkColors c) {
+    Widget note(Widget child, {double height = 200}) => SliverToBoxAdapter(child: SizedBox(height: height, child: child));
     if (_tab == 'timeline') {
       final t = data.timeline;
-      if (t == null) return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 240, child: const LoadingNote())]);
-      if (t.tasks.isEmpty && t.milestones.isEmpty) return ListView(physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[SizedBox(height: 240, child: CenterNote(tr('timeline.empty')))]);
-      final rows = <Widget>[
-        for (final m in t.milestones) ListRow(key: Key('timeline-ms-${m.id}'), leading: Icon(Icons.flag_outlined, color: c.accent), title: m.name, sub: dayWords(m.targetDate), trailing: Text(tr(m.done ? 'milestones.done' : 'milestones.open'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-        for (final k in t.tasks)
-          ListRow(
-            key: Key('timeline-task-${k.id}'),
-            leading: Icon(k.done ? Icons.check_circle : Icons.radio_button_unchecked, color: k.done ? c.ok : c.fgMuted),
-            title: k.title,
-            sub: <String>[dayWords(k.start) ?? '', dayWords(k.end) ?? '', k.assignee ?? ''].where((s) => s.isNotEmpty).join(' → '),
-            onTap: () => context.push('/task/${k.id}'),
-          ),
-        if (t.undated.isNotEmpty) ...<Widget>[
-          Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4), child: Text(tr('timeline.undated'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
-          for (final u in t.undated) ListRow(key: Key('undated-${u['id']}'), title: '${u['title'] ?? ''}', onTap: () => context.push('/task/${u['id']}')),
-        ],
+      if (t == null) return <Widget>[note(const LoadingNote(), height: 240)];
+      if (t.tasks.isEmpty && t.milestones.isEmpty && t.undated.isEmpty) return <Widget>[note(CenterNote(tr('timeline.empty')), height: 240)];
+      return <Widget>[
+        SliverList.list(
+          key: const Key('timeline-list'),
+          children: <Widget>[
+            for (final m in t.milestones)
+              ListRow(
+                key: Key('timeline-ms-${m.id}'),
+                leading: RowMark(icon: Icons.flag_rounded, color: c.fgMuted),
+                title: m.name,
+                sub: dayWords(m.targetDate),
+                trailing: StateCapsule(text: tr(m.done ? 'milestones.done' : 'milestones.open'), color: m.done ? c.ok : c.fgMuted),
+              ),
+            for (final k in t.tasks)
+              ListRow(
+                key: Key('timeline-task-${k.id}'),
+                leading: RowMark(icon: k.done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: k.done ? c.ok : c.fgMuted),
+                title: k.title,
+                titleColor: k.done ? c.fgMuted : null,
+                sub: <String>[dayWords(k.start) ?? '', dayWords(k.end) ?? '', k.assignee ?? ''].where((s) => s.isNotEmpty).join(' → '),
+                trailing: const RowChevron(),
+                onTap: () => context.push('/task/${k.id}'),
+              ),
+            if (t.undated.isNotEmpty) ...<Widget>[
+              SectionHeading(tr('timeline.undated')),
+              for (final u in t.undated)
+                ListRow(
+                  key: Key('undated-${u['id']}'),
+                  leading: RowMark(icon: Icons.event_busy_rounded, color: c.fgMuted),
+                  title: '${u['title'] ?? ''}',
+                  trailing: const RowChevron(),
+                  onTap: () => context.push('/task/${u['id']}'),
+                ),
+            ],
+          ],
+        ),
       ];
-      return ListView(key: const Key('timeline-list'), physics: const AlwaysScrollableScrollPhysics(), children: rows);
     }
     if (_tab == 'milestones') {
       final ms = data.milestones;
-      return ListView(key: const Key('milestones-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-        if (ms == null) SizedBox(height: 240, child: const LoadingNote())
-        else if (ms.isEmpty) SizedBox(height: 200, child: CenterNote(tr('milestones.empty'))),
-        for (final m in ms ?? const <Milestone>[])
-          ListRow(
-            key: Key('milestone-${m.id}'),
-            leading: IconButton(key: Key('milestone-toggle-${m.id}'), tooltip: tr(m.done ? 'milestones.markOpen' : 'milestones.markDone'), onPressed: p.canEditMilestones ? () => _toggle(m) : null, icon: Icon(m.done ? Icons.check_circle : Icons.radio_button_unchecked, color: m.done ? c.ok : c.fgMuted)),
-            title: m.name,
-            sub: <String>[dayWords(m.targetDate) ?? tr('milestones.noDate'), if (m.openTasks > 0) tr('milestones.openTasks', <String, Object?>{'n': m.openTasks})].join(' · '),
-            trailing: m.overdue ? Text(tr('milestones.overdue'), style: TextStyle(fontSize: 12, color: c.danger)) : null,
-          ),
-        if (p.canEditMilestones) Padding(padding: const EdgeInsets.all(12), child: OutlinedButton.icon(key: const Key('milestone-new'), onPressed: _addMilestone, icon: const Icon(Icons.add), label: Text(tr('milestones.new')))),
-      ]);
+      return <Widget>[
+        if (ms == null) note(const LoadingNote(), height: 240) else if (ms.isEmpty) note(CenterNote(tr('milestones.empty'))),
+        SliverList.list(
+          key: const Key('milestones-list'),
+          children: <Widget>[
+            for (final m in ms ?? const <Milestone>[])
+              ListRow(
+                key: Key('milestone-${m.id}'),
+                leading: IconButton(
+                  key: Key('milestone-toggle-${m.id}'),
+                  tooltip: tr(m.done ? 'milestones.markOpen' : 'milestones.markDone'),
+                  onPressed: p.canEditMilestones ? () => _toggle(m) : null,
+                  icon: Icon(m.done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 26, color: m.done ? c.ok : c.fgMuted),
+                ),
+                title: m.name,
+                strong: true,
+                titleColor: m.done ? c.fgMuted : null,
+                sub: <String>[dayWords(m.targetDate) ?? tr('milestones.noDate'), if (m.openTasks > 0) tr('milestones.openTasks', <String, Object?>{'n': m.openTasks})].join(' · '),
+                trailing: m.overdue ? StateCapsule(key: Key('milestone-late-${m.id}'), text: tr('milestones.overdue'), color: c.danger) : null,
+              ),
+            if (p.canEditMilestones) AddRow(key: const Key('milestone-new'), label: tr('milestones.new'), onTap: _addMilestone),
+          ],
+        ),
+      ];
     }
-    return ListView(key: const Key('boards-list'), physics: const AlwaysScrollableScrollPhysics(), children: <Widget>[
-      if (p.boards.isEmpty) SizedBox(height: 200, child: CenterNote(tr('board.empty'))),
-      for (final b in p.boards) ListRow(key: Key('board-${b.id}'), leading: Icon(Icons.view_kanban_outlined, color: c.accent), title: b.name, sub: tr('work.inbox.line', <String, Object?>{'tasks': b.tasks}), onTap: () => context.push('/board/${b.id}')),
-      if (p.canEdit) Padding(padding: const EdgeInsets.all(12), child: OutlinedButton.icon(key: const Key('board-new'), onPressed: _addBoard, icon: const Icon(Icons.add), label: Text(tr('board.new')))),
-    ]);
+    return <Widget>[
+      if (p.boards.isEmpty) note(CenterNote(tr('board.empty'))),
+      SliverList.list(
+        key: const Key('boards-list'),
+        children: <Widget>[
+          for (final b in p.boards)
+            ListRow(
+              key: Key('board-${b.id}'),
+              leading: RowMark(icon: Icons.view_kanban_rounded, color: c.fgMuted),
+              title: b.name,
+              strong: true,
+              sub: tr('work.inbox.line', <String, Object?>{'tasks': b.tasks}),
+              trailing: const RowChevron(),
+              onTap: () => context.push('/board/${b.id}'),
+            ),
+          if (p.canEdit) AddRow(key: const Key('board-new'), label: tr('board.new'), onTap: _addBoard),
+        ],
+      ),
+    ];
   }
 }
