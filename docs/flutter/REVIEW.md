@@ -1010,6 +1010,13 @@ messenger taken before the picker opened (the policy of 7h), so it is still said
 nothing when the page is gone. `test/chat_attachments_test.dart` › «the person leaves the conversation while the picker is open…» fails before («the State no
 longer has a context») and asserts the word is said once. The independent review's should-fixes are answered.
 مش مفحوص على جوال حقيقي.
+## After — the forward sheet says «الحد الأقصى» inside itself (step 7l)
+
+The tenth place taken and an eleventh tried: the word was a toast of the page, which stands UNDER the forward sheet (it covers most of the screen), so nobody
+saw it (noticed in 7i). It is now the first line of the sheet's send bar, 14 semibold (a live region, so a screen reader says it as the toast used to be said),
+that goes the moment a pick is taken back or another is made.
+`test/chat_menus_test.dart` › «at most ten places…» now asserts the word is inside the sheet, no toast stands, and it goes when a pick is taken back (it fails
+on the toast). مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
 
@@ -1043,4 +1050,5 @@ longer has a context») and asserts the word is said once. The independent revie
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
    - 7k. ✅ The sheets' limits: 85% of the height on a phone, a 448 side panel from 768 wide, one door for all fifteen (the section above).
+   - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
    - 7m. ✅ The composer's toast after an `await` says nothing when the page is gone (the section above).
