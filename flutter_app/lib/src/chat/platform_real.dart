@@ -133,7 +133,7 @@ class SystemVoiceRecorder implements VoiceRecorder {
       if (path == null) return null;
       final file = File(path);
       if (!file.existsSync()) return null;
-      return Recorded(path: path, durationMs: DateTime.now().difference(started).inMilliseconds, peaks: toPeaks(_samples), size: file.lengthSync());
+      return Recorded(path: path, durationMs: DateTime.now().difference(started).inMilliseconds, peaks: takePeaks(_samples), size: file.lengthSync());
     } catch (_) {
       return null;
     }

@@ -85,4 +85,7 @@ ApiFailure failureOf(int status, String? rawBody) {
 /// A lost connection (not a refusal): the screens draw it calm, not as an error.
 ApiFailure offlineFailure(String key) => ApiFailure(tr(key), offline: true);
 
+/// The phone could not write the file it was given (its storage): no answer of the server is behind it.
+final ApiFailure diskFailure = ApiFailure(statusSentence(0), key: 'disk');
+
 bool isConnectionFailure(ApiFailure f) => f.offline;
