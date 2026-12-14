@@ -94,6 +94,16 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   `GlassHeadedPage` (one page from its loading note on, so nothing is ever drawn under the head); the tabs in a `GlassTabStrip`; «إضافة عمود» a
   round `GlassButton`. The board's lanes are solid `surface-2` and its cards solid `surface-1` with the theme's one soft shadow (`cardShadow`):
   never glass behind a card's words, a day or a count. A lane's count is the site's accent `CountBadge`, which keeps its own text on it.
+- The lists' head (`GlassListHead`, `theme/glass_head.dart`, step 7d): the way back in round glass when the list was opened from another
+  page, the title (with its space after a dot), and ONE `GlassPill` with the list's own buttons; while the list is searched
+  (`GlassListSearch`, `filters/glass_search.dart`) the `GlassSearchPill` takes the title's and the pill's place and the way back stays.
+  The library, the notifications, «مهامي» and «المشاريع» use it; «المزيد», a place of the bar, uses it with no way back and no pill, so
+  its title stands where the other places' titles stand. «رفع ملف» is a 56 accent `GlassButton` at the bottom end.
+- «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
+  are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid.
+- A warning and its fix (`WarnFixNote`, `work_widgets.dart`): ONE solid note, a tenth of the warning colour over `surface`, the warning in
+  `fg`, the fix in `fgMuted`, the warning's sign in `warn` (4.5:1 and 3:1 in all eight themes) — never glass.
+- «حسابي» (`account_screen.dart`): the task page's head over `GlassHeadedPage`; everything under it solid.
 - A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
   screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator
   (a menu, a dialog, a list that drops down) makes the bar step aside: neither drawn nor touchable (`PopupWatch`), its room kept.
