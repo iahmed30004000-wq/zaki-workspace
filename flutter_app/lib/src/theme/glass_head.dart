@@ -91,10 +91,39 @@ class GlassListHead extends ConsumerWidget {
   final Widget? search;
 
   /// The title is never cut: it takes up to [titleLines] lines on a narrow phone («مكتبة مساحة العمل» beside the way back and the pill of a phone
-  /// 320 wide), and grows with the phone's letters no further than [titleScale], the limit Material's bar put on its title — what these pages had
-  /// before the glass. Measured with the real fonts in `test/golden/head_fit_test.dart`.
+  /// 320 wide), breaking between its words, and grows with the phone's letters no further than [titleScale] (`GlassSpec.titleScale`). A word
+  /// wider than the line is never broken: the title is drawn a little smaller until it fits whole («الإشعارات» beside the way back and a pill
+  /// of three on a phone 320 wide, [wordsFit]). Measured with the real fonts in `test/golden/head_fit_test.dart`.
   static const int titleLines = 3;
-  static const double titleScale = 1.34;
+  static const double titleScale = GlassSpec.titleScale;
+
+  /// The largest letter scale, no larger than [titleScale], at which every word of [parts] fits [width] whole. Text grows with its size near
+  /// enough in proportion: the scale found is measured again and stepped down until the widest word fits.
+  static double wordsFit(BuildContext context, double width, List<(String, TextStyle)> parts) {
+    if (!width.isFinite || width <= 0) return titleScale;
+    final direction = Directionality.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    double widestAt(double scale) {
+      var widest = 0.0;
+      for (final (text, style) in parts) {
+        for (final word in text.split(RegExp(r'\s+'))) {
+          if (word.isEmpty) continue;
+          final painter = TextPainter(text: TextSpan(text: word, style: style), textDirection: direction, locale: locale, textScaler: TextScaler.linear(scale), maxLines: 1)..layout();
+          widest = math.max(widest, painter.width);
+          painter.dispose();
+        }
+      }
+      return widest;
+    }
+
+    final widest = widestAt(titleScale);
+    if (widest <= width) return titleScale;
+    var scale = titleScale * width / widest;
+    for (var step = 0; step < 8 && widestAt(scale) > width; step++) {
+      scale *= 0.97;
+    }
+    return scale;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -103,10 +132,7 @@ class GlassListHead extends ConsumerWidget {
     final under = sub;
     final field = search;
     final big = TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg);
-    // the title's first line stands on the line of the round buttons; a title of two or three lines goes down from there and the buttons do not
-    // move (the search, one line, opens without moving the way back)
-    final firstLine = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: titleScale).scale(big.fontSize!) * big.height!;
-    final drop = math.max(0.0, (GlassSpec.button - firstLine) / 2);
+    final small = TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted);
     // as tall as a round glass button with or without a pill: every place's title stands on the same line
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: GlassSpec.button),
@@ -123,26 +149,33 @@ class GlassListHead extends ConsumerWidget {
             Expanded(child: field)
           else
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(top: drop),
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: titleScale,
-                  // a plain text when nothing follows the title (what «مهامي»'s own test reads)
-                  child: under == null || under.isEmpty
-                      ? Text(title, key: titleKey, maxLines: titleLines, overflow: TextOverflow.ellipsis, style: big)
-                      : Text.rich(
-                          TextSpan(children: <InlineSpan>[
-                            TextSpan(text: title, style: big),
-                            TextSpan(text: ' · $under', style: TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted)),
-                          ]),
-                          key: titleKey,
-                          maxLines: titleLines,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                ),
+              child: LayoutBuilder(
+                builder: (context, room) {
+                  final base = DefaultTextStyle.of(context).style;
+                  final fit = wordsFit(context, room.maxWidth, <(String, TextStyle)>[(title, base.merge(big)), if (under != null && under.isNotEmpty) (' · $under', base.merge(small))]);
+                  // the title's first line stands on the line of the round buttons; a title of two or three lines goes down from there and the
+                  // buttons do not move (the search, one line, opens without moving the way back)
+                  final firstLine = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: fit).scale(big.fontSize!) * big.height!;
+                  return Padding(
+                    padding: EdgeInsets.only(top: math.max(0.0, (GlassSpec.button - firstLine) / 2)),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: fit,
+                      // a plain text when nothing follows the title (what «مهامي»'s own test reads)
+                      child: under == null || under.isEmpty
+                          ? Text(title, key: titleKey, maxLines: titleLines, overflow: TextOverflow.ellipsis, style: big)
+                          : Text.rich(
+                              TextSpan(children: <InlineSpan>[TextSpan(text: title, style: big), TextSpan(text: ' · $under', style: small)]),
+                              key: titleKey,
+                              maxLines: titleLines,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                    ),
+                  );
+                },
               ),
             ),
-          if (field == null && pill.isNotEmpty) GlassPill(content: GlassContent.icons, children: pill),
+          // a breath between a title that fills its room and the pill (the way back keeps its own)
+          if (field == null && pill.isNotEmpty) ...<Widget>[const SizedBox(width: 6), GlassPill(content: GlassContent.icons, children: pill)],
         ],
       ),
     );

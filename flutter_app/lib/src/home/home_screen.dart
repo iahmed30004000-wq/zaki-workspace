@@ -44,9 +44,10 @@ class HomeScreen extends ConsumerWidget {
                 titleKey: const Key('home-title'),
                 title: tr('nav.tab.more'),
                 // opened on top of the chat list by its «⋮», «المزيد» has the way back Material's bar drew there; from the bar at the bottom it is a
-                // place of its own and has none
+                // place of its own and has none. Decided as that bar decided it — a page under this one in its own navigator — which draws the page
+                // again when it changes; a dialog over it is no page under it (the last look at step 7d)
                 backKey: const Key('home-back'),
-                onBack: context.canPop() ? () => context.canPop() ? context.pop() : context.go('/') : null,
+                onBack: (ModalRoute.of(context)?.impliesAppBarDismissal ?? false) ? () => context.canPop() ? context.pop() : context.go('/') : null,
               ),
             ),
             Expanded(

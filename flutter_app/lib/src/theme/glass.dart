@@ -58,9 +58,17 @@ abstract final class GlassSpec {
   /// The round «new» button at the bottom end of a list, in the accent (the size of Material's floating button; «جديد», «مشروع جديد», «رفع ملف»).
   static const double fab = 56;
 
+  /// How far the title of a place of the bar or of a list grows with the phone's letters: the limit Material's bar put on its title, what these
+  /// pages had before the glass. One limit, so the four places keep one title, at one size on one line, whatever the letters.
+  static const double titleScale = 1.34;
+
   /// The chosen tab, folder or place (Kotlin's `PillTab` and `FloatingTabBar`, D1's one accent): the accent at this alpha under it.
   static const double selection = 0.15;
 }
+
+/// How a round button in a page's floating place comes in: Material's growing turn, or whole and at once when the phone asks for less motion
+/// (D1 §5). For `Scaffold.floatingActionButtonAnimator`.
+FloatingActionButtonAnimator? floatingMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? FloatingActionButtonAnimator.noAnimation : null;
 
 /// The colours of the glass of one theme. Pure: everything comes from the theme.
 @immutable

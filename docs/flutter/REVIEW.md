@@ -33,8 +33,8 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | صفحة المهمّة | شريط عادي فوق، والحالة والأولوية سطور بقائمة، وزر الإنجاز زر عادي، والتعليقات أسطر بلا صور، وخانة التعليق بآخر الصفحة، والتعليق القديم مكتوب عليه «متأخرة» | ✅ راس زجاجي ثابت فوق: رجوع، وحبّة فيها رقم المهمّة ولوحتها، و«ذكّرني». تحت العنوان «أنشأها فلان · والوقت» متل الموقع، والحالة والأولوية والموعد حبّات ملوّنة، و«إكمال» زر عريض بلون الثيم. الخانات قائمة بأيقوناتها وصور الناس، والخطوات إلها شريط تقدّم، والتعليقات فقاعات جنب صورة صاحبها مع يومها، وخانة التعليق زجاج تحت فوق لوحة المفاتيح، وبعد الإرسال الصفحة بتنزل لعند تعليقك |
 | المشاريع | شريط عادي فوق، وخانة البحث دايماً ظاهرة، والحالة كلمة باهتة بطرف السطر، وزر «مشروع جديد» مربّع | ✅ نفس راس المحادثات: العنوان مع اسم المساحة، وحبّة زجاج فيها الفلتر والبحث، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. صندوق المهام مثبّت فوق متل الموقع، وكل مشروع سطر فيه حالته حبّة ملوّنة، ووصفه، وعدد مهامه ولوحاته، ومين أنشأه وإيمتى، وبآخره «‹». و«مشروع جديد» دائرة بلون الثيم تحت |
 | المشروع واللوحة | شريط عادي فوق، والتبويبات أزرار بإطار، و«لوحة جديدة» زر لحاله، وأعمدة اللوحة صناديق بإطار والبطاقات سادة | ✅ راس زجاجي ثابت فوق متل صفحة المهمّة. بالمشروع: الحالة والموعد حبّات، وشريط التقدّم بلون الإنجاز، والتبويبات بشريط زجاجي واحد، واللوحات قائمة آخر سطر فيها «لوحة جديدة». باللوحة: «إضافة عمود» دائرة زجاج، والأعمدة مدوّرة واسمها مكتوب كامل وعددها بحبّة بلون الثيم، والبطاقات طالعة بظلّ خفيف وفيها اللي بالموقع: الرقم والأولوية ومين والموعد بلونه والتعليقات والخطوات ومين أنشأها، وزر «⋯» لنقل البطاقة بحجم الإصبع |
-| المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ نفس راس المحادثات: رجوع، والعنوان، وحبّة زجاج فيها الفلتر والبحث (وبالإشعارات «تحديد الكل كمقروء»)، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. العنوان الطويل بينزل لسطرين عالجوال الصغير بدل ما ينقطع. كل ملف علامته رمادية بدائرة، و«رفع ملف» دائرة بلون الثيم تحت، والرسالة اللي بتطلع تحت بترفعها فوقها. تنبيه التخزين وحلّه صاروا بملاحظة وحدة بإشارة مرسومة، والإشعار الجديد عريض مع نقطة بلون الثيم |
-| المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان عناوين الشاشات التانية، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
+| المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ نفس راس المحادثات: رجوع، والعنوان، وحبّة زجاج فيها الفلتر والبحث (وبالإشعارات «تحديد الكل كمقروء»)، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. العنوان الطويل بينزل لسطرين عالجوال الصغير بدل ما ينقطع، والكلمة الوحدة ما بتنقسم بنصها: بتصغر شوي لتطلع كاملة. كل ملف علامته رمادية بدائرة، و«رفع ملف» دائرة بلون الثيم تحت، والرسالة اللي بتطلع تحت بترفعها فوقها. تنبيه التخزين وحلّه صاروا بملاحظة وحدة بإشارة مرسومة، والإشعار الجديد عريض مع نقطة بلون الثيم |
+| المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان وحجم عناوين الشاشات التانية مهما كبّرت الخط، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 
 ## Per screen
@@ -467,6 +467,11 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
 ![«حسابي» at its themes, after: each theme a row with its colours and a mark on the current one, a warning with its fix in one note](review/after/account_themes.png)
 ![the library on a phone 320 wide, after the review: the title on two lines instead of «مكتبة مساحة…», the round buttons on its first line](review/after/library_narrow.png)
 
+The notifications on a phone 320 wide at twice the letters, with one unread (three buttons in the pill), before and after the last look:
+
+![the notifications at twice the letters on a phone 320 wide, before: «الإشعارا» on a line and «ت» alone under it](review/before/notifications_narrow.png)
+![the same, after: «الإشعارات» whole on one line, drawn a little smaller, 6 points from the pill](review/after/notifications_narrow.png)
+
 The site's pages on a phone (the menu of `src/components/shell/drawer.tsx`, the library, the notifications, the account) with the heads the
 earlier steps made. Every key, route and write is the one the pages had.
 
@@ -495,7 +500,9 @@ earlier steps made. Every key, route and write is the one the pages had.
 - The colours of the four pages keep their contrast in all eight themes: a test measures them (`test/more_contrast_test.dart`).
 - ⚠️ The site's menu shows the person's rank in the capsule; the phone's `/api/me` does not send the rank, so the job stands there.
   🔧 An optional field on `/api/me`: the owner's word, as every server change (`docs/STATE.md`, «بيستنى أحمد»).
-- The independent review found nothing high, one medium finding and seven low ones, each answered with a test that failed before its fix. The
+- The independent review found nothing high, one medium finding and seven low ones. Each finding in the code was answered with a test that
+  failed before its fix; the sign-out test's assertion was tightened (it passes before as after: the screen did not change, the test now
+  proves its name), and the claim about the boxes is a rewording. The
   medium one: the lists' title was cut on a narrow phone («مكتبة مساحة…» on a phone 320 wide at the usual letters, and from 1.3 on wider
   ones) where Material's bar had shown it whole. It now takes up to three lines with the round buttons on its first line (the search still
   opens without moving the way back), and grows with the letters only as far as Material's bar let its title (1.34) — measured with the
@@ -510,6 +517,19 @@ earlier steps made. Every key, route and write is the one the pages had.
   - The job got at most half the line beside the @name. The two now take what they need, and the job goes under the @name when both do not fit.
   - The sign-out test now proves its name: nothing comes after «تسجيل الخروج».
   - The claim that the phone's font draws the signs as boxes was the screenshots' alone; it is reworded.
+
+- The last look at those fixes found nothing high, one medium finding and four low ones, answered in a small pull request of their own after
+  the step was merged. Each one in the code has a test that failed before its fix:
+  - The medium one: a title of one word broke inside it — «الإشعارا» on a line and «ت» alone under it, beside the way back and a pill of three
+    on a phone 320 wide from 1.3 up (the pictures above). A word wider than its line now draws the title a little smaller until it fits whole,
+    and every word stands on one line (real fonts, phones 320, 360 and 392 wide, letters 1 to 2). A title that fills its room keeps 6 points
+    from the pill.
+  - The four places' titles stopped matching above 1.34: «مهامي» and «المزيد» stopped growing there, «الدردشة» and «اليوم» did not. All four
+    now stop at the same limit, at one size on one line (real fonts, letters 1, 1.6 and 2).
+  - «المزيد»'s way back was decided by the whole router: a dialog over the page and anything that drew the page again could leave a stray way
+    back. It is decided as Material's bar decided it — a page under it in its own navigator — which also draws the page again when that changes.
+  - The note above claimed that every finding had a test that failed before its fix; it is reworded.
+  - «رفع ملف» came in growing and turning even when the phone asks for less motion; then it now comes in whole and at once (D1 §5).
 
   ⚠️ Noticed there, not fixed in this step: the bar at the bottom spills 7 px at twice the letters (its places' column, `glass_tabs.dart`),
   the avatars' letter (`ZkAvatar`) grows with the letters past its circle, and the filter's «filter on» note still writes ⚠️ and 🔧 as
