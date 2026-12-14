@@ -395,7 +395,7 @@ void main() {
       expect(s.server.sendBodies.single['body'], 'شوفي');
     });
 
-    testWidgets('the person leaves the conversation while the picker is open: a refused file then says nothing and throws nothing (the toast asked a page that was gone)', (tester) async {
+    testWidgets('the person leaves the conversation while the picker is open: the refusal is still said, once, on the page he is on, and nothing throws (the toast asked a page that was gone)', (tester) async {
       final answer = Completer<List<LocalFile>>();
       final picker = _SlowPicker(answer.future);
       await openChat(tester, picker: picker);
@@ -409,6 +409,7 @@ void main() {
       answer.complete(<LocalFile>[photo('big.jpg', size: 16 * 1024 * 1024)]);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'it asked ScaffoldMessenger of a deactivated page');
+      expect(find.text(tr('chat.f.image_too_large')), findsOneWidget, reason: 'the refusal of a file he chose is said on the page he is on (the policy of step 7h)');
     });
 
     testWidgets('a file the site would refuse is named at once and never enters the tray', (tester) async {

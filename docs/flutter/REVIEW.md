@@ -985,8 +985,10 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
 ## After — the composer's toast after an `await` (step 7m)
 
 The picker (gallery, camera, video, files) and the microphone answer after the person may have left the conversation; a refused file then asked the toast of a
-page that was gone (`ScaffoldMessenger.of` on a deactivated page: an error, noticed in 7i). The composer's `_toast` now says nothing when the page is gone.
-`test/chat_attachments_test.dart` › «the person leaves the conversation while the picker is open…» fails before («the State no longer has a context»).
+page that was gone (`ScaffoldMessenger.of` on a deactivated page: an error, noticed in 7i). A refusal of a file the person just chose is now said through the
+messenger taken before the picker opened (the policy of 7h), so it is still said, once, on the page he is on; the composer's other words (the microphone's) say
+nothing when the page is gone. `test/chat_attachments_test.dart` › «the person leaves the conversation while the picker is open…» fails before («the State no
+longer has a context») and asserts the word is said once. The independent review's should-fixes are answered.
 مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
