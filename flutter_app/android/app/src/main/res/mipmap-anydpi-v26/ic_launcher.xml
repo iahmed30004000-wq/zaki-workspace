@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon on Android 8 and later (every phone this app installs on: minSdk 26). The layer is the approved logo set
+     smaller on its own field so that the whole dolphin stays inside the circle every launcher shows (scripts/make-icons.mjs). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

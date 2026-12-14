@@ -160,7 +160,7 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     expect(worst, "the largest jump across the old outline").toBeLessThan(14);
   });
 
-  it("the script writes the site's logo, the web icons, the favicon, the Apple icon, the five launcher icons of the Flutter app and the logo inside it", () => {
+  it("the script writes the site's logo, the web icons, the favicon, the Apple icon, the Flutter app's launcher icons (both kinds), its launch screen logo and the logo inside it", () => {
     expect(OUTPUTS.map((o) => `${o.file}:${o.size}:${o.kind}`).sort()).toEqual(
       [
         "public/brand/logo/zaki-team-512.webp:512:logo",
@@ -174,6 +174,16 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
         `${RES}/mipmap-xhdpi/ic_launcher.png:96:launcher`,
         `${RES}/mipmap-xxhdpi/ic_launcher.png:144:launcher`,
         `${RES}/mipmap-xxxhdpi/ic_launcher.png:192:launcher`,
+        `${RES}/mipmap-mdpi/ic_launcher_foreground.png:108:adaptive`,
+        `${RES}/mipmap-hdpi/ic_launcher_foreground.png:162:adaptive`,
+        `${RES}/mipmap-xhdpi/ic_launcher_foreground.png:216:adaptive`,
+        `${RES}/mipmap-xxhdpi/ic_launcher_foreground.png:324:adaptive`,
+        `${RES}/mipmap-xxxhdpi/ic_launcher_foreground.png:432:adaptive`,
+        `${RES}/drawable-mdpi/splash_logo.png:112:splash`,
+        `${RES}/drawable-hdpi/splash_logo.png:168:splash`,
+        `${RES}/drawable-xhdpi/splash_logo.png:224:splash`,
+        `${RES}/drawable-xxhdpi/splash_logo.png:336:splash`,
+        `${RES}/drawable-xxxhdpi/splash_logo.png:448:splash`,
         "flutter_app/assets/brand/logo-192.png:192:any",
       ].sort(),
     );
@@ -219,8 +229,66 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     await expectFitted(spec("apple-icon.png"), script!.SAFE_ZONE);
   });
 
-  it("the Flutter app wears the logo as its launcher icon, in every density the project has a folder for", () => {
-    for (const density of DENSITIES) expect(existsSync(path.join(ROOT, RES, `mipmap-${density}`, "ic_launcher.png")), density).toBe(true);
+  it.each(ofKind("adaptive"))("%s (the adaptive launcher icon's layer) keeps the whole dolphin inside the circle of 66dp every launcher shows", async (_name, o) => {
+    expect(script!.ADAPTIVE_SAFE_ZONE).toBeCloseTo(33 / 108, 10);
+    await expectFitted(o, script!.ADAPTIVE_SAFE_ZONE);
+  });
+
+  it.each(ofKind("splash"))("%s (the launch screen's logo) is the approved logo with the site's rounded corners on the default theme's colour", async (_name, o) => {
+    const img = await raster(file(o));
+    const background = rgb(script!.BACKGROUND);
+    const last = o.size - 1;
+    for (const [x, y] of [[0, 0], [last, 0], [0, last], [last, last]] as const) {
+      expect([0, 1, 2].map((c) => channel(img, x, y, c)), `corner ${x},${y}`).toEqual(background);
+    }
+    // inside the rounded corners it is the approved logo at that size
+    const r = Math.round(o.size * script!.SPLASH_CORNER);
+    const want = await approvedAt(o.size);
+    let total = 0;
+    let n = 0;
+    for (let y = r; y < o.size - r; y++) for (let x = r; x < o.size - r; x++) for (const c of [0, 1, 2]) {
+      total += Math.abs(channel(want, x, y, c) - channel(img, x, y, c));
+      n++;
+    }
+    expect(total / n).toBeLessThan(0.5);
+    expect(script!.SPLASH_CORNER).toBe(0.22);
+  });
+
+  it("the Flutter app wears it as its launcher icon on every Android it installs on: the adaptive icon (Android 8 and later) and the plain one, in every density", () => {
+    const adaptive = read(`${RES}/mipmap-anydpi-v26/ic_launcher.xml`);
+    expect(adaptive).toContain("<adaptive-icon");
+    expect(adaptive).toContain('<background android:drawable="@color/ic_launcher_background" />');
+    expect(adaptive).toContain('<foreground android:drawable="@mipmap/ic_launcher_foreground" />');
+    for (const density of DENSITIES) {
+      expect(existsSync(path.join(ROOT, RES, `mipmap-${density}`, "ic_launcher.png")), density).toBe(true);
+      expect(existsSync(path.join(ROOT, RES, `mipmap-${density}`, "ic_launcher_foreground.png")), density).toBe(true);
+      expect(existsSync(path.join(ROOT, RES, `drawable-${density}`, "splash_logo.png")), density).toBe(true);
+    }
+    const manifest = read("flutter_app/android/app/src/main/AndroidManifest.xml");
+    expect(manifest).toContain('android:icon="@mipmap/ic_launcher"');
+    expect(manifest).toContain('android:theme="@style/LaunchTheme"');
+  });
+
+  it("its launch screen is the logo on the default theme's colour: before Android 12 the picture, from Android 12 the launcher icon, in a light and a dark phone alike", async () => {
+    for (const folder of ["drawable", "drawable-v21"]) {
+      const layers = read(`${RES}/${folder}/launch_background.xml`);
+      expect(layers, folder).toContain('<item android:drawable="@color/splash_background" />');
+      expect(layers, folder).toContain('android:src="@drawable/splash_logo"');
+      expect(layers, folder).toContain('android:gravity="center"');
+    }
+    // values-night would win over values-v31 on a dark phone: both v31 folders say it
+    for (const folder of ["values-v31", "values-night-v31"]) {
+      const styles = read(`${RES}/${folder}/styles.xml`);
+      expect(styles, folder).toMatch(/<style name="LaunchTheme"[^>]*>[\s\S]*<item name="android:windowSplashScreenBackground">@color\/splash_background<\/item>[\s\S]*<\/style>/);
+      expect(styles, folder).toContain('<item name="android:windowBackground">@drawable/launch_background</item>');
+    }
+    expect(read(`${RES}/values-night-v31/styles.xml`)).toContain('parent="@android:style/Theme.Black.NoTitleBar"');
+    expect(read(`${RES}/values-v31/styles.xml`)).toContain('parent="@android:style/Theme.Light.NoTitleBar"');
+    // the colours are the script's: the launch screen's is the site's installed app's, the icon's is the logo's own blue
+    const colors = read(script!.COLORS_XML);
+    expect(colors).toBe(await script!.renderColors());
+    expect(colors).toContain(`<color name="splash_background">${script!.BACKGROUND}</color>`);
+    expect(colors).toContain(`<color name="ic_launcher_background">${await script!.fieldColour()}</color>`);
   });
 
   it("the Flutter app is named «Zaki Team» (the real build; the experimental one adds «تجريبي» after it)", () => {

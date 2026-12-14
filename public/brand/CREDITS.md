@@ -1,7 +1,7 @@
 # Brand and decoration assets — origin and licences
 
 Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed here (and the Apple icon and the favicon in
-`src/app/`, the owner's approved logo in `docs/brand/`, and the launcher icons of `flutter_app/`). A file that is not listed does not belong in the repository (the repository is public).
+`src/app/`, the owner's approved logo in `docs/brand/`, and the launcher icons and the launch screen logo of `flutter_app/`). A file that is not listed does not belong in the repository (the repository is public).
 
 | File | What it is | Origin / licence |
 |---|---|---|
@@ -17,7 +17,9 @@ Everything in `public/brand/`, `public/fonts/` and `public/icons/` is listed her
 | `icons/icon-192.png`, `icons/icon-512.png` (in `public/`) | The app icon for "any" use (the web app manifest): the logo at that size | Cut from `docs/brand/zaki-team-logo-1024.png` by `scripts/make-icons.mjs`, only resized. |
 | `icons/icon-maskable-512.png` (in `public/`) | The maskable app icon. The tip of the dolphin's tail reaches just past the 80% safe zone a round or squircle mask keeps, so here the logo is set a little smaller (95%), exactly in the middle, and its field is carried to the edges by repeating the logo's own edge pixels: nothing redrawn, no colour added | Same as above. |
 | `src/app/apple-icon.png`, `src/app/icon.png` (served by Next at `/apple-icon.png` and `/icon.png`, outside `public/`) | The iPhone home-screen icon (180x180, set smaller as the maskable one, since iOS rounds its corners) and the favicon of the tab (512x512, the whole logo), opaque | Same as above. |
-| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app, five densities: the whole logo | Same as above. |
+| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The launcher icon of the Flutter app before Android 8, five densities: the whole logo | Same as above. |
+| `flutter_app/android/app/src/main/res/mipmap-*/ic_launcher_foreground.png` (named by `mipmap-anydpi-v26/ic_launcher.xml`) | The layer of the adaptive launcher icon (Android 8 and later, so every phone the app installs on), five densities: 108dp, of which a launcher always shows the middle circle of 66dp, so the logo is set smaller in the same way as the maskable icon | Same as above. The colour under it (`values/colors.xml`, `ic_launcher_background`, the average of the logo's own edges) is written by the same script. |
+| `flutter_app/android/app/src/main/res/drawable-*/splash_logo.png` | The logo on the app's launch screen before Android 12 (`drawable/launch_background.xml`), five densities of 112dp: the whole logo with the site's rounded corners (22%) on the default theme's colour, `#050F1F` | Same as above: only resized; the corners are the launch screen's colour. From Android 12 the system shows the launcher icon on that colour instead (`values-v31`, `values-night-v31`). |
 | `flutter_app/assets/brand/logo-192.png` | The logo inside the Flutter app: its sign-in door draws it at 56 (192x192, sharp up to a density of 3.4) | Same as above. |
 | `flutter_app/assets/brand/dusk.png` | The dusk scene behind «المهمّة الجاية» on «اليوم» inside the Flutter app («ليل» and «نهار», as on the site): `brand/hero/workspace-dusk.svg` rasterised at 1600x800 by `scripts/make-flutter-art.mjs` (the app cannot draw an SVG), about 24 KB | The project's own original drawing (the row of `brand/hero/workspace-dusk.svg`), not redrawn or recoloured. |
 

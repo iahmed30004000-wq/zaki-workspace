@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make-icons.mjs: run it again rather than editing this file. -->
+<resources>
+    <!-- the launch screen behind the logo: the default theme's surface («ليل»), as the site's installed app opens -->
+    <color name="splash_background">#050F1F</color>
+    <!-- the logo's own blue, under the adaptive icon's layer (which covers it everywhere) -->
+    <color name="ic_launcher_background">#148EEE</color>
+</resources>
