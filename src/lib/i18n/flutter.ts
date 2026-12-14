@@ -1135,6 +1135,9 @@ export const FLUTTER_KEYS: readonly string[] = [
   // F6i: the guide (the site's own words in ar.guide)
   "guide.article.next",
   "guide.article.prev",
+  // the spoken names of the drawn ⚠️ and 🔧 of a warning and its fix (WarnFixNote)
+  "guide.article.warn",
+  "guide.article.fix",
   "guide.not_found",
   "guide.search.empty",
   "guide.subtitle",

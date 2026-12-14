@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/chat/local_file.dart';
 import 'package:zaki_workspace/src/chat/media_cache.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
+import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show withoutSign;
 import 'package:zaki_workspace/src/work/work_text.dart';
 
 import 'support/chat_fixtures.dart';
@@ -81,6 +82,8 @@ void main() {
       expect(find.byKey(const Key('file-f1')), findsOneWidget);
       expect(find.byKey(const Key('file-f2')), findsOneWidget);
       expect(find.byKey(const Key('storage-warning')), findsNothing);
+      // step 7d: the search is behind its button in the head's glass pill, as on the chat list
+      await tapKey(tester, 'files-search-toggle');
       await tester.enterText(find.byKey(const Key('filter-search-files')), 'صورة');
       await tester.pump();
       expect(find.byKey(const Key('file-f1')), findsNothing);
@@ -103,8 +106,9 @@ void main() {
       });
       await openLibrary(tester);
       expect(find.byKey(const Key('storage-warning')), findsOneWidget);
-      expect(find.text(tr('spacelib.warn.not_connected')), findsOneWidget);
-      expect(find.text(tr('spacelib.fix.not_connected')), findsOneWidget);
+      // step 7d: the note draws the ⚠️ and 🔧 signs itself, beside the site's words
+      expect(find.text(withoutSign(tr('spacelib.warn.not_connected'))), findsOneWidget);
+      expect(find.text(withoutSign(tr('spacelib.fix.not_connected'))), findsOneWidget);
     });
 
     testWidgets('a tap downloads a file once and hands it to the phone\'s own app; the same file is not downloaded twice', (tester) async {
@@ -150,6 +154,7 @@ void main() {
       await tapKey(tester, 'file-upload');
       expect(find.byKey(const Key('upload-big.pdf')), findsOneWidget);
       expect(find.text(tr('files.too_large')), findsOneWidget);
+      expect(tester.widget<IconButton>(find.byKey(const Key('upload-dismiss-big.pdf'))).tooltip, tr('chat.f.remove', <String, Object?>{'name': 'big.pdf'}), reason: 'says what it removes (the review of step 7d)');
       await tapKey(tester, 'upload-dismiss-big.pdf');
       expect(find.byKey(const Key('upload-big.pdf')), findsNothing);
     });

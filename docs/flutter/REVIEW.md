@@ -33,7 +33,9 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | صفحة المهمّة | شريط عادي فوق، والحالة والأولوية سطور بقائمة، وزر الإنجاز زر عادي، والتعليقات أسطر بلا صور، وخانة التعليق بآخر الصفحة، والتعليق القديم مكتوب عليه «متأخرة» | ✅ راس زجاجي ثابت فوق: رجوع، وحبّة فيها رقم المهمّة ولوحتها، و«ذكّرني». تحت العنوان «أنشأها فلان · والوقت» متل الموقع، والحالة والأولوية والموعد حبّات ملوّنة، و«إكمال» زر عريض بلون الثيم. الخانات قائمة بأيقوناتها وصور الناس، والخطوات إلها شريط تقدّم، والتعليقات فقاعات جنب صورة صاحبها مع يومها، وخانة التعليق زجاج تحت فوق لوحة المفاتيح، وبعد الإرسال الصفحة بتنزل لعند تعليقك |
 | المشاريع | شريط عادي فوق، وخانة البحث دايماً ظاهرة، والحالة كلمة باهتة بطرف السطر، وزر «مشروع جديد» مربّع | ✅ نفس راس المحادثات: العنوان مع اسم المساحة، وحبّة زجاج فيها الفلتر والبحث، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. صندوق المهام مثبّت فوق متل الموقع، وكل مشروع سطر فيه حالته حبّة ملوّنة، ووصفه، وعدد مهامه ولوحاته، ومين أنشأه وإيمتى، وبآخره «‹». و«مشروع جديد» دائرة بلون الثيم تحت |
 | المشروع واللوحة | شريط عادي فوق، والتبويبات أزرار بإطار، و«لوحة جديدة» زر لحاله، وأعمدة اللوحة صناديق بإطار والبطاقات سادة | ✅ راس زجاجي ثابت فوق متل صفحة المهمّة. بالمشروع: الحالة والموعد حبّات، وشريط التقدّم بلون الإنجاز، والتبويبات بشريط زجاجي واحد، واللوحات قائمة آخر سطر فيها «لوحة جديدة». باللوحة: «إضافة عمود» دائرة زجاج، والأعمدة مدوّرة واسمها مكتوب كامل وعددها بحبّة بلون الثيم، والبطاقات طالعة بظلّ خفيف وفيها اللي بالموقع: الرقم والأولوية ومين والموعد بلونه والتعليقات والخطوات ومين أنشأها، وزر «⋯» لنقل البطاقة بحجم الإصبع |
-| المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
+| المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ نفس راس المحادثات: رجوع، والعنوان، وحبّة زجاج فيها الفلتر والبحث (وبالإشعارات «تحديد الكل كمقروء»)، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. العنوان الطويل بينزل لسطرين عالجوال الصغير بدل ما ينقطع. كل ملف علامته رمادية بدائرة، و«رفع ملف» دائرة بلون الثيم تحت، والرسالة اللي بتطلع تحت بترفعها فوقها. تنبيه التخزين وحلّه صاروا بملاحظة وحدة بإشارة مرسومة، والإشعار الجديد عريض مع نقطة بلون الثيم |
+| المزيد | العنوان «الرئيسية» بشريط عادي، واسمك سطرين عاديين، وعدد الإشعارات نقطة حمرا عالجرس، والأسهم بالمقلوب «›» | ✅ العنوان «المزيد» بنفس مكان عناوين الشاشات التانية، ولما تفتحه من «⋮» بالمحادثات إله زر رجوع. فوق بطاقة بلون الثيم متل قائمة الموقع عالجوال: أول حرف من اسمك واسمك و@اسمك ووظيفتك، وبتفتح «حسابي». كل مكان سطر هادي: أيقونة رمادية واسمه و«‹»، وعدد الإشعارات الجديدة بحبّة بلون الثيم، و«تسجيل الخروج» آخر إشي بالأحمر. ⚠️ الموقع بيكتب رتبتك بالبطاقة والجوال ما بيعرفها. 🔧 حقل صغير بالخادم بإذنك |
+| حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 
 ## Per screen
 
@@ -122,7 +124,8 @@ asks («buttons where the Kotlin app has them»); the glass pieces are direction
 ![themes](review/before/account_themes.png)
 ![notifications](review/before/notifications.png)
 
-- Plain Material lists; nothing floating, so nothing glass; the gold bar. The rows' chevrons point the right way («‹»).
+- Plain Material lists; nothing floating, so nothing glass; the gold bar. The rows' chevrons point backwards, «›» (Material's `chevron_left`,
+  turned by the right-to-left page); this line said «‹» until step 7d enlarged the picture.
 
 ## The glass, before it is applied — mock screens
 
@@ -452,6 +455,66 @@ dated says so and still lists the tasks without a day.
 - ⚠️ The phone's project door does not say when a project was made, so one project's page has no «أنشأها» line (the list has it). 🔧 An
   optional field on that door: the owner's word, as every server change.
 
+## After — «المزيد», the library, the notifications and my account (step 7d)
+
+Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/screens_test.dart`): «المزيد», the library, the notifications,
+«حسابي» at its top and at its themes.
+
+![«المزيد», after: the title on the line of the other places' titles, the person on the accent, every place a quiet row with «‹»](review/after/more_new.png)
+![the library, after: the chat list's head with one glass pill, each file's quiet mark, the round «رفع ملف»](review/after/library.png)
+![the notifications, after: the same head with «تحديد الكل كمقروء» in its pill, what is unread bold with the accent dot](review/after/notifications.png)
+![«حسابي», after: the task page's floating head, the person at the top, «تغيير كلمة المرور»](review/after/account.png)
+![«حسابي» at its themes, after: each theme a row with its colours and a mark on the current one, a warning with its fix in one note](review/after/account_themes.png)
+![the library on a phone 320 wide, after the review: the title on two lines instead of «مكتبة مساحة…», the round buttons on its first line](review/after/library_narrow.png)
+
+The site's pages on a phone (the menu of `src/components/shell/drawer.tsx`, the library, the notifications, the account) with the heads the
+earlier steps made. Every key, route and write is the one the pages had.
+
+- **«المزيد»** is a place of the bar, so it has no way back: its title stands on the line of the other places' titles («مهامي», «اليوم»)
+  — the chat list's head with no pill (`GlassListHead`, `lib/src/theme/glass_head.dart`). On top, the person on the accent, as the site's
+  phone menu: the initial on a faint disc of the accent's own text colour, the name, the @name left to right, the job in a capsule; a tap
+  opens «حسابي». The disc and the capsule are fainter than the site's (`/20`, `/15`): at the site's, the words on them read 3.9:1 and
+  4.4:1 in «سماء»; at a tenth they keep 4.5:1 in all eight themes. Every place is a quiet row: a grey icon, its name and «‹» (`RowChevron`);
+  what is new in the bell is the accent count on its row (`CountBadge`); the lock; «تسجيل الخروج» last, in the danger colour, as the site's.
+- **The library** has the chat list's head: the way back, the title, and ONE glass pill with the filter and the search. The search opens
+  as a glass field in the title's place with the way back kept before it, and its way out clears the words — one piece now for «مهامي»,
+  «المشاريع», the library and the notifications (`GlassListSearch`, `lib/src/filters/glass_search.dart`; «مهامي» and «المشاريع» moved onto
+  it and onto `GlassListHead` with the same pixels, their goldens unchanged). Each file is a row with its kind's quiet mark (grey on a round
+  `surface-2`); «رفع ملف» is the 56 accent glass button at the bottom end, and the last file ends above it.
+- A warning and its fix are ONE note (`WarnFixNote`, `lib/src/work/ui/work_widgets.dart`): the warning colour's sign drawn beside the
+  warning, a wrench beside the fix, on a faint tint of the warning colour — the library's Drive warning, «إخفاء آخر ظهوري» and
+  «اطلع من كل الأجهزة». The site's words start with ⚠️ and 🔧; here the signs are drawn in the note's colours instead, so they follow the
+  theme (`withoutSign` takes the written ones away; the words are the site's), and a screen reader says «تنبيه» and «الحل». The screenshots
+  draw a written emoji as an empty box only because the tests have no emoji font; a phone falls back to its own (not checked on a real one).
+- **The notifications** have the same head; the pill carries «تحديد الكل كمقروء» while something is unread, the filter and the search.
+  What is unread is bold with the accent dot; what is read is quiet.
+- **«حسابي»** has the task page's head floating over the page (`GlassPageHead` over `GlassHeadedPage`): the way back and ONE pill with
+  «حسابي». Under it the person (the picture, or the initial on a disc of the accent's faint fill), the name, the @name left to right, the
+  job and the e-mail; «تغيير كلمة المرور»; the themes as rows, each with a swatch of its colours and a mark on the current one; the sessions
+  with their device's mark (the current one in the accent); «اطلع من كل الأجهزة» in the danger colour.
+- The colours of the four pages keep their contrast in all eight themes: a test measures them (`test/more_contrast_test.dart`).
+- ⚠️ The site's menu shows the person's rank in the capsule; the phone's `/api/me` does not send the rank, so the job stands there.
+  🔧 An optional field on `/api/me`: the owner's word, as every server change (`docs/STATE.md`, «بيستنى أحمد»).
+- The independent review found nothing high, one medium finding and seven low ones, each answered with a test that failed before its fix. The
+  medium one: the lists' title was cut on a narrow phone («مكتبة مساحة…» on a phone 320 wide at the usual letters, and from 1.3 on wider
+  ones) where Material's bar had shown it whole. It now takes up to three lines with the round buttons on its first line (the search still
+  opens without moving the way back), and grows with the letters only as far as Material's bar let its title (1.34) — measured with the
+  real fonts on phones 320, 360 and 392 wide at 1 to 2 (`test/golden/head_fit_test.dart`; the narrow picture above). The low ones:
+  - «المزيد», opened by the chat list's «⋮», had lost the way back Material's bar drew there; it has it again, and «⋮» now says «المزيد», not
+    «الرئيسية».
+  - «رفع ملف» stood in the page, and a toast covered it. It is in the page's floating place again, and the toast lifts it.
+  - The button that dismisses a failed upload said «امسح البحث»; it now says «إزالة …».
+  - The drawn ⚠️ and 🔧 said nothing to a screen reader; they say «تنبيه» and «الحل», and each line is read as one.
+  - At twice the letters, the person's initial was cut by its disc, and a screen reader read it before the name. It now keeps its size, as a
+    picture does, and is silent.
+  - The job got at most half the line beside the @name. The two now take what they need, and the job goes under the @name when both do not fit.
+  - The sign-out test now proves its name: nothing comes after «تسجيل الخروج».
+  - The claim that the phone's font draws the signs as boxes was the screenshots' alone; it is reworded.
+
+  ⚠️ Noticed there, not fixed in this step: the bar at the bottom spills 7 px at twice the letters (its places' column, `glass_tabs.dart`),
+  the avatars' letter (`ZkAvatar`) grows with the letters past its circle, and the filter's «filter on» note still writes ⚠️ and 🔧 as
+  text. 🔧 Their own step.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -469,4 +532,6 @@ dated says so and still lists the tasks without a day.
    - 7b. ✅ One task: the glass head pinned at the top, the capsules, «إكمال», the comments as bubbles, the glass comment box (the section above).
    - 7c. ✅ The projects, a project and its board: the chat list's head, the floating head of the task page, rows not cards, the raised
      cards of the board (the section above).
-   - 7d. The library, «المزيد», the account and the notifications.
+   - 7d. ✅ «المزيد», the library, the notifications and the account: the chat list's head on the lists, the person on the accent, the
+     task page's head on the account, a warning and its fix in one note (the section above).
+   - 7e. The pages opened from «المزيد» that still have Material's bar (about twenty-five): the same two heads, one pull request.

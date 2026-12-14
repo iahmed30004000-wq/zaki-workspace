@@ -189,6 +189,50 @@ class FailedNote extends ConsumerWidget {
   }
 }
 
+/// The words of a warning or of its fix without the sign the site writes at their start («⚠️ …», «🔧 …»): on the phone the sign is drawn, in the
+/// note's colours, and a screen reader says it («تنبيه», «الحل») — [WarnFixNote].
+String withoutSign(String text) => text.replaceFirst(RegExp('^\\s*(?:\u26A0|\u{1F527})\uFE0F?\\s*', unicode: true), '');
+
+/// ⚠️ A risk and 🔧 its fix, together, in a quiet note (AGENTS.md: the warning and its fix are visible together): the warning in the text colour beside
+/// the warning's sign, the fix in the quiet colour beside the fix's, on the warning's colour faint over the page — both lines keep 4.5:1 on it in
+/// every theme (measured in `more_contrast_test.dart`). The library's Drive warning, «آخر ظهور», «اطلع من كل الأجهزة». The site's words carry the
+/// sign in their text; here it is drawn, once ([withoutSign]).
+class WarnFixNote extends ConsumerWidget {
+  const WarnFixNote({super.key, required this.warning, required this.fix, this.warningKey, this.fixKey, this.margin = const EdgeInsets.fromLTRB(12, 0, 12, 6)});
+  final String warning;
+  final String fix;
+  final Key? warningKey;
+  final Key? fixKey;
+  final EdgeInsetsGeometry margin;
+
+  /// The note's fill: the warning's colour, faint, over the page.
+  static Color fill(ZkColors c) => Color.alphaBlend(c.warn.withValues(alpha: 0.1), c.surface);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    // the drawn sign is spoken («تنبيه», «الحل»: what the site's ⚠️ and 🔧 were read as), and each line is read as one
+    Widget line(IconData icon, Color mark, String sign, String text, Color ink, Key? key, {FontWeight? weight}) => MergeSemantics(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 16, color: mark, semanticLabel: sign)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, key: key, style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: weight, color: ink))),
+          ]),
+        );
+    return Container(
+      width: double.infinity,
+      margin: margin,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(color: fill(c), borderRadius: BorderRadius.circular(14), border: Border.all(color: c.warn.withValues(alpha: 0.4))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        line(Icons.warning_amber_rounded, c.warn, tr('guide.article.warn'), withoutSign(warning), c.fg, warningKey, weight: FontWeight.w600),
+        const SizedBox(height: 4),
+        line(Icons.build_rounded, c.fgMuted, tr('guide.article.fix'), withoutSign(fix), c.fgMuted, fixKey),
+      ]),
+    );
+  }
+}
+
 /// A quiet bar on top of a list while the network is down (what is on screen is the phone's last copy).
 class QuietBar extends ConsumerWidget {
   const QuietBar(this.text, {super.key});

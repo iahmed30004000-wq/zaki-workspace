@@ -200,7 +200,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         GlassPill(content: GlassContent.icons, children: <Widget>[
           if (canFilter) FilterPillButton<ChatRow>(spec: chatsSpec, items: items),
           PillIcon(key: const Key('chat-search-toggle'), icon: Icons.search_rounded, label: tr('chatui.search.placeholder'), onPressed: () => setState(() => _searching = true)),
-          PillIcon(key: const Key('open-me'), icon: Icons.more_vert_rounded, label: tr('appshell.home_title'), onPressed: () => context.push('/me')),
+          PillIcon(key: const Key('open-me'), icon: Icons.more_vert_rounded, label: tr('nav.tab.more'), onPressed: () => context.push('/me')),
         ]),
       ]);
 
