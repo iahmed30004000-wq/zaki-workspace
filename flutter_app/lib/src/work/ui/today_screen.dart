@@ -217,7 +217,11 @@ class _Head extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: TodayLook.titleRow),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text(greeting, key: const Key('today-greeting'), style: TextStyle(fontSize: TodayLook.title, height: 1.2, fontWeight: FontWeight.w700, color: c.fg)),
+            // the title of every place of the bar grows with the phone's letters as far as the others do (`GlassSpec.titleScale`)
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: GlassSpec.titleScale,
+              child: Text(greeting, key: const Key('today-greeting'), style: TextStyle(fontSize: TodayLook.title, height: 1.2, fontWeight: FontWeight.w700, color: c.fg)),
+            ),
           ),
         ),
         if (line.isNotEmpty) Text(line, key: const Key('today-date'), style: TextStyle(fontSize: 14, height: 1.5, color: c.fgMuted)),

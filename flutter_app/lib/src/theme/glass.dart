@@ -55,6 +55,10 @@ abstract final class GlassSpec {
   /// The round buttons of the bars (the site's and the Kotlin app's 44).
   static const double button = 44;
 
+  /// How far the title of a place of the bar or of a list grows with the phone's letters: the limit Material's bar put on its title, what these
+  /// pages had before the glass. One limit, so the four places keep one title, at one size on one line, whatever the letters.
+  static const double titleScale = 1.34;
+
   /// The chosen tab, folder or place (Kotlin's `PillTab` and `FloatingTabBar`, D1's one accent): the accent at this alpha under it.
   static const double selection = 0.15;
 }
