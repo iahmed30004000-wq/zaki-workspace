@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
@@ -112,6 +114,8 @@ Map<String, dynamic> sheetJson(
   bool steps = true,
   String? description = 'وصف قصير',
   List<String> assignees = const <String>['u1'],
+  String? createdAt,
+  String board = 'اللوحة',
 }) =>
     <String, dynamic>{
       'task': <String, dynamic>{
@@ -125,7 +129,7 @@ Map<String, dynamic> sheetJson(
         'workspaceId': 's1',
         'projectId': 'p1',
         'boardId': 'b1',
-        'boardName': 'اللوحة',
+        'boardName': board,
         'columnId': 'c1',
         'status': 'قيد التنفيذ',
         'columnDone': done,
@@ -133,6 +137,7 @@ Map<String, dynamic> sheetJson(
         'completedAt': done ? '2026-12-11T10:00:00.000Z' : null,
         'creatorId': 'u2',
         'creatorName': 'سارة',
+        'createdAt': ?createdAt,
         'visibility': 'SPACE',
         'assigneeId': assignees.isEmpty ? null : assignees.first,
         'assigneeName': null,
@@ -189,6 +194,12 @@ class FakeWorkServer {
   /// Refusals by `METHOD path`, answered once and kept until a test clears them.
   final Map<String, ApiFailure> refuse = <String, ApiFailure>{};
 
+  /// A slow network: while set, every write waits for it before the site answers (the page shows that a write is on its way).
+  Completer<void>? hold;
+
+  /// A slow first read: while set, a task's sheet waits for it before the site answers (the page shows its loading note meanwhile).
+  Completer<void>? holdSheet;
+
   /// A person of a higher rank: giving them the task answers with a request instead of an assignment.
   final Set<String> higher = <String>{'u9'};
 
@@ -203,6 +214,8 @@ class FakeWorkServer {
     if (!path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders')) return null;
     if (method != 'GET') {
       writes.add((method: method, path: path, body: body));
+      final slow = hold;
+      if (slow != null) await slow.future;
       final refusal = refuse['$method $path'];
       if (refusal != null) return Err<Map<String, dynamic>>(refusal);
     }
@@ -227,6 +240,8 @@ class FakeWorkServer {
     if (p.length < 4 || p[2] != 'tasks') return null;
     final id = p[3];
     if (method == 'GET' && p.length == 5 && p[4] == 'sheet') {
+      final slow = holdSheet;
+      if (slow != null) await slow.future;
       return sheets[id] == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"task.not_found"}')) : Ok(sheets[id]!);
     }
     if (sheets[id] == null && !(p.length == 5 && p[4] == 'complete')) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"task.not_found"}'));
@@ -258,7 +273,8 @@ class FakeWorkServer {
         steps.add(<String, dynamic>{'id': 'st${steps.length + 1}', 'title': b['title'], 'done': false});
         return const Ok(<String, dynamic>{'step': <String, dynamic>{}});
       case 'POST comments':
-        (_task(id)['comments'] as List).add(<String, dynamic>{'id': 'cm${(_task(id)['comments'] as List).length + 1}', 'author': 'أحمد', 'authorId': 'u1', 'body': b['body'], 'createdAt': '2026-12-12T09:00:00.000Z'});
+        // the newest first, as the site's sheet orders them (src/server/services/task-sheet.ts: comments by createdAt desc)
+        (_task(id)['comments'] as List).insert(0, <String, dynamic>{'id': 'cm${(_task(id)['comments'] as List).length + 1}', 'author': 'أحمد', 'authorId': 'u1', 'body': b['body'], 'createdAt': '2026-12-12T09:00:00.000Z'});
         return const Ok(<String, dynamic>{'comment': <String, dynamic>{}});
       case 'POST request/accept':
       case 'POST request/return':

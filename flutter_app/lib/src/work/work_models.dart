@@ -293,6 +293,9 @@ class TaskSheet {
   bool get done => strOf(task, 'completedAt') != null || boolOf(task, 'columnDone');
   String? get dueDate => strOf(task, 'dueDate');
   String get creatorName => strOr(task, 'creatorName');
+
+  /// When the task was made (an instant): the line under the title says it, as the site's page does.
+  String? get createdAt => strOf(task, 'createdAt');
   List<String> get assigneeIds => listOfStrings(task, 'assigneeIds');
   bool get private => strOr(task, 'visibility', 'SPACE') != 'SPACE';
   List<SheetComment> get comments => listOfMaps(task, 'comments').map(SheetComment.new).toList(growable: false);

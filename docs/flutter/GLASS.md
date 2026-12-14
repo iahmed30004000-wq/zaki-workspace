@@ -81,6 +81,11 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   «مهمة جديدة» is a 56 accent `GlassButton` at the bottom end, as the chat list's «جديد».
 - «مهامي» (`my_work_screen.dart`): the chat list's head — the title, ONE `GlassPill` with the filter and the search, the search as a glass
   field, the six tabs in a `GlassTabStrip` floating over the rows; its notes are solid `surface-2`.
+- One task (`task_screen.dart`): the conversation's head — the way back, ONE glass pill with the key and the board, «ذكّرني» — floating over
+  the page (`GlassHeadedPage`, `theme/glass_page.dart`: the head outside the list, so the stretch past the end never moves it, and a PINNED empty
+  room of its height inside it, so what the page brings into sight stops below the head); the comment box is the conversation's composer (a glass pill and the
+  round accent send button) riding on the keyboard. Everything coloured on the page is solid: the status, the priority and the day on
+  `surface-2` capsules (5:1 or more), «إكمال» the accent with its own text, the comments `bubble-in` bubbles.
 - A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
   screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator
   (a menu, a dialog, a list that drops down) makes the bar step aside: neither drawn nor touchable (`PopupWatch`), its room kept.

@@ -15,6 +15,15 @@ String fmtShort(DateTime t, {DateTime? now}) {
   return local.year == (now ?? DateTime.now()).year ? base : '$base ${local.year}';
 }
 
+/// «25 تشرين الثاني 14:30»: when something was made, as the site's `fmtStamp` (src/lib/work/stamp.ts) says it — the year only when it is not this one —
+/// on this phone's clock. Empty for nothing or an unreadable time. Pure.
+String fmtStamp(String? iso, {DateTime? now}) {
+  final t = iso == null ? null : DateTime.tryParse(iso);
+  if (t == null) return '';
+  final local = t.toLocal();
+  return '${fmtShort(local, now: now)} ${_two(local.hour)}:${_two(local.minute)}';
+}
+
 /// «الخميس 22 تشرين الأول» for the heading of a day in a conversation.
 String fmtDayHeading(DateTime t, {DateTime? now}) {
   final local = t.toLocal();

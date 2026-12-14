@@ -140,7 +140,23 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
     workRow('w3', 'اتصل بشركة الشحن', due: at(0, 17, 0), priority: 'HIGH'),
     workRow('w4', 'حدّث جدول المخزون', due: at(0, 18, 0), names: <String>['أحمد', 'ليلى']),
   ]);
-  work.sheets['w2'] = sheetJson('w2', title: 'جهّز عرض الأسعار للزبون', due: at(0, 15, 0), description: 'العرض للزبون الجديد مع الخصم المتفق عليه.');
+  // made and talked about on fixed days of THIS year: «15 كانون الثاني 09:30» reads the same whatever day the pictures are taken
+  final year = DateTime.now().year;
+  String on(int day, int hour, int minute) => DateTime(year, 1, day, hour, minute).toUtc().toIso8601String();
+  work.sheets['w2'] = sheetJson(
+    'w2',
+    title: 'جهّز عرض الأسعار للزبون',
+    due: at(0, 15, 0),
+    priority: 'HIGH',
+    assignees: <String>['u1', 'u3'],
+    board: 'المبيعات',
+    createdAt: on(15, 9, 30),
+    description: 'العرض للزبون الجديد مع الخصم المتفق عليه.',
+    comments: <Map<String, dynamic>>[
+      <String, dynamic>{'id': 'k2', 'author': 'أحمد', 'authorId': 'u1', 'body': 'تمام، بخلّص المسودة اليوم وببعتلك ياها.', 'createdAt': on(16, 8, 40)},
+      <String, dynamic>{'id': 'k1', 'author': 'سارة', 'authorId': 'u2', 'body': 'لا تنسى الخصم اللي اتفقنا عليه مع الزبون.', 'createdAt': on(15, 10, 5)},
+    ],
+  );
 
   // the projects and files stand-ins answer EVERY path they get: each gets only its own (the router below)
   api.server = null;
