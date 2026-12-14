@@ -59,6 +59,10 @@ void main() {
         expect(shape.borderRadius, const BorderRadius.vertical(top: Radius.circular(16)), reason: '${t.key}: rounded-t-2xl');
         expect(shape.side.color, c.muted, reason: '${t.key}: ring-muted');
         expect(b.dragHandleColor, c.muted, reason: t.key);
+        expect(b.clipBehavior, Clip.antiAlias, reason: '${t.key}: the content follows the rounded top');
+        expect(b.elevation, 6, reason: t.key);
+        expect(b.modalElevation, 6, reason: t.key);
+        expect(b.shadowColor, c.scrim, reason: '${t.key}: D1\'s one soft shadow');
         expect(b.showDragHandle, isNull, reason: '${t.key}: each sheet still says it');
       }
     });
@@ -203,6 +207,12 @@ void main() {
         final rect = tester.getRect(find.byWidget(card));
         expect(rect.left, 0, reason: 'the whole width');
         expect(rect.bottom, moreOrLessEquals(850, epsilon: 0.5), reason: 'pinned to the bottom');
+        expect(card.clipBehavior, Clip.antiAlias);
+        expect(card.elevation, 6);
+        expect(card.shadowColor, t.colors.scrim);
+        // the grip as drawn: the muted ink, not Material's own (the theme's colour reaching the handle)
+        final grip = tester.widgetList<Container>(find.descendant(of: find.byType(BottomSheet), matching: find.byType(Container))).map((e) => e.decoration).whereType<BoxDecoration>().where((d) => d.color == t.colors.muted);
+        expect(grip, isNotEmpty, reason: 'the drag handle is drawn in the muted ink');
       });
 
       testWidgets('[$theme] on a wide screen a dialog stops at the site\'s 448, in the middle', (tester) async {

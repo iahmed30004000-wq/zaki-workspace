@@ -9,8 +9,8 @@ The weekly usage goes first to the order system, the ERP and the media buyer, so
 
 **Open pull requests (both mine, both only the Flutter app, no server door, no migration, no data):**
 
-- https://github.com/iahmed30004000-wq/zaki-workspace/pull/498 — step 7i, the toast on the conversation page above the composer and «للأحدث». Reviewed (no blocker; its one should-fix answered), CI green, **ready**. Waits to be merged.
-- https://github.com/iahmed30004000-wq/zaki-workspace/pull/499 — step 7j, the bottom sheets as the site draws them (theme only). It was already built when the stop came; **left a draft**: its independent review is in: no blocker; its doc fixes are made; **still to do before ready:** tests that also assert `clipBehavior`, the elevations and the drawn grip colour (`floating_test.dart`), then CI green.
+- #498 — step 7i, the toast on the conversation page: **merged**.
+- https://github.com/iahmed30004000-wq/zaki-workspace/pull/499 — step 7j, the bottom sheets as the site draws them (theme only). It was already built when the stop came; **left a draft**: its independent review is in: no blocker; its doc fixes are made; its tests now also assert `clipBehavior`, the elevations and the drawn grip colour; **ready once CI is green** (main merged in).
 
 **The install file.** The run of «Flutter» on `main` at `ce9b1256` (after the Gradle cache merged) failed once on the library site, as ⚠️ 🔧 predicted; its failed job was re-run once and is **green**: https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49266111403 — `zaki-next-debug` there is the newest install file (7h plus the cache). After #498 and #499 merge, point this file at the newest green run of «Flutter» on `main`. The older green one: run `49261377480`.
 
@@ -22,6 +22,12 @@ The weekly usage goes first to the order system, the ERP and the media buyer, so
 4. The rest of the glass screens, one per pull request; the site's phone-width pictures beside the app's in `REVIEW.md` (needs a network that reaches `workspace.zakiai.io`).
 
 **بيستنى أحمد** (not built, each needs a new server door and his word): notifications while the app is closed · calls · the resumable upload · the round video · the rank on «المزيد» · F7, the switch and the signed release. ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone.
+
+## تحديث (2026-12-14, المنسّقة بعد التسليم)
+
+Merged: #496 (the build keeps Gradle's downloads — next step 3 is done) and #497 (the hand-over). Step 7i (next step 2) is built on its own
+branch: the conversation's toast above the composer and «للأحدث», in the pull request that carries this paragraph; the section «step 7i» of
+`docs/flutter/REVIEW.md` says what changed. The next step is 4: the bottom sheets in glass (7j), then the small noticed ones.
 
 ## وين وقفنا — the hand-over (2026-12-14, 13:20 Amman)
 
