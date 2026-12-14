@@ -51,7 +51,7 @@ export const LOGO: string;
 /** A pixel with at least this red value is part of the drawing, not the blue background. */
 export const DRAWING_RED: number;
 
-/** Where the logo sits in a fitted picture of [size]: its side and the margin on every side, for a drawing that may reach [zone] of the size and reaches [reach] of the logo. */
+/** Where the logo sits in a fitted picture of [size]: its side and the margin on every side, for a drawing that may reach [zone] of the size and reaches [reach] of the logo, with a pixel to spare. */
 export function innerSquare(size: number, zone: number, reach: number): { side: number; margin: number };
 
 /** How far the drawing of SOURCE reaches from the centre, as a fraction of the size, and its size. */

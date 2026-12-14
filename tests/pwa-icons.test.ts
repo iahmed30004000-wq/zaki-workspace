@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -72,16 +73,88 @@ const transparentPixels = (img: Raster): number => {
   return n;
 };
 
+/**
+ * How far the centre of pixel [x, y] lies outside a square of [size] whose corners are rounded at [radius] (negative: inside), as the script
+ * draws the launch screen's logo.
+ */
+function outsideRounded(x: number, y: number, size: number, radius: number): number {
+  const px = x + 0.5;
+  const py = y + 0.5;
+  const inCornerX = px < radius || px > size - radius;
+  const inCornerY = py < radius || py > size - radius;
+  if (inCornerX && inCornerY) {
+    const cx = Math.min(Math.max(px, radius), size - radius);
+    const cy = Math.min(Math.max(py, radius), size - radius);
+    return Math.hypot(px - cx, py - cy) - radius;
+  }
+  return -Math.min(px, py, size - px, size - py);
+}
+
+/**
+ * An Android XML file as Android reads it: a comment says nothing (Flutter's template ships the logo's layer commented out), and the file is
+ * well formed — every tag closed in order, one root — or the build would stop. The text without its comments.
+ */
+function xml(relative: string): string {
+  const body = read(relative).replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*<\?xml[^>]*\?>/, "");
+  const tag = /<(\/?)([A-Za-z_][\w:.-]*)(?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*(\/?)>/y;
+  const open: string[] = [];
+  let roots = 0;
+  for (let i = body.indexOf("<"); i !== -1; i = body.indexOf("<", i)) {
+    tag.lastIndex = i;
+    const m = tag.exec(body);
+    expect(m, `${relative}: a tag that does not close at ${body.slice(i, i + 40)}`).not.toBeNull();
+    const [whole, closing, name, selfClosing] = m!;
+    if (closing) expect(open.pop(), `${relative}: </${name}> closes the tag opened last`).toBe(name);
+    else {
+      if (open.length === 0) roots++;
+      if (!selfClosing) open.push(name!);
+    }
+    i += whole.length;
+  }
+  expect(open, `${relative}: every tag is closed`).toEqual([]);
+  expect(roots, `${relative}: one root element`).toBe(1);
+  return body;
+}
+
 /** The owner's approved logo resized to [size] by this test (not by the script): what a picture cut from it must be. */
 async function approvedAt(size: number): Promise<Raster> {
   return raster(await sharp!(path.join(ROOT, script!.SOURCE)).removeAlpha().resize(size, size, { kernel: "lanczos3" }).png().toBuffer());
 }
 
-/** The mean difference per colour channel between [want] and the square of the same size at [x0, y0] of [img]. */
-function meanDiff(want: Raster, img: Raster, x0 = 0, y0 = 0): number {
+/**
+ * How [img] differs from [want], colour channel by colour channel, over the square of [want]'s size at [x0, y0] (or only over the pixels
+ * [only] keeps): the mean, the largest difference, and the share of channels more than 2 levels off.
+ */
+function diff(want: Raster, img: Raster, x0 = 0, y0 = 0, only: (x: number, y: number) => boolean = () => true): { mean: number; max: number; off: number } {
   let total = 0;
-  for (let y = 0; y < want.height; y++) for (let x = 0; x < want.width; x++) for (let c = 0; c < 3; c++) total += Math.abs(channel(want, x, y, c) - channel(img, x0 + x, y0 + y, c));
-  return total / (want.width * want.height * 3);
+  let max = 0;
+  let off = 0;
+  let n = 0;
+  for (let y = 0; y < want.height; y++) {
+    for (let x = 0; x < want.width; x++) {
+      if (!only(x, y)) continue;
+      for (let c = 0; c < 3; c++) {
+        const d = Math.abs(channel(want, x, y, c) - channel(img, x0 + x, y0 + y, c));
+        total += d;
+        max = Math.max(max, d);
+        if (d > 2) off++;
+        n++;
+      }
+    }
+  }
+  return { mean: total / n, max, off: off / n };
+}
+
+/**
+ * [img] (at [x0, y0]) IS [want]: on the machine that wrote it the difference is 0, and a resampler of another platform may move a pixel by a
+ * hair. A mean alone let a visible spot through (a red square of 26 x 26 on the 512 icon kept the mean under 0.5): no channel may be more than
+ * 8 levels off, and not one in a thousand more than 2.
+ */
+function expectSame(want: Raster, img: Raster, what: string, x0 = 0, y0 = 0, only?: (x: number, y: number) => boolean) {
+  const d = diff(want, img, x0, y0, only);
+  expect(d.mean, `${what}: the mean difference`).toBeLessThan(0.5);
+  expect(d.max, `${what}: no pixel painted over (the largest difference)`).toBeLessThanOrEqual(8);
+  expect(d.off, `${what}: the share of channels more than 2 levels off`).toBeLessThanOrEqual(0.001);
 }
 
 /** How far the approved logo's drawing reaches from its centre, as a fraction of its size, measured by this test. */
@@ -100,7 +173,7 @@ async function expectFitted(o: IconSpec, zone: number) {
   expect(side, "the logo is set smaller, never larger").toBeLessThanOrEqual(o.size);
   expect(margin * 2 + side).toBe(o.size);
   // the middle square IS the approved logo at that size: not redrawn, not recoloured
-  expect(meanDiff(await approvedAt(side), img, margin, margin), "the middle is the approved logo").toBeLessThan(0.5);
+  expectSame(await approvedAt(side), img, "the middle is the approved logo", margin, margin);
   // and everything around it is the nearest edge pixel of that square, exactly: no colour is added
   const clamp = (v: number) => Math.min(margin + side - 1, Math.max(margin, v));
   let added = 0;
@@ -114,7 +187,11 @@ async function expectFitted(o: IconSpec, zone: number) {
   const { count, farthest } = drawing(img);
   expect(count).toBeGreaterThan(o.size * o.size * 0.04); // the mark is really there
   expect(farthest, "nothing a round mask would cut off").toBeLessThanOrEqual(zone * o.size);
-  expect(farthest, "and it is not a speck in the middle").toBeGreaterThanOrEqual(zone * o.size * 0.9);
+  // and a pixel to spare, which a resized edge may take (a smaller logo once came out 0.17 of a pixel past the adaptive circle)
+  expect(farthest, "half a pixel inside the circle at least").toBeLessThanOrEqual(zone * o.size - 0.5);
+  // not a speck in the middle: it reaches 90% of the zone, or of its own reach when the logo stays inside the zone whole (a smaller logo is
+  // not set smaller still)
+  expect(farthest, "and it is not a speck in the middle").toBeGreaterThanOrEqual(0.9 * Math.min(zone, await approvedReach()) * o.size);
 }
 
 it.runIf(process.env["CI"])("on CI sharp loads, so the icon checks below really run", () => {
@@ -122,8 +199,11 @@ it.runIf(process.env["CI"])("on CI sharp loads, so the icon checks below really 
 });
 
 describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (scripts/make-icons.mjs)", () => {
-  it("the source is the owner's approved logo: a 1024x1024 PNG, a full opaque square", async () => {
+  it("the source is the owner's approved logo: a 1024x1024 PNG, a full opaque square, byte for byte the one he approved", async () => {
     expect(script!.SOURCE).toBe("docs/brand/zaki-team-logo-1024.png");
+    // the picture of the branch assets/zaki-team-logo (git object 90673cc4): a new logo is a new line here, made on purpose and reviewed, never
+    // the old picture changed where it lies
+    expect(createHash("sha256").update(readFileSync(path.join(ROOT, script!.SOURCE))).digest("hex")).toBe("9fef77a923cf571f157ac80bf60ef4e075cf6164e805217fb58e2be72e376237");
     const meta = await sharp!(path.join(ROOT, script!.SOURCE)).metadata();
     expect(meta.format).toBe("png");
     expect(meta.width).toBe(1024);
@@ -140,6 +220,8 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     const img = await raster(bytes);
     expect([img.width, img.height]).toEqual([512, 512]);
     expect(transparentPixels(img)).toBe(0);
+    // VP8L is also what a near-lossless WebP writes: its pixels are the 512 icon's, every one (both files are in git, so this holds anywhere)
+    expect(img.data.equals((await raster(path.join(ROOT, "public/icons/icon-512.png"))).data), "the same pixels as public/icons/icon-512.png").toBe(true);
   });
 
   it("the corners carry no outline: the pale arc of a rounded tile (radius 116 of 512) the first picture had is not in the approved one", async () => {
@@ -210,7 +292,7 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
   });
 
   it.each(ofKind("logo", "any", "launcher"))("%s is the approved logo, only resized: not redrawn, not recoloured", async (_name, o) => {
-    expect(meanDiff(await approvedAt(o.size), await raster(file(o)))).toBeLessThan(0.5);
+    expectSame(await approvedAt(o.size), await raster(file(o)), o.file);
   });
 
   it("the approved logo's drawing reaches a little past the maskable safe zone (the tip of the tail), which is why the icons a system cuts are fitted", async () => {
@@ -222,10 +304,15 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
   });
 
   it("the maskable icon is the approved logo set smaller on its own field, its whole drawing inside the safe zone (a circle of 80% of the icon)", async () => {
+    // the zone is the maskable rule's, not whatever the script says: a larger one would let the tail out again with every check green
+    expect(script!.SAFE_ZONE).toBe(0.4);
     await expectFitted(spec("icon-maskable-512.png"), script!.SAFE_ZONE);
   });
 
-  it("the Apple touch icon keeps the mark clear of the corners iOS rounds, in the same way", async () => {
+  // ⚠️ iOS only rounds an icon's corners, and they never reach the dolphin (its tail stops 0.42 of the size from the centre; iOS shows all
+  //    within 0.5): the iPhone's icon is fitted only because this test held it to the same circle before the approved logo, so it shows the logo
+  //    about 5% smaller than it could. 🔧 The owner's word: «apple» takes the whole logo in scripts/make-icons.mjs and this test drops the circle.
+  it("the Apple touch icon is fitted in the same way, inside the same circle", async () => {
     await expectFitted(spec("apple-icon.png"), script!.SAFE_ZONE);
   });
 
@@ -235,27 +322,25 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
   });
 
   it.each(ofKind("splash"))("%s (the launch screen's logo) is the approved logo with the site's rounded corners on the default theme's colour", async (_name, o) => {
+    expect(script!.SPLASH_CORNER).toBe(0.22);
     const img = await raster(file(o));
     const background = rgb(script!.BACKGROUND);
-    const last = o.size - 1;
-    for (const [x, y] of [[0, 0], [last, 0], [0, last], [last, last]] as const) {
-      expect([0, 1, 2].map((c) => channel(img, x, y, c)), `corner ${x},${y}`).toEqual(background);
+    const radius = Math.round(o.size * script!.SPLASH_CORNER); // as the script draws it, in whole pixels
+    // every pixel a whole pixel outside the rounded square is the background, exactly; every pixel a whole pixel inside it is the logo (the
+    // pixels on the edge are its smoothing): a logo cut to a circle, or with square corners, fails here
+    let notBackground = 0;
+    for (let y = 0; y < o.size; y++) {
+      for (let x = 0; x < o.size; x++) {
+        if (outsideRounded(x, y, o.size, radius) < 1) continue;
+        if ([0, 1, 2].some((c) => channel(img, x, y, c) !== background[c])) notBackground++;
+      }
     }
-    // inside the rounded corners it is the approved logo at that size
-    const r = Math.round(o.size * script!.SPLASH_CORNER);
-    const want = await approvedAt(o.size);
-    let total = 0;
-    let n = 0;
-    for (let y = r; y < o.size - r; y++) for (let x = r; x < o.size - r; x++) for (const c of [0, 1, 2]) {
-      total += Math.abs(channel(want, x, y, c) - channel(img, x, y, c));
-      n++;
-    }
-    expect(total / n).toBeLessThan(0.5);
-    expect(script!.SPLASH_CORNER).toBe(0.22);
+    expect(notBackground, "pixels outside the rounded square that are not the background").toBe(0);
+    expectSame(await approvedAt(o.size), img, "inside the rounded square", 0, 0, (x, y) => outsideRounded(x, y, o.size, radius) <= -1);
   });
 
   it("the Flutter app wears it as its launcher icon on every Android it installs on: the adaptive icon (Android 8 and later) and the plain one, in every density", () => {
-    const adaptive = read(`${RES}/mipmap-anydpi-v26/ic_launcher.xml`);
+    const adaptive = xml(`${RES}/mipmap-anydpi-v26/ic_launcher.xml`);
     expect(adaptive).toContain("<adaptive-icon");
     expect(adaptive).toContain('<background android:drawable="@color/ic_launcher_background" />');
     expect(adaptive).toContain('<foreground android:drawable="@mipmap/ic_launcher_foreground" />');
@@ -264,29 +349,29 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
       expect(existsSync(path.join(ROOT, RES, `mipmap-${density}`, "ic_launcher_foreground.png")), density).toBe(true);
       expect(existsSync(path.join(ROOT, RES, `drawable-${density}`, "splash_logo.png")), density).toBe(true);
     }
-    const manifest = read("flutter_app/android/app/src/main/AndroidManifest.xml");
+    const manifest = xml("flutter_app/android/app/src/main/AndroidManifest.xml");
     expect(manifest).toContain('android:icon="@mipmap/ic_launcher"');
     expect(manifest).toContain('android:theme="@style/LaunchTheme"');
   });
 
   it("its launch screen is the logo on the default theme's colour: before Android 12 the picture, from Android 12 the launcher icon, in a light and a dark phone alike", async () => {
     for (const folder of ["drawable", "drawable-v21"]) {
-      const layers = read(`${RES}/${folder}/launch_background.xml`);
+      const layers = xml(`${RES}/${folder}/launch_background.xml`);
       expect(layers, folder).toContain('<item android:drawable="@color/splash_background" />');
       expect(layers, folder).toContain('android:src="@drawable/splash_logo"');
       expect(layers, folder).toContain('android:gravity="center"');
     }
     // values-night would win over values-v31 on a dark phone: both v31 folders say it
     for (const folder of ["values-v31", "values-night-v31"]) {
-      const styles = read(`${RES}/${folder}/styles.xml`);
+      const styles = xml(`${RES}/${folder}/styles.xml`);
       expect(styles, folder).toMatch(/<style name="LaunchTheme"[^>]*>[\s\S]*<item name="android:windowSplashScreenBackground">@color\/splash_background<\/item>[\s\S]*<\/style>/);
       expect(styles, folder).toContain('<item name="android:windowBackground">@drawable/launch_background</item>');
     }
-    expect(read(`${RES}/values-night-v31/styles.xml`)).toContain('parent="@android:style/Theme.Black.NoTitleBar"');
-    expect(read(`${RES}/values-v31/styles.xml`)).toContain('parent="@android:style/Theme.Light.NoTitleBar"');
+    expect(xml(`${RES}/values-night-v31/styles.xml`)).toContain('parent="@android:style/Theme.Black.NoTitleBar"');
+    expect(xml(`${RES}/values-v31/styles.xml`)).toContain('parent="@android:style/Theme.Light.NoTitleBar"');
     // the colours are the script's: the launch screen's is the site's installed app's, the icon's is the logo's own blue
-    const colors = read(script!.COLORS_XML);
-    expect(colors).toBe(await script!.renderColors());
+    const colors = xml(script!.COLORS_XML);
+    expect(read(script!.COLORS_XML)).toBe(await script!.renderColors());
     expect(colors).toContain(`<color name="splash_background">${script!.BACKGROUND}</color>`);
     expect(colors).toContain(`<color name="ic_launcher_background">${await script!.fieldColour()}</color>`);
   });
@@ -302,9 +387,7 @@ describe.skipIf(!sharp)("the logo of «Zaki Team» and the icons cut from it (sc
     const fresh = await raster(await script!.renderIcon(o));
     expect(fresh.width).toBe(committed.width);
     expect(fresh.height).toBe(committed.height);
-    let total = 0;
-    for (let i = 0; i < committed.data.length; i++) total += Math.abs((committed.data[i] ?? 0) - (fresh.data[i] ?? 0));
-    // a tolerance, not equality: the resampler may differ by a hair between platforms
-    expect(total / committed.data.length).toBeLessThan(1.5);
+    // a hair of tolerance, not equality: the resampler may differ by a hair between platforms, never by a painted spot
+    expectSame(fresh, committed, "the committed file against a fresh render");
   });
 });
