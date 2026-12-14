@@ -55,6 +55,9 @@ abstract final class GlassSpec {
   /// The round buttons of the bars (the site's and the Kotlin app's 44).
   static const double button = 44;
 
+  /// The round «new» button at the bottom end of a list, in the accent (the size of Material's floating button; «جديد», «مشروع جديد», «رفع ملف»).
+  static const double fab = 56;
+
   /// The chosen tab, folder or place (Kotlin's `PillTab` and `FloatingTabBar`, D1's one accent): the accent at this alpha under it.
   static const double selection = 0.15;
 }

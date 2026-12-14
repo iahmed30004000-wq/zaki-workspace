@@ -72,13 +72,13 @@ class GlassPageHead extends ConsumerWidget {
 /// While the list is searched its field takes the place of the title and the pill, and the way back stays where it was ([search],
 /// `GlassListSearch`). Without a pill or a way back it is a place's title («المزيد»), on the same line as the others.
 class GlassListHead extends ConsumerWidget {
-  const GlassListHead({super.key, this.backKey, this.onBack, required this.titleKey, required this.title, this.sub, this.pill = const <Widget>[], this.search});
+  const GlassListHead({super.key, this.backKey, this.onBack, this.titleKey, required this.title, this.sub, this.pill = const <Widget>[], this.search});
 
   final Key? backKey;
 
   /// The way back; none on a place of the bar.
   final VoidCallback? onBack;
-  final Key titleKey;
+  final Key? titleKey;
   final String title;
 
   /// What the list belongs to (a space); nothing when it is empty.
@@ -147,4 +147,29 @@ class GlassListHead extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A glass head in the place of Material's app bar (step 7e): the pages opened from «المزيد» keep their `Scaffold`, its body, its refresh and its
+/// floating button, and swap `AppBar` for this — [GlassListHead] on a list, [GlassPageHead] on one thing opened from a list. The head stands under
+/// the phone's status bar on the page's own surface and takes the height it needs, taller with large letters; the page starts under it.
+class GlassHeadBar extends StatelessWidget implements PreferredSizeWidget {
+  const GlassHeadBar({super.key, required this.head});
+
+  final Widget head;
+
+  /// The most the head may take: `Scaffold` lays its bar out loosely up to this, and the head's own height is what the page starts under.
+  @override
+  Size get preferredSize => const Size.fromHeight(240);
+
+  @override
+  Widget build(BuildContext context) => SafeArea(bottom: false, child: Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: head));
+}
+
+/// Opens [items] as a menu at [anchor] — what `PopupMenuButton` does, for a round glass button that opens a menu («⋯» of one customer). The chosen
+/// value, or null when the menu is closed without a choice.
+Future<T?> showMenuAt<T>(BuildContext anchor, List<PopupMenuEntry<T>> items) {
+  final button = anchor.findRenderObject()! as RenderBox;
+  final overlay = Navigator.of(anchor).overlay!.context.findRenderObject()! as RenderBox;
+  final at = Rect.fromPoints(button.localToGlobal(Offset.zero, ancestor: overlay), button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay));
+  return showMenu<T>(context: anchor, position: RelativeRect.fromRect(at, Offset.zero & overlay.size), items: items);
 }
