@@ -1003,6 +1003,13 @@ its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/
 ⚠️ **Noticed, not fixed.** A phone lying down (850 wide) now gets the panel, as the site's `md` does; a form in it has little height above the keyboard.
 🔧 Judged on a real phone. The sheets' own drag-to-close does not exist in the panel (as the site: «لا سحب»; a tap on the page or the system's back).
 مش مفحوص على جوال حقيقي.
+## After — the forward sheet says «الحد الأقصى» inside itself (step 7l)
+
+The tenth place taken and an eleventh tried: the word was a toast of the page, which stands UNDER the forward sheet (it covers most of the screen), so nobody
+saw it (noticed in 7i). It is now the first line of the sheet's send bar, 14 semibold (a live region, so a screen reader says it as the toast used to be said),
+that goes the moment a pick is taken back or another is made.
+`test/chat_menus_test.dart` › «at most ten places…» now asserts the word is inside the sheet, no toast stands, and it goes when a pick is taken back (it fails
+on the toast). مش مفحوص على جوال حقيقي.
 ## After — back while searching closes the search (step 7n)
 
 Noticed in 7f: swiping back while the conversation's search is open left the conversation instead of closing the search (the selection already closed first).
@@ -1042,4 +1049,5 @@ instead of closing the search). 🔧 Its own small step. مش مفحوص على 
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
    - 7k. ✅ The sheets' limits: 85% of the height on a phone, a 448 side panel from 768 wide, one door for all fifteen (the section above).
+   - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
    - 7n. ✅ Back while searching closes the search first (the section above).
