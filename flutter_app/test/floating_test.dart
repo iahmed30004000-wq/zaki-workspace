@@ -39,6 +39,7 @@ void main() {
         expect(d.titleTextStyle?.fontFamily, t.kufiHeadings ? kufiFont : bodyFont, reason: '${t.key}: an h2 of the site, in the headings face');
         expect(d.titleTextStyle?.fontSize, 16, reason: t.key);
         expect(d.titleTextStyle?.fontWeight, FontWeight.w600, reason: t.key);
+        expect(d.titleTextStyle?.wordSpacing, 16 * 0.18, reason: '${t.key}: the site\'s h2 adds 0.18em between its words (`globals.css`)');
         expect(d.contentTextStyle?.color, c.fgMuted, reason: t.key);
         expect(d.contentTextStyle?.fontFamily, bodyFont, reason: t.key);
         expect(d.contentTextStyle?.fontSize, 14, reason: t.key);
@@ -78,6 +79,7 @@ void main() {
         expect(s.contentTextStyle?.fontFamily, bodyFont, reason: t.key);
         expect(s.contentTextStyle?.fontSize, 14, reason: t.key);
         expect(s.actionTextColor, want.ink, reason: '${t.key}: an action is the toast\'s own words, as the site\'s underlined one');
+        expect(s.closeIconColor, want.ink, reason: '${t.key}: a close «×» in the toast\'s own ink');
         expect(s.shape, isA<RoundedRectangleBorder>(), reason: t.key);
         expect((s.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(16), reason: '${t.key}: rounded-2xl');
         expect(s.insetPadding?.horizontal, 32, reason: '${t.key}: 1rem from each side, as the site\'s px-4');
@@ -157,6 +159,7 @@ void main() {
         expect(tester.getRect(find.byWidget(card)).left, moreOrLessEquals(16, epsilon: 0.5));
         expect(tester.getRect(find.byWidget(card)).right, moreOrLessEquals(392 - 16, epsilon: 0.5));
         expect(tester.renderObject<RenderParagraph>(find.text('w')).text.style?.color, t.colors.fgMuted);
+        expect(tester.renderObject<RenderParagraph>(find.text('t')).text.style?.wordSpacing, 16 * 0.18, reason: 'the title\'s words apart, as the site\'s');
       });
 
       testWidgets('[$theme] on a wide screen a dialog stops at the site\'s 448, in the middle', (tester) async {
@@ -258,6 +261,25 @@ void main() {
         expect(rect.left, moreOrLessEquals(16, epsilon: 0.5));
         expect(rect.right, moreOrLessEquals(screen.width - 16, epsilon: 0.5));
         expect(rect.bottom, lessThan(screen.height), reason: 'it floats above the bottom, not along it');
+      });
+
+      testWidgets('[$theme] a toast\'s close «×» is drawn in the toast\'s own ink, 4.5:1 or more on its pill', (tester) async {
+        final want = siteToast(themeOf(theme));
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => TextButton(
+            key: const Key('open'),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('x'), showCloseIcon: true)),
+            child: const Text('o'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        final glyph = find.descendant(of: find.byIcon(Icons.close), matching: find.byType(RichText));
+        final ink = tester.renderObject<RenderParagraph>(glyph).text.style?.color;
+        expect(ink, want.ink);
+        expect(contrast(ink!, want.fill), greaterThanOrEqualTo(4.5));
       });
     }
   });

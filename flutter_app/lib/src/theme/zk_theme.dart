@@ -72,7 +72,8 @@ ThemeData materialThemeOf(ZkTheme theme) {
       // tight at 448, so the insets bring it to the phone's width but 32 (Material's own is as narrow as its words, down to 280)
       constraints: const BoxConstraints.tightFor(width: dialogWidth),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c.muted)),
-      titleTextStyle: TextStyle(fontFamily: headings, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, color: c.fg),
+      // the site's h1-h3 add 0.18em between words (`globals.css`), as the door's title does: Reem Kufi's own space runs a title's words together
+      titleTextStyle: TextStyle(fontFamily: headings, fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, wordSpacing: 16 * 0.18, color: c.fg),
       contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 24 / 14, color: c.fgMuted),
     ),
     // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines, and it opens under its button as the site's does
@@ -96,6 +97,8 @@ ThemeData materialThemeOf(ZkTheme theme) {
       backgroundColor: toastColours.fill,
       contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 1.5, color: toastColours.ink),
       actionTextColor: toastColours.ink,
+      // a close «×» is the toast's own ink too (Material's is the page's surface: 1.2:1 on a dark theme's pill)
+      closeIconColor: toastColours.ink,
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.fromLTRB(16, 5, 16, 10),
