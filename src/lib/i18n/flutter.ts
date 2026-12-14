@@ -391,7 +391,6 @@ export const FLUTTER_KEYS: readonly string[] = [
   "task.assignee",
   "task.assigneesHint",
   "task.cancel",
-  "task.commentsCount",
   "task.complete",
   "task.description",
   "task.descriptionPlaceholder",

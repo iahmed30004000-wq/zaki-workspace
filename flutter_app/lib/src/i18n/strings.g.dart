@@ -1071,7 +1071,6 @@ const Map<String, String> zkStrings = <String, String>{
   'task.assignee': 'المسؤول',
   'task.assigneesHint': 'تختار أكثر من شخص: أول اسم بيصير المسؤول الأساسي، والباقي معه على نفس المهمة.',
   'task.cancel': 'إلغاء',
-  'task.commentsCount': 'التعليقات ({n})',
   'task.complete': 'إكمال',
   'task.createFailed': 'تعذر إنشاء المهمة',
   'task.created_at': 'انعملت {when}',
