@@ -158,7 +158,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     final shown = s != null && !state.gone;
     final composer = shown && s.canEdit;
     final offline = state.failure != null && state.failure!.offline && s != null;
-    // the head in glass, over the page (`GlassHeadedPage`); while the page is not there yet it simply sits above the note
+    // the head in glass, over the page (`GlassHeadedPage`)
     final head = Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Column(
@@ -181,18 +181,17 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
         child: Stack(
           children: <Widget>[
             Positioned.fill(
-              child: shown
-                  ? GlassHeadedPage(
-                      scrollKey: const Key('task-body'),
-                      head: head,
-                      busy: state.busy,
-                      onRefresh: () => _ctl.refresh(),
-                      slivers: _page(s, c, bottom: composer ? _bottom + 16 : 24),
-                    )
-                  : Column(
-                      children: <Widget>[
-                        head,
-                        Expanded(
+              // one page from the first frame: the head is measured while the task is on its way, so the task lands below it, never under it
+              child: GlassHeadedPage(
+                scrollKey: const Key('task-body'),
+                head: head,
+                busy: shown && state.busy,
+                onRefresh: () => _ctl.refresh(),
+                slivers: shown
+                    ? _page(s, c, bottom: composer ? _bottom + 16 : 24)
+                    : <Widget>[
+                        SliverFillRemaining(
+                          hasScrollBody: false,
                           child: state.gone
                               ? CenterNote(state.failure?.status == 403 ? tr('section.view_denied') : tr('mytasks.panel.not_found'))
                               : state.failure != null
@@ -200,7 +199,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                               : LoadingNote(text: tr('mytasks.panel.loading')),
                         ),
                       ],
-                    ),
+              ),
             ),
             // the comment box: a glass composer at the bottom, above the keyboard (the Scaffold lifts the page with it)
             if (composer)

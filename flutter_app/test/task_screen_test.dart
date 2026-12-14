@@ -35,8 +35,9 @@ List<Map<String, dynamic>> comments(int n) => <Map<String, dynamic>>[
       for (var i = n; i >= 1; i--) <String, dynamic>{'id': 'old$i', 'author': 'سارة', 'authorId': 'u2', 'body': 'تعليق رقم $i', 'createdAt': daysAgo(10 + n - i, 9, 0).iso},
     ];
 
-/// Opens one task from «مهامي», as a person does. [clock] is the height of the phone's clock strip.
-Future<FakeWorkServer> openTask(WidgetTester tester, {Map<String, dynamic>? sheet, double clock = 0}) async {
+/// Opens one task from «مهامي», as a person does. [clock] is the height of the phone's clock strip. With [sheetOnItsWay] the task is still on its
+/// way: the page opens on its loading note and the test lets the task arrive.
+Future<FakeWorkServer> openTask(WidgetTester tester, {Map<String, dynamic>? sheet, double clock = 0, Completer<void>? sheetOnItsWay}) async {
   final api = FakeApi(signedIn: true);
   final chat = FakeChatServer(api);
   chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
@@ -57,7 +58,14 @@ Future<FakeWorkServer> openTask(WidgetTester tester, {Map<String, dynamic>? shee
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('nav-tasks')));
   await tester.pumpAndSettle();
+  work.holdSheet = sheetOnItsWay;
   await tester.tap(find.byKey(const ValueKey<String>('mywork-t1')));
+  if (sheetOnItsWay != null) {
+    // the loading note turns until the task arrives: the page is opened without waiting for it to settle
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    return work;
+  }
   await tester.pumpAndSettle();
   return work;
 }
@@ -284,6 +292,22 @@ void main() {
       await tester.pump();
       expect(rectOf(tester, 'task-identity'), head, reason: 'mid-pull, past the end');
       await pull.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a task opened before it arrives lands below the head on its very first frame, never under it for a frame', (tester) async {
+      final arrival = Completer<void>();
+      await openTask(tester, sheetOnItsWay: arrival);
+      expect(find.byKey(const Key('task-title')), findsNothing, reason: 'still on its way');
+      arrival.complete();
+      var frames = 0;
+      while (find.byKey(const Key('task-title')).evaluate().isEmpty && frames < 10) {
+        await tester.pump();
+        frames++;
+      }
+      expect(find.byKey(const Key('task-title')), findsOneWidget);
+      // the frame that first draws the task: the head was measured while the task was on its way, so its room is already kept
+      expect(rectOf(tester, 'task-title').top, greaterThanOrEqualTo(rectOf(tester, 'task-identity').bottom), reason: 'the title is not drawn under the glass, not even for one frame');
       await tester.pumpAndSettle();
     });
 

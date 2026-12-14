@@ -197,6 +197,9 @@ class FakeWorkServer {
   /// A slow network: while set, every write waits for it before the site answers (the page shows that a write is on its way).
   Completer<void>? hold;
 
+  /// A slow first read: while set, a task's sheet waits for it before the site answers (the page shows its loading note meanwhile).
+  Completer<void>? holdSheet;
+
   /// A person of a higher rank: giving them the task answers with a request instead of an assignment.
   final Set<String> higher = <String>{'u9'};
 
@@ -237,6 +240,8 @@ class FakeWorkServer {
     if (p.length < 4 || p[2] != 'tasks') return null;
     final id = p[3];
     if (method == 'GET' && p.length == 5 && p[4] == 'sheet') {
+      final slow = holdSheet;
+      if (slow != null) await slow.future;
       return sheets[id] == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"task.not_found"}')) : Ok(sheets[id]!);
     }
     if (sheets[id] == null && !(p.length == 5 && p[4] == 'complete')) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"task.not_found"}'));

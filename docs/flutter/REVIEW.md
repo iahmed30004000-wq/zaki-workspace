@@ -396,7 +396,9 @@ The site's page on a phone (`src/components/task-detail.tsx`), in the Kotlin app
 - The independent review of this step was answered before the PR: the scroll after a sent comment stopped short of a first or a long comment
   (it ran before the page had drawn it); a done task's day said «متأخرة»; the head moved with the stretch past the end and the page jumped on
   every write; the step field's margin counted the head twice; the pill overflowed with large letters; the contrast test now measures all six
-  category colours. Each has a test that failed before its fix. ⚠️ Noticed there, not fixed in this step: with large letters a row of the chat
+  category colours. Its last look at those fixes found one more: a task opened before it arrived drew its first frame under the head, then
+  jumped; the page is now one headed page from its loading note on, so the head is measured before the task lands. Each has a test that failed
+  before its fix. ⚠️ Noticed there, not fixed in this step: with large letters a row of the chat
   list overflows (seen at 1.6 while testing), and the conversation's header has the same fixed-height pill. 🔧 Their own step.
 - Found on the way: the phone's word list wrote the site's hidden direction marks (the two isolates round the name in «أنشأها {name}») into
   the Dart file as they are, which the analyzer refuses. The generator now writes them as their escapes (`dartString`,
