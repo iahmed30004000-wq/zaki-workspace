@@ -194,11 +194,16 @@ class _Column extends ConsumerWidget {
               child: Row(children: <Widget>[
                 Container(width: 10, height: 10, decoration: BoxDecoration(color: tone, shape: BoxShape.circle)),
                 const SizedBox(width: 8),
-                Flexible(child: Text(columnLabel(column.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.fg))),
-                const SizedBox(width: 8),
-                CountBadge(key: Key('column-count-${column.id}'), count: cards.length, muted: true),
-                const Spacer(),
-                if (canEdit) IconButton(key: Key('card-new-${column.id}'), tooltip: tr('task.new'), icon: Icon(Icons.add_rounded, size: 22, color: c.accent), onPressed: onAdd),
+                // the name takes all the room up to the «+», on two lines when it needs them; the count follows it (the site's accent count)
+                Expanded(
+                  child: Row(children: <Widget>[
+                    Flexible(child: Text(columnLabel(column.name), key: Key('column-name-${column.id}'), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: c.fg))),
+                    const SizedBox(width: 8),
+                    CountBadge(key: Key('column-count-${column.id}'), count: cards.length),
+                  ]),
+                ),
+                // the site's «+» is quiet (`text-muted`): the accent is the count's, the button's and the selection's (D1)
+                if (canEdit) IconButton(key: Key('card-new-${column.id}'), tooltip: tr('task.new'), icon: Icon(Icons.add_rounded, size: 22, color: c.fgMuted), onPressed: onAdd),
               ]),
             ),
             Expanded(
@@ -302,7 +307,8 @@ class _CardBody extends ConsumerWidget {
             borderRadius: radius,
             onTap: onOpen,
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 10),
+              // the move menu's row is a finger tall: the card starts a little higher when it has one
+              padding: EdgeInsetsDirectional.fromSTEB(12, canEdit ? 0 : 8, 0, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                 Row(children: <Widget>[
                   if (card.key.isNotEmpty) Text(card.key, key: Key('card-key-${card.id}'), textDirection: TextDirection.ltr, style: quiet),
@@ -313,9 +319,10 @@ class _CardBody extends ConsumerWidget {
                     child: Container(key: Key('card-priority-${card.id}'), width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: priorityColor(c, card.priority))),
                   ),
                   if (canEdit)
+                    // the way to move a card without dragging: a finger's size (Android's 48), however small its dots are drawn
                     SizedBox(
-                      width: 32,
-                      height: 28,
+                      width: BoardLook.menu,
+                      height: BoardLook.menu,
                       child: PopupMenuButton<String>(
                         key: Key('card-move-${card.id}'),
                         tooltip: tr('mytasks.board.move'),
@@ -329,10 +336,10 @@ class _CardBody extends ConsumerWidget {
                       ),
                     )
                   else
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                 ]),
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
+                  padding: const EdgeInsetsDirectional.only(top: 2, end: 12),
                   child: Text(
                     card.title,
                     maxLines: 3,
@@ -342,9 +349,10 @@ class _CardBody extends ConsumerWidget {
                 ),
                 if (card.labels.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 6, end: 8),
+                    padding: const EdgeInsetsDirectional.only(top: 6, end: 12),
+                    // three at most, as the site's card (`labels.slice(0, 3)`)
                     child: Wrap(spacing: 4, runSpacing: 4, children: <Widget>[
-                      for (final l in card.labels.take(3))
+                      for (final l in card.labels.take(BoardLook.labels))
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                           decoration: BoxDecoration(color: hexColor(l['color'] as String?, c.fgMuted).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(999)),
@@ -353,7 +361,7 @@ class _CardBody extends ConsumerWidget {
                     ]),
                   ),
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 8, end: 8),
+                  padding: const EdgeInsetsDirectional.only(top: 8, end: 12),
                   child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: <Widget>[
                     fact(Icons.person_rounded, who),
                     if (due != null) fact(Icons.event_rounded, due.label, color: due.late ? c.danger : due.today ? c.warn : null, key: Key('card-due-${card.id}')),
@@ -363,7 +371,7 @@ class _CardBody extends ConsumerWidget {
                 ),
                 if (made.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 4, end: 8),
+                    padding: const EdgeInsetsDirectional.only(top: 4, end: 12),
                     child: Text(made, key: Key('card-created-${card.id}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: quiet.copyWith(fontSize: 11.5)),
                   ),
               ]),
@@ -379,4 +387,10 @@ class _CardBody extends ConsumerWidget {
 abstract final class BoardLook {
   static const double lane = 18;
   static const double card = 12;
+
+  /// The «⋯» that moves a card without dragging: Android's 48, the size of a finger.
+  static const double menu = 48;
+
+  /// A card shows three labels at most, as the site's.
+  static const int labels = 3;
 }

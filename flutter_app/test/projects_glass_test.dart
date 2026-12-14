@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,6 +140,29 @@ void main() {
       await tapKey(tester, 'projects-search-toggle');
       expect(find.byKey(const Key('projects-title')), findsOneWidget);
       expect(find.byKey(const Key('project-p1')), findsOneWidget, reason: 'the words went with the field');
+    });
+
+    testWidgets('while searching, the way back stays where it was, before the field, and still leaves', (tester) async {
+      await openProjects(tester, setUp: withProjects);
+      final back = rectOf(tester, 'projects-back');
+      await tapKey(tester, 'projects-search-toggle');
+      expect(find.byKey(const Key('projects-back')), findsOneWidget, reason: 'a page opened from «المزيد» keeps its way out while it is searched');
+      expect(rectOf(tester, 'projects-back'), back, reason: 'in the same place');
+      expect(rectOf(tester, 'projects-search-pill').right, lessThan(back.left), reason: 'the field after it, in the title\'s place');
+      await tapKey(tester, 'projects-back');
+      expect(find.byType(ProjectsScreen), findsNothing);
+      expect(find.byKey(const Key('home-projects')), findsOneWidget, reason: 'back on «المزيد»');
+    });
+
+    testWidgets('every row opens a page and says so: «‹» at its end, where the reading goes — the projects and the pinned inbox', (tester) async {
+      await openProjects(tester, setUp: withProjects);
+      for (final id in <String>['in1', 'p1', 'p2', 'p3', 'p4']) {
+        final row = find.byKey(Key('project-$id'));
+        expect(find.descendant(of: row, matching: find.byType(RowChevron)), findsOneWidget, reason: id);
+        expectForwardChevron(tester, row);
+        final mark = tester.getRect(find.descendant(of: row, matching: find.byType(RowChevron)));
+        expect(mark.right, lessThan(tester.getRect(row).left + 40), reason: '$id: at the end of the row, the left in Arabic');
+      }
     });
 
     testWidgets('«مشروع جديد» is the round accent glass button at the bottom, at the end of the line; nobody else sees it', (tester) async {
@@ -290,6 +314,23 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a timeline with only tasks without a day says it is empty, and lists those tasks under it, as the site', (tester) async {
+      await openProjects(tester, setUp: (s) {
+        withProjects(s);
+        s.timeline = <String, dynamic>{
+          'tasks': <Object>[],
+          'milestones': <Object>[],
+          'undated': <Object>[<String, dynamic>{'id': 'u1', 'title': 'مهمة بلا موعد'}],
+        };
+      });
+      await tapKey(tester, 'project-p1');
+      await tapKey(tester, 'project-tab-timeline');
+      expect(find.text(tr('timeline.empty')), findsOneWidget, reason: 'nothing dated: the site\'s empty note');
+      expect(find.text(tr('timeline.undated')), findsOneWidget);
+      expect(find.byKey(const Key('undated-u1')), findsOneWidget, reason: 'the tasks without a day are not hidden');
+      expect(rectOf(tester, 'timeline-empty').bottom, lessThanOrEqualTo(rectOf(tester, 'undated-u1').top), reason: 'the note first, the list under it');
+    });
+
     testWidgets('a late milestone says so in a danger capsule; «معلم جديد» is the last row', (tester) async {
       await openProjects(tester, setUp: (s) {
         withProjects(s);
@@ -361,6 +402,83 @@ void main() {
       await hold.up();
       await tester.pumpAndSettle();
       expect(ring('c2'), c.surface2);
+    });
+
+    testWidgets('a lane\'s name takes the room it has: a long name and «قيد التنفيذ» in large letters are written out, not cut', (tester) async {
+      Future<void> lanes(WidgetTester tester) async {
+        await openProjects(tester, setUp: (s) {
+          withProjects(s);
+          s.boards['b1'] = boardJson('b1', 'لوحة المبيعات', columns: <Map<String, dynamic>>[columnJson('c1', 'In Progress'), columnJson('c2', 'بانتظار موافقة')], cards: <Map<String, dynamic>>[cardJson('k1', 'اتصل بالزبائن', 'c1')]);
+        });
+        await tapKey(tester, 'project-p1');
+        await tapKey(tester, 'board-b1');
+      }
+
+      bool cut(WidgetTester tester, String id) => tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(Key('column-name-$id')), matching: find.byType(RichText))).didExceedMaxLines;
+      await lanes(tester);
+      expect(tester.widget<Text>(find.byKey(const Key('column-name-c1'))).data, tr('column.in_progress'));
+      expect(cut(tester, 'c1'), isFalse);
+      await tester.drag(find.byKey(const Key('board-columns')), const Offset(400, 0));
+      await tester.pumpAndSettle();
+      expect(cut(tester, 'c2'), isFalse, reason: 'a long name of its own: on two lines, whole');
+      final name = tester.getRect(find.byKey(const Key('column-name-c2')));
+      final lane = tester.getRect(find.byKey(const Key('column-c2')));
+      expect(name.width, greaterThan(lane.width / 2), reason: 'more than half the lane: the free room is the name\'s, not shared with an empty gap');
+    });
+
+    testWidgets('in large letters «قيد التنفيذ» is still written out', (tester) async {
+      await openProjects(tester, setUp: (s) {
+        withProjects(s);
+        s.boards['b1'] = boardJson('b1', 'لوحة المبيعات', columns: <Map<String, dynamic>>[columnJson('c1', 'In Progress')], cards: <Map<String, dynamic>>[cardJson('k1', 'اتصل بالزبائن', 'c1')]);
+      });
+      await tapKey(tester, 'project-p1');
+      await tapKey(tester, 'board-b1');
+      // the letters grow on the board itself (the bar of the four places is under the board, not on the way)
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final p = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('column-name-c1')), matching: find.byType(RichText)));
+      expect(p.didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('a lane\'s count is the site\'s accent capsule, seen on the lane; its «+» is quiet, as the site\'s', (tester) async {
+      await openBoard(tester);
+      final c = colorsOf(tester);
+      final badge = tester.widget<CountBadge>(find.byKey(const Key('column-count-c1')));
+      expect(badge.muted, isFalse, reason: 'the site\'s `CountBadge tone="accent"`');
+      final fill = (tester.widget<Container>(find.descendant(of: find.byKey(const Key('column-count-c1')), matching: find.byType(Container)).first).decoration! as BoxDecoration).color;
+      expect(fill, c.accent);
+      expect(fill, isNot(c.surface2), reason: 'a capsule that differs from its lane');
+      final plus = tester.widget<Icon>(find.descendant(of: find.byKey(const Key('card-new-c1')), matching: find.byType(Icon)));
+      expect(plus.color, c.fgMuted, reason: 'the site\'s `text-muted`: one accent (D1)');
+    });
+
+    testWidgets('the «⋯» that moves a card without dragging is a finger\'s size', (tester) async {
+      await openBoard(tester);
+      final size = tester.getSize(find.byKey(const Key('card-move-k1')));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('card-move-k1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('move-to-c2')), findsOneWidget, reason: 'it still opens the move menu');
+    });
+
+    testWidgets('a card shows three labels at most, as the site\'s card', (tester) async {
+      await openProjects(tester, setUp: (s) {
+        withProjects(s);
+        s.boards['b1'] = boardJson('b1', 'لوحة المبيعات', columns: <Map<String, dynamic>>[columnJson('c1', 'To Do')], cards: <Map<String, dynamic>>[
+          cardJson('k1', 'اتصل بالزبائن', 'c1', labels: <Map<String, dynamic>>[
+            for (final n in <String>['عاجل', 'زبون', 'عرض', 'رابعة']) <String, dynamic>{'id': n, 'name': n, 'color': '#3b82f6'},
+          ]),
+        ]);
+      });
+      await tapKey(tester, 'project-p1');
+      await tapKey(tester, 'board-b1');
+      final card = find.byKey(const Key('card-k1'));
+      for (final n in <String>['عاجل', 'زبون', 'عرض']) {
+        expect(find.descendant(of: card, matching: find.text(n)), findsOneWidget, reason: n);
+      }
+      expect(find.descendant(of: card, matching: find.text('رابعة')), findsNothing, reason: 'the fourth is not drawn, as on the site');
     });
 
     testWidgets('a card says what the site\'s card says: its key, its priority, who, its day in the day\'s colour, comments, steps, who made it when', (tester) async {

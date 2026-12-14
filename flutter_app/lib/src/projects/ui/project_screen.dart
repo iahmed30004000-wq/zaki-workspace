@@ -194,6 +194,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       if (t == null) return <Widget>[note(const LoadingNote(), height: 240)];
       if (t.tasks.isEmpty && t.milestones.isEmpty && t.undated.isEmpty) return <Widget>[note(CenterNote(tr('timeline.empty')), height: 240)];
       return <Widget>[
+        // nothing dated: the site says the timeline is empty, and lists the tasks without a day under it
+        if (t.tasks.isEmpty && t.milestones.isEmpty) note(CenterNote(tr('timeline.empty'), key: const Key('timeline-empty')), height: 120),
         SliverList.list(
           key: const Key('timeline-list'),
           children: <Widget>[

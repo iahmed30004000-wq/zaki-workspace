@@ -88,12 +88,12 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   round accent send button) riding on the keyboard. Everything coloured on the page is solid: the status, the priority and the day on
   `surface-2` capsules (5:1 or more), «إكمال» the accent with its own text, the comments `bubble-in` bubbles.
 - «المشاريع» (`projects_screen.dart`): the chat list's head — the title with its space, ONE `GlassPill` with the filter and the search, the
-  search as a glass field (`GlassSearchPill`, `filters/glass_search.dart`, shared with «مهامي»); the rows are solid, the states on `surface-2`
+  search as a glass field in the title's place with the way back kept before it (`GlassSearchPill`, `filters/glass_search.dart`, shared with «مهامي»); the rows are solid, the states on `surface-2`
   capsules (`StateCapsule`, 4.5:1 or more in all eight themes); «مشروع جديد» a 56 accent `GlassButton` at the bottom end.
 - One project and one board (`project_screen.dart`, `board_screen.dart`): the task page's head, floating over the project's page with
   `GlassHeadedPage` (one page from its loading note on, so nothing is ever drawn under the head); the tabs in a `GlassTabStrip`; «إضافة عمود» a
   round `GlassButton`. The board's lanes are solid `surface-2` and its cards solid `surface-1` with the theme's one soft shadow (`cardShadow`):
-  never glass behind a card's words, a day or a count.
+  never glass behind a card's words, a day or a count. A lane's count is the site's accent `CountBadge`, which keeps its own text on it.
 - A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
   screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator
   (a menu, a dialog, a list that drops down) makes the bar step aside: neither drawn nor touchable (`PopupWatch`), its room kept.

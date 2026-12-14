@@ -31,8 +31,8 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | مهامي | شريط عادي فوق، والتبويبات أزرار عادية، والبحث والفلتر سطر لحالهم | ✅ نفس راس المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث، والتبويبات الستة بشريط زجاجي واحد مع عدد كل وحدة |
 | النوافذ اللي بتطلع من تحت | الشريط السفلي كان فوقها: بيغطّي آخرها وبياخد الضغطة («رسالة جديدة»، الفلتر)، و«مهمة جديدة» كانت تنزل تحت لوحة المفاتيح وأزرار الجوال | ✅ صارت تطلع فوق كل التطبيق: فوق الشريط ولوحة المفاتيح وأزرار الجوال، بلا فراغ تحتها، وعالجوال الصغير بتنزل لتحت لحتى توصل للزر |
 | صفحة المهمّة | شريط عادي فوق، والحالة والأولوية سطور بقائمة، وزر الإنجاز زر عادي، والتعليقات أسطر بلا صور، وخانة التعليق بآخر الصفحة، والتعليق القديم مكتوب عليه «متأخرة» | ✅ راس زجاجي ثابت فوق: رجوع، وحبّة فيها رقم المهمّة ولوحتها، و«ذكّرني». تحت العنوان «أنشأها فلان · والوقت» متل الموقع، والحالة والأولوية والموعد حبّات ملوّنة، و«إكمال» زر عريض بلون الثيم. الخانات قائمة بأيقوناتها وصور الناس، والخطوات إلها شريط تقدّم، والتعليقات فقاعات جنب صورة صاحبها مع يومها، وخانة التعليق زجاج تحت فوق لوحة المفاتيح، وبعد الإرسال الصفحة بتنزل لعند تعليقك |
-| المشاريع | شريط عادي فوق، وخانة البحث دايماً ظاهرة، والحالة كلمة باهتة بطرف السطر، وزر «مشروع جديد» مربّع | ✅ نفس راس المحادثات: العنوان مع اسم المساحة، وحبّة زجاج فيها الفلتر والبحث، والبحث بيفتح خانة زجاج مكان العنوان. صندوق المهام مثبّت فوق متل الموقع، وكل مشروع سطر فيه حالته حبّة ملوّنة، ووصفه، وعدد مهامه ولوحاته، ومين أنشأه وإيمتى. و«مشروع جديد» دائرة بلون الثيم تحت |
-| المشروع واللوحة | شريط عادي فوق، والتبويبات أزرار بإطار، و«لوحة جديدة» زر لحاله، وأعمدة اللوحة صناديق بإطار والبطاقات سادة | ✅ راس زجاجي ثابت فوق متل صفحة المهمّة. بالمشروع: الحالة والموعد حبّات، وشريط التقدّم بلون الإنجاز، والتبويبات بشريط زجاجي واحد، واللوحات قائمة آخر سطر فيها «لوحة جديدة». باللوحة: «إضافة عمود» دائرة زجاج، والأعمدة مدوّرة، والبطاقات طالعة بظلّ خفيف وفيها اللي بالموقع: الرقم والأولوية ومين والموعد بلونه والتعليقات والخطوات ومين أنشأها |
+| المشاريع | شريط عادي فوق، وخانة البحث دايماً ظاهرة، والحالة كلمة باهتة بطرف السطر، وزر «مشروع جديد» مربّع | ✅ نفس راس المحادثات: العنوان مع اسم المساحة، وحبّة زجاج فيها الفلتر والبحث، والبحث بيفتح خانة زجاج مكان العنوان وزر الرجوع بيضل بمكانه. صندوق المهام مثبّت فوق متل الموقع، وكل مشروع سطر فيه حالته حبّة ملوّنة، ووصفه، وعدد مهامه ولوحاته، ومين أنشأه وإيمتى، وبآخره «‹». و«مشروع جديد» دائرة بلون الثيم تحت |
+| المشروع واللوحة | شريط عادي فوق، والتبويبات أزرار بإطار، و«لوحة جديدة» زر لحاله، وأعمدة اللوحة صناديق بإطار والبطاقات سادة | ✅ راس زجاجي ثابت فوق متل صفحة المهمّة. بالمشروع: الحالة والموعد حبّات، وشريط التقدّم بلون الإنجاز، والتبويبات بشريط زجاجي واحد، واللوحات قائمة آخر سطر فيها «لوحة جديدة». باللوحة: «إضافة عمود» دائرة زجاج، والأعمدة مدوّرة واسمها مكتوب كامل وعددها بحبّة بلون الثيم، والبطاقات طالعة بظلّ خفيف وفيها اللي بالموقع: الرقم والأولوية ومين والموعد بلونه والتعليقات والخطوات ومين أنشأها، وزر «⋯» لنقل البطاقة بحجم الإصبع |
 | المكتبة والإشعارات | قوائم عادية، أزرار ذهبية، سهم الرجوع غلط | ✅ سهم الرجوع انصلح، والأزرار الذهبية صارت بلون الثيم. لسا: نفس نظام الزجاج عليهم، شاشة شاشة |
 
 ## Per screen
@@ -416,15 +416,16 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
 
 The site's pages on a phone (`src/app/(app)/projects/page.tsx`, `src/app/(app)/projects/[id]/page.tsx`, `src/components/board-view.tsx`),
 with the glass of the chat list and of the task page (`lib/src/projects/ui/`). Every key, route and write of the three pages is the one they
-had: only the look and the places changed.
+had: the look and the places changed, and two things now follow the site — a card shows three labels at most, and a timeline with nothing
+dated says so and still lists the tasks without a day.
 
 - **«المشاريع»** has the chat list's head: the way back, the title with its space («المشاريع · المبيعات», the site's), and ONE glass pill
-  with the filter and the search; the search opens as a glass field in the title's place, and its way out clears the words
-  (`GlassSearchPill`, `lib/src/filters/glass_search.dart`, now shared with «مهامي»). The space's inbox is pinned on top, as on the site: its
+  with the filter and the search; the search opens as a glass field in the title's place — the way back stays before it — and its way out
+  clears the words (`GlassSearchPill`, `lib/src/filters/glass_search.dart`, now shared with «مهامي»). The space's inbox is pinned on top, as on the site: its
   tray in the accent, what it is for (the site's `work.inbox.hint`), «مثبّت» and its count. Every project is a full-width row carrying the
   site's card (D1: lists, not cards): the name, its state as a capsule in the site's colour (active the accent, at risk the danger, on hold
-  the warning, done the ok), what it is about, «المهام: 12 · لوحات المشروع: 2» with its day, and «أنشأها سارة · 5 كانون الثاني 09:30». Its
-  mark is quiet, a grey folder on `surface-2`: the accent is the button's, the links' and the selection's (D1). «مشروع جديد» is the round
+  the warning, done the ok), what it is about, «المهام: 12 · لوحات المشروع: 2» with its day, «أنشأها سارة · 5 كانون الثاني 09:30», and «‹»
+  at its end. Its mark is quiet, a grey folder on `surface-2`: the accent is the button's, the links' and the selection's (D1). «مشروع جديد» is the round
   accent glass button at the bottom end (56), as the chat list's «جديد», for whoever may create.
 - **One project** has the task page's head (`GlassPageHead`, `lib/src/theme/glass_head.dart`, floating over the page with
   `GlassHeadedPage`): the way back and ONE pill with the project's name and its space. Under it: the state and the day as capsules, what it
@@ -434,11 +435,16 @@ had: only the look and the places changed.
   page is one headed page from its loading note on: a project that arrives late lands below the head on its first frame, and the stretch past
   the end moves the page, never the head.
 - **One board** has the same head, with «إضافة عمود» as a round glass button. A lane is the site's: a rounded `surface-2` lane with its dot,
-  its name, its count in a capsule and «+» at its end, ringed in the accent while a card is held over it. A card is the site's raised card: `surface-1` with the theme's one soft shadow (D1), the
-  key, the pin, the priority dot, the title, three labels, who, the day in the day's colour (late the danger, today the warning), the
-  comments, the steps and «أنشأها … · …». A fact longer than the card ends in «…» instead of running out of it.
+  its name (all the room up to «+», on two lines when it needs them), its count in the site's accent capsule and «+» at its end, ringed in the
+  accent while a card is held over it. A card is the site's raised card: `surface-1` with the theme's one soft shadow (D1), the
+  key, the pin, the priority dot, the title, three labels at most, who, the day in the day's colour (late the danger, today the warning), the
+  comments, the steps and «أنشأها … · …»; its «⋯», the way to move it without dragging, is a finger's size (48). A fact longer than the card
+  ends in «…» instead of running out of it.
 - The sign at the end of a row that opens a page points where the reading goes, «‹» (`RowChevron`: Material's `chevron_right`, turned by the
   right-to-left page). The colours of the three pages keep their contrast in all eight themes: a test measures them.
+- The independent review of the step found six things, all fixed with a test that failed before: a lane's name was cut at half the lane
+  (it shared the free room with an empty gap); the «⋯» that moves a card had shrunk to 32×28; the search hid the way back; the rows had no «‹»;
+  a lane's count was a grey number on a grey lane; and two changes had no test (three labels at most; the timeline with nothing dated).
 - ⚠️ The site orders the projects by the last change or by creation («الأحدث»); the phone keeps the door's order. 🔧 The door already takes
   `sort`: a small step of its own.
 - ⚠️ The phone's project door does not say when a project was made, so one project's page has no «أنشأها» line (the list has it). 🔧 An

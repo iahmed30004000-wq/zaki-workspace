@@ -110,14 +110,21 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                   child: _searching
-                      ? GlassSearchPill(
-                          pillKey: const Key('projects-search-pill'),
-                          filterKey: projectsSpec.key,
-                          controller: _search,
-                          onChanged: _query,
-                          onClose: _closeSearch,
-                          closeKey: const Key('projects-search-toggle'),
-                        )
+                      // the field takes the title's place, and the way back stays where it was
+                      ? Row(children: <Widget>[
+                          _back(),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: GlassSearchPill(
+                              pillKey: const Key('projects-search-pill'),
+                              filterKey: projectsSpec.key,
+                              controller: _search,
+                              onChanged: _query,
+                              onClose: _closeSearch,
+                              closeKey: const Key('projects-search-toggle'),
+                            ),
+                          ),
+                        ])
                       : _titleRow(c, space: a?.spaceName, items: all, canFilter: canFilter),
                 ),
                 if (filter.hidesMore) FilterOnNote(filterKey: projectsSpec.key),
@@ -171,10 +178,12 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     );
   }
 
-  /// The way back, the title with the space's name, and the filter and the search in one pill at the end (the chat list's head).
+    /// The way back, in round glass at the start: on the title row and on the search's.
+  Widget _back() => GlassButton(key: const Key('projects-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: () => context.canPop() ? context.pop() : context.go('/me'));
+
   Widget _titleRow(ZkColors c, {required String? space, required List<ProjectRow> items, required bool canFilter}) => Row(
         children: <Widget>[
-          GlassButton(key: const Key('projects-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: () => context.canPop() ? context.pop() : context.go('/me')),
+          _back(),
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(
@@ -205,7 +214,7 @@ abstract final class ProjectsLook {
   /// «مشروع جديد»: the round accent button at the bottom (the size of Material's floating button).
   static const double create = 56;
 
-  /// The mark at the start of a row: a project's letter, the inbox's tray, a board's columns.
+  /// The mark at the start of a row: a project's folder, the inbox's tray, a board's columns.
   static const double mark = 44;
 }
 
@@ -290,7 +299,7 @@ class _ProjectTile extends ConsumerWidget {
   }
 }
 
-/// A full-width row of the list with a thin line under it (D1: lists, not cards): a mark at the start, then the row's lines.
+/// A full-width row of the list with a thin line under it (D1: lists, not cards): a mark at the start, then the row's lines, and «‹» at the end.
 class _Row extends ConsumerWidget {
   const _Row({required this.mark, required this.children, required this.onTap});
   final Widget mark;
@@ -306,13 +315,16 @@ class _Row extends ConsumerWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border, width: 0.5))),
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 10, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               mark,
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
+              // the row opens a page: «‹», where the reading goes, level with the mark
+              const SizedBox(width: 4),
+              const SizedBox(height: ProjectsLook.mark, child: Center(child: RowChevron())),
             ],
           ),
         ),
