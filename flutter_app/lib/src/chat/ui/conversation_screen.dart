@@ -16,6 +16,7 @@ import '../items.dart';
 import '../outbox.dart';
 import '../../theme/glass.dart';
 import '../../theme/size_reporter.dart';
+import '../../work/ui/work_widgets.dart' show toast;
 import '../../auth/session.dart' show sessionProvider;
 import '../../calls/call_engine.dart' show callRepositoryProvider;
 import 'bubble.dart';
@@ -140,70 +141,75 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _selecting) _endSelection();
       },
-      child: Scaffold(
-        backgroundColor: c.chatWallpaper,
-        body: ChatWallpaper(
-          child: Column(children: <Widget>[
-            Expanded(
-              child: Stack(children: <Widget>[
-                Positioned.fill(child: list),
-                // the head floats over the messages, which pass under its glass: the conversation's, or while messages are picked the
-                // selection's, or while the chat is searched the search's — in the same place, so nothing under it moves
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: SizeReporter(
-                    onSize: (size) {
-                      if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
-                    },
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                          if (_selecting)
-                            _selectionHead()
-                          else if (_searching)
-                            ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
-                          else
-                            ConversationGlassHeader(
-                              title: title,
-                              avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
-                              emoji: header?.emoji ?? row?.emoji,
-                              subtitle: _subtitle(header, row),
-                              onBack: () => context.canPop() ? context.pop() : context.go('/'),
-                              onSearch: () => setState(() => _searching = true),
-                              showCalls: header?.callable ?? false,
-                              onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                              onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                            ),
-                          if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
-                          for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
-                        ]),
-                      ),
-                    ),
+      // the wallpaper stands behind the whole page, the composer's foot too, so the composer floats on it (step 7i)
+      child: ChatWallpaper(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Stack(children: <Widget>[
+            Positioned.fill(child: list),
+            // the head floats over the messages, which pass under its glass: the conversation's, or while messages are picked the
+            // selection's, or while the chat is searched the search's — in the same place, so nothing under it moves
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SizeReporter(
+                onSize: (size) {
+                  if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
+                },
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      if (_selecting)
+                        _selectionHead()
+                      else if (_searching)
+                        ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
+                      else
+                        ConversationGlassHeader(
+                          title: title,
+                          avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
+                          emoji: header?.emoji ?? row?.emoji,
+                          subtitle: _subtitle(header, row),
+                          onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                          onSearch: () => setState(() => _searching = true),
+                          showCalls: header?.callable ?? false,
+                          onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                          onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                        ),
+                      if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
+                      for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
+                    ]),
                   ),
                 ),
-                // ONE button to the newest message: at the end of the messages, above the composer, never over it (the Kotlin app's place)
-                if (showJump)
-                  PositionedDirectional(
-                    end: 12,
-                    bottom: 12,
-                    child: GlassButton(
-                      key: const Key('to-newest'),
-                      icon: Icons.keyboard_arrow_down_rounded,
-                      label: tr('chatc.to_newest'),
-                      color: c.accent,
-                      iconSize: 28,
-                      badge: row?.unread ?? 0,
-                      onPressed: _toNewest,
-                    ),
-                  ),
-              ]),
+              ),
             ),
-            if (!_selecting && !_searching) _bottom(header),
           ]),
+          // ONE button to the newest message: at the end of the messages, above the composer, never over it (the Kotlin app's place). It is the
+          // page's round button under ONE key that never changes, holding the button or nothing, so Material neither animates nor turns it and
+          // floats a toast above it only while it shows (step 7i)
+          floatingActionButton: KeyedSubtree(
+            key: const Key('to-newest-slot'),
+            child: showJump
+                ? GlassButton(
+                    key: const Key('to-newest'),
+                    icon: Icons.keyboard_arrow_down_rounded,
+                    label: tr('chatc.to_newest'),
+                    color: c.accent,
+                    iconSize: 28,
+                    badge: row?.unread ?? 0,
+                    onPressed: _toNewest,
+                  )
+                : const SizedBox.shrink(),
+          ),
+          floatingActionButtonLocation: const _AboveComposer(),
+          floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
+          // the composer is the page's own foot, so the body ends above it and a toast floats above it. The keyboard lifts it (this slot keeps
+          // the view insets; the body is resized by them)
+          bottomNavigationBar: !_selecting && !_searching
+              ? Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: _bottom(header))
+              : null,
         ),
       ),
     );
@@ -354,7 +360,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _toast(tr('outbox.copied'));
   }
 
-  void _toast(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => toast(context, text);
 
   Future<void> _menu(Message m) async {
     final header = ref.read(conversationProvider(widget.id)).header;
@@ -736,5 +742,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (ok != true || !mounted) return;
     final failure = await ref.read(conversationProvider(widget.id).notifier).deleteForAll(m.id);
     if (failure != null && mounted) _toast(failure.message);
+  }
+}
+
+/// «للأحدث»'s place: 12 from the end of the line and 12 above the foot of the body (the composer's top), as it stood in the body before step 7i.
+class _AboveComposer extends FloatingActionButtonLocation {
+  const _AboveComposer();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    final size = geometry.floatingActionButtonSize;
+    final x = geometry.textDirection == TextDirection.rtl ? 12.0 : geometry.scaffoldSize.width - size.width - 12;
+    return Offset(x, geometry.contentBottom - size.height - 12);
   }
 }

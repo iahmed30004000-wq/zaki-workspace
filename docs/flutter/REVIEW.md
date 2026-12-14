@@ -937,6 +937,30 @@ this step, is noticed below.
 - The frame now builds again with every frame of the keyboard and every answer of the day, the bar with it; nothing on screen shows it.
   🔧 The room rule in a small widget of its own, and a quick add that compares equal.
 
+## After — the toast on the conversation page (step 7i)
+
+**What was wrong.** Material floats a page's toast at the foot of the page's BODY, and the composer stood in the body (the `Column` of the
+conversation), so every toast of the page covered it; «للأحدث» stood in the body too. The words were said through `showSnackBar` directly
+(the page's 22, the composer's own), so a second word waited up to four seconds behind the first.
+
+**What it is now.**
+- The words go through `toast()` of `work/ui/work_widgets.dart`, as the places since 7h: the newest replaces the one on screen.
+- The composer (or the «لا تقدر تكتب» bar) is the page's own foot (`bottomNavigationBar`), lifted by the keyboard (`viewInsets`), so the
+  body ends above it and the toast floats above it. The wallpaper moved behind the whole `Scaffold` (its background transparent), so the
+  composer still floats on it and the tile starts at the same top: every golden of the conversation is unchanged, pixel for pixel.
+- «للأحدث» is the page's round button, under ONE key that never changes (the button, or nothing), no animation, at a place of its own
+  (`_AboveComposer`: 12 from the end, 12 above the composer — measured on `main` first: 12, 682 to 56, 726 on a 400 x 800 phone). Material
+  floats a toast above it only while it shows.
+
+**The tests** (`test/conversation_toast_test.dart`, six; each of the first four fails on `main`): the toast above the composer, which does not
+move; the same with the keyboard up; «للأحدث» where it stood, and the toast above it and the composer; it comes and goes without moving the
+composer; a newer word replaces the older (the composer's own «اضغط مطوّلاً» included). The whole suite: 1041 passed.
+
+⚠️ **Noticed, not fixed.** The forward sheet's «chatfwd.max» is still drawn by the page UNDER the sheet, which covers most of the screen:
+nobody sees it (the same on `main`). 🔧 Said inside the sheet, in its own small step. A phone lying down with the keyboard up leaves no room
+above the composer for a toast of two lines (the places have `roomForPlaceButton` for it). 🔧 The same guard here, in its own step.
+Before and after pictures: not taken in this step (the layout is the same by its goldens); ⚠️ مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -966,3 +990,4 @@ this step, is noticed below.
    - 7h. ✅ The toast on the four places of the bar: above their round button and above the bar, never over them, whichever page said it;
      one toast at a time, the places' own words in place of the one on screen; the independent review and its last look answered (the
      sections above).
+   - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
