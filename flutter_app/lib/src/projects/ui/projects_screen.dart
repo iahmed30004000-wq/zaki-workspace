@@ -12,7 +12,7 @@ import '../../filters/list_specs.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
-import '../../theme/palettes.g.dart';
+import '../../theme/glass_head.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/task_sheets.dart';
 import '../../work/ui/work_widgets.dart';
@@ -33,27 +33,14 @@ class ProjectsScreen extends ConsumerStatefulWidget {
   ConsumerState<ProjectsScreen> createState() => _ProjectsScreenState();
 }
 
-class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
-  final TextEditingController _search = TextEditingController();
-
-  /// The search field is open (by itself when the filter kept words from the last visit: words that hide rows are always on screen).
-  bool _searching = false;
+class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with GlassListSearch<ProjectsScreen> {
+  @override
+  String get searchFilterKey => projectsSpec.key;
 
   @override
   void initState() {
     super.initState();
-    final kept = ref.read(filterProvider(projectsSpec.key)).query;
-    if (kept.isNotEmpty) {
-      _searching = true;
-      _search.text = kept;
-    }
     unawaited(Future<void>.microtask(() => ref.read(projectsProvider.notifier).refresh()));
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
   }
 
   Future<void> _create() async {
@@ -68,17 +55,6 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     }
   }
 
-  void _query(String words) {
-    final ctl = ref.read(filterProvider(projectsSpec.key).notifier);
-    ctl.set(ref.read(filterProvider(projectsSpec.key)).copyWith(query: words));
-  }
-
-  void _closeSearch() {
-    _search.clear();
-    _query('');
-    setState(() => _searching = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(projectsProvider);
@@ -87,10 +63,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final filter = ref.watch(filterProvider(projectsSpec.key));
     // the words can be cleared from elsewhere («امسح الفلتر» of an empty answer), or arrive once the kept filter is read from the phone: the field
     // shows what the filter holds, and opens for words that hide rows
-    ref.listen<ListFilter>(filterProvider(projectsSpec.key), (_, next) {
-      if (_search.text != next.query) _search.text = next.query;
-      if (next.query.isNotEmpty && !_searching) setState(() => _searching = true);
-    });
+    followSearchWords();
     final all = a?.projects ?? const <ProjectRow>[];
     final shown = applyFilter(all, filter, projectsSpec);
     final canFilter = a != null && a.spaceId != null && a.projects.isNotEmpty;
@@ -109,23 +82,20 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                  child: _searching
-                      // the field takes the title's place, and the way back stays where it was
-                      ? Row(children: <Widget>[
-                          _back(),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: GlassSearchPill(
-                              pillKey: const Key('projects-search-pill'),
-                              filterKey: projectsSpec.key,
-                              controller: _search,
-                              onChanged: _query,
-                              onClose: _closeSearch,
-                              closeKey: const Key('projects-search-toggle'),
-                            ),
-                          ),
-                        ])
-                      : _titleRow(c, space: a?.spaceName, items: all, canFilter: canFilter),
+                  // the way back, the title with the space after a dot, and the filter and the search in one pill at the end (the chat list's
+                  // head); while searching the field takes the title's place, and the way back stays where it was
+                  child: GlassListHead(
+                    backKey: const Key('projects-back'),
+                    onBack: () => context.canPop() ? context.pop() : context.go('/me'),
+                    titleKey: const Key('projects-title'),
+                    title: tr('nav.projects'),
+                    sub: a?.spaceName,
+                    pill: <Widget>[
+                      if (canFilter && canFilterBeyondText(projectsSpec)) FilterPillButton<ProjectRow>(spec: projectsSpec, items: all),
+                      PillIcon(key: const Key('projects-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: openSearch),
+                    ],
+                    search: searching ? searchPill(pillKey: const Key('projects-search-pill'), closeKey: const Key('projects-search-toggle')) : null,
+                  ),
                 ),
                 if (filter.hidesMore) FilterOnNote(filterKey: projectsSpec.key),
                 if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
@@ -177,37 +147,6 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       ),
     );
   }
-
-  /// The way back, in round glass at the start: on the title row and on the search's.
-  Widget _back() => GlassButton(key: const Key('projects-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: () => context.canPop() ? context.pop() : context.go('/me'));
-
-  /// The way back, the title with the space after a dot, and the filter and the search in one pill at the end (the chat list's head).
-  Widget _titleRow(ZkColors c, {required String? space, required List<ProjectRow> items, required bool canFilter}) => Row(
-        children: <Widget>[
-          _back(),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: <InlineSpan>[
-                  TextSpan(text: tr('nav.projects'), style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg)),
-                  if (space != null && space.isNotEmpty) TextSpan(text: ' · $space', style: TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted)),
-                ],
-              ),
-              key: const Key('projects-title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          GlassPill(
-            content: GlassContent.icons,
-            children: <Widget>[
-              if (canFilter && canFilterBeyondText(projectsSpec)) FilterPillButton<ProjectRow>(spec: projectsSpec, items: items),
-              PillIcon(key: const Key('projects-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: () => setState(() => _searching = true)),
-            ],
-          ),
-        ],
-      );
 }
 
 /// The measures of the projects' screens (step 7c).

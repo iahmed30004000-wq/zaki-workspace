@@ -64,3 +64,68 @@ class GlassPageHead extends ConsumerWidget {
     );
   }
 }
+
+/// The head of a list — the chat list's: the way back when the list was opened from another page (round glass, at the start), the title with
+/// what it belongs to after a dot («المشاريع · المبيعات»), and ONE glass pill with the list's own buttons (the filter, the search, …) at the end.
+/// While the list is searched its field takes the place of the title and the pill, and the way back stays where it was ([search],
+/// `GlassListSearch`). Without a pill or a way back it is a place's title («المزيد»), on the same line as the others.
+class GlassListHead extends ConsumerWidget {
+  const GlassListHead({super.key, this.backKey, this.onBack, required this.titleKey, required this.title, this.sub, this.pill = const <Widget>[], this.search});
+
+  final Key? backKey;
+
+  /// The way back; none on a place of the bar.
+  final VoidCallback? onBack;
+  final Key titleKey;
+  final String title;
+
+  /// What the list belongs to (a space); nothing when it is empty.
+  final String? sub;
+
+  /// The list's own buttons, in one glass pill.
+  final List<Widget> pill;
+
+  /// The search field while the list is searched: in the place of the title and the pill, after the way back.
+  final Widget? search;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final back = onBack;
+    final under = sub;
+    final field = search;
+    final big = TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg);
+    // as tall as a round glass button with or without a pill: every place's title stands on the same line
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: GlassSpec.button),
+      child: Row(
+        children: <Widget>[
+          if (back != null) ...<Widget>[
+            GlassButton(key: backKey, icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: back),
+            const SizedBox(width: 10),
+          ] else if (field == null)
+            // the title starts where the chat list's does; a field without a way back spans the line
+            const SizedBox(width: 8),
+          if (field != null)
+            Expanded(child: field)
+          else
+            Expanded(
+              // a plain text when nothing follows the title (what «مهامي»'s own test reads)
+              child: under == null || under.isEmpty
+                  ? Text(title, key: titleKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: big)
+                  : Text.rich(
+                      TextSpan(children: <InlineSpan>[
+                        TextSpan(text: title, style: big),
+                        TextSpan(text: ' · $under', style: TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted)),
+                      ]),
+                      key: titleKey,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+            ),
+          if (field == null && pill.isNotEmpty) GlassPill(content: GlassContent.icons, children: pill),
+        ],
+      ),
+    );
+  }
+}

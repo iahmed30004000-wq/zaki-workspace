@@ -11,8 +11,8 @@ import '../../filters/list_filter.dart';
 import '../../filters/list_specs.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
+import '../../theme/glass_head.dart';
 import '../../theme/glass_tabs.dart';
-import '../../theme/palettes.g.dart';
 import '../../theme/size_reporter.dart';
 import '../../theme/zk_theme.dart';
 import '../work_models.dart';
@@ -32,11 +32,9 @@ class MyWorkScreen extends ConsumerStatefulWidget {
   ConsumerState<MyWorkScreen> createState() => _MyWorkScreenState();
 }
 
-class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
-  final TextEditingController _search = TextEditingController();
-
-  /// The search field is open (it opens by itself when the filter kept words from the last visit: the words that hide rows are always on screen).
-  bool _searching = false;
+class _MyWorkScreenState extends ConsumerState<MyWorkScreen> with GlassListSearch<MyWorkScreen> {
+  @override
+  String get searchFilterKey => tasksSpec.key;
 
   /// The height of what floats over the rows (the tabs and the notes under them): the rows start under it and scroll beneath it.
   double _floatSpace = 0;
@@ -44,18 +42,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
   @override
   void initState() {
     super.initState();
-    final kept = ref.read(filterProvider(tasksSpec.key)).query;
-    if (kept.isNotEmpty) {
-      _searching = true;
-      _search.text = kept;
-    }
     unawaited(Future<void>.microtask(() => ref.read(myWorkProvider.notifier).refresh()));
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
   }
 
   Future<void> _open(String id) async {
@@ -69,17 +56,6 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
     if (failure != null && mounted) toastFailure(context, failure);
   }
 
-  void _query(String words) {
-    final ctl = ref.read(filterProvider(tasksSpec.key).notifier);
-    ctl.set(ref.read(filterProvider(tasksSpec.key)).copyWith(query: words));
-  }
-
-  void _closeSearch() {
-    _search.clear();
-    _query('');
-    setState(() => _searching = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(myWorkProvider);
@@ -90,10 +66,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
     final filter = ref.watch(filterProvider(tasksSpec.key));
     // the words can be cleared from elsewhere («امسح الفلتر» of an empty answer): the field shows what the filter holds. Words that arrive after the
     // screen opened — the kept filter is read from the phone once the app starts — open the field: words that hide rows are always on screen
-    ref.listen<ListFilter>(filterProvider(tasksSpec.key), (_, next) {
-      if (_search.text != next.query) _search.text = next.query;
-      if (next.query.isNotEmpty && !_searching) setState(() => _searching = true);
-    });
+    followSearchWords();
     final all = answer?.rows ?? const <WorkRow>[];
     final shown = applyFilter(all, filter, tasksSpec);
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -107,7 +80,20 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: <Widget>[
-          Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 0), child: _searching ? _searchPill() : _titleRow(c, items: all, canFilter: answer != null && canFilterBeyondText(tasksSpec))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            // the title at the start; the filter and the search in one pill at the end (the chat list's head). While searching, the field
+            // takes the line, with the way out at its end (which also clears the words)
+            child: GlassListHead(
+              titleKey: const Key('mywork-title'),
+              title: tr('mywork.title'),
+              pill: <Widget>[
+                if (answer != null && canFilterBeyondText(tasksSpec)) FilterPillButton<WorkRow>(spec: tasksSpec, items: all),
+                PillIcon(key: const Key('mywork-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: openSearch),
+              ],
+              search: searching ? searchPill(pillKey: const Key('mywork-search-pill'), closeKey: const Key('mywork-search-toggle')) : null,
+            ),
+          ),
           Expanded(
             child: Stack(children: <Widget>[
               Positioned.fill(
@@ -192,24 +178,4 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> {
       onTap: () => _open(t.id),
     );
   }
-
-  /// The title at the start; the filter and the search in one pill at the end (the chat list's head).
-  Widget _titleRow(ZkColors c, {required List<WorkRow> items, required bool canFilter}) => Row(children: <Widget>[
-        const SizedBox(width: 8),
-        Expanded(child: Text(tr('mywork.title'), key: const Key('mywork-title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg))),
-        GlassPill(content: GlassContent.icons, children: <Widget>[
-          if (canFilter) FilterPillButton<WorkRow>(spec: tasksSpec, items: items),
-          PillIcon(key: const Key('mywork-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: () => setState(() => _searching = true)),
-        ]),
-      ]);
-
-  /// While searching, the title row is the search field, in glass, with the way out at its end (which also clears the words).
-  Widget _searchPill() => GlassSearchPill(
-        pillKey: const Key('mywork-search-pill'),
-        filterKey: tasksSpec.key,
-        controller: _search,
-        onChanged: _query,
-        onClose: _closeSearch,
-        closeKey: const Key('mywork-search-toggle'),
-      );
 }
