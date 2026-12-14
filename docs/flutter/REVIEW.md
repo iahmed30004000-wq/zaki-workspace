@@ -21,6 +21,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | المحادثة | كل مكالمة سطر رمادي لحاله | المكالمات ورا بعض بتنطوى بسطر واحد «5 مكالمات» وبتفتح قائمتها — ✅ انصلح |
 | المحادثة | بالثيم الليلي اسم صاحب الرسالة المردود عليها ما بينشاف جوّا رسالتي | لون بينقرأ على فقاعتي — ✅ انصلح |
 | المحادثة | الخلفية لون سادة | خلفية المكعبات زي الكوتلن، والزجاج فوقها — ✅ انصلح |
+| المحادثة | من جوالك (13/12): رسالة صوتية جاية طلع عليها «ما قدرنا نشغّل الرسالة الصوتية» بلا سبب، ورسالتك الصوتية طلعت نقاط بلا موجة | ✅ إذا رسالة ما اشتغلت بيكتب السبب مكان وقتها: الملف مش موجود عالخادم، أو التخزين ما عطاه هلّق، أو ما في إنترنت (وبيجرّب مرة تانية لحاله)، أو غلط بالخادم. وكل رسالة موجتها على قدّ أعلى صوت فيها، واللي ما إلها موجة بتطلع خط بدل النقاط. ⚠️ إذا ملف الرسالة ضايع من الخادم، الجوال ما بيقدر يرجّعه. 🔧 جرّب نفس الرسالة عالموقع: إذا ما اشتغلت هناك كمان، ملفها مش موجود عالخادم |
 | المكالمات | التطبيق ما فيه مكالمات أبداً (المرحلة الخامسة ما انبنت) | ✅ زرّين الاتصال والفيديو بمكانهم وبيفتحوا شاشة المكالمة بالزجاج: المايك، الكاميرا وقلبها، مكبّر الصوت، والأحمر «اطلع»؛ اللي بيحكي عليه حلقة؛ والمكالمة بتضل شغّالة لو انطفت الشاشة. ✅ ولما حدا يرنّ عليك والتطبيق مفتوح: بيرنّ بنغمة الجوال وبيهزّ، وبتطلع شاشة كاملة لمكالمة الخاص فيها «ردّ» أخضر و«رفض» أحمر، ولمكالمة المجموعة شريط زجاجي فوق. ⚠️ إذا التطبيق مسكّر أو بالخلفية ما بيرنّ. 🔧 لهلّق التطبيق الأصلي بيضل يرنّ وهو بالخلفية، والتجريبي بيلحقه لما تنبنى خدمته اللي بتشتغل بالخلفية |
 | قائمة المحادثات | الوقت مش ملزوق بطرف السطر، كل سطر بمكان | انصلح هون، ومعه فحص |
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
@@ -151,6 +152,34 @@ The same three screens after step 2, from the same golden tests. Left «ليل»
 - Three or more call lines of one day fold into «N مكالمات» (`foldCalls`, the site's `calls.ts`); a tap lists them with their times.
 - A quoted reply on a bubble that is the accent takes the bubble's text colour (`replyInk`, ≥ 3:1 in all eight themes).
 - Every back button in the app draws `arrow_back_rounded`, «→» in RTL (`expectBackArrow` checks the sections, the task and the space).
+
+### The owner's phone, 13/12: the voice messages
+
+The owner's second screenshot from his phone (dark theme, a private chat) showed six things. Four were already fixed by step 2 above; the
+voice messages are fixed here, each with a test that failed before the fix (`test/chat_attachments_test.dart`, `test/media_test.dart`).
+
+![a voice message that cannot be heard, after: the reason in place of its time](review/after/voice_failed.png)
+
+- **(a) An incoming voice message said «ما قدرنا نشغّل الرسالة الصوتية».** The phone showed that sentence only when it could not fetch
+  the note's file; playing never showed it. The reason was thrown away, a broken line was not tried again, and a file the phone's player
+  refused threw past the player and left the button on «pause». As for why that one file: the site's attachment door
+  (`src/app/api/chat/attachments/[id]/route.ts`) answers a bare 404 for every file it cannot give — its bytes missing on the server, or not
+  this person's to read — and a refusal of Drive comes back as `files.drive_unavailable`. Now the tile says which, in place of its time:
+  «المرفق غير موجود.» for the 404, the Drive sentence, the line's own sentence (after one more try), the server's error. A file the player
+  refuses is forgotten, so the next tap fetches it again, and the button is never left on «pause».
+  ⚠️ A bare 404 cannot tell a lost file from a file that is not the person's to read. 🔧 Play the same message on the site: if it fails
+  there too, its file is gone from the server.
+- **(b) The owner's own voice message showed a row of dots.** The wave stored with it was empty or very low, so every bar was drawn at
+  its smallest height, against the loudest possible sound. All three apps send a wave with the note and the server keeps it; which app recorded this one cannot be told from the picture (the version on the phone had its
+  microphone hidden under the jump button, so the note may have come from another app). Now every note's wave is drawn against its own
+  loudest moment, so a quiet note keeps its shape. A note with nothing measured is one plain line instead of dots. The phone's own
+  recordings are scaled the same way before they are sent, and send no wave when nothing was measured.
+  ⚠️ A note stored flat cannot show its real shape. 🔧 Reading the wave out of the sound itself needs a decoder on the phone: a later step.
+- **(c) Two round buttons stacked at the bottom corner, (d) no microphone:** fixed by step 2. There is one jump button above the composer,
+  and the microphone is always beside it.
+- **(e) A long stack of grey call lines:** fixed by step 2. Three or more calls of a day fold into one glass row with a call icon (red when
+  one was missed) and their count; a tap lists each call with its icon, its sentence and its time. The date lines keep their own shape.
+- **(f) No call buttons in the header:** fixed by step 2 (call and video) and step 4 (the call screen).
 
 ## After — the chat list and the bar (step 3)
 
@@ -310,6 +339,7 @@ Left «ليل», right «تيليجرام نهاري». From the golden tests (`
    wandering times.
 2. ✅ The conversation: the glass header (back «→», picture, name, last seen, video and call), the composer pill with the mic always there,
    ONE jump button above the composer, the folded call lines, the reply colour on my bubble, the wallpaper; every back arrow «→».
+   Then, from the owner's phone (13/12): a voice message says why it cannot be heard, and every note's wave has its shape.
 3. ✅ The chat list and the bar at the bottom in glass; the selection colour back to the accent everywhere. Brought before the calls: the owner
    asked for the look first, and the calls need two real phones to measure.
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
