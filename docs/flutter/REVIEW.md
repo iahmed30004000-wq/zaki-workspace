@@ -1007,7 +1007,8 @@ its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/
 
 Noticed in 7f: swiping back while the conversation's search is open left the conversation instead of closing the search (the selection already closed first).
 Back now closes what the person opened over the conversation — the picked messages, then the search — and only then leaves. `test/chat_search_test.dart` ›
-«back while searching closes the search and stays in the conversation» fails before (the composer was gone: the person had left). مش مفحوص على جوال حقيقي.
+«back while searching closes the search and stays in the conversation» fails before (the composer was gone: the person had left). ⚠️ Noticed, not fixed: the chat LIST's own search has the same habit (back leaves the list
+instead of closing the search). 🔧 Its own small step. مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes
 
