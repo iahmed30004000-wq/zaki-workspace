@@ -404,6 +404,10 @@ export const FLUTTER_KEYS: readonly string[] = [
   "task.title",
   "task.updated",
   "task.createFailed",
+  // the head and the creator line of one task (step 7b): the site's task page
+  "task.inBoard",
+  "task.created_line",
+  "task.created_at",
   "taskreq.accept",
   "taskreq.accepted",
   "taskreq.banner",

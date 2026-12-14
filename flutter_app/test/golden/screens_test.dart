@@ -131,6 +131,14 @@ void main() {
         await shot(tester, '$theme/task');
       });
 
+      screenTest('one task, at its end: the comments and the glass box to write one', (tester) async {
+        final t = await openTour(tester, theme: theme);
+        await t.push(tester, '/task/w2');
+        await tester.drag(find.byKey(const Key('task-body')), const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/task_comments');
+      });
+
       screenTest('the projects, one project, its board', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/projects');

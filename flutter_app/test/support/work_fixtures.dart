@@ -113,6 +113,7 @@ Map<String, dynamic> sheetJson(
   String? description = 'وصف قصير',
   List<String> assignees = const <String>['u1'],
   String? createdAt,
+  String board = 'اللوحة',
 }) =>
     <String, dynamic>{
       'task': <String, dynamic>{
@@ -126,7 +127,7 @@ Map<String, dynamic> sheetJson(
         'workspaceId': 's1',
         'projectId': 'p1',
         'boardId': 'b1',
-        'boardName': 'اللوحة',
+        'boardName': board,
         'columnId': 'c1',
         'status': 'قيد التنفيذ',
         'columnDone': done,
@@ -260,7 +261,8 @@ class FakeWorkServer {
         steps.add(<String, dynamic>{'id': 'st${steps.length + 1}', 'title': b['title'], 'done': false});
         return const Ok(<String, dynamic>{'step': <String, dynamic>{}});
       case 'POST comments':
-        (_task(id)['comments'] as List).add(<String, dynamic>{'id': 'cm${(_task(id)['comments'] as List).length + 1}', 'author': 'أحمد', 'authorId': 'u1', 'body': b['body'], 'createdAt': '2026-12-12T09:00:00.000Z'});
+        // the newest first, as the site's sheet orders them (src/server/services/task-sheet.ts: comments by createdAt desc)
+        (_task(id)['comments'] as List).insert(0, <String, dynamic>{'id': 'cm${(_task(id)['comments'] as List).length + 1}', 'author': 'أحمد', 'authorId': 'u1', 'body': b['body'], 'createdAt': '2026-12-12T09:00:00.000Z'});
         return const Ok(<String, dynamic>{'comment': <String, dynamic>{}});
       case 'POST request/accept':
       case 'POST request/return':
