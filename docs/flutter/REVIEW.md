@@ -39,7 +39,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
 | المحادثة: لما تحدد رسائل، أو تدوّر جوّاها، أو تفتح صورة | شريط عادي فوق بيغطّي الرسائل، وزر الحذف أحمر، وسهم «تحويل» بيأشّر لورا. والصورة فوقها شريط رمادي عريض فيه كلام وإكس عاديين | ✅ صاروا زجاج متل راس المحادثة والرسائل بتمرق من تحتهم. لما تحدد: إكس زجاجي، وعدد الرسائل بحبّة، والتحويل والنسخ والحذف بحبّة وحدة، والحذف بيسألك قبل بالأحمر. البحث: رجوع زجاجي وخانة بحبّة زجاج بتكبر لما تكبّر الخط، وآخر نتيجة ما بتنزل تحت أزرار الجوال. الصورة: إكس زجاجي و«1 من 2» بحبّة زجاج، وساعة الجوال وبطاريته بيضا وتحتها شريط غامق رفيع قدّها بس، فبتنقرا حتى فوق صورة بيضا متل صورة الشاشة. سهم «تحويل» صار بيأشّر لقدّام، وقارئ الشاشة رجع يقول اسم المحادثة لما تفتحها |
-| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. وبالأماكن الأربعة اللي بالشريط تحت (الدردشة، اليوم، مهامي، المزيد) بتطلع فوق الزر المدوّر («جديد» و«مهمة جديدة») وفوق الشريط وما بتغطّيهم، حتى الرسالة اللي بتبعتها مهمة أو محادثة فتحتها من هون لما ترجع. وبهالأماكن بتضل رسالة وحدة، الأجدد. ولما يكون الجوال مقلوب ولوحة المفاتيح مفتوحة وما في محل للزر والرسالة فوقه، الزر بيتنحّى لحتى تتسكّر اللوحة، فالرسالة بتضل على الشاشة. ⚠️ الرسالة بتعوم أربع ثواني فوق السطر اللي فوق الزر، فلو كبست عليه بهديك اللحظة بتكبس عالرسالة. 🔧 اسحبها لتحت بتروح |
+| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. وبالأماكن الأربعة اللي بالشريط تحت (الدردشة، اليوم، مهامي، المزيد) بتطلع فوق الزر المدوّر («جديد» و«مهمة جديدة») وفوق الشريط وما بتغطّيهم، حتى الرسالة اللي بتبعتها مهمة أو محادثة فتحتها من هون لما ترجع. وبهالأماكن بتضل رسالة وحدة، الأجدد. ولما يكون الجوال مقلوب ولوحة المفاتيح مفتوحة وما في محل للزر والرسالة فوقه، الزر بيتنحّى لحتى تتسكّر اللوحة، فالرسالة بتضل على الشاشة. ⚠️ الرسالة بتعوم أربع ثواني فوق السطر اللي فوق الزر، فلو كبست عليه بهديك اللحظة بتكبس عالرسالة. 🔧 اسحبها لتحت بتروح. ⚠️ بالمحادثة، إذا طلعت رسالتين ورا بعض، التانية لسّا بتستنى دورها متل قبل، وممكن تطلع على القائمة بعد ما ترجع. 🔧 بخطوة لحالها بتصير متل رسايل الأماكن |
 
 ## Per screen
 
@@ -912,6 +912,10 @@ Nothing high and nothing medium; two low findings and five small ones. Each fix 
 5. (small) Three small ones are noticed, not fixed (below): the frame rebuilds more often, the button of a place being left still takes a
    tap for its 200 ms, and a toast of three lines at double text size can still go off the top in a narrow band.
 
+A short second look at this answer found the fixes right and nothing broken, and two small ones: the owner's line said "the newest" for
+every toast, so it keeps a ⚠️ for a conversation's own words now, with its 🔧; and a toast over a conversation's composer, the same before
+this step, is noticed below.
+
 ⚠️ Noticed, not fixed in this step:
 - A toast sent from inside a sheet or a dialog over the whole app (the root navigator) is drawn by the frame, under that sheet. None of the
   places' own sheets does today. 🔧 Such a sheet hands its toast to the page that opened it, as the quick add does.
@@ -920,7 +924,11 @@ Nothing high and nothing medium; two low findings and five small ones. Each fix 
 - At double text size the chat list's row overflows by 23 (`chat_row_tile.dart`) and the bar's four places by 7 each (`_BarTab`,
   `glass_tabs.dart`), the same on main (seen by the review). 🔧 Their heights from the text size, in a step of their own.
 - A conversation's own words (`conversation_screen.dart`, `composer.dart`, the forward sheet) still show through Material directly: one
-  waits up to four seconds behind a toast on screen, as on main. 🔧 Through `toast()`, in a step of its own.
+  waits up to four seconds behind a toast on screen, as on main, and may follow the person back to the list. The owner's line says so.
+  🔧 Through `toast()`, in a step of its own.
+- On a conversation a toast floats over the composer for its four seconds, the conversation's own and a late one from the list or the
+  lock: the composer stands in the page's body, under Material's floating place. The same before this step. 🔧 The composer as the page's
+  bottom bar, so the toast floats above it, in a step of its own.
 - The round button of a place the person leaves still takes a tap for the 200 ms Material takes to let it go (Material's floating place
   does so in every app): a tap there opens «مهمة جديدة» or «رسالة جديدة» over the next place. On main it took none. 🔧 A button
   whose place is gone ignores taps, in a step of its own.
@@ -956,4 +964,5 @@ Nothing high and nothing medium; two low findings and five small ones. Each fix 
    - 7g. ✅ The floating things that are not glass, as the site draws them: every dialog, every menu (under its button, «حذف» in the danger
      colour) and the toast (a floating pill that leaves the page's button where it was); the independent review answered (the section above).
    - 7h. ✅ The toast on the four places of the bar: above their round button and above the bar, never over them, whichever page said it;
-     one toast at a time, the newest on the places; the independent review and its last look answered (the sections above).
+     one toast at a time, the places' own words in place of the one on screen; the independent review and its last look answered (the
+     sections above).
