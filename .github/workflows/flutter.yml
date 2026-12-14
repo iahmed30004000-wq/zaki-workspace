@@ -70,10 +70,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Gradle's downloads are kept between runs: the library site (Maven Central) refused this build twice on 2026-12-14, once with "could not find",
+      # once with "too many requests". The cache is saved only by a green build; one saved on main serves every pull request. Its key is the app's own
+      # build files, its locked packages and this file (the pinned Flutter version): a change to any of them starts it afresh, the Kotlin app's do not.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            flutter_app/android/settings.gradle.kts
+            flutter_app/android/build.gradle.kts
+            flutter_app/android/app/build.gradle.kts
+            flutter_app/android/gradle.properties
+            flutter_app/android/gradle/wrapper/gradle-wrapper.properties
+            flutter_app/pubspec.lock
+            .github/workflows/flutter.yml
 
       - uses: subosito/flutter-action@v2
         with:

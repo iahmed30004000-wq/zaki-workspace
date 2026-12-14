@@ -190,6 +190,28 @@ describe("the project's own rules", () => {
     const doc = yaml.load(read(".github/workflows/flutter.yml"));
     expect(Object.keys(doc.jobs ?? {})).toEqual(["test", "apk"]);
   });
+  it("the APK job keeps Gradle's downloads between runs, keyed on the Flutter app's own build files (the library site refused the build twice on 2026-12-14)", () => {
+    type Step = { uses?: string; with?: Record<string, string> };
+    const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): { jobs: Record<string, { steps: Step[] }> } };
+    const java = yaml.load(read(".github/workflows/flutter.yml")).jobs.apk?.steps.find((s) => s.uses?.startsWith("actions/setup-java@"));
+    expect(java?.with?.cache).toBe("gradle");
+    const key = String(java?.with?.["cache-dependency-path"] ?? "").split("\n").map((p) => p.trim()).filter(Boolean);
+    // a name that matches no file stops setup-java, so every one is a real file (no pattern)
+    for (const file of key) expect(existsSync(path.join(ROOT, file)), file).toBe(true);
+    expect(key).toEqual(
+      expect.arrayContaining([
+        "flutter_app/android/settings.gradle.kts",
+        "flutter_app/android/build.gradle.kts",
+        "flutter_app/android/app/build.gradle.kts",
+        "flutter_app/android/gradle/wrapper/gradle-wrapper.properties",
+        // a package with Android code brings its own libraries, and the pinned Flutter version its engine's
+        "flutter_app/pubspec.lock",
+        ".github/workflows/flutter.yml",
+      ]),
+    );
+    // the Kotlin app's files are not in the key: a change there does not throw this cache away
+    expect(key.filter((file) => file.startsWith("android/"))).toEqual([]);
+  });
   it("the app asks the site only for routes that exist", () => {
     const api = read("flutter_app/lib/src/net/http_workspace_api.dart");
     for (const route of ["api/auth/login", "api/auth/logout", "api/me", "api/me/password", "api/me/transparency", "api/client-errors"]) {
