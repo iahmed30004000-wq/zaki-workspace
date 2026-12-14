@@ -985,7 +985,8 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
 ## After — the forward sheet says «الحد الأقصى» inside itself (step 7l)
 
 The tenth place taken and an eleventh tried: the word was a toast of the page, which stands UNDER the forward sheet (it covers most of the screen), so nobody
-saw it (noticed in 7i). It is now a line inside the sheet, between the list and the send bar, that goes the moment a pick is taken back or another is made.
+saw it (noticed in 7i). It is now the first line of the sheet's send bar, 14 semibold (a live region, so a screen reader says it as the toast used to be said),
+that goes the moment a pick is taken back or another is made.
 `test/chat_menus_test.dart` › «at most ten places…» now asserts the word is inside the sheet, no toast stands, and it goes when a pick is taken back (it fails
 on the toast). مش مفحوص على جوال حقيقي.
 
