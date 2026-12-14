@@ -44,6 +44,24 @@ void main() {
     });
   });
 
+  group('when something was made, as the site says it (fmtStamp)', () {
+    test('«25 تشرين الثاني 14:30»: the day, the month and the 24-hour clock on this phone; the year only when it is not this one', () {
+      expect(fmtStamp(DateTime(2026, 11, 25, 14, 30).toUtc().toIso8601String(), now: now), '25 ${tr('format.month.10')} 14:30');
+      expect(fmtStamp(DateTime(2026, 12, 12, 9, 5).toUtc().toIso8601String(), now: now), '12 ${tr('format.month.11')} 09:05');
+      expect(fmtStamp(DateTime(2025, 1, 5, 0, 0).toUtc().toIso8601String(), now: now), '5 ${tr('format.month.0')} 2025 00:00');
+    });
+    test('nothing, an empty word or an unreadable time is no words at all (the line falls back)', () {
+      expect(fmtStamp(null, now: now), '');
+      expect(fmtStamp('', now: now), '');
+      expect(fmtStamp('ليس وقتاً', now: now), '');
+    });
+    test('a comment three days old is a day, never «متأخرة» (the due-day words are for due days only)', () {
+      final stamp = fmtStamp(iso(-3, 10), now: now);
+      expect(stamp, '9 ${tr('format.month.11')} 10:00');
+      expect(stamp, isNot(contains(tr('mytasks.due.overdue'))));
+    });
+  });
+
   group('«ذكّرني» quick moments', () {
     test('in an hour, six this evening, nine tomorrow', () {
       final m = quickMoments(DateTime(2026, 12, 12, 10, 20));
@@ -115,6 +133,11 @@ void main() {
     test('the people of a task are named in the order of its ids', () {
       final s = TaskSheet(sheetJson('t1', assignees: <String>['u3', 'u1']));
       expect(s.assigneeNames, <String>['ليلى', 'أحمد']);
+    });
+
+    test('the sheet says when the task was made, and nothing when the site did not send it', () {
+      expect(TaskSheet(sheetJson('t1', createdAt: '2026-11-25T11:30:00.000Z')).createdAt, '2026-11-25T11:30:00.000Z');
+      expect(TaskSheet(sheetJson('t1')).createdAt, isNull);
     });
   });
 }

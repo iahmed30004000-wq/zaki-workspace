@@ -112,6 +112,7 @@ Map<String, dynamic> sheetJson(
   bool steps = true,
   String? description = 'وصف قصير',
   List<String> assignees = const <String>['u1'],
+  String? createdAt,
 }) =>
     <String, dynamic>{
       'task': <String, dynamic>{
@@ -133,6 +134,7 @@ Map<String, dynamic> sheetJson(
         'completedAt': done ? '2026-12-11T10:00:00.000Z' : null,
         'creatorId': 'u2',
         'creatorName': 'سارة',
+        'createdAt': ?createdAt,
         'visibility': 'SPACE',
         'assigneeId': assignees.isEmpty ? null : assignees.first,
         'assigneeName': null,
