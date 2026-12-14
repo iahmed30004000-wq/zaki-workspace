@@ -331,6 +331,28 @@ void main() {
       expect(rectOf(tester, 'timeline-empty').bottom, lessThanOrEqualTo(rectOf(tester, 'undated-u1').top), reason: 'the note first, the list under it');
     });
 
+    testWidgets('with letters twice as large on a narrow phone, the timeline\'s note grows with its words instead of spilling', (tester) async {
+      await openProjects(tester, setUp: (s) {
+        withProjects(s);
+        s.timeline = <String, dynamic>{
+          'tasks': <Object>[],
+          'milestones': <Object>[],
+          'undated': <Object>[<String, dynamic>{'id': 'u1', 'title': 'مهمة بلا موعد'}],
+        };
+      });
+      await tapKey(tester, 'project-p1');
+      await tapKey(tester, 'project-tab-timeline');
+      // a phone 320 wide with the letters at 2: the note's words take more lines than a fixed 120 holds (the independent review's last look)
+      tester.view.physicalSize = const Size(640, 1600);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'nothing spills');
+      final note = find.byKey(const Key('timeline-empty'));
+      final words = find.descendant(of: note, matching: find.text(tr('timeline.empty')));
+      expect(tester.getRect(words).bottom, lessThanOrEqualTo(tester.getRect(note).bottom), reason: 'the words inside their note');
+    });
+
     testWidgets('a late milestone says so in a danger capsule; «معلم جديد» is the last row', (tester) async {
       await openProjects(tester, setUp: (s) {
         withProjects(s);
@@ -523,7 +545,7 @@ void main() {
           expect(contrast(priorityColor(c, p), c.surface1), greaterThanOrEqualTo(3), reason: '${t.key}: the priority dot $p');
         }
         expect(contrast(c.fg, c.surface2), greaterThanOrEqualTo(4.5), reason: '${t.key}: a lane\'s name');
-        expect(contrast(c.fgMuted, c.surface2), greaterThanOrEqualTo(4.5), reason: '${t.key}: a lane\'s count');
+        expect(contrast(c.fgMuted, c.surface2), greaterThanOrEqualTo(4.5), reason: '${t.key}: a lane\'s «+»');
         expect(contrast(c.accent, c.surface), greaterThanOrEqualTo(4.5), reason: '${t.key}: «لوحة جديدة»');
       }
     });

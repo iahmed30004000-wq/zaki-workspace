@@ -188,7 +188,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
 
   /// The chosen tab's rows, as slivers of the one page.
   List<Widget> _tabBody(ProjectAnswer p, ProjectData data, ZkColors c) {
-    Widget note(Widget child, {double height = 200}) => SliverToBoxAdapter(child: SizedBox(height: height, child: child));
+    // at least [height], and as tall as its words: large letters on a narrow phone take more lines, and they are never cut
+    Widget note(Widget child, {double height = 200}) => SliverToBoxAdapter(child: ConstrainedBox(constraints: BoxConstraints(minHeight: height), child: child));
     if (_tab == 'timeline') {
       final t = data.timeline;
       if (t == null) return <Widget>[note(const LoadingNote(), height: 240)];

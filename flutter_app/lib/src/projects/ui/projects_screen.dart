@@ -178,9 +178,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     );
   }
 
-    /// The way back, in round glass at the start: on the title row and on the search's.
+  /// The way back, in round glass at the start: on the title row and on the search's.
   Widget _back() => GlassButton(key: const Key('projects-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: () => context.canPop() ? context.pop() : context.go('/me'));
 
+  /// The way back, the title with the space after a dot, and the filter and the search in one pill at the end (the chat list's head).
   Widget _titleRow(ZkColors c, {required String? space, required List<ProjectRow> items, required bool canFilter}) => Row(
         children: <Widget>[
           _back(),

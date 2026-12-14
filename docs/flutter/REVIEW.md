@@ -445,6 +445,8 @@ dated says so and still lists the tasks without a day.
 - The independent review of the step found six things, all fixed with a test that failed before: a lane's name was cut at half the lane
   (it shared the free room with an empty gap); the «⋯» that moves a card had shrunk to 32×28; the search hid the way back; the rows had no «‹»;
   a lane's count was a grey number on a grey lane; and two changes had no test (three labels at most; the timeline with nothing dated).
+  Its last look found one more, made by those fixes: on a phone 320–360 wide with the letters at 2, the timeline's «nothing dated» note
+  spilled out of its fixed 120; a project's notes now grow with their words (at least their old height), with a test.
 - ⚠️ The site orders the projects by the last change or by creation («الأحدث»); the phone keeps the door's order. 🔧 The door already takes
   `sort`: a small step of its own.
 - ⚠️ The phone's project door does not say when a project was made, so one project's page has no «أنشأها» line (the list has it). 🔧 An
