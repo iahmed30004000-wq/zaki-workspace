@@ -27,6 +27,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | قائمة المحادثات | التبويبات أزرار عادية، ودائرة ذهبية لحالها تحتها | راس زجاجي عايم فوق المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث والمزيد، والمجلدات بشريط زجاجي واحد والمختار حبّة بلون الثيم، وزر «جديد» دائرة بلون الثيم فوق الشريط — ✅ انصلح |
 | الشريط السفلي | شريط عادي ومؤشره ذهبي | شريط زجاجي عايم بعيد عن الأطراف، والمختار حبّة بلون الثيم، والعدد فوق الأيقونة لحد «9+» — ✅ انصلح |
 | الدخول | شاشة فاضية: ما في شعار ولا زينة، والنموذج على الأرضية مباشرة. (الاسم بالحروف اللاتينية مش غلط: هو الاسم اللي اخترته بـ6/12، والموقع بيكتبه هيك) | ✅ شعار الدلفين فوق الاسم، ونجوم ذهبية خفيفة ورا متل الموقع، والنموذج على بطاقة زجاج؛ والغلط بيطلع بملاحظة واضحة تحت الخانات. وأول دخول لموظف جديد صار على نفس الباب |
+| الشعار وأيقونة التطبيق | أيقونة التطبيق صورة مربّعة: الجوال بيصغّرها جوّا دائرة بيضا، وشاشة الفتح بيضا فاضية، والشعار بكل مكان نسخة أقدم من الدلفين | ✅ الشعار اللي اعتمدته بـ13/12 صار بكل مكان، بس بتغيير حجمه بلا رسم ولا تلوين: بالموقع (أيقونة التبويب، والتطبيق المثبّت، وباب الدخول، والقائمة الجانبية) وبالتطبيق (أيقونة كاملة بشكل الجوال، وشاشة فتح بلون «ليل» والشعار بنصها). ⚠️ ذيل الدلفين بالصورة واصل لطرف الدائرة اللي الجوال بيقصّها، فبهديك الأيقونات بس الشعار أصغر شوي حتى ما ينقص الذيل. 🔧 إذا بدك ياه بحجمه الكامل هناك، ابعتلنا نسخة الدلفين فيها أصغر شوي |
 | اليوم | «المهمّة الجاية» بطاقة عادية بلا زينة، والتحية سطر صغير، وخانة «أضف مهمّة» بنص الشاشة | ✅ التحية صارت عنوان الشاشة، بنفس مكان عنوان المحادثات بالزبط. «المهمّة الجاية» صارت بطاقة فيها منظر الغروب والنجمة والطريق متل الموقع، وفوق آخرها لوح زجاج فيه الشريط الذهبي والعنوان و«ابدأ المهمّة» و«خلّصتها». الثيمات السادة إلها بطاقة سادة. و«مهمة جديدة» صارت دائرة بلون الثيم تحت على اليسار، بتفتح نافذة الإضافة |
 | مهامي | شريط عادي فوق، والتبويبات أزرار عادية، والبحث والفلتر سطر لحالهم | ✅ نفس راس المحادثات: العنوان، وحبّة زجاج فيها الفلتر والبحث، والتبويبات الستة بشريط زجاجي واحد مع عدد كل وحدة |
 | النوافذ اللي بتطلع من تحت | الشريط السفلي كان فوقها: بيغطّي آخرها وبياخد الضغطة («رسالة جديدة»، الفلتر)، و«مهمة جديدة» كانت تنزل تحت لوحة المفاتيح وأزرار الجوال | ✅ صارت تطلع فوق كل التطبيق: فوق الشريط ولوحة المفاتيح وأزرار الجوال، بلا فراغ تحتها، وعالجوال الصغير بتنزل لتحت لحتى توصل للزر |
@@ -285,7 +286,7 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
 - «ليل» and «نهار» wear the site's field of eight-pointed stars in the star's gold (`StarField`, a port of `patternTileSvg`): the ink and the tile
   reach the app generated from `PATTERN` (`ZkTheme.stars`), and a star is the site's to the hundredth (`door_test.dart`). A flat theme wears nothing,
   as on the site. Nothing moves: the site's default level («light») is static.
-- The logo is the site's own file, cut to 192 by `scripts/make-icons.mjs` (`flutter_app/assets/brand/logo-192.png`), credited with it. A reader hears
+- The logo is the owner's approved picture, cut to 192 by `scripts/make-icons.mjs` (`flutter_app/assets/brand/logo-192.png`), credited with it. A reader hears
   «Zaki Team» once: the picture says nothing the name does not.
 - The site's card is opaque because words over a picture need a scrim; here the card is the glass, whose tint is as dense as its words need over any
   backdrop. On it every word is the text or the quiet text, the two colours the glass is measured for: the title (the theme's title face, the site's
@@ -298,6 +299,35 @@ The sign-in (always «ليل»: signing out brings the default theme back) and a
   app if the owner wants them at the onboarding.
 - ⚠️ The site's onboarding has more than its door: a bar of the steps, an icon beside each title, the notice's points in a box, and «تسجيل الخروج»
   under the card (the app has no way out of the onboarding but finishing it). 🔧 Left for the onboarding's own step; this one gives it the door.
+
+## After — the approved logo (its own pull request)
+
+![before, from left to right: the installed site's icon cut round, the iPhone's icon, the app's launcher icon (a plain square that Android shrinks inside a white circle), the app's blank white launch screen, the older dolphin on the sign-in door](review/before/logo.png)
+![after: the approved dolphin in each, the launcher icon a full adaptive icon cut round, the launch screen the night colour with the logo in its middle](review/after/logo.png)
+
+From left to right: the installed site's icon as a round mask cuts it, the iPhone's icon in its rounded square, the Flutter app's launcher icon on
+Android 8 and later (cut round, as the Pixel launcher does), the app's launch screen before Android 12, and the logo on the sign-in door.
+
+- The owner's approved logo (`docs/brand/zaki-team-logo-1024.png`, 13/12) is the one source. `scripts/make-icons.mjs` cuts every size from it
+  (the site's logo, the web icons, the favicon, the iPhone icon, the Flutter app's launcher icons, its adaptive icon and its launch screen logo) and
+  redraws nothing: each is the picture at that size, pixel for pixel (`tests/pwa-icons.test.ts` resizes the approved file itself and compares). It
+  replaces the first picture of 6/12, an older render of the same dolphin. The script that cleaned that picture's corners is gone with it: run on a
+  file the script now writes, it would repaint the approved logo. The approved one has no outline in its corners, and the test still proves it.
+- ⚠️ The tip of the dolphin's tail reaches 0.42 of the size from the centre, past the circle of 0.40 a phone keeps when it cuts an icon round.
+  🔧 Where the phone cuts the icon (the installed site's maskable icon, the iPhone's, the adaptive icon's layer) the logo is set smaller by exactly
+  that (95%), exactly in the middle, on its own field carried to the edges by repeating its own edge pixels. The test checks that the middle IS the
+  logo and that no pixel of the field is anything but the logo's edge. If the owner wants the logo whole there, the fix is a version of the logo
+  with the dolphin a little smaller, from him.
+- The adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) is what every phone the app installs on shows (the floor is Android 8); before it, Android
+  shrank the plain square inside a white shape of its own. The launch screen was white (black on a dark phone). It is now the default theme's
+  colour «ليل» with the logo in its middle, with the site's rounded corners, before Android 12; from Android 12 the phone draws the launcher icon on
+  that colour (`values-v31` and `values-night-v31`: on a dark phone `values-night` would otherwise win). The colours are written by the script.
+- ⚠️ The approved picture has a fine grain (about one level of noise in its flat blue), which lossless files keep: the 512 icons weigh about 220 KB
+  where the old ones weighed 84 KB, and the site's logo 174 KB instead of 67 KB. 🔧 They are fetched once and kept by the browser. A lossy copy would
+  change pixels of the logo, so none is used; the test still fails on a file past 256 KB.
+- In the app only the sign-in door's logo changes (`sign_in` and `onboarding`, both themes, drawn again); every other picture is the same.
+- مش مفحوص على جوال حقيقي: the launcher's shape and the launch screen are drawn by the phone, not by Flutter, so no golden picture can show them.
+  The sheet above is drawn from the very files the phone will use.
 
 ## After — «اليوم» and «مهامي» (step 7a)
 
@@ -639,7 +669,8 @@ The independent review found nothing high, two medium findings and three low one
    asked for the look first, and the calls need two real phones to measure.
 4. ✅ The call screen on the existing doors with the LiveKit package (F5a), and its foreground service. No new server door.
 5. ✅ The ring (F5b): the site's live line (`/api/rt`) while the app is open, and the ringing screen with «ردّ» and «رفض». No new server door.
-6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass.
+6. ✅ Sign-in and the onboarding on the site's door: the logo, the stars, the form on glass. Then the owner's approved logo everywhere, with
+   the app's adaptive launcher icon and its launch screen (its own pull request, the section after step 6).
 7. The work screens, one pull request each, each with its before and after pictures:
    - 7a. ✅ «اليوم» and «مهامي»; the sheets over the whole app; the independent review answered (the section above).
    - 7b. ✅ One task: the glass head pinned at the top, the capsules, «إكمال», the comments as bubbles, the glass comment box (the section above).
