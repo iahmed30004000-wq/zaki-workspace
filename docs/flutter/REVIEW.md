@@ -982,6 +982,12 @@ Left before, right after («ليل»): the quick add «مهمة جديدة» ove
 whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
 its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
+## After — the message menu's reactions fit a narrow phone (step 7p)
+
+Noticed in 7f: on a phone 320 wide the six reactions and «+» spilled 12 points (7 x 44 + the 24 around them). They now share the width: 44 each where there is
+room, 42 on a 320 phone, never under a 40 target; the emoji grows and shrinks with its circle. `test/chat_menus_test.dart` › «on a phone 320 wide the six reactions
+and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on the right»). مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1013,3 +1019,4 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
+   - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
