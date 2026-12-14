@@ -314,7 +314,7 @@ Android 8 and later (cut round, as the Pixel launcher does), the app's launch sc
   file the script now writes, it would repaint the approved logo. The approved one has no outline in its corners, and the test still proves it.
 - ⚠️ The tip of the dolphin's tail reaches 0.42 of the size from the centre, past the circle of 0.40 a phone keeps when it cuts an icon round.
   🔧 Where the phone cuts the icon (the installed site's maskable icon, the iPhone's, the adaptive icon's layer) the logo is set smaller by exactly
-  that (95%), exactly in the middle, on its own field carried to the edges by repeating its own edge pixels. The test checks that the middle IS the
+  that and a pixel more (484 of 512), exactly in the middle, on its own field carried to the edges by repeating its own edge pixels. The test checks that the middle IS the
   logo and that no pixel of the field is anything but the logo's edge. If the owner wants the logo whole there, the fix is a version of the logo
   with the dolphin a little smaller, from him.
 - The adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) is what every phone the app installs on shows (the floor is Android 8); before it, Android

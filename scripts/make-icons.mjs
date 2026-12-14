@@ -25,7 +25,7 @@
  * must lie inside the SAFE ZONE, a circle of 80% of the icon's width in the middle (radius 40% of the size).
  * The approved logo's drawing reaches a little past it (the tip of the dolphin's tail, 0.42 of the size from
  * the centre: `markReach()` measures it), so where a system cuts the icon — the maskable icon and the iPhone's —
- * the logo is set smaller by exactly what it needs (`SAFE_ZONE / reach`, about 95%) and its field is carried to
+ * the logo is set smaller by what it needs and a pixel more (`SAFE_ZONE / reach`, 484 of 512) and its field is carried to
  * the edges by repeating the logo's own edge pixels (`fitted()`): nothing is redrawn and no colour is added.
  * The adaptive icon's layer (108dp, of which a circle of 66dp is always shown) does the same with its own
  * safe circle (`ADAPTIVE_SAFE_ZONE`). Every other picture is the whole logo.
@@ -124,11 +124,12 @@ function whole(size) {
 
 /**
  * Where the logo sits in a picture of [size] whose drawing may reach at most [zone] of the size from the centre: a square of `zone / reach`
- * of the size (never larger than the picture), its side of the same parity as the size, so the margin is the same on every side and
- * the logo stays exactly in the middle (half a pixel off would carry the tip of the tail out of the circle).
+ * of the size less one pixel (never larger than the picture), its side of the same parity as the size, so the margin is the same on every
+ * side and the logo stays exactly in the middle (half a pixel off would carry the tip of the tail out of the circle). The pixel spared is the
+ * resampler's: a resized edge spreads by up to a pixel, which carried a smaller logo 0.17 of a pixel out of the adaptive circle.
  */
 export function innerSquare(size, zone, reach) {
-  let side = Math.min(size, Math.floor((size * zone) / reach));
+  let side = Math.min(size, Math.floor((size * zone - 1) / reach));
   if ((size - side) % 2 !== 0) side -= 1;
   return { side, margin: (size - side) / 2 };
 }
