@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
-import 'package:zaki_workspace/src/theme/glass_head.dart' show showMenuAt;
+import 'package:zaki_workspace/src/theme/glass_head.dart' show dangerMenuItem, showMenuAt;
 import 'package:zaki_workspace/src/theme/palettes.g.dart';
 import 'package:zaki_workspace/src/theme/zk_theme.dart';
 import 'package:zaki_workspace/src/work/ui/work_widgets.dart' show toast;
@@ -188,6 +188,25 @@ void main() {
         expect((menu.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(12));
         expect(tester.getRect(find.byWidget(menu)).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const Key('open'))).bottom - 0.5),
             reason: 'under the button, never over it');
+      });
+
+      testWidgets('[$theme] a menu\'s line that deletes is in the danger colour, the others in the text colour', (tester) async {
+        final t = themeOf(theme);
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => PopupMenuButton<int>(
+            key: const Key('open'),
+            itemBuilder: (_) => <PopupMenuEntry<int>>[
+              const PopupMenuItem<int>(value: 1, child: Text('m')),
+              dangerMenuItem<int>(value: 2, label: 'd'),
+            ],
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        expect(tester.renderObject<RenderParagraph>(find.text('d')).text.style?.color, t.colors.danger);
+        expect(tester.renderObject<RenderParagraph>(find.text('m')).text.style?.color, t.colors.fg);
       });
 
       testWidgets('[$theme] a menu button opens its menu under it, as the site\'s does', (tester) async {

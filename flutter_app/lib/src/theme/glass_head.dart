@@ -236,3 +236,11 @@ Future<T?> showMenuAt<T>(BuildContext anchor, List<PopupMenuEntry<T>> items) {
   final at = Rect.fromPoints(button.localToGlobal(down, ancestor: overlay), button.localToGlobal(button.size.bottomRight(down), ancestor: overlay));
   return showMenu<T>(context: anchor, position: RelativeRect.fromRect(at, Offset.zero & overlay.size), items: items);
 }
+
+/// A menu's line that deletes something: its words in the danger colour, as the site's `tone="danger"` (`dropdown-menu.tsx`; 6:1 or more on
+/// surface-1 in all eight themes, `test/floating_test.dart`).
+PopupMenuItem<T> dangerMenuItem<T>({Key? key, required T value, required String label}) => PopupMenuItem<T>(
+      key: key,
+      value: value,
+      child: Builder(builder: (context) => Text(label, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    );

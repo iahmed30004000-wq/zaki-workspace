@@ -127,7 +127,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                                               onSelected: (v) => v == 'read' ? _ctl.read(n.id) : _delete(n),
                                               itemBuilder: (context) => <PopupMenuEntry<String>>[
                                                 if (n.unread) PopupMenuItem<String>(key: Key('notification-read-${n.id}'), value: 'read', child: Text(tr('notif.markRead'))),
-                                                PopupMenuItem<String>(key: Key('notification-delete-${n.id}'), value: 'delete', child: Text(tr('notif.delete'))),
+                                                dangerMenuItem<String>(key: Key('notification-delete-${n.id}'), value: 'delete', label: tr('notif.delete')),
                                               ],
                                             ),
                                           ),

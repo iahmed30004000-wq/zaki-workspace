@@ -159,7 +159,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
                                         if (nextIdeaStatuses(i.status).isNotEmpty) PopupMenuItem<String>(key: Key('idea-step-${i.id}'), value: 'step', child: Text(tr('ideas.setStatus'))),
                                         PopupMenuItem<String>(key: Key('idea-share-${i.id}'), value: 'share', child: Text(tr(i.shared ? 'ideas.unshare' : 'ideas.share'))),
                                         if (i.taskId != null) PopupMenuItem<String>(key: Key('idea-task-${i.id}'), value: 'task', child: Text(tr('ideas.converted'))),
-                                        PopupMenuItem<String>(key: Key('idea-delete-${i.id}'), value: 'delete', child: Text(tr('notif.delete'))),
+                                        dangerMenuItem<String>(key: Key('idea-delete-${i.id}'), value: 'delete', label: tr('notif.delete')),
                                       ],
                                     ),
                                   ]),

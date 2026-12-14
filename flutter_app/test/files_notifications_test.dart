@@ -14,6 +14,7 @@ import 'package:zaki_workspace/src/work/work_text.dart';
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
 import 'support/files_fixtures.dart';
+import 'support/menu_lines.dart';
 import 'support/work_fixtures.dart';
 
 class Rigged {
@@ -173,6 +174,8 @@ void main() {
       });
       await openLibrary(tester);
       await tapKey(tester, 'file-menu-f1');
+      expectDangerLine(tester, 'file-delete-f1');
+      expect(menuLineInk(tester, 'file-open-f1'), isNot(menuLineInk(tester, 'file-delete-f1')), reason: 'only the line that deletes');
       await tester.tap(find.byKey(const Key('file-delete-f1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-cancel')));
@@ -295,6 +298,7 @@ void main() {
       });
       await openBell(tester);
       await tapKey(tester, 'notification-menu-n2');
+      expectDangerLine(tester, 'notification-delete-n2');
       await tester.tap(find.byKey(const Key('notification-delete-n2')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('notification-n2')), findsNothing);

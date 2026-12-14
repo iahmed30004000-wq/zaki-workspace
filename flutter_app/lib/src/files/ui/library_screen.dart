@@ -231,7 +231,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
                                                 itemBuilder: (context) => <PopupMenuEntry<String>>[
                                                   PopupMenuItem<String>(key: Key('file-open-${f.id}'), value: 'open', child: Text(tr(f.previewable ? 'files.preview' : 'files.download'))),
                                                   if (f.versions > 1) PopupMenuItem<String>(key: Key('file-versions-${f.id}'), value: 'versions', child: Text(tr('files.versions'))),
-                                                  PopupMenuItem<String>(key: Key('file-delete-${f.id}'), value: 'delete', child: Text(tr('notif.delete'))),
+                                                  dangerMenuItem<String>(key: Key('file-delete-${f.id}'), value: 'delete', label: tr('notif.delete')),
                                                 ],
                                               ),
                                       ),
