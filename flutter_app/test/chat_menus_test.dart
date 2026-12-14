@@ -290,6 +290,15 @@ void main() {
       expect(find.text(tr('chatfwd.max')), findsNothing);
       await pick(10);
       expect(find.text(tr('chatfwd.max')), findsOneWidget);
+      // said INSIDE the sheet: a toast of the page stands under a sheet that covers most of the screen, where nobody sees it
+      expect(find.descendant(of: find.byType(ForwardSheet), matching: find.text(tr('chatfwd.max'))), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing, reason: 'no toast under the sheet');
+      // and it goes when a pick is taken back
+      await tester.tap(find.byKey(const Key('forward-c9')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('chatfwd.max')), findsNothing);
+      await pick(10);
+      expect(find.text(tr('chatfwd.max')), findsNothing, reason: 'the room freed by the taken-back pick is used by this one');
       await tester.tap(find.byKey(const Key('forward-send')));
       await tester.pumpAndSettle();
       expect(((s.server.told['POST /api/chat/messages/forward'] as Map)['targetIds'] as List), hasLength(10));

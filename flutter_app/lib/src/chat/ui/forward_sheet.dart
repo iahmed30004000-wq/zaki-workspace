@@ -43,6 +43,9 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
   String _query = '';
   bool _withoutAuthor = false;
   final List<String> _picked = <String>[];
+
+  /// The tenth place is taken and another was tried: said inside the sheet (a toast of the page stands under a sheet that covers most of the screen).
+  bool _full = false;
   final TextEditingController _comment = TextEditingController();
 
   @override
@@ -75,11 +78,15 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
   }
 
   void _toggle(String id) => setState(() {
-        if (_picked.remove(id)) return;
-        if (_picked.length >= maxForwardTargets) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('chatfwd.max'))));
+        if (_picked.remove(id)) {
+          _full = false;
           return;
         }
+        if (_picked.length >= maxForwardTargets) {
+          _full = true;
+          return;
+        }
+        _full = false;
         _picked.add(id);
       });
 
@@ -106,6 +113,7 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
               ),
             ),
             Expanded(child: _list(c)),
+            if (_full) Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('chatfwd.max'), key: const Key('forward-max'), style: TextStyle(fontSize: 13, color: c.fgMuted)))),
             if (_picked.isNotEmpty) _footer(c),
           ]),
         ),

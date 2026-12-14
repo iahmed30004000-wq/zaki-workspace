@@ -982,6 +982,13 @@ Left before, right after («ليل»): the quick add «مهمة جديدة» ove
 whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
 its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
+## After — the forward sheet says «الحد الأقصى» inside itself (step 7l)
+
+The tenth place taken and an eleventh tried: the word was a toast of the page, which stands UNDER the forward sheet (it covers most of the screen), so nobody
+saw it (noticed in 7i). It is now a line inside the sheet, between the list and the send bar, that goes the moment a pick is taken back or another is made.
+`test/chat_menus_test.dart` › «at most ten places…» now asserts the word is inside the sheet, no toast stands, and it goes when a pick is taken back (it fails
+on the toast). مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1013,3 +1020,4 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
+   - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
