@@ -540,8 +540,9 @@ earlier steps made. Every key, route and write is the one the pages had.
     hyphens drew «المشاريع» at 17.3 instead of 26 on a phone 320 wide; a name joined by no-break spaces still broke inside a word; with the
     phone's bold letters a long name was measured regular, drawn bold, and broke. The title is now measured on the spans it is drawn from,
     bold when the phone asks for it, by the engine's own widest unbreakable run; a space's name longer than the line is broken rather than
-    drawing the title below three quarters. Each of the four has a test that failed before (real fonts, the projects' head on a phone 320
-    wide).
+    drawing the title below three quarters of the size the person's letters give it (the last look at this answer found the floor fixed:
+    at twice the letters the title fell to 19.5, under the 26 of the usual letters; it is now at least 26.1 there). Each of the five has a
+    test that failed before (real fonts, the projects' head on a phone 320 wide).
   - The 6 points between the title and the pill take a second line on a phone 360 wide: «مكتبة مساحة العمل» needs 205.14 of its 206 points.
     It is meant: without them the title touches the glass and reads as cut (the reviewer's picture of the base showed it). GLASS.md says so,
     and a golden of the library at 360 pins it.

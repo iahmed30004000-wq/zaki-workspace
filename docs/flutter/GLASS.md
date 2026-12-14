@@ -106,8 +106,9 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   («مكتبة مساحة» and «العمل» on a phone 360 wide, the golden `library_360`). No run of it is broken: the title is drawn a little smaller
   until the widest run the text engine cannot break fits whole, measured on the spans it is drawn from and in bold when the phone asks for
   bold letters (`GlassListHead.wordsFit`: «الإشعارات» beside a pill of three on a phone 320 wide; a space's name breaks at its hyphens and
-  never at a no-break space). For a space's name the title goes no smaller than three quarters (`GlassListHead.minFit`): a name longer than
-  the line is broken there, the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
+  never at a no-break space). For a space's name the title goes no smaller than three quarters of the size the person's letters give it
+  (`GlassListHead.minFit`), so a reader of large letters never gets less than the usual size: a name longer than the line is broken there,
+  the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
   whole and at once when the phone asks for less motion (`floatingMotion`).
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
   are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The

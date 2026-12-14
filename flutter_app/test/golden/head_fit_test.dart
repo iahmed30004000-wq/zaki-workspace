@@ -199,6 +199,14 @@ void main() {
       expect(paragraphOf(tester, find.byKey(const Key('head-title'))).didExceedMaxLines, isFalse);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('three quarters of the size the person\'s letters give it: at twice the letters the title is never smaller than the usual size', (tester) async {
+      asPhone(tester, size: const Size(320, 850));
+      await hostHead(tester, width: 320, sub: 'ZakiWorkspaceZakiWorkspaceZakiWorkspace', scale: 2);
+      expect(drawnSize(tester, 'head-title'), greaterThanOrEqualTo(26 * GlassSpec.titleScale * 0.75 - 0.01), reason: 'three quarters of 34.84: no less than the 26 of the usual letters');
+      expectRunsWhole(tester, 'head-title', RegExp(tr('nav.projects')), at: '320 ×2');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('at twice the letters, the person\'s initial stays inside its disc, on «المزيد» and on «حسابي»', (tester) async {
