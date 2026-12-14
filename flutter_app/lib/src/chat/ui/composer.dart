@@ -12,7 +12,12 @@ import '../local_file.dart';
 import '../platform.dart';
 import 'attachments.dart' show LocalThumb;
 import 'emoji_panel.dart';
+<<<<<<< HEAD
 import '../../work/ui/work_widgets.dart' show toast, toastTo;
+=======
+import '../../work/ui/work_widgets.dart' show toast;
+import '../../theme/sheets.dart';
+>>>>>>> origin/main
 
 /// The line the composer shows above the text field: a reply being written, or a message being edited.
 class ComposerContext {
@@ -164,7 +169,7 @@ class ComposerState extends ConsumerState<Composer> {
       _toast(tr('chatc.too_many_files'));
       return;
     }
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showZkSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
