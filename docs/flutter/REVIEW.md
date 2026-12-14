@@ -39,7 +39,7 @@ drift from the code. Left of each picture: the theme «ليل» (the default); r
 | حسابي | شريط عادي، والتنبيهات سطور لحالها بعيدة عن حلّها | ✅ راس زجاجي ثابت متل صفحة المهمّة. فوق أول حرف من اسمك بدائرة كبيرة، واسمك و@اسمك ووظيفتك. كل تنبيه مع حلّه بملاحظة وحدة، و«اطلع من كل الأجهزة» بالأحمر |
 | باقي صفحات «المزيد» | شريط عادي فوق بسهم رجوع مسطّح، وزر «جديد» مربّع، وبالموافقات أزرار الفلتر مكتوب عليها رموز بدل كلمات | ✅ كل قائمة (الموافقات، التذاكر، الأفكار، الزبائن، المستندات، بطاقات المنتجات، الحملات، الدليل، الناس، وكل الباقي، وصفحة المساحة بالمحادثات) إلها نفس راس المحادثات: رجوع زجاجي والعنوان جنبه. الصفحة الوحدة (موافقة، تذكرة، زبون، حملة، مستند، مقال بالدليل) إلها رجوع وحبّة زجاج فيها اسمها، وأزرارها دواير زجاج جنبها، و«حفظ» المستند بيضوى بلون الثيم بس لما تغيّر إشي. كل زر «جديد» دائرة بلون الثيم تحت عاليسار. وأزرار الموافقات صارت «بانتظاري» و«طلباتي» و«كل الطلبات» |
 | المحادثة: لما تحدد رسائل، أو تدوّر جوّاها، أو تفتح صورة | شريط عادي فوق بيغطّي الرسائل، وزر الحذف أحمر، وسهم «تحويل» بيأشّر لورا. والصورة فوقها شريط رمادي عريض فيه كلام وإكس عاديين | ✅ صاروا زجاج متل راس المحادثة والرسائل بتمرق من تحتهم. لما تحدد: إكس زجاجي، وعدد الرسائل بحبّة، والتحويل والنسخ والحذف بحبّة وحدة، والحذف بيسألك قبل بالأحمر. البحث: رجوع زجاجي وخانة بحبّة زجاج بتكبر لما تكبّر الخط، وآخر نتيجة ما بتنزل تحت أزرار الجوال. الصورة: إكس زجاجي و«1 من 2» بحبّة زجاج، وساعة الجوال وبطاريته بيضا وتحتها شريط غامق رفيع قدّها بس، فبتنقرا حتى فوق صورة بيضا متل صورة الشاشة. سهم «تحويل» صار بيأشّر لقدّام، وقارئ الشاشة رجع يقول اسم المحادثة لما تفتحها |
-| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. وبالأماكن الأربعة اللي بالشريط تحت (الدردشة، اليوم، مهامي، المزيد) بتطلع فوق الزر المدوّر («جديد» و«مهمة جديدة») وفوق الشريط وما بتغطّيهم، حتى الرسالة اللي بتبعتها مهمة أو محادثة فتحتها من هون لما ترجع. وبتضل رسالة وحدة، الأجدد. ولما يكون الجوال مقلوب ولوحة المفاتيح مفتوحة وما في محل للزر والرسالة فوقه، الزر بيتنحّى لحتى تتسكّر اللوحة، فالرسالة بتضل على الشاشة. ⚠️ الرسالة بتعوم أربع ثواني فوق السطر اللي فوق الزر، فلو كبست عليه بهديك اللحظة بتكبس عالرسالة. 🔧 اسحبها لتحت بتروح |
+| القوائم الصغيرة، وسؤال «متأكد؟»، والرسالة اللي بتطلع تحت بعد أي عملية | القائمة بتغطّي الزر اللي فتحها وما إلها حدود، ونافذة السؤال ضيّقة قد كلامها ومدوّرة كتير وما إلها حافة، والرسالة شريط ملزوق بآخر الشاشة بيدفش زر «رفع ملف» لفوق | ✅ متل الموقع: القائمة بتطلع تحت زرّها بحافة رفيعة، و«حذف» فيها بالأحمر. نافذة السؤال بعرض الشاشة إلا هامش صغير من كل جهة، بحافة هادية، وعنوانها صغير وواضح، والشاشة وراها بتغمق. والرسالة حبّة عايمة بعيدة عن الأطراف، فوق زر «رفع ملف» وما بتحرّكه، وكلامها واضح بكل الثيمات. وبالأماكن الأربعة اللي بالشريط تحت (الدردشة، اليوم، مهامي، المزيد) بتطلع فوق الزر المدوّر («جديد» و«مهمة جديدة») وفوق الشريط وما بتغطّيهم، حتى الرسالة اللي بتبعتها مهمة أو محادثة فتحتها من هون لما ترجع. وبهالأماكن بتضل رسالة وحدة، الأجدد. ولما يكون الجوال مقلوب ولوحة المفاتيح مفتوحة وما في محل للزر والرسالة فوقه، الزر بيتنحّى لحتى تتسكّر اللوحة، فالرسالة بتضل على الشاشة. ⚠️ الرسالة بتعوم أربع ثواني فوق السطر اللي فوق الزر، فلو كبست عليه بهديك اللحظة بتكبس عالرسالة. 🔧 اسحبها لتحت بتروح |
 
 ## Per screen
 
@@ -851,13 +851,17 @@ and main drew it the same).
   - Now the round button of the place on screen («جديد» of the chat list, `NewChatButton`; «مهمة جديدة» of «اليوم», `TodayNewTaskButton`,
     by the day's own rule `todayQuickAdd`) stands in the frame's floating place: 16 from the end and 16 above the bar, as before. The app
     keeps ONE messenger, so every toast of the places floats there: the place's own, and the one a page over the places (a task, a
-    conversation, «المزيد» opened from the list) sent before the person came back. One toast at a time, the newest.
-  - When the person changes place, Material lets one button go and grows the other in 200 ms (at once when the phone asks for less motion,
-    `floatingMotion`); a toast on screen stays in the frame, and drops to the bar once a button has gone.
+    conversation, «المزيد» opened from the list) sent before the person came back. One toast at a time, and on the places the newest:
+    every word of the places goes through `toast()` (or `toastTo()`, with the messenger taken before an await), which takes the one on
+    screen away first. A conversation's own words still wait their turn (noticed below).
+  - When the person changes place, Material lets one button go in 200 ms, then grows the other in 200 ms (both at once when the phone asks
+    for less motion, `floatingMotion`); a toast on screen stays in the frame, and drops to the bar once a button has gone.
   - While a popup of the places is open the button steps aside with the bar, its room kept, so nothing behind moves.
   - When the room above the button cannot hold a toast of two lines at the person's text size (`roomForPlaceButton`, `toastRoom`: a phone
     lying down, the keyboard up), the button leaves the floating place and the toast stands above the keyboard, on screen; it comes back
-    with the keyboard down. It is kept alive meanwhile (`Offstage`), so what it opened still finishes and says so.
+    with the keyboard down. It is kept alive meanwhile (`Offstage`), so what it opened still finishes and says so, and it takes no focus
+    (`ExcludeFocus`). When the day stops offering the quick add while its sheet is open, «مهمة جديدة» goes, and the word of where the task
+    landed still comes: the button took the app's messenger before the sheet opened.
 - Measured on a phone 392 wide, «اليوم» after a tick: the toast from 655 to 704 and the button from 714 to 770, as before; the bar from
   786. On «مهامي» and «المزيد», which have no round button, the toast ends at 776, above the bar. With the keyboard up on a phone standing,
   «جديد» stands 16 above it, as before. On a phone lying down with a cutout or the phone's keys on the left, the button stands 16 from
@@ -869,8 +873,9 @@ and main drew it the same).
 
 Nothing high, two medium findings, three low ones and three small ones. The step's first answer gave the places a messenger of their own
 and handed them the bar's room as `viewPadding`; the review found what a second messenger costs, so the answer changed: the round button
-moved into the bar's frame instead (above), and the app keeps one messenger. Each finding has a test in `test/toast_room_test.dart` that
-fails on the reviewed code and passes now; a new picture shows the second.
+moved into the bar's frame instead (above), and the app keeps one messenger. Each of the five findings (1 to 5) has a test in
+`test/toast_room_test.dart` that fails on the reviewed code and passes now, and a new picture shows the second. Of the small ones, the
+cutout's test fails on main (16 where 64 is right) and passes on the reviewed code too; the others are answered in words.
 1. (medium) Two toasts at once: a toast a page over a place sent (the app's messenger) stood in the frame while the place's own (its
    messenger) stood in the page, the old one over the new on «مهامي» and «المزيد». One messenger: the newest replaces the one on screen.
 2. (medium) A toast a page over a place sent floated, once the person was back, over the place's round button, while this text said
@@ -890,13 +895,39 @@ fails on the reviewed code and passes now; a new picture shows the second.
    without a button, and the keyboard on a phone standing) pass on main too: they hold what was, and are said to; the test that guarded
    `viewPadding` is gone with the second messenger.
 
+### The last look at step 7h, answered
+
+Nothing high and nothing medium; two low findings and five small ones. Each fix has a test that fails before it, by assertion.
+1. (low) «مهمة جديدة» lost its word when the day stopped offering the quick add while its sheet was open: the button left, and its
+   context with it; on main the day itself said it. The button now takes the app's messenger before the sheet opens (`toastTo` in
+   `work_widgets.dart`), and the word of where the task landed comes.
+2. (low) "One toast at a time, the newest" said more than the code did: the chat list's two refusals (a private chat that cannot be made,
+   a pin refused) and «المزيد»'s lock showed their word through Material directly, so it waited up to four seconds behind the one on
+   screen. They go through `toast()` / `toastTo()` now and replace it at once; a test each. A conversation's own words still wait their
+   turn, as on main (noticed below), and the text says so.
+3. (small) A round button out of the floating place could still take focus: a keyboard or a switch moving through the chat list's search
+   landed on the hidden «جديد» at the eleventh step. `ExcludeFocus` while it has no room.
+4. (small) The text: the small findings' tests are said as they are (above), the change of place as 200 ms out and then 200 ms in, and the
+   7 points of overflow at double text size as the bar's four places, where they are.
+5. (small) Three small ones are noticed, not fixed (below): the frame rebuilds more often, the button of a place being left still takes a
+   tap for its 200 ms, and a toast of three lines at double text size can still go off the top in a narrow band.
+
 ⚠️ Noticed, not fixed in this step:
-- A toast sent from inside a sheet or a dialog over the whole app (the root navigator) is drawn by the frame, under that sheet. None does
-  today. 🔧 Such a sheet hands its toast to the page that opened it, as the quick add does.
+- A toast sent from inside a sheet or a dialog over the whole app (the root navigator) is drawn by the frame, under that sheet. None of the
+  places' own sheets does today. 🔧 Such a sheet hands its toast to the page that opened it, as the quick add does.
 - «رسالة جديدة» on a phone lying down with the keyboard up overflows by 60: its column does not scroll (the same on main). 🔧 A scroll in the
   sheet, as the quick add has.
-- At double text size the chat list's row overflows by 23 (`chat_row_tile.dart`) and its tab strip by 7 (`glass_tabs.dart`), the same on
-  main (seen by the review). 🔧 Their heights from the text size, in a step of their own.
+- At double text size the chat list's row overflows by 23 (`chat_row_tile.dart`) and the bar's four places by 7 each (`_BarTab`,
+  `glass_tabs.dart`), the same on main (seen by the review). 🔧 Their heights from the text size, in a step of their own.
+- A conversation's own words (`conversation_screen.dart`, `composer.dart`, the forward sheet) still show through Material directly: one
+  waits up to four seconds behind a toast on screen, as on main. 🔧 Through `toast()`, in a step of its own.
+- The round button of a place the person leaves still takes a tap for the 200 ms Material takes to let it go (Material's floating place
+  does so in every app): a tap there opens «مهمة جديدة» or «رسالة جديدة» over the next place. On main it took none. 🔧 A button
+  whose place is gone ignores taps, in a step of its own.
+- At double text size, on a phone lying down with a keyboard of 119 to 137 points, a toast of three lines still goes off the top of the
+  screen: the rule keeps room for two. 🔧 Room for three lines at a large text size.
+- The frame now builds again with every frame of the keyboard and every answer of the day, the bar with it; nothing on screen shows it.
+  🔧 The room rule in a small widget of its own, and a quick add that compares equal.
 
 ## Order of the fixes
 
@@ -925,4 +956,4 @@ fails on the reviewed code and passes now; a new picture shows the second.
    - 7g. ✅ The floating things that are not glass, as the site draws them: every dialog, every menu (under its button, «حذف» in the danger
      colour) and the toast (a floating pill that leaves the page's button where it was); the independent review answered (the section above).
    - 7h. ✅ The toast on the four places of the bar: above their round button and above the bar, never over them, whichever page said it;
-     one toast at a time; the independent review answered (the section above).
+     one toast at a time, the newest on the places; the independent review and its last look answered (the sections above).
