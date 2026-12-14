@@ -3,9 +3,72 @@
 > Written by the build sessions. A phase that needs a new server route or a migration does not stop the build: the part that needs it is written here, the rest is built.
 > (AGENTS.md: «a phase that needs a new server route or a migration stops for the owner's word».)
 
+## وين وقفنا — the hand-over (2026-12-14, 13:20 Amman)
+
+Ahmad's word at 13:15 Amman: the build stops after the step in hand and moves to another account, which continues from this file. Nothing
+below was started after that word.
+
+**Where it stopped.** `main` at `42411f60`: the glass steps 2 to 7h of the Flutter app are merged (`docs/flutter/REVIEW.md`, «Order of the
+fixes»), and the newest install file is the one in the next section. Open when this was written:
+
+- https://github.com/iahmed30004000-wq/zaki-workspace/pull/496 — the APK job keeps Gradle's downloads (next step 3). Finished: its test fails
+  before the change and passes after; it is marked ready once its checks are green, and waits to be merged.
+- This file's own pull request (the hand-over).
+- Nothing else of the build is open: the conversation's step (next step 2) was not started in code (no branch). Its plan is below.
+
+**The next steps, in this order** — one small draft pull request each, from an up-to-date `main`, marked ready when CI is green; one
+independent look per step unless it touches sign-in, permissions or data:
+
+1. **The install file's link in this file** — done in the hand-over: the next section points at the green run of `main` at `42411f60`.
+   After every merge that changes the app, point it at the newest green run of «Flutter» on `main` (its «Artifacts», `zaki-next-debug`).
+2. **The conversation page like the four places (step 7i):** one toast at a time, never over the composer, nor over «للأحدث».
+   - The words: `flutter_app/lib/src/chat/ui/conversation_screen.dart` (`_toast`, 22 callers), `composer.dart` (`_toast`) and
+     `forward_sheet.dart` (the «chatfwd.max» toast) call `showSnackBar` directly, so a second word waits up to four seconds behind the first
+     and may follow the person back to the list. 🔧 Through `toast()` / `toastTo()` of `work/ui/work_widgets.dart`, as the places since 7h.
+   - The place: Material floats a toast at the bottom of the page's BODY (`_ScaffoldLayout`: `contentBottom`, or above the page's round
+     button when it has one), and the composer stands in the body (the `Column` of `ConversationScreen.build`, `_bottom(header)`).
+     🔧 The composer (or the `WriteBar`) becomes the page's `bottomNavigationBar`, padded by the keyboard (`MediaQuery.viewInsetsOf`, which
+     that slot keeps), so the body ends above it and the toast floats above it. The wallpaper moves behind the whole `Scaffold` (its
+     background transparent), so the composer still floats on it: a second wallpaper would show a seam, `WallpaperPainter` tiles from its
+     own top.
+   - «للأحدث» (`to-newest`, `PositionedDirectional(end: 12, bottom: 12)` in the body) would be covered too. 🔧 It becomes the page's
+     `floatingActionButton` under a key that never changes, holding the button or a `SizedBox.shrink()` — so Material neither animates nor
+     turns it, and floats the toast above it only while it shows — at a `FloatingActionButtonLocation` of its own that keeps it 12 from
+     the end and 12 above the composer.
+   - The tests: a new `test/conversation_toast_test.dart` built like `test/toast_room_test.dart` — the toast above the composer, with and
+     without the keyboard; above «للأحدث» while it shows; a newer word in place of the one on screen; «للأحدث» and the composer where they
+     stood. Each fails on `main` first. Every conversation picture of `test/golden/screens_test.dart` must stay the same, pixel for pixel;
+     the before and after pictures (`docs/flutter/review/{before,after}/conversation_toast.png`) from a new test in
+     `test/golden/floating_screens_test.dart`.
+   - ⚠️ The forward sheet's «chatfwd.max» is drawn by the page UNDER the sheet, which covers 78 % of the screen: nobody sees it (the same on
+     `main`). 🔧 Said inside the sheet, or handed to the page as the quick add does — in this step or its own.
+3. **The build keeps the libraries** — the pull request 496 above. After its merge the first run on `main` downloads everything once and
+   saves it. ⚠️ If the library site refuses that one run, 🔧 «Re-run failed jobs» once; every later run reads the cache.
+4. **The remaining glass screens.** Material's bar is gone from every page (no `AppBar` left in `flutter_app/lib`). What still has
+   Material's own look is the bottom sheets: the message menu, the forward sheet, «رسالة جديدة», the calls' list, the chat list's menus,
+   the composer's attach sheet, the filters, the task sheets and the quick add, the library's, the approvals' and the departments' (twelve
+   files call `showModalBottomSheet`, and `zk_theme.dart` has no `bottomSheetTheme`). 🔧 Step 7j: the sheets in glass, as 7g did for the
+   dialogs and the menus. Then the small ones noticed in `docs/flutter/REVIEW.md` (the ⚠️ lists under steps 7f and 7h), each its own
+   small step. Also open: the site's phone-width pictures beside the app's in `REVIEW.md` — ⚠️ the build sessions' network could not
+   reach `workspace.zakiai.io`; 🔧 taken on a computer that can, or with that host allowed in the session's network.
+
+**How a step is done here** (the rules are `AGENTS.md`'s; these are the habits of the steps so far): every step adds its section to
+`docs/flutter/REVIEW.md` with its before and after pictures and its «noticed, not fixed»; its words come from the site
+(`scripts/build-flutter-generated.mjs`), never typed in Arabic in Dart; colours only from the theme's tokens; every pull request says
+«مش مفحوص على جوال حقيقي». ⚠️ GitHub turns a picture written as `![…](…)` in a pull request's description into code text. 🔧 Link
+the picture's page instead (`https://github.com/<owner>/<repo>/blob/<commit>/docs/flutter/review/after/<name>.png`).
+
+**What waits for Ahmad** (the details in «بيستنى أحمد» below):
+
+- ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone, light and dark. Since step 7h: after a tick in «اليوم» the toast stands
+  above the round «+», and so does the toast of a task opened from the day, renamed, then left. 🔧 One day of use beside the old app.
+- A server change, his word first: the resumable upload (F1b and F4) and the rank on «المزيد» (7d). Neither is built.
+- His decisions on the sections not built on purpose (the end of this file), and F7: the switch and the signed release.
+- The merge of the pull request 496 and of this file's.
+
 ## التطبيق الجاهز للتجربة (Flutter)
 
-- **The final build (all of F1–F6s, from `main` at `14333451`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49144139025 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 99 MB; it stays until 2027-01-12). You must be signed in to GitHub with the owner's account.
+- **The newest build (F1–F6s and the glass up to step 7h, from `main` at `42411f60`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49261377480 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 120 MB; it stays until 2027-01-13). You must be signed in to GitHub with the owner's account.
 - **A newer one later:** GitHub → repository → Actions → workflow «Flutter» → the newest green run on `main` → Artifacts → `zaki-next-debug` (kept 30 days; «Run workflow» on `main` builds a new one).
 - **How:** unzip, send `app-next-debug.apk` to the phone, allow install from that source once, open it. It installs as «زاكي — تجريبي» beside the old app. Full steps: `flutter_app/README.md`, «How to install it on a phone».
 - ⚠️ **مش مفحوص على جوال حقيقي**: fingerprint, camera, notifications and the keyboard feel were never run on a real phone. 🔧 One day of use beside the old app before the switch (F7), which is Ahmad's decision.
