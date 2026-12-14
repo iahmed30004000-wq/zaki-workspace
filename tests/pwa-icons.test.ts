@@ -187,6 +187,8 @@ async function expectFitted(o: IconSpec, zone: number) {
   const { count, farthest } = drawing(img);
   expect(count).toBeGreaterThan(o.size * o.size * 0.04); // the mark is really there
   expect(farthest, "nothing a round mask would cut off").toBeLessThanOrEqual(zone * o.size);
+  // and a pixel to spare, which a resized edge may take (a smaller logo once came out 0.17 of a pixel past the adaptive circle)
+  expect(farthest, "half a pixel inside the circle at least").toBeLessThanOrEqual(zone * o.size - 0.5);
   // not a speck in the middle: it reaches 90% of the zone, or of its own reach when the logo stays inside the zone whole (a smaller logo is
   // not set smaller still)
   expect(farthest, "and it is not a speck in the middle").toBeGreaterThanOrEqual(0.9 * Math.min(zone, await approvedReach()) * o.size);
