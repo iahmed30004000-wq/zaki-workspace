@@ -44,6 +44,9 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
   String _query = '';
   bool _withoutAuthor = false;
   final List<String> _picked = <String>[];
+
+  /// The tenth place is taken and another was tried: said inside the sheet (a toast of the page stands under a sheet that covers most of the screen).
+  bool _full = false;
   final TextEditingController _comment = TextEditingController();
 
   @override
@@ -76,11 +79,15 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
   }
 
   void _toggle(String id) => setState(() {
-        if (_picked.remove(id)) return;
-        if (_picked.length >= maxForwardTargets) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('chatfwd.max'))));
+        if (_picked.remove(id)) {
+          _full = false;
           return;
         }
+        if (_picked.length >= maxForwardTargets) {
+          _full = true;
+          return;
+        }
+        _full = false;
         _picked.add(id);
       });
 
@@ -178,6 +185,8 @@ class _ForwardSheetState extends ConsumerState<ForwardSheet> {
         child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          // the tenth place is taken and another was tried: a live region, so a screen reader says it as the toast used to be said
+          if (_full) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.only(bottom: 4), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('chatfwd.max'), key: const Key('forward-max'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.fg))))),
           TextField(key: const Key('forward-comment'), controller: _comment, maxLines: 2, minLines: 1, decoration: InputDecoration(hintText: tr('chatfwd.comment_placeholder'), isDense: true)),
           SwitchListTile(key: const Key('forward-hide-author'), contentPadding: EdgeInsets.zero, dense: true, title: Text(tr('chatfwd.hide_author')), subtitle: Text(tr('chatfwd.hide_author_hint')), value: _withoutAuthor, onChanged: (v) => setState(() => _withoutAuthor = v)),
           SizedBox(
