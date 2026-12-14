@@ -10,7 +10,7 @@ import 'package:zaki_workspace/src/theme/zk_theme.dart';
 /// Step 7k: the site's sheet on a phone is at most 85% of the screen high, and from 768 wide it is a 448 panel from the end edge, the whole height
 /// (`src/components/ui/sheet.tsx`). Every sheet of the app opens through `showZkSheet`.
 void main() {
-  Widget host({String theme = 'night', bool scroll = false, double height = 3000, void Function(String? v)? done}) {
+  Widget host({String theme = 'night', bool scroll = false, double height = 3000, bool selfPadding = false, void Function(String? v)? done}) {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(themeKeyProvider.notifier).follow(theme);
@@ -29,7 +29,11 @@ void main() {
                     context: context,
                     isScrollControlled: scroll,
                     showDragHandle: true,
-                    builder: (ctx) => SizedBox(width: double.infinity, height: height, child: TextButton(key: const Key('give'), onPressed: () => Navigator.of(ctx).pop('x'), child: const Text('w'))),
+                    builder: (ctx) {
+                      final body = SizedBox(key: const Key('probe'), width: double.infinity, height: height, child: TextButton(key: const Key('give'), onPressed: () => Navigator.of(ctx).pop('x'), child: const Text('w')));
+                      // a sheet with a field pads itself by the keyboard, as the new chat, the forward sheet and the quick add do
+                      return selfPadding ? Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: body) : body;
+                    },
                   );
                   done?.call(v);
                 },
@@ -48,19 +52,37 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  for (final scroll in <bool>[false, true]) {
-    testWidgets('a tall sheet on a phone stops at 85% of the screen (scroll controlled: $scroll)', (tester) async {
-      screen(tester, 392, 800);
-      await tester.pumpWidget(host(scroll: scroll));
-      await tester.tap(find.byKey(const Key('open')));
-      await tester.pumpAndSettle();
-      final r = tester.getRect(find.byType(BottomSheet));
-      expect(r.height, lessThanOrEqualTo(800 * 0.85 + 0.5));
-      expect(r.top, greaterThanOrEqualTo(800 * 0.15 - 0.5), reason: 'the page shows above it');
-      expect(r.bottom, moreOrLessEquals(800, epsilon: 0.5));
-      expect(r.width, 392, reason: 'the whole width on a phone');
-    });
-  }
+  testWidgets('a tall scroll-controlled sheet on a phone is exactly 85% of the screen high, the page showing above it, and as wide as the phone', (tester) async {
+    screen(tester, 392, 800);
+    await tester.pumpWidget(host(scroll: true));
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    final r = tester.getRect(find.byType(BottomSheet));
+    expect(r.height, moreOrLessEquals(800 * 0.85, epsilon: 0.5));
+    expect(r.bottom, moreOrLessEquals(800, epsilon: 0.5));
+    expect(r.width, 392, reason: 'the whole width on a phone');
+  });
+
+  testWidgets('a sheet that is not scroll controlled stays at Material\'s own 9/16, under the cap', (tester) async {
+    screen(tester, 392, 800);
+    await tester.pumpWidget(host());
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(BottomSheet)).height, lessThanOrEqualTo(800 * 9 / 16 + 0.5));
+  });
+
+  testWidgets('with the keyboard up, the sheet that pads itself by it keeps its 85% above the keyboard (the cap goes up with the keyboard)', (tester) async {
+    screen(tester, 392, 800);
+    await tester.pumpWidget(host(scroll: true, selfPadding: true));
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200); // 100 points
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byKey(const Key('probe'))).height, moreOrLessEquals(800 * 0.85 - kMinInteractiveDimension, epsilon: 0.5), reason: 'what the person sees above the keyboard: the 85% less the grip');
+    expect(tester.getRect(find.byKey(const Key('probe'))).bottom, moreOrLessEquals(800 - 100, epsilon: 0.5), reason: 'it stands on the keyboard');
+  });
 
   testWidgets('a short sheet is as high as its words (the cap is a ceiling, not a height)', (tester) async {
     screen(tester, 392, 800);
@@ -110,16 +132,17 @@ void main() {
     expect(got, <String?>['x', null]);
   });
 
-  testWidgets('a phone lying down (850 wide) gets the panel too, and the keyboard lifts what is in it', (tester) async {
+  testWidgets('a phone lying down (850 wide) gets the panel too; a sheet that pads itself by the keyboard stands on it once, not twice', (tester) async {
     screen(tester, 850, 392);
-    await tester.pumpWidget(host(height: 100));
+    await tester.pumpWidget(host(selfPadding: true));
     await tester.tap(find.byKey(const Key('open')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300); // 150 points
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    expect(tester.getRect(find.byKey(const Key('give'))).bottom, lessThanOrEqualTo(392 - 150 + 0.5), reason: 'above the keyboard (150 points of the 392)');
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byKey(const Key('probe'))).bottom, moreOrLessEquals(392 - 150, epsilon: 0.5), reason: 'on the keyboard, lifted once');
   });
 
   test('no screen of the app opens a bottom sheet on its own: every sheet goes through showZkSheet', () {

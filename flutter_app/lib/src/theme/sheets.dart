@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 /// The site's sheet (`src/components/ui/sheet.tsx`) on the phone's two shapes (step 7k). Up to 768 points wide it is a bottom sheet of at most 85% of the
@@ -12,6 +10,9 @@ const double sheetPanelFrom = 768;
 
 /// The side panel's width: the site's `28rem`.
 const double sheetPanelWidth = 448;
+
+/// The room Material's grip takes above a sheet's words (`kMinInteractiveDimension`): inside the 85%.
+const double _gripHeight = kMinInteractiveDimension;
 
 /// Material's own widest bottom sheet, kept where the screen is wider than a phone but under [sheetPanelFrom].
 const double _sheetMaxWidth = 640;
@@ -29,11 +30,16 @@ Future<T?> showZkSheet<T>({
   if (size.width >= sheetPanelFrom) return _showPanel<T>(context, builder, useRootNavigator);
   return showModalBottomSheet<T>(
     context: context,
-    builder: builder,
     isScrollControlled: isScrollControlled,
     showDragHandle: showDragHandle,
     useRootNavigator: useRootNavigator,
-    constraints: BoxConstraints(maxWidth: _sheetMaxWidth, maxHeight: size.height * sheetMaxHeight),
+    constraints: const BoxConstraints(maxWidth: _sheetMaxWidth),
+    // The cap is 85% of the screen's height PLUS the keyboard: the sheets that hold a field pad themselves by the keyboard's height inside the sheet (the
+    // route does not move for it), so the room for what is above the keyboard stays the 85%, never less (the review of step 7k).
+    builder: (ctx) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * sheetMaxHeight + MediaQuery.viewInsetsOf(ctx).bottom - (showDragHandle ? _gripHeight : 0)),
+      child: builder(ctx),
+    ),
   );
 }
 
@@ -80,9 +86,8 @@ class _SidePanel extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           // rounded-s-2xl with a border on the start side: the panel's edge toward the page
           shape: RoundedRectangleBorder(borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(16)), side: side),
-          child: SafeArea(
-            child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: Builder(builder: builder)),
-          ),
+          // the sheets that hold a field pad themselves by the keyboard (their contract as bottom sheets), so the panel adds nothing for it
+          child: SafeArea(child: Builder(builder: builder)),
         ),
       ),
     );
