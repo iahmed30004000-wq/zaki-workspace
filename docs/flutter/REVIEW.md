@@ -1006,7 +1006,7 @@ its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/
 ## After — the message menu's reactions fit a narrow phone (step 7p)
 
 Noticed in 7f: on a phone 320 wide the six reactions and «+» spilled 12 points (7 x 44 + the 24 around them). They now share the width: 44 each where there is
-room, 42 on a 320 phone, never under a 40 target; the emoji grows and shrinks with its circle. `test/chat_menus_test.dart` › «on a phone 320 wide the six reactions
+room, 42 on a 320 phone, never under a 40 target (seven at 40 need 280 wide: no supported phone is narrower); the emoji grows and shrinks with its circle. `test/chat_menus_test.dart` › «on a phone 320 wide the six reactions
 and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on the right»). مش مفحوص على جوال حقيقي.
 
 ## Order of the fixes

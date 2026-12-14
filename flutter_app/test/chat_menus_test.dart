@@ -97,8 +97,13 @@ void main() {
       await tester.pumpAndSettle();
       await openMenu(tester, 'm1');
       expect(tester.takeException(), isNull, reason: 'the row spilled');
-      for (final k in <String>['react-more', ...quickReactions.map((e) => 'react-$e')]) {
+      final keys = <String>[...quickReactions.map((e) => 'react-$e'), 'react-more'];
+      Rect? prev;
+      for (final k in keys) {
         final r = tester.getRect(find.byKey(Key(k)));
+        // in Arabic the first reaction stands at the right and each next one to its left, none over another
+        if (prev != null) expect(r.right, lessThanOrEqualTo(prev.left + 0.5), reason: '$k does not overlap the one before it');
+        prev = r;
         expect(r.left, greaterThanOrEqualTo(0), reason: k);
         expect(r.right, lessThanOrEqualTo(320), reason: k);
         expect(r.width, greaterThanOrEqualTo(40), reason: '$k stays a target of at least 40');
