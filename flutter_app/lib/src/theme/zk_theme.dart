@@ -9,8 +9,6 @@ import 'palettes.g.dart';
 const String bodyFont = 'IBMPlexSansArabic';
 const String kufiFont = 'ReemKufi';
 
-/// A Material theme out of the site's palette: the roles keep their meaning (accent = primary button, links, selection; surfaces and greys everywhere else;
-/// status colours only for status). Pure: a test pins the mapping.
 /// The phone's status bar over a page of [theme], as Material's bar set it over its own colour (no page has that bar any more): transparent, its
 /// clock and battery dark on a light theme and light on a dark one. A page over a picture sets its own.
 SystemUiOverlayStyle statusBarOf(ZkTheme theme) => SystemUiOverlayStyle(
@@ -22,6 +20,8 @@ SystemUiOverlayStyle statusBarOf(ZkTheme theme) => SystemUiOverlayStyle(
 /// The phone's status bar over a picture on the dark scrim (the picture viewer), in every theme: transparent, its icons light.
 const SystemUiOverlayStyle statusBarOverPicture = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarBrightness: Brightness.dark, statusBarIconBrightness: Brightness.light);
 
+/// A Material theme out of the site's palette: the roles keep their meaning (accent = primary button, links, selection; surfaces and greys everywhere else;
+/// status colours only for status). Pure: a test pins the mapping.
 ThemeData materialThemeOf(ZkTheme theme) {
   final c = theme.colors;
   // what is CHOSEN (a chip, the indicator of a bar, a tonal button) is the accent at 15% with the accent on it (D1: one accent; Kotlin's PillTab) —
