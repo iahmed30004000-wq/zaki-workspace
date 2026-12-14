@@ -229,6 +229,11 @@ void main() {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/files');
         await shot(tester, '$theme/library');
+        // on a phone 360 wide (the most usual) the title keeps 6 points from the pill: it takes two lines rather than touching it (the last look
+        // at #487)
+        asPhone(tester, size: const Size(360, 850));
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/library_360');
         // on a phone 320 wide the title takes two lines instead of being cut (the review of step 7d)
         asPhone(tester, size: const Size(320, 850));
         await tester.pumpAndSettle();

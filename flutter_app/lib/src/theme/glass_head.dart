@@ -105,36 +105,44 @@ class GlassListHead extends ConsumerWidget {
   /// The title is never cut: it takes up to [titleLines] lines on a narrow phone («مكتبة مساحة العمل» beside the way back and the pill of a phone
   /// 320 wide), breaking between its words, and grows with the phone's letters no further than [titleScale] (`GlassSpec.titleScale`). A word
   /// wider than the line is never broken: the title is drawn a little smaller until it fits whole («الإشعارات» beside the way back and a pill
-  /// of three on a phone 320 wide, [wordsFit]). Measured with the real fonts in `test/golden/head_fit_test.dart`.
+  /// of three on a phone 320 wide, [wordsFit]). A title that fills its room keeps 6 points from the pill: one that would touch it takes one more
+  /// line («مكتبة مساحة» and «العمل» on a phone 360 wide). Measured with the real fonts in `test/golden/head_fit_test.dart`.
   static const int titleLines = 3;
   static const double titleScale = GlassSpec.titleScale;
 
-  /// The largest letter scale, no larger than [titleScale], at which every word of [parts] fits [width] whole. Text grows with its size near
-  /// enough in proportion: the scale found is measured again and stepped down until the widest word fits.
-  static double wordsFit(BuildContext context, double width, List<(String, TextStyle)> parts) {
+  /// How small the title may be drawn so that what it belongs to (a space's name, the people's own words) stays whole, as a part of the size the
+  /// person's letters give it: no smaller than three quarters of that, so a reader of large letters never gets less than the usual size. A name
+  /// longer than the line even there is broken. The title's own words are never broken, at any size.
+  static const double minFit = 0.75;
+
+  /// The largest letter scale, no larger than [titleScale], at which the text engine breaks no run of [own] (the title alone), and no run of
+  /// [all] (the title with what it belongs to) either unless that would take the scale below [floor]. Both are the spans the title is drawn
+  /// from, with the phone's bold letters when it asks for them: [TextPainter.minIntrinsicWidth] is the widest run the engine cannot break (a
+  /// hyphen breaks a name, a no-break space does not). Text grows with its size near enough in proportion: the scale found is measured again
+  /// and stepped down until the widest run fits.
+  static double wordsFit(BuildContext context, double width, InlineSpan own, [InlineSpan? all, double floor = minFit]) {
     if (!width.isFinite || width <= 0) return titleScale;
     final direction = Directionality.of(context);
     final locale = Localizations.maybeLocaleOf(context);
-    double widestAt(double scale) {
-      var widest = 0.0;
-      for (final (text, style) in parts) {
-        for (final word in text.split(RegExp(r'\s+'))) {
-          if (word.isEmpty) continue;
-          final painter = TextPainter(text: TextSpan(text: word, style: style), textDirection: direction, locale: locale, textScaler: TextScaler.linear(scale), maxLines: 1)..layout();
-          widest = math.max(widest, painter.width);
-          painter.dispose();
-        }
+    double fitOf(InlineSpan span) {
+      double widestAt(double scale) {
+        final painter = TextPainter(text: span, textDirection: direction, locale: locale, textScaler: TextScaler.linear(scale))..layout();
+        final widest = painter.minIntrinsicWidth;
+        painter.dispose();
+        return widest;
       }
-      return widest;
+
+      final widest = widestAt(titleScale);
+      if (widest <= width) return titleScale;
+      var scale = titleScale * width / widest;
+      for (var step = 0; step < 8 && widestAt(scale) > width; step++) {
+        scale *= 0.97;
+      }
+      return scale;
     }
 
-    final widest = widestAt(titleScale);
-    if (widest <= width) return titleScale;
-    var scale = titleScale * width / widest;
-    for (var step = 0; step < 8 && widestAt(scale) > width; step++) {
-      scale *= 0.97;
-    }
-    return scale;
+    final alone = fitOf(own);
+    return all == null ? alone : math.max(fitOf(all), math.min(floor, alone));
   }
 
   @override
@@ -164,8 +172,16 @@ class GlassListHead extends ConsumerWidget {
               // the page's name, heard as its name (`namesPage`)
               child: Semantics(container: true, header: true, namesRoute: namesPage(context), child: LayoutBuilder(
                 builder: (context, room) {
-                  final base = DefaultTextStyle.of(context).style;
-                  final fit = wordsFit(context, room.maxWidth, <(String, TextStyle)>[(title, base.merge(big)), if (under != null && under.isNotEmpty) (' · $under', base.merge(small))]);
+                  // measured on the spans the text below is drawn from: its default style, made bold when the phone asks for bold letters
+                  // (`Text` does the same), under which the title and what it belongs to keep their own styles
+                  var drawn = DefaultTextStyle.of(context).style;
+                  if (MediaQuery.boldTextOf(context)) drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
+                  final own = TextSpan(style: drawn, children: <InlineSpan>[TextSpan(text: title, style: big)]);
+                  final hasSub = under != null && under.isNotEmpty;
+                  // the size the person's letters give the title, up to the limit: a name is kept whole down to three quarters of it
+                  final reader = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: titleScale).scale(big.fontSize!) / big.fontSize!;
+                  final all = hasSub ? TextSpan(style: drawn, children: <InlineSpan>[TextSpan(children: <InlineSpan>[TextSpan(text: title, style: big), TextSpan(text: ' · $under', style: small)])]) : null;
+                  final fit = wordsFit(context, room.maxWidth, own, all, minFit * reader);
                   // the title's first line stands on the line of the round buttons; a title of two or three lines goes down from there and the
                   // buttons do not move (the search, one line, opens without moving the way back)
                   final firstLine = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: fit).scale(big.fontSize!) * big.height!;
@@ -174,7 +190,7 @@ class GlassListHead extends ConsumerWidget {
                     child: MediaQuery.withClampedTextScaling(
                       maxScaleFactor: fit,
                       // a plain text when nothing follows the title (what «مهامي»'s own test reads)
-                      child: under == null || under.isEmpty
+                      child: !hasSub
                           ? Text(title, key: titleKey, maxLines: titleLines, overflow: TextOverflow.ellipsis, style: big)
                           : Text.rich(
                               TextSpan(children: <InlineSpan>[TextSpan(text: title, style: big), TextSpan(text: ' · $under', style: small)]),

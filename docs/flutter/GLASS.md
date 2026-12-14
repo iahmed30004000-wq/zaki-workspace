@@ -102,9 +102,13 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
   so its title stands where the other places' titles stand. The four places' titles grow with the phone's letters only as far as Material's
   bar let its title (`GlassSpec.titleScale`, 1.34), so they keep one size on one line whatever the letters. A list's title takes up to three
   lines before «…», breaking between its words, with the round buttons on its first line (the search opens without moving them), and 6
-  points from the pill; a word wider than its line is never broken: the title is drawn a little smaller until it fits whole
-  (`GlassListHead.wordsFit`: «الإشعارات» beside a pill of three on a phone 320 wide). Measured with the real fonts in
-  `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
+  points from the pill: a title that would touch the pill takes one more line instead, because a title touching the glass reads as cut
+  («مكتبة مساحة» and «العمل» on a phone 360 wide, the golden `library_360`). No run of it is broken: the title is drawn a little smaller
+  until the widest run the text engine cannot break fits whole, measured on the spans it is drawn from and in bold when the phone asks for
+  bold letters (`GlassListHead.wordsFit`: «الإشعارات» beside a pill of three on a phone 320 wide; a space's name breaks at its hyphens and
+  never at a no-break space). For a space's name the title goes no smaller than three quarters of the size the person's letters give it
+  (`GlassListHead.minFit`), so a reader of large letters never gets less than the usual size: a name longer than the line is broken there,
+  the title's own words never are. Measured with the real fonts in `test/golden/head_fit_test.dart`. «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it; it comes in
   whole and at once when the phone asks for less motion (`floatingMotion`).
 - The pages opened from «المزيد» (step 7e) keep their Scaffold, body, refresh and floating button and swap only Material's bar for a glass
   head: `GlassHeadBar` (`theme/glass_head.dart`) holds `GlassListHead` on a list and `GlassPageHead` on one thing opened from a list, in the

@@ -537,6 +537,24 @@ earlier steps made. Every key, route and write is the one the pages had.
   the avatars' letter (`ZkAvatar`) grows with the letters past its circle, and the filter's «filter on» note still writes ⚠️ and 🔧 as
   text. 🔧 Their own step.
 
+- The last look at that pull request found nothing high and nothing medium, and two low findings, answered in another small pull request:
+  - The title was measured word by word between its spaces, but the text engine breaks wherever its own rules allow. A space's name of
+    hyphens drew «المشاريع» at 17.3 instead of 26 on a phone 320 wide; a name joined by no-break spaces still broke inside a word; with the
+    phone's bold letters a long name was measured regular, drawn bold, and broke. The title is now measured on the spans it is drawn from,
+    bold when the phone asks for it, by the engine's own widest unbreakable run; a space's name longer than the line is broken rather than
+    drawing the title below three quarters of the size the person's letters give it (the last look at this answer found the floor fixed:
+    at twice the letters the title fell to 19.5, under the 26 of the usual letters; it is now at least 26.1 there). Each of the five has a
+    test that failed before (real fonts, the projects' head on a phone 320 wide).
+  - The 6 points between the title and the pill take a second line on a phone 360 wide: «مكتبة مساحة العمل» needs 205.14 of its 206 points.
+    It is meant: without them the title touches the glass and reads as cut (the reviewer's picture of the base showed it). GLASS.md says so,
+    and a golden of the library at 360 pins it.
+
+![a space's name of hyphens on a phone 320 wide, before: «المشاريع» drawn smaller for it](review/before/head_hyphens.png)
+![the same, after: «المشاريع» at its size, the name broken at its hyphens](review/after/head_hyphens.png)
+![a long name with the phone's bold letters at 1.3, before: «Internationalizatio» and «n» alone under it](review/before/head_bold.png)
+![the same, after: the name whole](review/after/head_bold.png)
+![the library on a phone 360 wide: the title on two lines, 6 points from the pill rather than touching it](review/after/library_360.png)
+
 ## After — the pages opened from «المزيد» (step 7e)
 
 Left «ليل», right «تيليجرام نهاري». From the golden tests (`test/golden/rest_screens_test.dart`: twenty-six pages — every page of the step
