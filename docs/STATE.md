@@ -3,26 +3,23 @@
 > Written by the build sessions. A phase that needs a new server route or a migration does not stop the build: the part that needs it is written here, the rest is built.
 > (AGENTS.md: «a phase that needs a new server route or a migration stops for the owner's word».)
 
-## وين وصلنا — Workspace session (2026-12-14, after Ahmad's «بسمح» at 17:03)
+## وين وصلنا — Workspace session (2026-12-14, after Ahmad's «بسمح» at 17:03) — **جاهز**
 
-Ahmad allowed the build to go on to the end. **Merged:** #496 (the build keeps Gradle's downloads) · #497 (hand-over) · #498 (step 7i, the toast on the conversation page) · #499 (step 7j, the bottom sheets as the site draws them). All Flutter app only: no server door, no migration, no data.
+Everything the build can do without a new server door, a migration or a real phone is built. **Merged:** #496 · #497 · #498 (7i, the toast on the conversation page) · #499 (7j, the bottom sheets as the site draws them) · #500 (STATE) · #501 (7k, the sheets' two limits: 85% of the height, a side panel from 768 wide). **Ready, green, waiting for the coordinator's merge:** #502 (7l, «chatfwd.max» drawn inside the forward sheet) · #503 (7m, the composer's picker toast after an `await`) · #504 (7n, back closes the selection then the search in a conversation) · #505 (7o, the new-chat sheet fits a phone lying down with the keyboard up) · #506 (7p, the reactions row fits a narrow phone). All Flutter app only: no server door, no migration, no data.
 
-**The newest install file:** run https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49287705632 (`main` at `7cdbaa13`, all green) → «Artifacts» → `zaki-next-debug`.
+**The newest install file** (`main` at `f5e41fb8`, up to step 7k, all green): https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49311493804 → «Artifacts» → `zaki-next-debug`. After #502–#506 are merged, the newest green «Flutter» run on `main` has 7l–7p too.
 
-**The order, each a small draft pull request from an up-to-date `main`, one independent look, marked ready when green (the coordinator merges):**
+**Not built, on purpose:** «a toast with no room above the composer when the phone lies down with the keyboard up» — no honest simple fix (dropping the word or moving the composer is worse); the side panel of 7k now covers a phone lying down at 768 wide or more. It needs a decision with a real phone in hand.
 
-1. ✅ The install file's link here (this pull request).
-2. The sheets' two limits (noticed in 7j): the site's 85% height cap, and the side panel on a wide screen.
-3. The small ones noticed in `docs/flutter/REVIEW.md`, each its own pull request: the forward sheet's «chatfwd.max» drawn under the sheet · a toast with no room above the composer when the phone lies down with the keyboard up · the composer's picker toast after an `await` with no `mounted` check.
-4. The rest of the glass screens, one screen per pull request, in the same look.
+**Small polish noticed, not blocking (a screen each if Ahmad wants it):** the chat list's own search has the same «back» habit as 7n · «+» in the reactions row has no spoken label · the side panel has no close button or drag · the avatar's silence in the few places left · dialog buttons' danger colour and footer · the toast's icon by kind · large-text overflow in the chat list row and the bar's tabs. The rest of the screens already sit in the same look (the bar, sheets, dialogs, menus and toasts are done everywhere).
 
-**Not touched, waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls · the resumable upload · the round video · the rank on «المزيد» · F7, the switch and the signed release. When everything outside these is done this file says «جاهز» and the session stops.
+**Waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls on a real phone · the resumable upload · the round video · the rank on «المزيد» · F7, the switch and the signed release. The session stops here.
 
 ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone, light and dark.
 
 ## التطبيق الجاهز للتجربة (Flutter)
 
-- **The newest build (F1–F6s and the glass up to step 7j, from `main` at `7cdbaa13`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49287705632 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 120 MB; kept 30 days). You must be signed in to GitHub with the owner's account.
+- **The newest build (F1–F6s and the glass up to step 7k, from `main` at `f5e41fb8`, all green):** https://github.com/iahmed30004000-wq/zaki-workspace/actions/runs/49311493804 — at the bottom, under «Artifacts», download `zaki-next-debug` (about 120 MB; kept 30 days). You must be signed in to GitHub with the owner's account.
 - **A newer one later:** GitHub → repository → Actions → workflow «Flutter» → the newest green run on `main` → Artifacts → `zaki-next-debug` (kept 30 days; «Run workflow» on `main` builds a new one).
 - **How:** unzip, send `app-next-debug.apk` to the phone, allow install from that source once, open it. It installs as «زاكي — تجريبي» beside the old app. Full steps: `flutter_app/README.md`, «How to install it on a phone».
 - ⚠️ **مش مفحوص على جوال حقيقي**: fingerprint, camera, notifications and the keyboard feel were never run on a real phone. 🔧 One day of use beside the old app before the switch (F7), which is Ahmad's decision.
