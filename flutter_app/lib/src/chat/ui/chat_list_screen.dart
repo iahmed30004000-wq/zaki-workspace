@@ -184,10 +184,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           ),
         ),
       ]),
-      // «جديد»: a round accent button at the bottom END (the left in Arabic), 16 above the bar (Kotlin's 56 circle), in the page's floating place,
-      // so a toast floats above it and never over it (step 7h)
-      floatingActionButton: GlassButton(key: const Key('new-chat'), icon: Icons.edit_rounded, label: tr('chath.new_dm'), size: ChatListMetrics.fab, iconSize: 24, tone: GlassTone.accent, onPressed: _newChat),
-      floatingActionButtonAnimator: floatingMotion(context),
     );
   }
 
@@ -337,14 +333,30 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure.detail == 'chatps.pins_full' ? failure.message : tr('chatps.failed'))));
     }
   }
+}
 
-  Future<void> _newChat() async {
-    final id = await showNewChatSheet(context);
-    if (id != null && mounted) {
-      unawaited(ref.read(chatListProvider.notifier).refresh());
-      unawaited(context.push('/chat/$id'));
-    }
-  }
+/// «جديد»: the chat list's round accent button at the bottom END (the left in Arabic), 16 above the bar (Kotlin's 56 circle). The bar's frame stands
+/// it in its floating place while the list is on screen, so a toast floats above it and never over it (step 7h, `NavShell`). It opens «رسالة جديدة»
+/// over the whole app, then the conversation the person chose.
+class NewChatButton extends ConsumerWidget {
+  const NewChatButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassButton(
+        key: const Key('new-chat'),
+        icon: Icons.edit_rounded,
+        label: tr('chath.new_dm'),
+        size: ChatListMetrics.fab,
+        iconSize: 24,
+        tone: GlassTone.accent,
+        onPressed: () async {
+          final id = await showNewChatSheet(context);
+          if (id != null && context.mounted) {
+            unawaited(ref.read(chatListProvider.notifier).refresh());
+            unawaited(context.push('/chat/$id'));
+          }
+        },
+      );
 }
 
 class _QuietBar extends StatelessWidget {

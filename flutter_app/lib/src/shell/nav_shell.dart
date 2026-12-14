@@ -6,8 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chat/chat_state.dart';
+import '../chat/ui/chat_list_screen.dart' show ChatListMetrics, NewChatButton;
 import '../i18n/i18n.dart';
+import '../theme/glass.dart' show floatingMotion;
 import '../theme/glass_tabs.dart';
+import '../theme/zk_theme.dart' show toastRoom;
+import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
+import '../work/work_state.dart' show todayProvider;
 
 /// The four places of the bar at the bottom, in the order the person reads them (the first is on the right): the chat, the day, my tasks, more.
 const List<({String path, String label, IconData icon, IconData selectedIcon})> navPlaces = <({String path, String label, IconData icon, IconData selectedIcon})>[
@@ -71,6 +76,11 @@ class PopupWatch extends NavigatorObserver {
 /// The bar of the signed-in app. It wraps only the four top places: a conversation, a space or a task opens over it, full screen. It floats in glass
 /// (`GlassTabBar`) and the place scrolls behind it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
 /// sheet of the four places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
+///
+/// The round button of the place on screen («جديد», «مهمة جديدة») stands in this frame's floating place, 16 above the bar (step 7h). Material floats a
+/// toast above the floating place and the bar of the Scaffold that shows it, and the app's one messenger shows every toast of the places here: the
+/// place's own, and the one a page over the places sent before the person came back. A second messenger for the places (the step's first answer)
+/// let two toasts stand at once, froze a toast while a page covered the places and died with them (the independent review of step 7h).
 class NavShell extends ConsumerWidget {
   const NavShell({super.key, required this.path, required this.child, this.popups});
   final String path;
@@ -85,22 +95,12 @@ class NavShell extends ConsumerWidget {
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
     return Scaffold(
       extendBody: true,
-      // A place's toast floats above the place's round button and above the bar, never over them (step 7h). Material shows a toast in the
-      // outermost Scaffold of its messenger — this frame, which knows the bar but not the place's button — so the places have a messenger of
-      // their own, and the bar's room is the bottom that the system keeps for them (`viewPadding`): their page's Scaffold then lays out the
-      // round button 16 above the bar and the toast above that button, as the library's page does over the screen's edge. Only Material's
-      // Scaffold reads `viewPadding` in the app; everything else reads `padding`, which already holds the bar.
-      body: Builder(
-        builder: (context) {
-          final media = MediaQuery.of(context);
-          return MediaQuery(
-            data: media.copyWith(viewPadding: media.viewPadding.copyWith(bottom: math.max(media.viewPadding.bottom, media.padding.bottom))),
-            child: ScaffoldMessenger(child: child),
-          );
-        },
-      ),
+      body: child,
+      floatingActionButton: _placeButton(context, ref),
+      floatingActionButtonAnimator: floatingMotion(context),
       bottomNavigationBar: _StepsAside(
         popups: popups,
+        room: const Key('nav-bar-room'),
         child: GlassTabBar(
           key: const Key('nav-bar'),
           index: navIndexOf(path),
@@ -119,12 +119,44 @@ class NavShell extends ConsumerWidget {
       ),
     );
   }
+
+  /// «جديد» on the chat, «مهمة جديدة» on «اليوم» when the person may add, nothing on the other two (each its own, so Material lets one go and grows
+  /// the other when the person changes place). It steps aside with the bar while a popup of the places is open, its room kept: the toast does not
+  /// move. And it leaves the floating place while the room above it cannot hold a toast ([roomForPlaceButton]: a phone lying down with the keyboard
+  /// up), so the toast stands above the keyboard, on screen; it is kept alive meanwhile (`Offstage`), so what it opened still finishes.
+  Widget? _placeButton(BuildContext context, WidgetRef ref) {
+    final (Widget? button, double size) = switch (path) {
+      '/' => (const NewChatButton(), ChatListMetrics.fab),
+      '/today' => switch (ref.watch(todayProvider.select(todayQuickAdd))) {
+          final quick? => (TodayNewTaskButton(quick: quick), TodayLook.fab),
+          null => (null, 0.0),
+        },
+      _ => (null, 0.0),
+    };
+    if (button == null) return null;
+    return Offstage(
+      key: ValueKey<String>('place-button $path'),
+      offstage: !roomForPlaceButton(MediaQuery.of(context), Theme.of(context), size),
+      child: _StepsAside(popups: popups, room: const Key('place-button-room'), child: button),
+    );
+  }
 }
 
-/// The bar, or its empty room while a sheet is open.
+/// Whether the room above a round button of [size] in the floating place holds a toast of two lines at the person's text size, under the status
+/// bar. Material floats a toast above the round button, and with no room there the toast goes off the top of the screen: a phone lying down, the
+/// keyboard up (the independent review of step 7h). The floating place ends above the keyboard, or above the bar — its own height over the
+/// phone's bar. Pure.
+bool roomForPlaceButton(MediaQueryData media, ThemeData theme, double size) {
+  final floor = media.size.height - math.max(media.viewInsets.bottom, GlassTabBar.height + media.padding.bottom);
+  final top = floor - kFloatingActionButtonMargin - size;
+  return top - media.padding.top >= toastRoom(theme, media.textScaler, lines: 2);
+}
+
+/// The bar or the place's round button, or its empty [room] while a popup of the places is open.
 class _StepsAside extends StatelessWidget {
-  const _StepsAside({required this.popups, required this.child});
+  const _StepsAside({required this.popups, required this.room, required this.child});
   final PopupWatch? popups;
+  final Key room;
   final Widget child;
 
   @override
@@ -134,7 +166,7 @@ class _StepsAside extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: watch.open,
       child: child,
-      builder: (context, open, bar) => Visibility(key: const Key('nav-bar-room'), visible: open == 0, maintainSize: true, maintainAnimation: true, maintainState: true, child: bar!),
+      builder: (context, open, it) => Visibility(key: room, visible: open == 0, maintainSize: true, maintainAnimation: true, maintainState: true, child: it!),
     );
   }
 }

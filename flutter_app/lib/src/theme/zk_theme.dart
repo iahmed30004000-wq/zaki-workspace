@@ -120,6 +120,15 @@ Widget keepPickerSize(BuildContext context, Widget? child) {
   return Theme(data: theme.copyWith(dialogTheme: theme.dialogTheme.copyWith(constraints: const BoxConstraints(minWidth: 280))), child: child!);
 }
 
+/// The height a toast of [lines] lines takes in the floating place at the person's text size: the theme's margin around it (5 above, 10 below),
+/// Material's 14 above and below its words, and its lines in the theme's style (14 on a line of 1.5). `test/toast_room_test.dart` holds it to
+/// what Material draws.
+double toastRoom(ThemeData theme, TextScaler scaler, {int lines = 1}) {
+  final toast = theme.snackBarTheme;
+  final style = toast.contentTextStyle!;
+  return toast.insetPadding!.vertical + 2 * 14 + lines * scaler.scale(style.fontSize!) * style.height!;
+}
+
 /// The toast's colours, the site's on a phone: on a light theme the text colour with the page's surface on it, on a dark one surface-2 with the
 /// text colour (4.5:1 or more in all eight themes, `test/floating_test.dart`; 11.6:1 at the lowest today). Pure.
 ({Color fill, Color ink}) toastOf(ZkTheme theme) {
