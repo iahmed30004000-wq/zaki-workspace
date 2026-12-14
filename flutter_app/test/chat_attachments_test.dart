@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter/services.dart' show SystemChrome;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ import 'package:zaki_workspace/src/chat/ui/media_viewer.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show ApiFailure, failureOf, offlineFailure;
+import 'package:zaki_workspace/src/theme/zk_theme.dart' show themeKeyProvider;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -132,6 +134,26 @@ void main() {
       await tester.tap(find.byKey(const Key('viewer-close')));
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsNothing);
+    });
+
+    testWidgets('over a picture the phone\'s clock and battery are light, in a light theme too, and where the picture stands names the page', (tester) async {
+      await openChat(tester, messages: <Map<String, dynamic>>[
+        msg('p1', body: '', extra: <String, dynamic>{'attachments': <Object>[att('a1'), att('a2')]}),
+      ], bytes: <String, Uint8List>{'/api/chat/attachments/a1': tinyPng, '/api/chat/attachments/a2': tinyPng});
+      ProviderScope.containerOf(tester.element(find.byType(ZakiApp))).read(themeKeyProvider.notifier).follow('tg-day');
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark, reason: 'a light theme: dark over the conversation');
+      final semantics = tester.ensureSemantics();
+      await tester.tap(find.byKey(const Key('album-cell-1')));
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light, reason: 'the scrim under the picture is dark in every theme');
+      expect(SystemChrome.latestStyle?.statusBarColor, Colors.transparent);
+      final where = tr('chatalb.position', {'n': '2', 'total': '2'});
+      expect(tester.getSemantics(find.text(where)), isSemantics(isHeader: true, namesRoute: true, label: where));
+      await tester.tap(find.byKey(const Key('viewer-close')));
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark, reason: 'back over the conversation');
+      semantics.dispose();
     });
 
     testWidgets('a video is a still tile with the play mark and its length; a round video is a circle', (tester) async {

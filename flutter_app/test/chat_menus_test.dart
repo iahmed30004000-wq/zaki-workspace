@@ -357,6 +357,16 @@ void main() {
       expect(find.byKey(const Key('selected-m1')), findsNothing);
     });
 
+    testWidgets('while messages are picked, how many names the page and is heard as a heading, as Material\'s bar did', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openChat(tester);
+      await openMenu(tester, 'm1');
+      await tester.tap(find.byKey(const Key('menu-select')));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byKey(const Key('sel-count'))), isSemantics(isHeader: true, namesRoute: true, label: trPlural('chatsel.bar.count', 1)));
+      semantics.dispose();
+    });
+
     testWidgets('forwarding is an arrow that points ahead in Arabic: it turns with the reading direction, in the menu and in the selection\'s head', (tester) async {
       await openChat(tester);
       await openMenu(tester, 'm1');

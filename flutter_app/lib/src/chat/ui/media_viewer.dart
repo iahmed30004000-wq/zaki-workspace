@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
+import '../../theme/glass_head.dart' show namesPage;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../media_state.dart';
@@ -36,61 +38,71 @@ class _MediaViewerState extends ConsumerState<MediaViewer> {
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
-    return Scaffold(
-      key: const Key('media-viewer'),
-      backgroundColor: c.scrim,
-      body: Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: PageView.builder(
-              controller: _pages,
-              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
-              itemCount: widget.items.length,
-              onPageChanged: (i) => setState(() => _at = i),
-              itemBuilder: (context, i) {
-                final a = widget.items[i];
-                return a.isVideo ? VideoPage(attachment: a, autoPlay: i == widget.initial) : _ZoomableImage(attachment: a, onZoom: (z) => setState(() => _zoomed = z));
-              },
+    // over the dark scrim the status bar's icons are light, in every theme (`statusBarOverPicture`)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarOverPicture,
+      child: Scaffold(
+        key: const Key('media-viewer'),
+        backgroundColor: c.scrim,
+        body: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: PageView.builder(
+                controller: _pages,
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: widget.items.length,
+                onPageChanged: (i) => setState(() => _at = i),
+                itemBuilder: (context, i) {
+                  final a = widget.items[i];
+                  return a.isVideo ? VideoPage(attachment: a, autoPlay: i == widget.initial) : _ZoomableImage(attachment: a, onZoom: (z) => setState(() => _zoomed = z));
+                },
+              ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                child: Row(
-                  children: <Widget>[
-                    GlassButton(key: const Key('viewer-close'), icon: Icons.close_rounded, label: tr('chatalb.close'), onPressed: () => Navigator.of(context).maybePop()),
-                    if (widget.items.length > 1) ...<Widget>[
-                      const SizedBox(width: 6),
-                      Glass(
-                        key: const Key('viewer-position'),
-                        radius: GlassSpec.button / 2,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: GlassSpec.button),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            child: Center(
-                              widthFactor: 1,
-                              heightFactor: 1,
-                              child: Text(
-                                tr('chatalb.position', {'n': '${_at + 1}', 'total': '${widget.items.length}'}),
-                                style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                  child: Row(
+                    children: <Widget>[
+                      GlassButton(key: const Key('viewer-close'), icon: Icons.close_rounded, label: tr('chatalb.close'), onPressed: () => Navigator.of(context).maybePop()),
+                      if (widget.items.length > 1) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Glass(
+                          key: const Key('viewer-position'),
+                          radius: GlassSpec.button / 2,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: GlassSpec.button),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                // where the picture stands names the page, as Material's bar did (`namesPage`)
+                                child: Semantics(
+                                  container: true,
+                                  header: true,
+                                  namesRoute: namesPage(context),
+                                  child: Text(
+                                    tr('chatalb.position', {'n': '${_at + 1}', 'total': '${widget.items.length}'}),
+                                    style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

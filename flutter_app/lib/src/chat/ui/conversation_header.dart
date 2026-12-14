@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
+import '../../theme/glass_head.dart' show namesPage;
 import '../../theme/zk_theme.dart';
 import 'avatar.dart';
 
@@ -51,24 +52,31 @@ class ConversationGlassHeader extends ConsumerWidget {
         child: Glass(
           key: const Key('conv-identity'),
           radius: height / 2,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onInfo,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 4, end: 12),
-                child: SizedBox(
-                  height: height,
-                  child: Row(children: <Widget>[
-                    ZkAvatar(name: title, url: avatarUrl, size: 36, emoji: emoji),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
-                        if (sub != null) Text(sub, key: const Key('conv-subtitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted)),
-                      ]),
-                    ),
-                  ]),
+          // heard as the page's name and a heading, as the title of every other page (`namesPage`) — the name and the line under it, read as one;
+          // the picture's letter is not read before the name it stands for
+          child: Semantics(
+            container: true,
+            header: true,
+            namesRoute: namesPage(context),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onInfo,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 4, end: 12),
+                  child: SizedBox(
+                    height: height,
+                    child: Row(children: <Widget>[
+                      ExcludeSemantics(child: ZkAvatar(name: title, url: avatarUrl, size: 36, emoji: emoji)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
+                          if (sub != null) Text(sub, key: const Key('conv-subtitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted)),
+                        ]),
+                      ),
+                    ]),
+                  ),
                 ),
               ),
             ),
@@ -116,12 +124,18 @@ class ConversationSelectionHead extends ConsumerWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  trPlural('chatsel.bar.count', count),
-                  key: const Key('sel-count'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+                // how many are picked names the page while they are, as Material's bar did (`namesPage`)
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  namesRoute: namesPage(context),
+                  child: Text(
+                    trPlural('chatsel.bar.count', count),
+                    key: const Key('sel-count'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg),
+                  ),
                 ),
               ),
             ),
