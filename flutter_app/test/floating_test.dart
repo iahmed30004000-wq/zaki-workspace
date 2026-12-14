@@ -43,10 +43,11 @@ void main() {
       }
     });
 
-    test('a menu: solid surface-1, 12 round with the border, 4 around its lines', () {
+    test('a menu: solid surface-1, 12 round with the border, 4 around its lines, under the button that opened it', () {
       for (final t in zkThemes) {
         final c = t.colors;
         final m = materialThemeOf(t).popupMenuTheme;
+        expect(m.position, PopupMenuPosition.under, reason: '${t.key}: the site\'s opens under its button (Material\'s over it)');
         expect(m.color, c.surface1, reason: t.key);
         expect(m.surfaceTintColor, Colors.transparent, reason: t.key);
         expect(m.shape, isA<RoundedRectangleBorder>(), reason: t.key);
@@ -112,6 +113,15 @@ void main() {
       addTearDown(tester.view.reset);
     }
 
+    // the card of the open menu that holds [word]: the one Material around it with the theme's border
+    Material menuCard(WidgetTester tester, String word) {
+      final cards = tester
+          .widgetList<Material>(find.ancestor(of: find.text(word), matching: find.byType(Material)))
+          .where((m) => m.shape is RoundedRectangleBorder && (m.shape! as RoundedRectangleBorder).side.style != BorderStyle.none);
+      expect(cards, hasLength(1), reason: 'the menu\'s card has the border');
+      return cards.single;
+    }
+
     for (final theme in <String>['night', 'tg-day']) {
       testWidgets('[$theme] a dialog opens solid on surface-1 with the muted ring, over the scrim at 60%', (tester) async {
         final t = themeOf(theme);
@@ -159,7 +169,7 @@ void main() {
         expect(tester.getCenter(card).dx, moreOrLessEquals(500, epsilon: 0.5));
       });
 
-      testWidgets('[$theme] a menu opens solid on surface-1, 12 round with the border', (tester) async {
+      testWidgets('[$theme] a menu opens solid on surface-1, 12 round with the border, under its round button', (tester) async {
         final t = themeOf(theme);
         phone(tester);
         await tester.pumpWidget(host(
@@ -172,14 +182,27 @@ void main() {
         ));
         await tester.tap(find.byKey(const Key('open')));
         await tester.pumpAndSettle();
-        final menus = tester
-            .widgetList<Material>(find.ancestor(of: find.text('m'), matching: find.byType(Material)))
-            .where((m) => m.shape is RoundedRectangleBorder && (m.shape! as RoundedRectangleBorder).side.style != BorderStyle.none);
-        expect(menus, hasLength(1), reason: 'the menu\'s card has the border');
-        final menu = menus.single;
+        final menu = menuCard(tester, 'm');
         expect(menu.color, t.colors.surface1);
         expect((menu.shape! as RoundedRectangleBorder).side.color, t.colors.border);
         expect((menu.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(12));
+        expect(tester.getRect(find.byWidget(menu)).top, greaterThanOrEqualTo(tester.getRect(find.byKey(const Key('open'))).bottom - 0.5),
+            reason: 'under the button, never over it');
+      });
+
+      testWidgets('[$theme] a menu button opens its menu under it, as the site\'s does', (tester) async {
+        phone(tester);
+        await tester.pumpWidget(host(
+          theme,
+          (context) => PopupMenuButton<int>(key: const Key('open'), itemBuilder: (_) => <PopupMenuEntry<int>>[const PopupMenuItem<int>(value: 1, child: Text('m'))]),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        // under the dots themselves: Flutter starts it where the icon ends, inside the button's invisible padding (Material's covers the dots)
+        final dots = tester.getRect(find.descendant(of: find.byKey(const Key('open')), matching: find.byType(Icon)));
+        final menu = tester.getRect(find.byWidget(menuCard(tester, 'm')));
+        expect(menu.top, greaterThanOrEqualTo(dots.bottom - 0.5), reason: 'under the button, never over it');
+        expect(menu.top, lessThan(tester.getRect(find.byKey(const Key('open'))).bottom), reason: 'right under it');
       });
 
       testWidgets('[$theme] a toast floats as a pill in the site\'s colours, 16 from the sides', (tester) async {

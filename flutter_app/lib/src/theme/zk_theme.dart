@@ -73,8 +73,10 @@ ThemeData materialThemeOf(ZkTheme theme) {
       contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 14, height: 24 / 14, color: c.fgMuted),
     ),
     // a menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines
-    // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines.
+    // A menu (`dropdown-menu.tsx`): surface-1, 12 round with the border, 4 around its lines, and it opens under its button as the site's does
+    // (Material's opens over the button that opened it).
     popupMenuTheme: PopupMenuThemeData(
+      position: PopupMenuPosition.under,
       color: c.surface1,
       surfaceTintColor: Colors.transparent,
       elevation: 6,
