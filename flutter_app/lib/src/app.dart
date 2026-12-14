@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,8 @@ class ZakiApp extends ConsumerWidget {
     // the person's own theme follows them to this phone
     ref.listen<SessionState>(sessionProvider, (previous, next) => ref.read(themeKeyProvider.notifier).follow(next.me?.theme));
     final config = ref.watch(appConfigProvider);
-    final theme = materialThemeOf(themeOf(ref.watch(themeKeyProvider)));
+    final zk = themeOf(ref.watch(themeKeyProvider));
+    final theme = materialThemeOf(zk);
     return MaterialApp.router(
       title: config.isNext ? tr('appshell.next_label') : tr('appshell.name'),
       debugShowCheckedModeBanner: false,
@@ -33,7 +35,11 @@ class ZakiApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: LockGate(child: child ?? const SizedBox.shrink())),
+      // the status bar's icons follow the theme (`statusBarOf`): Material's bar set them, and no page has it any more
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: statusBarOf(zk),
+        child: Directionality(textDirection: TextDirection.rtl, child: LockGate(child: child ?? const SizedBox.shrink())),
+      ),
     );
   }
 }
