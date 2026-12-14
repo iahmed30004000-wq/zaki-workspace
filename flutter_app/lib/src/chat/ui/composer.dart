@@ -12,7 +12,7 @@ import '../local_file.dart';
 import '../platform.dart';
 import 'attachments.dart' show LocalThumb;
 import 'emoji_panel.dart';
-import '../../work/ui/work_widgets.dart' show toast;
+import '../../work/ui/work_widgets.dart' show toast, toastTo;
 import '../../theme/sheets.dart';
 
 /// The line the composer shows above the text field: a reply being written, or a message being edited.
@@ -125,12 +125,15 @@ class ComposerState extends ConsumerState<Composer> {
     });
   }
 
-  void _toast(String text) => toast(context, text);
+  /// A word of the composer, said on the page. Nothing when the page is gone (the person left while a picker or the microphone was answering).
+  void _toast(String text) {
+    if (mounted) toast(context, text);
+  }
 
   // ── files ──────────────────────────────────────────────────────────────────────────────────────────────────
 
   /// Puts the picked files in the tray: the ones the site would refuse are named at once, and only as many as fit in one message are kept.
-  void _take(Iterable<LocalFile> picked) {
+  void _take(Iterable<LocalFile> picked, ScaffoldMessengerState messenger) {
     var refused = 0;
     var tooMany = false;
     String? why;
@@ -148,12 +151,15 @@ class ComposerState extends ConsumerState<Composer> {
       _files.add(f);
     }
     if (mounted) setState(() {});
-    if (why != null) _toast(tr(why));
-    if (tooMany && refused == 0) _toast(tr('chatc.too_many_files'));
+    // said through the messenger taken before the picker opened: a refusal of a file the person just chose is still said when they have left the
+    // conversation meanwhile (the policy of step 7h)
+    if (why != null) toastTo(messenger, tr(why));
+    if (tooMany && refused == 0) toastTo(messenger, tr('chatc.too_many_files'));
   }
 
   Future<void> _attach() async {
     final picker = ref.read(mediaPickerProvider);
+    final messenger = ScaffoldMessenger.of(context);
     final room = maxFilesPerMessage - _files.length;
     if (room <= 0) {
       _toast(tr('chatc.too_many_files'));
@@ -174,15 +180,15 @@ class ComposerState extends ConsumerState<Composer> {
     if (choice == null || !mounted) return;
     switch (choice) {
       case 'gallery':
-        _take(await picker.pickGallery(limit: room));
+        _take(await picker.pickGallery(limit: room), messenger);
       case 'camera':
         final f = await picker.takePhoto();
-        if (f != null) _take(<LocalFile>[f]);
+        if (f != null) _take(<LocalFile>[f], messenger);
       case 'video':
         final f = await picker.takeVideo();
-        if (f != null) _take(<LocalFile>[f]);
+        if (f != null) _take(<LocalFile>[f], messenger);
       case 'file':
-        _take(await picker.pickFiles(limit: room));
+        _take(await picker.pickFiles(limit: room), messenger);
     }
   }
 
@@ -240,7 +246,7 @@ class ComposerState extends ConsumerState<Composer> {
     setState(() => _rec = _Rec.idle);
     if (!send || ms < 800) {
       await _recorder.cancel();
-      if (mounted) _toast(tr(send ? 'chat.f.hold_to_record' : 'tgvoice.cancelling'));
+      _toast(tr(send ? 'chat.f.hold_to_record' : 'tgvoice.cancelling'));
       return;
     }
     final recorded = await _recorder.stop();

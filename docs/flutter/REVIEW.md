@@ -1002,6 +1002,13 @@ its look; this step gives it its two limits, from ONE door: `showZkSheet` (`lib/
 
 ⚠️ **Noticed, not fixed.** A phone lying down (850 wide) now gets the panel, as the site's `md` does; a form in it has little height above the keyboard.
 🔧 Judged on a real phone. The sheets' own drag-to-close does not exist in the panel (as the site: «لا سحب»; a tap on the page or the system's back).
+## After — the composer's toast after an `await` (step 7m)
+
+The picker (gallery, camera, video, files) and the microphone answer after the person may have left the conversation; a refused file then asked the toast of a
+page that was gone (`ScaffoldMessenger.of` on a deactivated page: an error, noticed in 7i). A refusal of a file the person just chose is now said through the
+messenger taken before the picker opened (the policy of 7h), so it is still said, once, on the page he is on; the composer's other words (the microphone's) say
+nothing when the page is gone. `test/chat_attachments_test.dart` › «the person leaves the conversation while the picker is open…» fails before («the State no
+longer has a context») and asserts the word is said once. The independent review's should-fixes are answered.
 مش مفحوص على جوال حقيقي.
 ## After — the forward sheet says «الحد الأقصى» inside itself (step 7l)
 
@@ -1044,3 +1051,4 @@ on the toast). مش مفحوص على جوال حقيقي.
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
    - 7k. ✅ The sheets' limits: 85% of the height on a phone, a 448 side panel from 768 wide, one door for all fifteen (the section above).
    - 7l. ✅ The forward sheet says «الحد الأقصى» inside itself (the section above).
+   - 7m. ✅ The composer's toast after an `await` says nothing when the page is gone (the section above).
