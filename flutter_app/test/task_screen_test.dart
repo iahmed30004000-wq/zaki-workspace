@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/ui/avatar.dart';
+import 'package:zaki_workspace/src/i18n/dates.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/theme/palettes.g.dart';
@@ -234,6 +237,108 @@ void main() {
       expect(added.bottom, lessThanOrEqualTo(rectOf(tester, 'comment-pill').top));
     });
 
+    // the independent review of step 7b
+    for (final (name, before, written, keyboard) in <(String, List<Map<String, dynamic>>, String, bool)>[
+      ('the first comment of a task', <Map<String, dynamic>>[], 'أول تعليق', false),
+      ('the first comment of a task, written with the keyboard open', <Map<String, dynamic>>[], 'أول تعليق', true),
+      (
+        'a long comment after a short one',
+        <Map<String, dynamic>>[<String, dynamic>{'id': 'cm9', 'author': 'سارة', 'authorId': 'u2', 'body': 'تمام', 'createdAt': '2026-12-01T09:00:00.000Z'}],
+        List<String>.filled(14, 'سطر من تعليق طويل').join('\n'),
+        false,
+      ),
+    ]) {
+      testWidgets('$name is brought into sight whole, between the head and the box — after the page has drawn it', (tester) async {
+        await openTask(tester, sheet: sheetJson('t1', comments: before));
+        if (keyboard) {
+          tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+          await tester.pumpAndSettle();
+        }
+        await tester.enterText(find.byKey(const Key('comment-field')), written);
+        await tester.tap(find.byKey(const Key('comment-send')));
+        await tester.pumpAndSettle();
+        final added = tester.getRect(find.byKey(Key('comment-bubble-cm${before.length + 1}')));
+        expect(added.top, greaterThanOrEqualTo(rectOf(tester, 'task-identity').bottom), reason: 'not behind the head');
+        expect(added.bottom, lessThanOrEqualTo(rectOf(tester, 'comment-pill').top), reason: 'not under the box: its day is read');
+        tester.view.resetViewInsets();
+      });
+    }
+
+    testWidgets('a done task\'s past day is a plain day, as the site\'s page writes it: a done task is late for nothing', (tester) async {
+      final due = DateTime.now().subtract(const Duration(days: 3));
+      await openTask(tester, sheet: sheetJson('t1', done: true, due: due.toIso8601String()));
+      final plain = fmtShort(due);
+      expect(find.descendant(of: find.byKey(const Key('task-pill-due')), matching: find.text(plain)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-due')), matching: find.text(plain)), findsOneWidget);
+      expect(find.textContaining(tr('mytasks.due.overdue')), findsNothing);
+    });
+
+    testWidgets('the head stays put while the page is pulled past its end: the stretch moves the page, never the head', (tester) async {
+      await openTask(tester, sheet: sheetJson('t1', comments: comments(12)));
+      final head = rectOf(tester, 'task-identity');
+      await tester.fling(find.byKey(const Key('task-body')), const Offset(0, -3000), 3000);
+      await tester.pumpAndSettle();
+      final pull = await tester.startGesture(tester.getCenter(find.byKey(const Key('task-body'))));
+      await pull.moveBy(const Offset(0, -150));
+      await pull.moveBy(const Offset(0, -150));
+      await tester.pump();
+      expect(rectOf(tester, 'task-identity'), head, reason: 'mid-pull, past the end');
+      await pull.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a write on its way shows a thin bar under the head, and the page does not move for it', (tester) async {
+      final work = await openTask(tester);
+      final title = rectOf(tester, 'task-title');
+      final slow = Completer<void>();
+      work.hold = slow;
+      await tester.tap(find.byKey(const Key('task-done')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('page-busy')), findsOneWidget);
+      expect(rectOf(tester, 'page-busy').top, greaterThanOrEqualTo(rectOf(tester, 'task-identity').bottom), reason: 'under the head');
+      expect(rectOf(tester, 'task-title'), title, reason: 'the page does not jump');
+      slow.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('page-busy')), findsNothing);
+      expect(rectOf(tester, 'task-title'), title);
+    });
+
+    testWidgets('a field brought into sight from above stops just below the head, not a head\'s height further', (tester) async {
+      await openTask(tester, sheet: sheetJson('t1', comments: comments(12)));
+      await tester.fling(find.byKey(const Key('task-body')), const Offset(0, -3000), 3000);
+      await tester.pumpAndSettle();
+      // the field is far above the page's window: it is built (the top of the page always is), but not on screen
+      final field = find.byKey(const Key('step-field'), skipOffstage: false);
+      expect(tester.getRect(field).bottom, lessThan(rectOf(tester, 'task-identity').bottom), reason: 'the field is above the page\'s window');
+      await tester.showKeyboard(field);
+      await tester.pumpAndSettle();
+      final gap = rectOf(tester, 'step-field').top - rectOf(tester, 'task-identity').bottom;
+      expect(gap, greaterThanOrEqualTo(0), reason: 'never behind the head');
+      expect(gap, lessThan(40), reason: 'its own margin below the head, not the head\'s room counted twice');
+    });
+
+    testWidgets('with large letters the head\'s pill grows: the board under the key is read whole, nothing overflows', (tester) async {
+      await openTask(tester);
+      // the letters grow once the task is open (the chat list the app opens on is not this page's business)
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(rectOf(tester, 'task-identity').height, greaterThan(GlassSpec.button));
+      expect(rectOf(tester, 'task-board').bottom, lessThanOrEqualTo(rectOf(tester, 'task-identity').bottom));
+      expect(rectOf(tester, 'task-title').top, greaterThanOrEqualTo(rectOf(tester, 'task-identity').bottom), reason: 'the page starts under the grown head');
+    });
+
+    testWidgets('the sign at the end of a field that opens a choice points where the reading goes: «‹»', (tester) async {
+      await openTask(tester);
+      final field = find.byKey(const Key('task-people'));
+      final icon = tester.widget<Icon>(find.descendant(of: field, matching: find.byType(Icon)).last);
+      expect(icon.icon, Icons.chevron_right_rounded, reason: 'Material\'s chevron_right turns with the reading: drawn «‹» in Arabic');
+      expect(icon.icon!.matchTextDirection, isTrue);
+      expect(Directionality.of(tester.element(field)), TextDirection.rtl);
+    });
+
     testWidgets('a person who may only read sees no comment box and no done button', (tester) async {
       await openTask(tester, sheet: sheetJson('t1', canEdit: false));
       expect(find.byKey(const Key('comment-pill')), findsNothing);
@@ -264,8 +369,12 @@ void main() {
       // a comment: its words, its day and its author's name on the bubble
       expect(contrast(c.bubbleInFg, c.bubbleIn), greaterThanOrEqualTo(4.5), reason: '${t.key}: a comment');
       expect(contrast(c.fgMuted, c.bubbleIn), greaterThanOrEqualTo(4.5), reason: '${t.key}: its day');
+      // an author's name is written in one of the six category colours, whichever the name falls on: every one of them is measured
+      for (final (i, cat) in <Color>[c.cat1, c.cat2, c.cat3, c.cat4, c.cat5, c.cat6].indexed) {
+        expect(contrast(cat, c.bubbleIn), greaterThanOrEqualTo(4.5), reason: '${t.key}: an author named in cat${i + 1}');
+      }
       for (final name in <String>['سارة', 'أحمد', 'ليلى', 'المدير', 'Sara', 'x']) {
-        expect(contrast(avatarColor(c, name), c.bubbleIn), greaterThanOrEqualTo(4.5), reason: '${t.key}: the name $name');
+        expect(<Color>[c.cat1, c.cat2, c.cat3, c.cat4, c.cat5, c.cat6], contains(avatarColor(c, name)), reason: 'a name falls on a category colour');
       }
     }
   });

@@ -8,6 +8,7 @@ import '../../chat/ui/avatar.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
+import '../../theme/glass_page.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/size_reporter.dart';
 import '../../theme/zk_theme.dart';
@@ -49,8 +50,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
   /// The comments' heading: a sent comment is brought into sight under it.
   final GlobalKey _commentsKey = GlobalKey();
 
-  /// The room the floating head and the composer take, measured: the page starts under the one and ends above the other.
-  double _top = 0;
+  /// The room the comment box takes, measured: the page ends above it.
   double _bottom = 0;
 
   @override
@@ -158,29 +158,19 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     final shown = s != null && !state.gone;
     final composer = shown && s.canEdit;
     final offline = state.failure != null && state.failure!.offline && s != null;
-    // the head in glass: measured, so the pull-down spinner starts under it
-    final head = SizeReporter(
-      onSize: (size) {
-        if ((size.height - _top).abs() > 0.5 && mounted) setState(() => _top = size.height);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            _TaskHead(sheet: s, onBack: _back, onRemind: shown && s.remind ? () => _remind(s) : null),
-            if (offline)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: QuietBar(state.failure!.message)),
-              ),
-            if (state.busy && s != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: ClipRRect(borderRadius: BorderRadius.circular(2), child: const LinearProgressIndicator(minHeight: 2)),
-              ),
-          ],
-        ),
+    // the head in glass, over the page (`GlassHeadedPage`); while the page is not there yet it simply sits above the note
+    final head = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _TaskHead(sheet: s, onBack: _back, onRemind: shown && s.remind ? () => _remind(s) : null),
+          if (offline)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: ClipRRect(borderRadius: BorderRadius.circular(12), child: QuietBar(state.failure!.message)),
+            ),
+        ],
       ),
     );
     return Scaffold(
@@ -192,10 +182,12 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
           children: <Widget>[
             Positioned.fill(
               child: shown
-                  ? RefreshIndicator(
-                      edgeOffset: _top,
+                  ? GlassHeadedPage(
+                      scrollKey: const Key('task-body'),
+                      head: head,
+                      busy: state.busy,
                       onRefresh: () => _ctl.refresh(),
-                      child: _body(s, c, head: head, bottom: composer ? _bottom + 16 : 24),
+                      slivers: _page(s, c, bottom: composer ? _bottom + 16 : 24),
                     )
                   : Column(
                       children: <Widget>[
@@ -235,21 +227,18 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     );
   }
 
-  /// The page under its head. The head is a PINNED sliver, not a layer over the list: it stays at the top while the page runs under its glass, and
-  /// whatever is brought into sight (a field that takes the keyboard, a part the page scrolls to) stops below it instead of behind it. The page
-  /// is built whole; only the comments are built as they come into sight.
-  Widget _body(TaskSheet s, ZkColors c, {required Widget head, required double bottom}) {
+  /// The page under its head (`GlassHeadedPage` keeps the head's room pinned at its top). The page is built whole; only the comments are built as
+  /// they come into sight.
+  List<Widget> _page(TaskSheet s, ZkColors c, {required double bottom}) {
     final can = s.canEdit;
     final due = dueChipOf(s.dueDate);
     final late = due?.late == true && !s.done;
+    // a done task is late for nothing: its past day is a plain day, as the site's page writes it («11 كانون الأول», never «متأخرة · …»)
+    final day = due == null ? null : (s.done && due.late ? fmtShort(DateTime.parse(s.dueDate!).toLocal()) : due.label);
     final holders = s.assigneeNames;
     final created = fmtStamp(s.createdAt);
     final comments = s.comments;
-    return CustomScrollView(
-      key: const Key('task-body'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: <Widget>[
-        PinnedHeaderSliver(child: head),
+    return <Widget>[
         SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -300,7 +289,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                   children: <Widget>[
                     TaskCapsule(key: const Key('task-pill-status'), text: s.status, color: s.done ? c.ok : c.info),
                     TaskCapsule(key: const Key('task-pill-priority'), text: priorityText(s.priority), color: priorityColor(c, s.priority)),
-                    if (due != null) TaskCapsule(key: const Key('task-pill-due'), text: due.label, color: late ? c.danger : c.fgMuted),
+                    if (day != null) TaskCapsule(key: const Key('task-pill-due'), text: day, color: late ? c.danger : c.fgMuted),
                     if (s.private) TaskCapsule(key: const Key('task-pill-private'), text: tr('mytasks.panel.private'), color: c.fgMuted),
                   ],
                 ),
@@ -358,7 +347,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                 key: const Key('task-due'),
                 icon: Icons.event_rounded,
                 label: tr('task.due'),
-                value: due?.label ?? tr('today.quick.no_date'),
+                value: day ?? tr('today.quick.no_date'),
                 valueColor: late ? c.danger : null,
                 onTap: can ? () => _due(s) : null,
                 onClear: can && s.dueDate != null ? () => _run(_ctl.due(null)) : null,
@@ -394,7 +383,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                   onDelete: (id) => _run(_ctl.deleteStep(id)),
                   onAdd: _addStep,
                   controller: _step,
-                  clear: EdgeInsets.fromLTRB(20, _top + 20, 20, bottom + 20),
+                  clear: EdgeInsets.fromLTRB(20, 20, 20, bottom + 20),
                 ),
               _Heading(key: _commentsKey, icon: Icons.mode_comment_rounded, text: tr('tkAct.comments'), count: comments.length),
               if (comments.isEmpty)
@@ -411,8 +400,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
           itemBuilder: (context, i) => _CommentBubble(comment: comments[i], mine: comments[i].authorId == s.viewerId, onDelete: () => _deleteComment(comments[i])),
         ),
         SliverToBoxAdapter(child: SizedBox(height: bottom)),
-      ],
-    );
+      ];
   }
 
   Future<void> _addStep() async {
@@ -426,7 +414,10 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     if (text.isEmpty) return;
     if (!await _run(_ctl.comment(text)) || !mounted) return;
     _comment.clear();
-    // the comment just written is the first under the heading: bring it into sight, above the box it was written in
+    // the comment just written is the first under the heading: bring it into sight, above the box it was written in — once the page has drawn it
+    // (before that frame the page is as long as it was, and the reveal would stop short of the new comment)
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final heading = _commentsKey.currentContext;
     if (heading == null || !heading.mounted) return;
     final still = MediaQuery.disableAnimationsOf(heading);
@@ -472,10 +463,12 @@ class _TaskHead extends ConsumerWidget {
                   key: const Key('task-identity'),
                   radius: GlassSpec.button / 2,
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 16, end: 16),
-                    child: SizedBox(
-                      height: GlassSpec.button,
+                    padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
+                    // at least the buttons' height, and taller with large letters: the board under the key is never cut
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: GlassSpec.button - 8),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -616,7 +609,8 @@ class _Field extends ConsumerWidget {
                 icon: Icon(Icons.close_rounded, size: 18, color: c.fgMuted),
                 onPressed: onClear,
               ),
-            if (onTap != null && onClear == null) Icon(Icons.chevron_left_rounded, size: 20, color: c.fgMuted),
+            // «‹»: Material's chevron_right turns with the reading direction, so a right-to-left page draws it pointing left, where the reader goes
+            if (onTap != null && onClear == null) Icon(Icons.chevron_right_rounded, size: 20, color: c.fgMuted),
           ],
         ),
       ),

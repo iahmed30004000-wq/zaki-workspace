@@ -339,18 +339,22 @@ The site's page on a phone (`src/components/task-detail.tsx`), in the Kotlin app
 (`lib/src/work/ui/task_screen.dart`). Every key, route and write of the page is the one it had: only the look and the places changed.
 
 - **The head** is the conversation's: no bar, the way back (a round glass button, «→» at the right), ONE glass pill with the task's key and
-  the site's «في لوحة …», and «ذكّرني» when the site offers it. It is a pinned sliver of the page, not a layer over it: it stays at the top while
-  the page runs under its glass, and whatever the page brings into sight (a part it scrolls to, a field that takes the keyboard) stops below it
-  instead of behind it. The page starts under the phone's clock, as «مهامي» does: nothing runs behind the clock.
+  the site's «في لوحة …», and «ذكّرني» when the site offers it. It floats over the page, outside it, as the conversation's does — the stretch of
+  a pull past the end moves the page, never the head — and the page keeps a pinned room of the head's height at its top, so whatever the page
+  brings into sight (a part it scrolls to, a field that takes the keyboard) stops below the head instead of behind it (`GlassHeadedPage`,
+  `lib/src/theme/glass_page.dart`). With large letters the pill grows instead of cutting the board's line. A write on its way is a thin bar
+  under the head that moves nothing. The page starts under the phone's clock, as «مهامي» does: nothing runs behind the clock.
 - **Under the title**: «أنشأها سارة · 15 كانون الثاني 09:30», the site's line and its stamp (`fmtStamp`, the day and the 24-hour clock, the
   year only when it is not this one) on the phone's clock, from the `createdAt` the sheet already sends. With no time (an older site) it says
   who only; with no maker, the site's «انعملت …». Then the status, the priority and the day as words of their colour on solid `surface-2`
   capsules with a rim of the same colour: the Kotlin app's pills, measured at 5:1 or more in all eight themes (never on glass). A done task
-  says it in the colour of done, and its day is no longer late.
+  says it in the colour of done, and its past day is a plain day («11 كانون الأول»), as the site's page writes it: a done task is late for
+  nothing.
 - **«إكمال»** is the Kotlin app's round button across the page, 46 high: the accent with the tick while the task is open, quiet
   (`surface-2`) with the way back («إعادة فتح») once it is done. Its words keep the button's font (a bare style falls back to one with no Arabic).
 - **The facts** are a list with their icons (D1: lists, not cards): the status, the priority, the day (with its cross), «لمين» with the
-  people's pictures; the read-only note is a solid capsule in the warning colour.
+  people's pictures; the read-only note is a solid capsule in the warning colour. The sign at the end of a fact that opens a choice points
+  where the reading goes, «‹» (Material's `chevron_right`, turned by the right-to-left page).
 - **The steps** have the Kotlin app's bar of the accent and «1 من 2», round ticks, and a new step is one more row of the list — «+» where the
   ticks stand, then «أضف خطوة…» — never a second box like the comment one.
 - **The comments** are bubbles of «the others» beside their author's picture, the name in the author's colour (the chat's), the words, and the
@@ -358,7 +362,13 @@ The site's page on a phone (`src/components/task-detail.tsx`), in the Kotlin app
   test holds it.
 - **The comment box** is the conversation's composer: a glass pill and the round accent send button, at the bottom of the page and riding on the
   keyboard, for a person who may write (none for a person who may only read). The page ends above it. A sent comment is the first under the
-  heading (the site sends the newest first): the page goes to it, between the head and the box — at once under «less motion».
+  heading (the site sends the newest first): once the page has drawn it, the page goes to it, between the head and the box — the first comment
+  of a task and a long one too — at once under «less motion».
+- The independent review of this step was answered before the PR: the scroll after a sent comment stopped short of a first or a long comment
+  (it ran before the page had drawn it); a done task's day said «متأخرة»; the head moved with the stretch past the end and the page jumped on
+  every write; the step field's margin counted the head twice; the pill overflowed with large letters; the contrast test now measures all six
+  category colours. Each has a test that failed before its fix. ⚠️ Noticed there, not fixed in this step: with large letters a row of the chat
+  list overflows (seen at 1.6 while testing), and the conversation's header has the same fixed-height pill. 🔧 Their own step.
 - Found on the way: the phone's word list wrote the site's hidden direction marks (the two isolates round the name in «أنشأها {name}») into
   the Dart file as they are, which the analyzer refuses. The generator now writes them as their escapes (`dartString`,
   `src/lib/i18n/flutter.ts`): the sentence the phone reads is the same, and a test holds it.

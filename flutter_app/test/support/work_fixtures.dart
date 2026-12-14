@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
@@ -192,6 +194,9 @@ class FakeWorkServer {
   /// Refusals by `METHOD path`, answered once and kept until a test clears them.
   final Map<String, ApiFailure> refuse = <String, ApiFailure>{};
 
+  /// A slow network: while set, every write waits for it before the site answers (the page shows that a write is on its way).
+  Completer<void>? hold;
+
   /// A person of a higher rank: giving them the task answers with a request instead of an assignment.
   final Set<String> higher = <String>{'u9'};
 
@@ -206,6 +211,8 @@ class FakeWorkServer {
     if (!path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders')) return null;
     if (method != 'GET') {
       writes.add((method: method, path: path, body: body));
+      final slow = hold;
+      if (slow != null) await slow.future;
       final refusal = refuse['$method $path'];
       if (refusal != null) return Err<Map<String, dynamic>>(refusal);
     }
