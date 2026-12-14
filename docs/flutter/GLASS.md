@@ -60,7 +60,8 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - `GlassButton` — the round button of the bars: 44 (46 for the mic, 56 for «new»), an icon, a label that a screen reader says and a long press shows,
   an icon colour (the call buttons are the accent), an optional count on its starting corner.
 - `GlassPill` — a pill holding a row: the picture and the name; the call buttons sharing one pill; the folders.
-- `PillIcon` — an icon inside a pill, the same 44 target without a glass of its own.
+- `PillIcon` — an icon inside a pill, without a glass of its own: a 40 target, the pill's 2 points around it take no tap. ⚠️ Under the 44 of a
+  round button. 🔧 Pills 48 high with 44 icons, every screen with a pill in one step of its own.
 - `CountBadge` — the count of a tab or of the jump button (the Kotlin app's `CountPill`): «99+» past 99, «9+» on the bar.
 - `GlassTabStrip` / `GlassTab` — the folders of the chat list in ONE glass pill (Kotlin's `PillStrip`): tabs 40 high, a count beside the name,
   sideways scrolling when they do not fit (`glass_tabs.dart`).
@@ -120,9 +121,10 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - The conversation's other heads (step 7f) take the glass header's place, so the messages pass under them too: while messages are picked,
   `ConversationSelectionHead` — the way out in round glass, the count in one `Glass` pill, forward, copy and delete in one `GlassPill` in
   the glass's text colour (the danger colour is under 3:1 on glass in five themes; deleting asks first in it); while the chat is searched,
-  `ConversationSearchHead` — the way out in round glass and the field in a 44-high glass pill. The picture viewer has no bar: the way out in
-  round glass and the picture's place in a glass pill over the picture, the status bar's icons light over its scrim
-  (`statusBarOverPicture`: the scrim is dark in all eight themes). Each names the page as Material's bar did (`namesPage`).
+  `ConversationSearchHead` — the way out in round glass and the field in a glass pill 44 high that grows with large letters. The picture
+  viewer has no bar: the way out in round glass and the picture's place in a glass pill over the picture, the status bar's icons light
+  (`statusBarOverPicture`) on a flat band of the scrim at 60%, only as tall as the status bar (`MediaViewer.statusScrim`), so they keep
+  4.5:1 over a white picture in all eight themes. Each names the page as Material's bar did (`namesPage`).
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
   are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The
   initial keeps the size of its disc whatever the letters (a picture does not grow either) and is silent to a screen reader, as on «حسابي»;

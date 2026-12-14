@@ -414,7 +414,8 @@ class GlassPill extends StatelessWidget {
       );
 }
 
-/// An icon inside a pill: the same 44 target as a round button, without a glass of its own.
+/// An icon inside a pill, without a glass of its own: a 40 target (the pill's 2 points around it take no tap). ⚠️ Under the 44 of a round
+/// button. 🔧 Pills 48 high with 44 icons, on every screen with a pill, in a step of its own (`docs/flutter/GLASS.md`).
 class PillIcon extends ConsumerWidget {
   const PillIcon({super.key, required this.icon, required this.label, required this.onPressed, this.color, this.size = 40, this.iconSize = 22});
 
