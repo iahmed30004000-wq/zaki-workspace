@@ -154,6 +154,7 @@ void main() {
       await tapKey(tester, 'file-upload');
       expect(find.byKey(const Key('upload-big.pdf')), findsOneWidget);
       expect(find.text(tr('files.too_large')), findsOneWidget);
+      expect(tester.widget<IconButton>(find.byKey(const Key('upload-dismiss-big.pdf'))).tooltip, tr('chat.f.remove', <String, Object?>{'name': 'big.pdf'}), reason: 'says what it removes (the review of step 7d)');
       await tapKey(tester, 'upload-dismiss-big.pdf');
       expect(find.byKey(const Key('upload-big.pdf')), findsNothing);
     });

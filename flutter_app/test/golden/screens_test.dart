@@ -165,6 +165,10 @@ void main() {
         final t = await openTour(tester, theme: theme);
         await t.push(tester, '/files');
         await shot(tester, '$theme/library');
+        // on a phone 320 wide the title takes two lines instead of being cut (the review of step 7d)
+        asPhone(tester, size: const Size(320, 850));
+        await tester.pumpAndSettle();
+        await shot(tester, '$theme/library_narrow');
       });
 
       screenTest('«المزيد», my account and the themes', (tester) async {

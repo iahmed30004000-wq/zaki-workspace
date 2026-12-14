@@ -38,7 +38,17 @@ class HomeScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: <Widget>[
-            Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: GlassListHead(titleKey: const Key('home-title'), title: tr('nav.tab.more'))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+              child: GlassListHead(
+                titleKey: const Key('home-title'),
+                title: tr('nav.tab.more'),
+                // opened on top of the chat list by its «⋮», «المزيد» has the way back Material's bar drew there; from the bar at the bottom it is a
+                // place of its own and has none
+                backKey: const Key('home-back'),
+                onBack: context.canPop() ? () => context.canPop() ? context.pop() : context.go('/') : null,
+              ),
+            ),
             Expanded(
               child: ListView(
                 // the floating bar of the shell stands at the bottom (MediaQuery holds it): the list ends above it
@@ -160,17 +170,20 @@ class _MeCard extends ConsumerWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 8, 14),
             child: Row(
               children: <Widget>[
-                if (picture.isNotEmpty)
-                  ZkAvatar(name: name, url: picture, size: MoreLook.picture)
-                else
-                  Container(
-                    key: const Key('home-me-initial'),
-                    width: MoreLook.picture,
-                    height: MoreLook.picture,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: c.accentFg.withValues(alpha: MoreLook.capsule)),
-                    child: Text(initialOf(name), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: c.accentFg)),
-                  ),
+                // the picture or the initial says nothing to a screen reader: the name follows; the initial is the size of its disc whatever the
+                // letters, as a picture is
+                ExcludeSemantics(
+                  child: picture.isNotEmpty
+                      ? ZkAvatar(name: name, url: picture, size: MoreLook.picture)
+                      : Container(
+                          key: const Key('home-me-initial'),
+                          width: MoreLook.picture,
+                          height: MoreLook.picture,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: c.accentFg.withValues(alpha: MoreLook.capsule)),
+                          child: Text(initialOf(name), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: c.accentFg)),
+                        ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -180,19 +193,21 @@ class _MeCard extends ConsumerWidget {
                       if (handle.isNotEmpty || job.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: Row(
+                          // each takes what it needs: the job goes under the @name when both do not fit on one line, and only one longer than the
+                          // whole line is cut
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: <Widget>[
                               if (handle.isNotEmpty)
-                                Flexible(child: Text(handle, key: const Key('home-me-handle'), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: quiet))),
-                              if (handle.isNotEmpty && job.isNotEmpty) const SizedBox(width: 8),
+                                Text(handle, key: const Key('home-me-handle'), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: quiet)),
                               if (job.isNotEmpty)
-                                Flexible(
-                                  child: Container(
-                                    key: const Key('home-me-job'),
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(color: c.accentFg.withValues(alpha: MoreLook.capsule), borderRadius: BorderRadius.circular(999)),
-                                    child: Text(job, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.accentFg)),
-                                  ),
+                                Container(
+                                  key: const Key('home-me-job'),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: c.accentFg.withValues(alpha: MoreLook.capsule), borderRadius: BorderRadius.circular(999)),
+                                  child: Text(job, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.accentFg)),
                                 ),
                             ],
                           ),

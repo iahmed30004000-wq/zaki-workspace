@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/home/home_screen.dart' show HomeScreen;
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/models.dart';
 import 'package:zaki_workspace/src/projects/ui/projects_widgets.dart' show RowChevron, RowMark;
@@ -145,7 +147,9 @@ void main() {
       expect(find.descendant(of: out, matching: find.text(tr('appshell.sign_out'))), findsOneWidget);
       expect(tester.widget<Text>(find.descendant(of: out, matching: find.text(tr('appshell.sign_out')))).style!.color, c.danger);
       expect(tester.widget<Icon>(find.descendant(of: out, matching: find.byType(Icon))).color, c.danger);
-      expect(rectOf(tester, 'sign-out').top, greaterThan(rectOf(tester, 'lock-switch').top), reason: 'the last thing, as the site\'s drawer');
+      expect(rectOf(tester, 'sign-out').top, greaterThan(rectOf(tester, 'lock-switch').top), reason: 'after the lock, as the site\'s drawer');
+      final list = tester.widget<ListView>(find.descendant(of: find.byType(HomeScreen), matching: find.byType(ListView)));
+      expect((list.childrenDelegate as SliverChildListDelegate).children.last.key, const Key('sign-out'), reason: 'the last thing: nothing after it');
     });
   });
 
@@ -314,6 +318,79 @@ void main() {
       expect(find.ancestor(of: seen, matching: find.byType(WarnFixNote)), findsOneWidget);
       expect(tester.widget<Text>(seen).data, withoutSign(tr('lastSeen.hide.warning')), reason: 'one sign: the drawn one');
       expect(tester.widget<Text>(find.byKey(const Key('last-seen-fix'))).data, withoutSign(tr('lastSeen.hide.fix')));
+    });
+  });
+
+  group('the review of step 7d', () {
+    testWidgets('opened by the chat list\'s «⋮», whose name is «المزيد», «المزيد» has a round glass way back to the list; from the bar it has none', (tester) async {
+      await openMore(tester);
+      expect(find.byKey(const Key('home-back')), findsNothing, reason: 'a place of the bar');
+      await tester.tap(find.byKey(const Key('nav-chat')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<PillIcon>(find.byKey(const Key('open-me'))).label, tr('nav.tab.more'), reason: 'the name of the place it opens');
+      await tester.tap(find.byKey(const Key('open-me')));
+      await tester.pumpAndSettle();
+      expect(tester.widget(find.byKey(const Key('home-back'))), isA<GlassButton>());
+      expectBackArrow(tester, 'home-back');
+      await tester.tap(find.byKey(const Key('home-back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-list-title')), findsOneWidget, reason: 'back on the chat list');
+    });
+
+    testWidgets('a toast lifts «رفع ملف» above it, as it lifted the old button', (tester) async {
+      await openMore(tester, setUp: (s) => s.files = <Map<String, dynamic>>[fileJson('f1', 'العرض.pdf'), fileJson('f2', 'خطة.pdf')]);
+      await openPlace(tester, 'home-files');
+      final before = rectOf(tester, 'file-upload');
+      await tapKey(tester, 'file-menu-f1');
+      await tester.tap(find.byKey(const Key('file-delete-f1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-ok')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('files.deleted')), findsOneWidget, reason: 'the toast is on screen');
+      final toast = tester.getRect(find.byType(SnackBar));
+      final button = rectOf(tester, 'file-upload');
+      expect(button.bottom, lessThanOrEqualTo(toast.top), reason: 'nothing of the button under the toast');
+      expect(button.left, before.left, reason: 'still at the end of the line');
+    });
+
+    testWidgets('a screen reader says the drawn signs: «تنبيه» with the warning, «الحل» with its fix, each line read as one', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openMore(tester, setUp: (s) {
+        s.storage = <String, dynamic>{'target': 'server', 'reason': 'not_connected'};
+        s.files = <Map<String, dynamic>>[fileJson('f1', 'العرض.pdf')];
+      });
+      await openPlace(tester, 'home-files');
+      final note = find.byKey(const Key('storage-warning'));
+      final warning = withoutSign(tr('spacelib.warn.not_connected'));
+      final fix = withoutSign(tr('spacelib.fix.not_connected'));
+      expect(find.descendant(of: note, matching: find.bySemanticsLabel(RegExp('^${tr('guide.article.warn')}\\s+${RegExp.escape(warning)}\$'))), findsOneWidget);
+      expect(find.descendant(of: note, matching: find.bySemanticsLabel(RegExp('^${tr('guide.article.fix')}\\s+${RegExp.escape(fix)}\$'))), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('the person\'s initial says nothing to a screen reader, on «المزيد» and on «حسابي»: the name comes first', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openMore(tester, me: const Me(id: 'u1', name: 'أحمد', username: 'ahmad'));
+      expect(tester.getSemantics(find.byKey(const Key('home-account'))).label.split('\n').first, 'أحمد', reason: '«أحمد، @ahmad», not «أ، أحمد، @ahmad»');
+      await tester.tap(find.byKey(const Key('home-account')));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byKey(const Key('account-me'))).label.split('\n').first, 'أحمد', reason: 'the account\'s head too');
+      semantics.dispose();
+    });
+
+    testWidgets('beside a short @name, a job longer than half the line stays whole on the same line', (tester) async {
+      await openMore(tester, me: const Me(id: 'u1', name: 'أحمد', username: 'sara', jobTitle: 'مدير المبيعات'));
+      final job = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('home-me-job')), matching: find.byType(RichText)));
+      expect(job.didExceedMaxLines, isFalse, reason: 'the job takes what the @name leaves');
+      expect(rectOf(tester, 'home-me-job').center.dy, closeTo(rectOf(tester, 'home-me-handle').center.dy, 1), reason: 'they fit on one line');
+    });
+
+    testWidgets('when the @name and the job do not fit on one line, the job goes under the @name, whole', (tester) async {
+      await openMore(tester, me: const Me(id: 'u1', name: 'أحمد', username: 'abdulrahman.alkhatib', jobTitle: 'مدير المبيعات'));
+      final handle = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('home-me-handle')), matching: find.byType(RichText)));
+      final job = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('home-me-job')), matching: find.byType(RichText)));
+      expect((handle.didExceedMaxLines, job.didExceedMaxLines), (false, false), reason: 'neither is cut');
+      expect(rectOf(tester, 'home-me-job').top, greaterThanOrEqualTo(rectOf(tester, 'home-me-handle').bottom), reason: 'the job on the next line');
     });
   });
 }

@@ -286,17 +286,19 @@ class _Person extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         children: <Widget>[
-          if (picture.isNotEmpty)
-            ZkAvatar(name: name, url: picture, size: AccountLook.picture)
-          else
-            Container(
-              key: const Key('account-initial'),
-              width: AccountLook.picture,
-              height: AccountLook.picture,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: AccountInitial.fill(c)),
-              child: Text(initialOf(name), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: c.fg)),
-            ),
+          // as on «المزيد»: silent (the name follows), and the initial the size of its disc whatever the letters
+          ExcludeSemantics(
+            child: picture.isNotEmpty
+                ? ZkAvatar(name: name, url: picture, size: AccountLook.picture)
+                : Container(
+                    key: const Key('account-initial'),
+                    width: AccountLook.picture,
+                    height: AccountLook.picture,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: AccountInitial.fill(c)),
+                    child: Text(initialOf(name), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: c.fg)),
+                  ),
+          ),
           const SizedBox(height: 10),
           Text(name, key: const Key('account-name'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, color: c.fg)),
           if (handle.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(handle, key: const Key('account-handle'), textDirection: TextDirection.ltr, style: TextStyle(fontSize: 14, color: c.fgMuted))),

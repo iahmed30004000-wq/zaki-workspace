@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,6 +90,12 @@ class GlassListHead extends ConsumerWidget {
   /// The search field while the list is searched: in the place of the title and the pill, after the way back.
   final Widget? search;
 
+  /// The title is never cut: it takes up to [titleLines] lines on a narrow phone («مكتبة مساحة العمل» beside the way back and the pill of a phone
+  /// 320 wide), and grows with the phone's letters no further than [titleScale], the limit Material's bar put on its title — what these pages had
+  /// before the glass. Measured with the real fonts in `test/golden/head_fit_test.dart`.
+  static const int titleLines = 3;
+  static const double titleScale = 1.34;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
@@ -95,10 +103,15 @@ class GlassListHead extends ConsumerWidget {
     final under = sub;
     final field = search;
     final big = TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.fg);
+    // the title's first line stands on the line of the round buttons; a title of two or three lines goes down from there and the buttons do not
+    // move (the search, one line, opens without moving the way back)
+    final firstLine = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: titleScale).scale(big.fontSize!) * big.height!;
+    final drop = math.max(0.0, (GlassSpec.button - firstLine) / 2);
     // as tall as a round glass button with or without a pill: every place's title stands on the same line
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: GlassSpec.button),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (back != null) ...<Widget>[
             GlassButton(key: backKey, icon: Icons.arrow_back_rounded, label: tr('chatc.back'), onPressed: back),
@@ -110,18 +123,24 @@ class GlassListHead extends ConsumerWidget {
             Expanded(child: field)
           else
             Expanded(
-              // a plain text when nothing follows the title (what «مهامي»'s own test reads)
-              child: under == null || under.isEmpty
-                  ? Text(title, key: titleKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: big)
-                  : Text.rich(
-                      TextSpan(children: <InlineSpan>[
-                        TextSpan(text: title, style: big),
-                        TextSpan(text: ' · $under', style: TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted)),
-                      ]),
-                      key: titleKey,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+              child: Padding(
+                padding: EdgeInsets.only(top: drop),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: titleScale,
+                  // a plain text when nothing follows the title (what «مهامي»'s own test reads)
+                  child: under == null || under.isEmpty
+                      ? Text(title, key: titleKey, maxLines: titleLines, overflow: TextOverflow.ellipsis, style: big)
+                      : Text.rich(
+                          TextSpan(children: <InlineSpan>[
+                            TextSpan(text: title, style: big),
+                            TextSpan(text: ' · $under', style: TextStyle(fontSize: 15, height: 1.2, color: c.fgMuted)),
+                          ]),
+                          key: titleKey,
+                          maxLines: titleLines,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+              ),
             ),
           if (field == null && pill.isNotEmpty) GlassPill(content: GlassContent.icons, children: pill),
         ],

@@ -97,12 +97,18 @@ the 15% laid on surface-1, the glass's own tint (`selectionOn`) — and keeps 4.
 - The lists' head (`GlassListHead`, `theme/glass_head.dart`, step 7d): the way back in round glass when the list was opened from another
   page, the title (with its space after a dot), and ONE `GlassPill` with the list's own buttons; while the list is searched
   (`GlassListSearch`, `filters/glass_search.dart`) the `GlassSearchPill` takes the title's and the pill's place and the way back stays.
-  The library, the notifications, «مهامي» and «المشاريع» use it; «المزيد», a place of the bar, uses it with no way back and no pill, so
-  its title stands where the other places' titles stand. «رفع ملف» is a 56 accent `GlassButton` at the bottom end.
+  The library, the notifications, «مهامي» and «المشاريع» use it; «المزيد», a place of the bar, uses it with no pill and no way back —
+  except when the chat list's «⋮» opened it on top of the list — so its title stands where the other places' titles stand. The title is
+  never cut: up to three lines on a narrow phone, the round buttons on its first line (the search opens without moving them), and it grows
+  with the phone's letters only as far as Material's bar let its title (1.34; measured with the real fonts in `test/golden/head_fit_test.dart`).
+  «رفع ملف» is a 56 accent `GlassButton` in the page's floating place, so a toast lifts it.
 - «المزيد» (`home_screen.dart`): the person on a solid accent card, the accent's own text on it; its initial's disc and its job's capsule
-  are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid.
+  are that text colour at a tenth (`MoreLook.capsule`), so the words on them keep 4.5:1 in all eight themes. The rows are solid. The
+  initial keeps the size of its disc whatever the letters (a picture does not grow either) and is silent to a screen reader, as on «حسابي»;
+  the @name and the job take what they need, and the job goes under the @name when both do not fit.
 - A warning and its fix (`WarnFixNote`, `work_widgets.dart`): ONE solid note, a tenth of the warning colour over `surface`, the warning in
-  `fg`, the fix in `fgMuted`, the warning's sign in `warn` (4.5:1 and 3:1 in all eight themes) — never glass.
+  `fg`, the fix in `fgMuted`, the warning's sign in `warn` (4.5:1 and 3:1 in all eight themes) — never glass. The signs are drawn, and a
+  screen reader says them («تنبيه», «الحل»), each line read as one.
 - «حسابي» (`account_screen.dart`): the task page's head over `GlassHeadedPage`; everything under it solid.
 - A sheet of the four places is never under the bar: it opens over the whole app (`useRootNavigator: true`), so it measures the real
   screen — the keyboard and the phone's own bar — and never the floating bar's room. A popup that still opens on the places' own navigator

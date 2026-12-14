@@ -149,101 +149,95 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
     Widget room(Widget note) => ListView(physics: const AlwaysScrollableScrollPhysics(), padding: pad, children: <Widget>[SizedBox(height: 320, child: note)]);
     return Scaffold(
       backgroundColor: c.surface,
+      // «رفع ملف»: the round accent button at the bottom, at the end of the line (the left in Arabic) — «مشروع جديد»'s — in the page's floating place,
+      // so a toast lifts it as it lifted the old button
+      floatingActionButton: canUpload
+          ? GlassButton(key: const Key('file-upload'), icon: Icons.upload_rounded, label: tr('files.upload'), size: LibraryLook.upload, iconSize: 28, tone: GlassTone.accent, onPressed: _pick)
+          : null,
       body: SafeArea(
         bottom: false,
-        child: Stack(
+        child: Column(
           children: <Widget>[
-            Column(
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                  child: GlassListHead(
-                    search: searching ? searchPill(pillKey: const Key('files-search-pill'), closeKey: const Key('files-search-toggle')) : null,
-                    backKey: const Key('files-back'),
-                    onBack: () => context.canPop() ? context.pop() : context.go('/me'),
-                    titleKey: const Key('files-title'),
-                    title: tr('files.title'),
-                    pill: <Widget>[
-                      if (all.isNotEmpty && canFilterBeyondText(filesSpec)) FilterPillButton<FileRow>(spec: filesSpec, items: all),
-                      if (all.isNotEmpty) PillIcon(key: const Key('files-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: openSearch),
-                    ],
-                  ),
-                ),
-                if (filter.hidesMore) FilterOnNote(filterKey: filesSpec.key),
-                if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
-                if (a != null && a.serverReason != null)
-                  WarnFixNote(
-                    key: const Key('storage-warning'),
-                    warning: tr(hasWord('spacelib.warn.${a.serverReason}') ? 'spacelib.warn.${a.serverReason}' : 'spacelib.warn.not_connected'),
-                    fix: tr(_fixKey(a.serverReason!)),
-                  ),
-                for (final u in lib.uploads)
-                  Padding(
-                    key: Key('upload-${u.name}'),
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
-                    child: Row(children: <Widget>[
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                          Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.fg)),
-                          const SizedBox(height: 4),
-                          if (u.failure == null)
-                            ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(value: u.progress <= 0 ? null : u.progress, minHeight: 3, color: c.accent, backgroundColor: c.surface2))
-                          else
-                            Text(u.failure!, style: TextStyle(fontSize: 12, color: c.danger)),
-                        ]),
-                      ),
-                      if (u.failure != null) IconButton(key: Key('upload-dismiss-${u.name}'), tooltip: tr('chatui.search.clear'), icon: Icon(Icons.close_rounded, size: 18, color: c.fgMuted), onPressed: () => ref.read(libraryProvider.notifier).dismissUpload(u.name)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+              child: GlassListHead(
+                search: searching ? searchPill(pillKey: const Key('files-search-pill'), closeKey: const Key('files-search-toggle')) : null,
+                backKey: const Key('files-back'),
+                onBack: () => context.canPop() ? context.pop() : context.go('/me'),
+                titleKey: const Key('files-title'),
+                title: tr('files.title'),
+                pill: <Widget>[
+                  if (all.isNotEmpty && canFilterBeyondText(filesSpec)) FilterPillButton<FileRow>(spec: filesSpec, items: all),
+                  if (all.isNotEmpty) PillIcon(key: const Key('files-search-toggle'), icon: Icons.search_rounded, label: tr('appshell.filter.search'), onPressed: openSearch),
+                ],
+              ),
+            ),
+            if (filter.hidesMore) FilterOnNote(filterKey: filesSpec.key),
+            if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
+            if (a != null && a.serverReason != null)
+              WarnFixNote(
+                key: const Key('storage-warning'),
+                warning: tr(hasWord('spacelib.warn.${a.serverReason}') ? 'spacelib.warn.${a.serverReason}' : 'spacelib.warn.not_connected'),
+                fix: tr(_fixKey(a.serverReason!)),
+              ),
+            for (final u in lib.uploads)
+              Padding(
+                key: Key('upload-${u.name}'),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
+                child: Row(children: <Widget>[
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                      Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.fg)),
+                      const SizedBox(height: 4),
+                      if (u.failure == null)
+                        ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(value: u.progress <= 0 ? null : u.progress, minHeight: 3, color: c.accent, backgroundColor: c.surface2))
+                      else
+                        Text(u.failure!, style: TextStyle(fontSize: 12, color: c.danger)),
                     ]),
                   ),
-                Expanded(
-                  child: state.closed
-                      ? CenterNote(tr('section.view_denied'))
-                      : a == null
-                          ? (state.loaded && state.failure != null
-                              ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(libraryProvider.notifier).refresh())
-                              : const LoadingNote())
-                          : RefreshIndicator(
-                              onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
-                              child: shown.isEmpty
-                                  ? (all.isEmpty ? room(CenterNote(tr('files.empty'))) : const FilterNoResult(filterKey: 'files'))
-                                  : ListView(
-                                      key: const Key('files-list'),
-                                      physics: const AlwaysScrollableScrollPhysics(),
-                                      padding: pad,
-                                      children: <Widget>[
-                                        for (final f in shown)
-                                          ListRow(
-                                            key: Key('file-${f.id}'),
-                                            leading: RowMark(icon: _icon(f), color: c.fgMuted),
-                                            title: f.name,
-                                            sub: <String>[fmtSize(f.size), f.uploader, if (f.createdAt != null) fmtShort(f.createdAt!), if (f.versions > 1) tr('files.line', <String, Object?>{'n': f.version, 'm': f.versions})].where((s) => s.isNotEmpty).join(' · '),
-                                            onTap: () => _open(f),
-                                            trailing: _busy == f.id
-                                                ? Padding(padding: const EdgeInsets.all(12), child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent)))
-                                                : PopupMenuButton<String>(
-                                                    key: Key('file-menu-${f.id}'),
-                                                    icon: Icon(Icons.more_vert_rounded, size: 20, color: c.fgMuted),
-                                                    onSelected: (v) => switch (v) { 'open' => _open(f), 'versions' => _versions(f), _ => _delete(f) },
-                                                    itemBuilder: (context) => <PopupMenuEntry<String>>[
-                                                      PopupMenuItem<String>(key: Key('file-open-${f.id}'), value: 'open', child: Text(tr(f.previewable ? 'files.preview' : 'files.download'))),
-                                                      if (f.versions > 1) PopupMenuItem<String>(key: Key('file-versions-${f.id}'), value: 'versions', child: Text(tr('files.versions'))),
-                                                      PopupMenuItem<String>(key: Key('file-delete-${f.id}'), value: 'delete', child: Text(tr('notif.delete'))),
-                                                    ],
-                                                  ),
-                                          ),
-                                      ],
-                                    ),
-                            ),
-                ),
-              ],
-            ),
-            // «رفع ملف»: the round accent button at the bottom, at the end of the line (the left in Arabic) — «مشروع جديد»'s
-            if (canUpload)
-              PositionedDirectional(
-                end: 16,
-                bottom: bottom + 16,
-                child: GlassButton(key: const Key('file-upload'), icon: Icons.upload_rounded, label: tr('files.upload'), size: LibraryLook.upload, iconSize: 28, tone: GlassTone.accent, onPressed: _pick),
+                  if (u.failure != null) IconButton(key: Key('upload-dismiss-${u.name}'), tooltip: tr('chat.f.remove', <String, Object?>{'name': u.name}), icon: Icon(Icons.close_rounded, size: 18, color: c.fgMuted), onPressed: () => ref.read(libraryProvider.notifier).dismissUpload(u.name)),
+                ]),
               ),
+            Expanded(
+              child: state.closed
+                  ? CenterNote(tr('section.view_denied'))
+                  : a == null
+                      ? (state.loaded && state.failure != null
+                          ? FailedNote(title: tr('mytasks.error.load'), failure: state.failure!, onRetry: () => ref.read(libraryProvider.notifier).refresh())
+                          : const LoadingNote())
+                      : RefreshIndicator(
+                          onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
+                          child: shown.isEmpty
+                              ? (all.isEmpty ? room(CenterNote(tr('files.empty'))) : const FilterNoResult(filterKey: 'files'))
+                              : ListView(
+                                  key: const Key('files-list'),
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: pad,
+                                  children: <Widget>[
+                                    for (final f in shown)
+                                      ListRow(
+                                        key: Key('file-${f.id}'),
+                                        leading: RowMark(icon: _icon(f), color: c.fgMuted),
+                                        title: f.name,
+                                        sub: <String>[fmtSize(f.size), f.uploader, if (f.createdAt != null) fmtShort(f.createdAt!), if (f.versions > 1) tr('files.line', <String, Object?>{'n': f.version, 'm': f.versions})].where((s) => s.isNotEmpty).join(' · '),
+                                        onTap: () => _open(f),
+                                        trailing: _busy == f.id
+                                            ? Padding(padding: const EdgeInsets.all(12), child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent)))
+                                            : PopupMenuButton<String>(
+                                                key: Key('file-menu-${f.id}'),
+                                                icon: Icon(Icons.more_vert_rounded, size: 20, color: c.fgMuted),
+                                                onSelected: (v) => switch (v) { 'open' => _open(f), 'versions' => _versions(f), _ => _delete(f) },
+                                                itemBuilder: (context) => <PopupMenuEntry<String>>[
+                                                  PopupMenuItem<String>(key: Key('file-open-${f.id}'), value: 'open', child: Text(tr(f.previewable ? 'files.preview' : 'files.download'))),
+                                                  if (f.versions > 1) PopupMenuItem<String>(key: Key('file-versions-${f.id}'), value: 'versions', child: Text(tr('files.versions'))),
+                                                  PopupMenuItem<String>(key: Key('file-delete-${f.id}'), value: 'delete', child: Text(tr('notif.delete'))),
+                                                ],
+                                              ),
+                                      ),
+                                  ],
+                                ),
+                        ),
+            ),
           ],
         ),
       ),

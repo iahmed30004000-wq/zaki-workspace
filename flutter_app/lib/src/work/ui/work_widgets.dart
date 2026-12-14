@@ -190,7 +190,7 @@ class FailedNote extends ConsumerWidget {
 }
 
 /// The words of a warning or of its fix without the sign the site writes at their start («⚠️ …», «🔧 …»): on the phone the sign is drawn, in the
-/// note's colours ([WarnFixNote]).
+/// note's colours, and a screen reader says it («تنبيه», «الحل») — [WarnFixNote].
 String withoutSign(String text) => text.replaceFirst(RegExp('^\\s*(?:\u26A0|\u{1F527})\uFE0F?\\s*', unicode: true), '');
 
 /// ⚠️ A risk and 🔧 its fix, together, in a quiet note (AGENTS.md: the warning and its fix are visible together): the warning in the text colour beside
@@ -211,20 +211,23 @@ class WarnFixNote extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
-    Widget line(IconData icon, Color mark, String text, Color ink, Key? key, {FontWeight? weight}) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 16, color: mark)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, key: key, style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: weight, color: ink))),
-        ]);
+    // the drawn sign is spoken («تنبيه», «الحل»: what the site's ⚠️ and 🔧 were read as), and each line is read as one
+    Widget line(IconData icon, Color mark, String sign, String text, Color ink, Key? key, {FontWeight? weight}) => MergeSemantics(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 16, color: mark, semanticLabel: sign)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, key: key, style: TextStyle(fontSize: 12.5, height: 1.4, fontWeight: weight, color: ink))),
+          ]),
+        );
     return Container(
       width: double.infinity,
       margin: margin,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(color: fill(c), borderRadius: BorderRadius.circular(14), border: Border.all(color: c.warn.withValues(alpha: 0.4))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-        line(Icons.warning_amber_rounded, c.warn, withoutSign(warning), c.fg, warningKey, weight: FontWeight.w600),
+        line(Icons.warning_amber_rounded, c.warn, tr('guide.article.warn'), withoutSign(warning), c.fg, warningKey, weight: FontWeight.w600),
         const SizedBox(height: 4),
-        line(Icons.build_rounded, c.fgMuted, withoutSign(fix), c.fgMuted, fixKey),
+        line(Icons.build_rounded, c.fgMuted, tr('guide.article.fix'), withoutSign(fix), c.fgMuted, fixKey),
       ]),
     );
   }
