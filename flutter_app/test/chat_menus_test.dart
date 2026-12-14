@@ -357,6 +357,16 @@ void main() {
       expect(find.byKey(const Key('selected-m1')), findsNothing);
     });
 
+    testWidgets('forwarding is an arrow that points ahead in Arabic: it turns with the reading direction, in the menu and in the selection\'s head', (tester) async {
+      await openChat(tester);
+      await openMenu(tester, 'm1');
+      IconData iconOf(String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon))).icon!;
+      expect(iconOf('menu-forward').matchTextDirection, isTrue, reason: 'the message\'s menu');
+      await tester.tap(find.byKey(const Key('menu-select')));
+      await tester.pumpAndSettle();
+      expect(iconOf('sel-forward').matchTextDirection, isTrue, reason: 'the selection\'s head');
+    });
+
     testWidgets('copy puts the ticked messages on the clipboard, oldest first, each with who and when', (tester) async {
       String? clip;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
