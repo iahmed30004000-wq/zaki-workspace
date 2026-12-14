@@ -3,6 +3,12 @@
 > Written by the build sessions. A phase that needs a new server route or a migration does not stop the build: the part that needs it is written here, the rest is built.
 > (AGENTS.md: «a phase that needs a new server route or a migration stops for the owner's word».)
 
+## تحديث (2026-12-14, المنسّقة بعد التسليم)
+
+Merged: #496 (the build keeps Gradle's downloads — next step 3 is done) and #497 (the hand-over). Step 7i (next step 2) is built on its own
+branch: the conversation's toast above the composer and «للأحدث», in the pull request that carries this paragraph; the section «step 7i» of
+`docs/flutter/REVIEW.md` says what changed. The next step is 4: the bottom sheets in glass (7j), then the small noticed ones.
+
 ## وين وقفنا — the hand-over (2026-12-14, 13:20 Amman)
 
 Ahmad's word at 13:15 Amman: the build stops after the step in hand and moves to another account, which continues from this file. Nothing

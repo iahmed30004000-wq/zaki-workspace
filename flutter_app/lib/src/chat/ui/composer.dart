@@ -12,6 +12,7 @@ import '../local_file.dart';
 import '../platform.dart';
 import 'attachments.dart' show LocalThumb;
 import 'emoji_panel.dart';
+import '../../work/ui/work_widgets.dart' show toast;
 
 /// The line the composer shows above the text field: a reply being written, or a message being edited.
 class ComposerContext {
@@ -123,7 +124,7 @@ class ComposerState extends ConsumerState<Composer> {
     });
   }
 
-  void _toast(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => toast(context, text);
 
   // ── files ──────────────────────────────────────────────────────────────────────────────────────────────────
 
