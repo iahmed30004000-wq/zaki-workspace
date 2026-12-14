@@ -24,6 +24,7 @@ import '../../net/api_result.dart';
 import '../approvals_state.dart';
 import '../../theme/glass.dart';
 import '../../theme/glass_head.dart';
+import '../../theme/sheets.dart';
 
 /// A status colour as the site's `statusTone`: waiting warn, approved ok, rejected danger, changes info, the rest muted.
 Color approvalTone(ZkColors c, String status) => switch (status) {
@@ -74,7 +75,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       toast(context, (people as Err<List<Approver>>).failure.message);
       return;
     }
-    final chosen = await showModalBottomSheet<List<String>>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => _ApproverPicker(people: list));
+    final chosen = await showZkSheet<List<String>>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => _ApproverPicker(people: list));
     if (chosen == null || chosen.isEmpty || !mounted) return;
     final made = await repo.create(workspaceId: space, title: title, details: details, approverIds: chosen);
     if (!mounted) return;

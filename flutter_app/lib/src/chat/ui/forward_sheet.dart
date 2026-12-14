@@ -8,6 +8,7 @@ import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
 import 'avatar.dart';
+import '../../theme/sheets.dart';
 
 /// What the person chose in the forward sheet: where, with or without the author's name, and an optional comment.
 class ForwardChoice {
@@ -21,7 +22,7 @@ const int maxForwardTargets = 10;
 
 /// «حوّل الرسالة»: pick up to ten conversations the person may write in (the recent ones first), search them, hide the author's name, add a comment.
 /// [count] is how many messages go (the title says so).
-Future<ForwardChoice?> showForwardSheet(BuildContext context, {required int count}) => showModalBottomSheet<ForwardChoice>(
+Future<ForwardChoice?> showForwardSheet(BuildContext context, {required int count}) => showZkSheet<ForwardChoice>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
