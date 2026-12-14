@@ -982,6 +982,12 @@ Left before, right after («ليل»): the quick add «مهمة جديدة» ove
 whole screen. 🔧 `constraints` need the screen's height, which a theme does not have: a small wrapper in the one place that opens sheets, in
 its own step. On a wide screen the site makes a side panel; the app keeps Material's centred sheet of at most 640. مش مفحوص على جوال حقيقي.
 
+## After — back while searching closes the search (step 7n)
+
+Noticed in 7f: swiping back while the conversation's search is open left the conversation instead of closing the search (the selection already closed first).
+Back now closes what the person opened over the conversation — the picked messages, then the search — and only then leaves. `test/chat_search_test.dart` ›
+«back while searching closes the search and stays in the conversation» fails before (the composer was gone: the person had left). مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1013,3 +1019,4 @@ its own step. On a wide screen the site makes a side panel; the app keeps Materi
      sections above).
    - 7i. ✅ The toast on the conversation page: above the composer and above «للأحدث», one at a time (the section above).
    - 7j. ✅ The bottom sheets as the site draws them: solid surface-1, 16 round on top with the ring, the page dimmed at 60% (the section above).
+   - 7n. ✅ Back while searching closes the search first (the section above).
