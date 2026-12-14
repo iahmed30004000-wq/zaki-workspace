@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
@@ -394,6 +395,22 @@ void main() {
       expect(s.server.sendBodies.single['body'], 'شوفي');
     });
 
+    testWidgets('the person leaves the conversation while the picker is open: a refused file then says nothing and throws nothing (the toast asked a page that was gone)', (tester) async {
+      final answer = Completer<List<LocalFile>>();
+      final picker = _SlowPicker(answer.future);
+      await openChat(tester, picker: picker);
+      await tester.tap(find.byKey(const Key('composer-attach')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('attach-gallery')));
+      await tester.pump();
+      // back to the list while the phone's picker is still open
+      await tester.tap(find.byKey(const Key('conv-back')));
+      await tester.pumpAndSettle();
+      answer.complete(<LocalFile>[photo('big.jpg', size: 16 * 1024 * 1024)]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'it asked ScaffoldMessenger of a deactivated page');
+    });
+
     testWidgets('a file the site would refuse is named at once and never enters the tray', (tester) async {
       final picker = FakePicker()..gallery = <LocalFile>[photo('big.jpg', size: 16 * 1024 * 1024)];
       await openChat(tester, picker: picker);
@@ -560,4 +577,13 @@ void main() {
       expect(s.server.stored, hasLength(1));
     });
   });
+}
+
+/// A gallery that answers when the test says (the person is still choosing).
+class _SlowPicker extends FakePicker {
+  _SlowPicker(this.answer);
+  final Future<List<LocalFile>> answer;
+
+  @override
+  Future<List<LocalFile>> pickGallery({required int limit}) => answer;
 }

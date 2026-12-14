@@ -124,7 +124,10 @@ class ComposerState extends ConsumerState<Composer> {
     });
   }
 
-  void _toast(String text) => toast(context, text);
+  /// A word of the composer, said on the page. Nothing when the page is gone (the person left while a picker or the microphone was answering).
+  void _toast(String text) {
+    if (mounted) toast(context, text);
+  }
 
   // ── files ──────────────────────────────────────────────────────────────────────────────────────────────────
 
