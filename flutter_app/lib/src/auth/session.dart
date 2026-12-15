@@ -6,6 +6,7 @@ import '../net/api_result.dart';
 import '../net/models.dart';
 import '../providers.dart';
 import '../crash/crash_reporter.dart';
+import '../device/device_line.dart';
 
 /// Where the person stands: the session not read from the phone yet (the splash stays) · not signed in · signed in but owing the onboarding · in.
 enum Gate { starting, signedOut, onboarding, inside }
@@ -93,6 +94,8 @@ class SessionController extends Notifier<SessionState> {
   /// Signing out on purpose: the server is told (best effort), then nothing of this person stays on the phone.
   Future<void> signOut() async {
     final api = ref.read(workspaceApiProvider);
+    // the phone leaves the person's devices while the session still holds (best effort), and the live line stops
+    await ref.read(deviceLineControllerProvider).unpair();
     await api.logout();
     await api.clearSession();
     await _forgetCache();
@@ -103,6 +106,7 @@ class SessionController extends Notifier<SessionState> {
   Future<void> expired(ApiFailure failure) async {
     if (state.gate == Gate.signedOut) return;
     await ref.read(workspaceApiProvider).clearSession();
+    await ref.read(deviceLineProvider).stop();
     await _forgetCache();
     if (!ref.mounted) return;
     state = SessionState(gate: Gate.signedOut, endedBecause: failure.message);
