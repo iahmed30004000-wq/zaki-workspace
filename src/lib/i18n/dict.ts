@@ -41,6 +41,7 @@ import taskRewards from "./ar.task-rewards.json";
 import calendarFeed from "./ar.calendar-feed.json";
 import ownerBoard from "./ar.owner-board.json";
 import taskPrivacy from "./ar.task-privacy.json";
+import uploads from "./ar.uploads.json";
 import assignedOnly from "./ar.assigned-only.json";
 import spaceOnly from "./ar.space-only.json";
 import agents from "./ar.agents.json";
@@ -186,6 +187,7 @@ export const AR: Record<string, string> = {
   ...calendarFeed,
   ...ownerBoard,
   ...taskPrivacy,
+  ...uploads,
   ...assignedOnly,
   ...spaceOnly,
   ...agents,

@@ -2,13 +2,55 @@ package io.zakiai.workspace
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import io.flutter.plugin.common.MethodChannel
 
 /**
  * The fingerprint lock (`local_auth`) needs a fragment activity to show the system prompt. The call's channel (`lib/src/calls/call_keeper.dart`)
  * starts and stops the call's foreground service, and hands «اطلع» on its notification back to the app.
+ * The live line's channel (`lib/src/device/device_line.dart`) pairs the phone, starts and stops the line's service, and hands the page of a tapped
+ * notification to the app's router.
  */
 class MainActivity : FlutterFragmentActivity() {
+    private var line: MethodChannel? = null
+
+    /** The site page a notification asked for, until the app takes it. */
+    private var pendingPath: String? = null
+
+    private fun pathOf(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        val base = LineStore.base(this)
+        if (base.isEmpty() || data.scheme != "https" || data.host != android.net.Uri.parse(base).host) return null
+        val path = data.encodedPath ?: return null
+        return if (data.encodedQuery.isNullOrEmpty()) path else "$path?${data.encodedQuery}"
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // a restored process re-reads the intent that started it: the page is opened once, by the first start only
+        if (savedInstanceState == null) pendingPath = pathOf(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        LineService.appInFront = true
+    }
+
+    override fun onPause() {
+        LineService.appInFront = false
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val path = pathOf(intent) ?: return
+        val ch = line
+        if (ch != null) ch.invokeMethod("open", path) else pendingPath = path
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CallService.CHANNEL)
@@ -39,13 +81,48 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         CallService.channel = channel
+
+        line = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINE_CHANNEL).also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(mapOf("paired" to LineStore.token(this).isNotEmpty(), "deviceId" to LineStore.deviceId(this), "owner" to LineStore.owner(this)))
+                    "start" -> {
+                        val words = (call.argument<Map<String, String>>("words") ?: emptyMap())
+                        val base = call.argument<String>("base").orEmpty()
+                        val token = call.argument<String>("token").orEmpty()
+                        if (token.isNotEmpty()) LineStore.pair(this, token, call.argument<String>("deviceId").orEmpty(), call.argument<String>("owner").orEmpty(), base, words) else LineStore.refresh(this, base, words)
+                        // Android 13 asks before it shows a notification: asked at each start until it is granted (the system stops showing the box once refused for good)
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
+                        }
+                        LineService.start(this)
+                        result.success(LineStore.token(this).isNotEmpty())
+                    }
+                    "stop" -> {
+                        LineStore.clear(this)
+                        LineService.stop(this)
+                        result.success(null)
+                    }
+                    "initialPath" -> {
+                        result.success(pendingPath)
+                        pendingPath = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // the call lives in the app: when the app's engine goes, so does the call, and its service with it
         CallService.channel = null
+        line = null
         CallService.stop(this)
         Ring.stop()
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    companion object {
+        const val LINE_CHANNEL = "io.zakiai.workspace/line"
     }
 }

@@ -13,7 +13,7 @@ Everything the build can do without a new server door, a migration or a real pho
 
 **Small polish noticed, not blocking (a screen each if Ahmad wants it):** the chat list's own search has the same «back» habit as 7n · «+» in the reactions row has no spoken label · the side panel has no close button or drag · the avatar's silence in the few places left · dialog buttons' danger colour and footer · the toast's icon by kind · large-text overflow in the chat list row and the bar's tabs. The rest of the screens already sit in the same look (the bar, sheets, dialogs, menus and toasts are done everywhere).
 
-**Waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls on a real phone · the resumable upload · the round video · F7, the switch and the signed release. The session stops here.
+**Waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls on a real phone · the round video · F7, the switch and the signed release. The session stops here.
 
 ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone, light and dark.
 
@@ -43,16 +43,10 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 
 ## بيستنى أحمد
 
-### F1b — a chat upload that resumes in the middle of a file
+### F1b + F4 — a file that resumes in the middle (chat and library) — BUILT
 
-- **What is built:** the phone uploads each file once and remembers every finished upload (in the outbox), so a lost connection or a closed app repeats only the file that was on its way. A 100 MB video cut at 90 % is sent again whole.
-- **What is missing:** a resumable (chunked) protocol for `POST /api/chat/uploads` — the site only has the one-shot multipart. ⚠️ On a weak line a big video may never get through. 🔧 A new route pair (open an upload → send ranges → finish) in `src/server/chat/` that stores the parts under `UPLOAD_DIR` and ends in the same `createChatUpload`; no migration if the partial state lives in a temp file next to the upload, one additive table if it must survive a restart.
-- **Decision for Ahmad:** build the chunked route (a server PR, then the phone uses it) or keep the one-shot for chat and only chunk the library's files (F4 has the same need).
-
-### F4 — the library's upload resumes in the middle of a file (same need as the chat's)
-
-- **What is built:** the library sends each picked file once, one after the other; a lost connection fails that file with its reason on its own line and the person sends it again (the whole file). The notification centre and the library need no server change.
-- **What is missing:** the chunked protocol above for `POST /api/files` as well. ⚠️ On a weak line a big file may never get through. 🔧 The same route pair (open → send ranges → finish) ending in `ingest`, shared by the chat and the library.
+- **Server (PR #516):** `/api/uploads` — open · `PUT` pieces of up to 4 MB · status · finish; it ends in the same functions as `POST /api/chat/uploads` and `POST /api/files`. No migration. The one-shot doors stay.
+- **Phone:** `HttpWorkspaceApi.uploadFile` sends a file of 1 MB or more in pieces for those two paths; an unfinished upload's id is kept on the phone, so even a closed app sends only what is missing. Same answer shape, so the outbox and the library are unchanged. ⚠️ Not tried on a real phone.
 
 ### 7d — the rank on «المزيد» — ✅ BUILT (Ahmad's order of 15/12)
 

@@ -32,7 +32,7 @@ Future<void> bootstrap(Flavor flavor) async {
   final appInfo = appInfoOf(version: info.version, versionCode: int.tryParse(info.buildNumber) ?? 0);
   final temp = await getTemporaryDirectory();
   final jar = PersistCookieJar(storage: SecureCookieStorage());
-  final api = HttpWorkspaceApi(config: config, jar: jar, userAgent: userAgentOf(info.version, Platform.operatingSystem));
+  final api = HttpWorkspaceApi(config: config, jar: jar, userAgent: userAgentOf(info.version, Platform.operatingSystem), resume: FileKvStore(Directory('${support.path}/uploads')));
   final reporter = CrashReporter(store: store, info: appInfo, send: api.sendClientErrors)..install();
 
   await runZonedGuarded<Future<void>>(

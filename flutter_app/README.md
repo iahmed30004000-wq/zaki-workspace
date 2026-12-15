@@ -20,7 +20,7 @@ The app is built on GitHub, never on a computer of ours, from the last merge to 
 
 In: the project and its two flavours · sign-in and the one-time onboarding (temporary password, transparency notice) against the site's own routes · the
 site's themes and Arabic words, generated · right-to-left · the fingerprint lock · crash reports to `POST /api/client-errors` · CI.
-Not in (⚠️ each is a later phase): any chat or work screen (F1+), the live line / notifications / call ring that need Android code (F0b), calls (F5).
+Not in (⚠️ each is a later phase): any chat or work screen (F1+), calls (F5). (The live line, notifications and call ring that need Android code: built as F0b, see below.)
 🔧 Each phase lands as its own PR and is useful alone; the Kotlin app stays live meanwhile.
 
 ⚠️ **مش مفحوص على جوال حقيقي**: the fingerprint lock and the encrypted cookie storage run on a phone's Keystore; the tests here prove the logic and the screens,
@@ -345,3 +345,14 @@ and kept as the zip `zaki-next-windows` of the run for 30 days; nothing is publi
 - The window opens the shape of a phone (430 × 900) and the title is «زاكي — تجريبي»; it can be widened, the screens are the phone's.
 - ⚠️ Not tried on a real Windows computer (the build is proven on GitHub, the look and the keyboard/mouse feel are not). 🔧 «مش مفحوص على جهاز حقيقي» is said in every PR until Ahmad opens the zip.
 - ⚠️ The Android-only parts (the live line, the call ring, the home-screen host) have no Windows twin yet: each answers «not available» and the screen hides it.
+
+## What F0b is (notifications and the call ring while the app is closed)
+
+In: after sign-in the phone is paired once to the person (`POST /api/me/app-devices`; the key stays only in the Android side) and a foreground service
+(`android/.../LineService.kt`) keeps the site's `/api/device/stream` open, showing notifications and the ring of a call even when the app is closed; it comes back
+after a reboot or an update; a tap opens that page in the app; sign-out takes the phone off the person's devices and stops it. The service stays quiet while the app is
+on screen (the app has its own ring and live line). Another person's pairing is never inherited. The words come from the generated dictionary.
+Not in (⚠️): the full-screen call screen over a locked phone, and «رفض» telling the site (the decline door needs the session only the app holds): «رفض» silences the ring on this phone.
+
+⚠️ **مش مفحوص على جوال حقيقي**: the foreground service, the boot restart, the notification permission, the ring and the tap-to-open cannot be proven on a test device.
+🔧 Ahmad tries it beside the old app (both would notify until F7).
