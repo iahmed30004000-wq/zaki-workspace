@@ -64,7 +64,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
   List<ChatItem> _shown = const <ChatItem>[];
 
-  /// The height of what floats at the top (the glass header, the pins, the notes under it): the messages start under it and scroll beneath it.
+  /// The height of what stands at the top (the header's strip, the pins, the notes under it): the messages start under it and scroll beneath it.
   double _topSpace = 0;
 
   /// The message the screen was opened at, until it has been shown once.
@@ -147,13 +147,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           _closeSearch();
         }
       },
-      // the wallpaper stands behind the whole page, the composer's foot too, so the composer floats on it (step 7i)
+      // the plain ground stands behind the whole page; the header's strip and the composer's strip are solid on it, with a hairline each (step 8d)
       child: ChatWallpaper(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: <Widget>[
             Positioned.fill(child: list),
-            // the head floats over the messages, which pass under its glass: the conversation's, or while messages are picked the
+            // the head stands over the messages, which pass under its strip: the conversation's, or while messages are picked the
             // selection's, or while the chat is searched the search's — in the same place, so nothing under it moves
             Positioned(
               top: 0,

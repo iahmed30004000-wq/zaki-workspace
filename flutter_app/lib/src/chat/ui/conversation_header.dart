@@ -77,7 +77,11 @@ class ConversationHeaderBar extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                    Text('$mark$title', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w600, color: c.fg)),
+                    Row(children: <Widget>[
+                      // the topic's emoji is a picture, not a word: it is not read before the name
+                      if (mark.isNotEmpty) ExcludeSemantics(child: Text(mark, style: const TextStyle(fontSize: 16, height: 1.25))),
+                      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w600, color: c.fg))),
+                    ]),
                     if (sub != null) Text(sub, key: const Key('conv-subtitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.25, color: c.fgMuted)),
                   ]),
                 ),
@@ -104,7 +108,6 @@ class _MoreMenu extends ConsumerWidget {
     return PopupMenuButton<String>(
       key: const Key('conv-more'),
       tooltip: tr('chatc.more'),
-      color: c.surface1,
       icon: Icon(Icons.more_vert_rounded, size: 22, color: c.fg),
       constraints: const BoxConstraints(minWidth: 160),
       onSelected: (v) {

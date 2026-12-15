@@ -284,8 +284,8 @@ class ComposerState extends ConsumerState<Composer> {
     final c = ref.zk;
     final ctx = widget.context;
     final recording = _rec != _Rec.idle;
-    // the composer floats over the wallpaper in glass: the context and the tray above, then ONE pill (☺ at the start, the field, 📎 at the end) with the
-    // round mic — or send, or ✓ while editing — beside it (the Kotlin app's composer)
+    // the composer is the site's: a strip on the page's surface under a hairline — the context and the tray above, then «+» at the start, the field
+    // (☺ at its end) and the round mic — or send, or ✓ while editing — at the end
     return ColoredBox(
       color: c.surface,
       child: DecoratedBox(
@@ -395,9 +395,11 @@ class ComposerState extends ConsumerState<Composer> {
   static const double _round = 44;
 
   /// «+» : the site's bordered circle at the start (it opens the menu of what can be added — here the attach sheet).
-  Widget _attachButton(ZkColors c) => Container(
+  Widget _attachButton(ZkColors c) => DecoratedBox(
+        // the ring is drawn over the whole 44 target, so all of it taps
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border)),
-        child: PillIcon(key: const Key('composer-attach'), icon: Icons.add_rounded, label: tr('chatc.attach'), color: c.fg, size: _round - 2, iconSize: 24, onPressed: _attach),
+        child: PillIcon(key: const Key('composer-attach'), icon: Icons.add_rounded, label: tr('chatc.attach'), color: c.fg, size: _round, iconSize: 24, onPressed: _attach),
       );
 
   Widget _sendButton(ComposerContext? ctx) => RoundAccent(
@@ -522,7 +524,8 @@ class _Plate extends ConsumerWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: c.surface1, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(radius)),
-      child: child,
+      // the ink of the buttons inside draws on this, not under the plate
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

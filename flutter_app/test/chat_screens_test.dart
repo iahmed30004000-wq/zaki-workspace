@@ -319,6 +319,10 @@ void main() {
       expect(find.byKey(const Key('conv-call')), findsOneWidget);
       expect(find.byKey(const Key('conv-video')), findsOneWidget);
       expect(find.byKey(const Key('conv-more')), findsOneWidget, reason: 'the search stands in «⋮», as the site\'s');
+      final plus = tester.getRect(find.byKey(const Key('composer-attach')));
+      expect(plus.width, 44, reason: 'the whole ring taps');
+      expect(plus.right, greaterThan(tester.getRect(find.byKey(const Key('composer-field'))).right), reason: '«+» at the start (the right), the field after it');
+      expect(tester.getRect(find.byKey(const Key('composer-mic'))).left, lessThan(tester.getRect(find.byKey(const Key('composer-field'))).left), reason: 'the accent circle at the end (the left)');
       await tester.tap(find.byKey(const Key('conv-more')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('conv-search')), findsOneWidget);
@@ -429,6 +433,8 @@ void main() {
       await tester.tap(find.byKey(const Key('menu-edit')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byKey(const Key('composer-field'))).controller!.text, 'صباح النور');
+      expect(find.byKey(const Key('composer-attach')), findsNothing, reason: 'no «+» while a message is edited, as the site\'s');
+      expect(find.byKey(const Key('composer-mic')), findsNothing, reason: 'the accent circle is ✓');
       await tester.enterText(find.byKey(const Key('composer-field')), 'صباح الورد');
       await tester.pump();
       await tester.tap(find.byKey(const Key('composer-send')));
