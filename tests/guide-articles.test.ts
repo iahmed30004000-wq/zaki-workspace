@@ -502,3 +502,12 @@ describe("«من تيليجرام لذكي» (I1.2): which group becomes which s
     }
   });
 });
+
+describe("the places article names every place the menu can draw", () => {
+  it("tells the watch-together place to staff, and not to everyone else", () => {
+    const article = ARTICLES.find((a) => a.blocks.some((b) => "text" in b && typeof b.text === "string" && b.text.includes("المكتبة")));
+    expect(article).toBeTruthy();
+    expect(articleText(article!, "staff")).toContain("نتفرّج سوا");
+    expect(articleText(article!, "everyone")).not.toContain("نتفرّج سوا");
+  });
+});
