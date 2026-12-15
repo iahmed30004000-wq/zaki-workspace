@@ -232,6 +232,8 @@ class SystemFileOpener implements FileOpener {
   @override
   Future<bool> open(String path) async {
     try {
+      // the Windows app has no «open with» plugin: Windows' own file handler opens it by its ending, as a double click would
+      if (Platform.isWindows) return (await Process.run('rundll32', <String>['url.dll,FileProtocolHandler', path])).exitCode == 0;
       final r = await OpenFilex.open(path);
       return r.type == ResultType.done;
     } catch (_) {

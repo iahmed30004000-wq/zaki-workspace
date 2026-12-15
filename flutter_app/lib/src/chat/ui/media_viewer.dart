@@ -10,6 +10,7 @@ import '../../theme/glass.dart';
 import '../../theme/glass_head.dart' show namesPage;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
+import '../platform.dart';
 import '../media_state.dart';
 
 /// Full screen: the pictures and videos of one message, swiped through. A picture zooms with two fingers; a video plays with its own controls.
@@ -174,6 +175,10 @@ class _VideoPageState extends ConsumerState<VideoPage> {
   VideoPlayerController? _video;
   bool _failed = false;
 
+  /// Where the video was kept when this computer plays it outside the app (Windows): one press hands it to the computer's own player.
+  File? _outside;
+  bool _noPlayer = false;
+
   @override
   void initState() {
     super.initState();
@@ -186,6 +191,10 @@ class _VideoPageState extends ConsumerState<VideoPage> {
     if (!mounted) return;
     if (file == null) {
       setState(() => _failed = true);
+      return;
+    }
+    if (!ref.read(videoInAppProvider)) {
+      setState(() => _outside = file);
       return;
     }
     final video = VideoPlayerController.file(file);
@@ -217,6 +226,22 @@ class _VideoPageState extends ConsumerState<VideoPage> {
   Widget build(BuildContext context) {
     final c = ref.zk;
     final v = _video;
+    final outside = _outside;
+    if (outside != null) {
+      return Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+        IconButton(
+          key: const Key('viewer-play-outside'),
+          iconSize: 72,
+          color: c.onPhoto,
+          icon: const Icon(Icons.play_circle_fill_rounded),
+          onPressed: () async {
+            final ok = await ref.read(fileOpenerProvider).open(outside.path);
+            if (mounted) setState(() => _noPlayer = !ok);
+          },
+        ),
+        if (_noPlayer) Text(tr('appshell.chat.file_open_failed'), key: const Key('viewer-no-player'), style: TextStyle(color: c.onPhoto)),
+      ]);
+    }
     if (_failed) return Center(child: IconButton(key: const Key('viewer-retry'), iconSize: 40, color: c.onPhoto, icon: const Icon(Icons.refresh_rounded), onPressed: _load));
     if (v == null) return Center(child: CircularProgressIndicator(color: c.onPhoto));
     final playing = v.value.isPlaying;
