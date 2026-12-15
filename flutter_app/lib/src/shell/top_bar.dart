@@ -23,7 +23,7 @@ import '../work/work_state.dart' show todayProvider;
 import 'palette.dart';
 
 /// The numbers of the bar over every place, from the site's phone bar (`src/components/shell/top-bar.tsx`): 44 targets in a row with 6 above and below, the
-/// search a line of its own under them (not drawn while the keyboard is up: the room is the list's), a hairline at the foot.
+/// search a line of its own under them, a hairline at the foot. While the keyboard is up the bar is not drawn: the room is the place's.
 abstract final class TopBarLook {
   static const double target = 44;
   static const double pad = 6;
@@ -47,13 +47,17 @@ final currentSpaceNameProvider = FutureProvider<String?>((ref) async {
 /// The bar over every place (the site's top bar on a phone): the mark (to «اليوم»), the space's name, «ليل / نهار», «؟», the bell with how many are
 /// unread, the gold «جديد», the person's avatar (to the account) — and «وين بدك تروح؟» on a line of its own under them.
 class SiteTopBar extends ConsumerWidget {
-  const SiteTopBar({super.key});
+  const SiteTopBar({super.key, this.away = false});
+
+  /// The keyboard is up (read by the frame above the Scaffold: the Scaffold takes the keyboard out of its body's measures): the bar steps out of the way.
+  final bool away;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
     final width = MediaQuery.sizeOf(context).width;
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // the keyboard up, the room is the place's: the bar steps out of the way (a phone lying down has no room for both)
+    if (away) return const SizedBox.shrink(key: Key('top-bar-away'));
     final space = ref.watch(currentSpaceNameProvider).asData?.value;
     final me = ref.watch(sessionProvider).me;
     final unread = ref.watch(notificationsProvider.select((s) => s.data?.unreadCount ?? 0));
@@ -103,7 +107,7 @@ class SiteTopBar extends ConsumerWidget {
                   ),
                 ],
               ),
-              if (!keyboardUp) ...<Widget>[
+              ...<Widget>[
                 const SizedBox(height: TopBarLook.pad),
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _SearchLine(onTap: () => openPalette(context, ref))),
               ],

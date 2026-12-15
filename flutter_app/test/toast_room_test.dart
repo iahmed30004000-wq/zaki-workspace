@@ -335,7 +335,8 @@ void main() {
   });
 
   testWidgets('a toast floats over the row above the round button for its four seconds: a swipe down takes it away (the owner\'s line says so)', (tester) async {
-    await openApp(tester);
+    // the site's bar over the places takes 119 off the top: a window that much taller puts the row, as before, under the toast and above the bar
+    await openApp(tester, size: const Size(392, 960));
     await go(tester, 'nav-today');
     toast(tester.element(find.byKey(const Key('today-list'))), 'x');
     await tester.pumpAndSettle();
