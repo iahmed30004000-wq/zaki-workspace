@@ -16,6 +16,14 @@ List<Map<String, dynamic>> longChat() => <Map<String, dynamic>>[
       for (var i = 1; i <= 120; i++) msg('m$i', body: 'رسالة رقم $i', at: '2026-12-10T${(i ~/ 60 + 8).toString().padLeft(2, '0')}:${(i % 60).toString().padLeft(2, '0')}:00.000Z'),
     ];
 
+/// The search of the conversation stands in the header's «⋮» menu, as the site's does on a phone.
+Future<void> openConversationSearch(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('conv-more')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('conv-search')));
+  await tester.pumpAndSettle();
+}
+
 Future<({FakeApi api, FakeChatServer server})> openApp(WidgetTester tester, {void Function(FakeChatServer s)? setUp}) async {
   final api = FakeApi(signedIn: true);
   final server = FakeChatServer(api);
@@ -175,12 +183,12 @@ void main() {
             <String, dynamic>{'id': 'm7', 'conversationId': 'dm1', 'conversationTitle': 'سارة', 'authorName': 'سارة', 'at': '2026-12-10T08:07:00.000Z', 'snippet': 'رسالة رقم 7'},
           ]);
       expect(find.byKey(const Key('bubble-m7')), findsNothing);
-      await tester.tap(find.byKey(const Key('conv-search')));
+      await openConversationSearch(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('composer-field')), findsNothing, reason: 'the composer steps aside while searching');
-      // the search is the head, in the glass header's place, never a bar: the way out in round glass, the field in a glass pill
+      // the search is the head, in the glass header's place, never a bar: the way out at the start, the field in a bordered box
       expect(find.byType(AppBar), findsNothing);
-      expect(tester.widget(find.byKey(const Key('conv-search-close'))), isA<GlassButton>());
+      expect(tester.widget(find.byKey(const Key('conv-search-close'))), isA<PillIcon>());
       expect(find.descendant(of: find.byKey(const Key('conv-search-pill')), matching: find.byKey(const Key('conv-search-field'))), findsOneWidget);
       await tester.enterText(find.byKey(const Key('conv-search-field')), 'رقم 7');
       await tester.pump();
@@ -196,7 +204,7 @@ void main() {
 
     testWidgets('back while searching closes the search and stays in the conversation (it left the conversation)', (tester) async {
       await inDm(tester);
-      await tester.tap(find.byKey(const Key('conv-search')));
+      await openConversationSearch(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('conv-search-field')), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -211,7 +219,7 @@ void main() {
 
     testWidgets('no hits and a failing search each say so', (tester) async {
       final s = await inDm(tester, setUp: (s) => s.conversationHits['dm1'] = <Map<String, dynamic>>[]);
-      await tester.tap(find.byKey(const Key('conv-search')));
+      await openConversationSearch(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('conv-search-field')), 'غير موجود');
       await tester.pump();
@@ -239,7 +247,7 @@ void main() {
       tester.view.viewPadding = FakeViewPadding(bottom: 48 * dpr);
       addTearDown(tester.view.resetPadding);
       addTearDown(tester.view.resetViewPadding);
-      await tester.tap(find.byKey(const Key('conv-search')));
+      await openConversationSearch(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('conv-search-field')), 'الطلبية');
       await tester.pump();
@@ -256,7 +264,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('conv-search')));
+      await openConversationSearch(tester);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'nothing spills');
       final field = tester.renderObject<RenderBox>(find.byKey(const Key('conv-search-field')));

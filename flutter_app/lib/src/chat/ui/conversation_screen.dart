@@ -163,27 +163,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 onSize: (size) {
                   if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
                 },
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                // the strip the site's header is: the page's surface, the hairline under the head; what is pinned and said stands under it
+                child: ColoredBox(
+                  color: c.surface,
+                  child: SafeArea(
+                    bottom: false,
                     child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      if (_selecting)
-                        _selectionHead()
-                      else if (_searching)
-                        ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
-                      else
-                        ConversationGlassHeader(
-                          title: title,
-                          avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
-                          emoji: header?.emoji ?? row?.emoji,
-                          subtitle: _subtitle(header, row),
-                          onBack: () => context.canPop() ? context.pop() : context.go('/'),
-                          onSearch: () => setState(() => _searching = true),
-                          showCalls: header?.callable ?? false,
-                          onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                          onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                        ),
+                      HeadStrip(
+                        child: _selecting
+                            ? _selectionHead()
+                            : _searching
+                                ? ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
+                                : ConversationHeaderBar(
+                                    title: title,
+                                    emoji: header?.emoji ?? row?.emoji,
+                                    subtitle: _subtitle(header, row),
+                                    onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                                    onSearch: () => setState(() => _searching = true),
+                                    showCalls: header?.callable ?? false,
+                                    onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                                    onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                                  ),
+                      ),
                       if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
                       for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
                     ]),

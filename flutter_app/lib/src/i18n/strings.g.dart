@@ -336,6 +336,7 @@ const Map<String, String> zkStrings = <String, String>{
   'chatc.menu.unpin': 'إلغاء التثبيت',
   'chatc.message': 'اكتب رسالة…',
   'chatc.message_fallback': 'رسالة',
+  'chatc.more': 'المزيد',
   'chatc.new_below.few': '{n} رسائل جديدة',
   'chatc.new_below.many': '{n} رسالة جديدة',
   'chatc.new_below.one': 'رسالة جديدة',
