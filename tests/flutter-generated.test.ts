@@ -185,10 +185,23 @@ describe("the project's own rules", () => {
     expect(wf).toContain("permissions:\n  contents: read");
     expect(wf).not.toMatch(/gh release|softprops|contents: write/);
   });
-  it("the workflow file is valid YAML with both jobs (an unquoted colon in a step name once made GitHub run no job at all)", () => {
+  it("the workflow file is valid YAML with its three jobs (an unquoted colon in a step name once made GitHub run no job at all)", () => {
     const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): { jobs?: Record<string, unknown> } };
     const doc = yaml.load(read(".github/workflows/flutter.yml"));
-    expect(Object.keys(doc.jobs ?? {})).toEqual(["test", "apk"]);
+    expect(Object.keys(doc.jobs ?? {})).toEqual(["test", "apk", "windows"]);
+  });
+  it("the Windows job builds the same Flutter code on a Windows runner after the tests, from the locked packages, and only keeps a zip (it publishes nothing)", () => {
+    type Step = { uses?: string; run?: string; with?: Record<string, string> };
+    const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): { jobs: Record<string, { "runs-on": string; needs?: string; steps: Step[] }> } };
+    const job = yaml.load(read(".github/workflows/flutter.yml")).jobs.windows;
+    expect(job["runs-on"]).toBe("windows-latest");
+    expect(job.needs).toBe("test");
+    const runs = job.steps.map((s) => s.run ?? "").join("\n");
+    expect(runs).toContain("flutter pub get --enforce-lockfile");
+    expect(runs).toContain("flutter build windows --release -t lib/main_next.dart");
+    const up = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
+    expect(up?.with?.path).toBe("flutter_app/zaki-next-windows.zip");
+    expect(up?.with?.["retention-days"]).toBe(30);
   });
   it("the APK job keeps Gradle's downloads between runs, keyed on the Flutter app's own build files (the library site refused the build twice on 2026-12-14)", () => {
     type Step = { uses?: string; with?: Record<string, string> };
