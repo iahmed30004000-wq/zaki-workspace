@@ -101,11 +101,16 @@ class NavShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // the badge on the chat: how many chats have something unread (a muted one is quiet)
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
+    final away = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       extendBody: true,
-      // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's
+      // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's. While the
+      // keyboard is up the bar is away and the status bar's room is the place's again. The bar steps aside with the bottom bar while a popup of the places is open.
       // the Builder: the place reads the Scaffold's own measures (the bar's room at the foot), not the ones above it
-      body: Column(children: <Widget>[SiteTopBar(away: MediaQuery.viewInsetsOf(context).bottom > 0), Expanded(child: Builder(builder: (inner) => MediaQuery.removePadding(context: inner, removeTop: true, child: child)))]),
+      body: Column(children: <Widget>[
+        _StepsAside(popups: popups, room: const Key('top-bar-room'), child: SiteTopBar(away: away)),
+        Expanded(child: Builder(builder: (inner) => MediaQuery.removePadding(context: inner, removeTop: !away, child: child))),
+      ]),
       floatingActionButton: _placeButton(context, ref),
       floatingActionButtonAnimator: floatingMotion(context),
       bottomNavigationBar: _StepsAside(

@@ -16,9 +16,11 @@ import '../net/api_result.dart';
 import '../notifications/notifications_state.dart';
 import '../providers.dart';
 import '../theme/glass.dart' show CountBadge;
+import '../theme/palettes.g.dart' show themeOf;
 import '../theme/sheets.dart';
 import '../theme/zk_theme.dart';
 import '../work/ui/today_screen.dart' show openQuickAdd, todayQuickAdd;
+import '../work/ui/work_widgets.dart' show toastTo;
 import '../work/work_state.dart' show todayProvider;
 import 'palette.dart';
 
@@ -132,6 +134,7 @@ class _Target extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: InkResponse(
           key: itemKey,
           onTap: onTap,
@@ -141,8 +144,25 @@ class _Target extends StatelessWidget {
       );
 }
 
+/// The dark theme the person last used, so «ليل» brings back the same one (the site's `pref.dark`: «ليل» until they pick another).
+final lastDarkThemeProvider = NotifierProvider<LastDarkTheme, String>(LastDarkTheme.new);
+
+class LastDarkTheme extends Notifier<String> {
+  @override
+  String build() => 'night';
+
+  void remember(String key) => state = key;
+}
+
+/// The theme a press of «ليل / نهار» goes to (the site's `useThemeToggle`): the Telegram pair keeps to itself («تيليجرام نهاري» ↔ «تيليجرام ليلي»), a
+/// dark theme goes to «نهار», and «ليل» brings back the dark theme the person last used. Pure.
+String themeToggleTarget(String current, String lastDark) {
+  if (themeOf(current).dark) return current == 'tg-night' ? 'tg-day' : 'day';
+  return current == 'tg-day' ? 'tg-night' : lastDark;
+}
+
 /// «ليل / نهار»: one switch (the site's `PlainSwitch`) — a knob with a moon at the end of the line when dark, a sun at the start when light. A press saves
-/// «نهار» or «ليل» for the person (`POST /api/me/theme`), as the account screen does, and the phone follows at once.
+/// the other theme for the person (`POST /api/me/theme`), as the account screen does, and the phone follows at once.
 class _ThemeSwitch extends ConsumerWidget {
   const _ThemeSwitch();
 
@@ -151,11 +171,23 @@ class _ThemeSwitch extends ConsumerWidget {
     final c = ref.zk;
     final dark = ref.zkTheme.dark;
     Future<void> toggle() async {
-      final r = await ref.read(accountRepositoryProvider).setTheme(dark ? 'day' : 'night');
-      if (r is Ok<void>) {
-        ref.read(sessionProvider.notifier).rememberTheme(dark ? 'day' : 'night');
-      } else if (r is Err<void> && r.failure.signedOut) {
-        unawaited(ref.read(sessionProvider.notifier).expired(r.failure));
+      // everything the answer needs is taken before the wait: the bar may step away (the keyboard) and be gone when it comes
+      final now = ref.read(themeKeyProvider);
+      final target = themeToggleTarget(now, ref.read(lastDarkThemeProvider));
+      if (themeOf(now).dark) ref.read(lastDarkThemeProvider.notifier).remember(now);
+      final repo = ref.read(accountRepositoryProvider);
+      final session = ref.read(sessionProvider.notifier);
+      final messenger = ScaffoldMessenger.of(context);
+      final r = await repo.setTheme(target);
+      switch (r) {
+        case Ok<void>():
+          session.rememberTheme(target);
+        case Err<void>(:final failure):
+          if (failure.signedOut) {
+            unawaited(session.expired(failure));
+          } else {
+            toastTo(messenger, failure.message);
+          }
       }
     }
 
@@ -208,6 +240,7 @@ class _NewButton extends ConsumerWidget {
       button: true,
       label: tr('shell.new'),
       excludeSemantics: true,
+      onTap: () => unawaited(_pick(context, ref)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
@@ -225,6 +258,9 @@ class _NewButton extends ConsumerWidget {
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    // taken before the first wait: the bar steps away while the keyboard is up (the new-chat sheet has a field), and this button goes with it
+    final router = GoRouter.of(context);
+    final chats = ref.read(chatListProvider.notifier);
     final quick = todayQuickAdd(ref.read(todayProvider));
     final chosen = await showZkSheet<NewAction>(
       context: context,
@@ -237,19 +273,19 @@ class _NewButton extends ConsumerWidget {
       case NewAction.task:
         if (quick != null) await openQuickAdd(context, quick);
       case NewAction.project:
-        unawaited(context.push('/projects'));
+        unawaited(router.push('/projects'));
       case NewAction.file:
-        context.go('/files');
+        router.go('/files');
       case NewAction.document:
-        unawaited(context.push('/documents'));
+        unawaited(router.push('/documents'));
       case NewAction.message:
         final id = await showNewChatSheet(context);
-        if (id != null && context.mounted) {
-          unawaited(ref.read(chatListProvider.notifier).refresh());
-          unawaited(context.push('/chat/$id'));
+        if (id != null) {
+          unawaited(chats.refresh());
+          unawaited(router.push('/chat/$id'));
         }
       case NewAction.watch:
-        context.go('/watch');
+        router.go('/watch');
     }
   }
 }
@@ -336,6 +372,7 @@ class _SearchLine extends ConsumerWidget {
       button: true,
       label: tr('pal.open'),
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         key: const Key('top-search'),
         color: c.surface1,

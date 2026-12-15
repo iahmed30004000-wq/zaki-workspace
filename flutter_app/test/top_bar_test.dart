@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +9,9 @@ import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/models.dart' show Me;
 import 'package:zaki_workspace/src/shell/palette.dart';
-import 'package:zaki_workspace/src/theme/palettes.g.dart' show themeOf;
+import 'package:zaki_workspace/src/shell/router.dart' show homePathProvider;
+import 'package:zaki_workspace/src/shell/top_bar.dart' show themeToggleTarget;
+import 'package:zaki_workspace/src/watch/ui/watch_screen.dart' show WatchScreen;
 
 import 'support/chat_fixtures.dart';
 import 'support/fakes.dart';
@@ -18,6 +23,8 @@ void main() {
   late FakeApi api;
   final theme = <String>[];
   final searches = <String>[];
+  // a test may hold an answer back: the question's text → when to answer
+  final held = <String, Completer<void>>{};
 
   Future<void> open(WidgetTester tester, {Size size = const Size(392, 850), String? meTheme, void Function(FakeWorkServer w)? setUp}) async {
     api = FakeApi(signedIn: true);
@@ -29,6 +36,7 @@ void main() {
     final inner = api.server!;
     theme.clear();
     searches.clear();
+    held.clear();
     api.server = (method, path, query, body) async {
       if (path == '/api/workspaces') {
         return Ok(<String, dynamic>{
@@ -46,10 +54,13 @@ void main() {
         return Ok(<String, dynamic>{'ok': true});
       }
       if (path == '/api/search') {
-        searches.add(query['q'] ?? '');
+        final q = query['q'] ?? '';
+        searches.add(q);
+        final wait = held[q];
+        if (wait != null) await wait.future;
         return Ok(<String, dynamic>{
           'tasks': <Object>[
-            <String, dynamic>{'id': 't9', 'key': 'ZD-9', 'title': 'جهّز العرض', 'projectName': 'المبيعات'},
+            <String, dynamic>{'id': 't9', 'key': 'ZD-9', 'title': held.isEmpty ? 'جهّز العرض' : 'نتيجة $q', 'projectName': 'المبيعات'},
           ],
         });
       }
@@ -103,7 +114,7 @@ void main() {
 
   testWidgets('«ليل / نهار» saves the other theme for the person and the phone follows it at once', (tester) async {
     await open(tester, meTheme: 'night');
-    expect(themeOf('night').dark, isTrue);
+    expect(find.byKey(const Key('top-theme')), findsOneWidget);
     await tester.tap(find.byKey(const Key('top-theme')));
     await tester.pumpAndSettle();
     expect(theme, <String>['day']);
@@ -178,6 +189,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('palette-field')), findsNothing);
     expect(api.calls, contains('GET /api/search'));
+  });
+
+  testWidgets('the controls answer a double tap of the screen reader, not only a finger', (tester) async {
+    await open(tester);
+    for (final k in <String>['top-mark', 'top-help', 'top-bell', 'top-new', 'top-avatar', 'top-search', 'top-theme']) {
+      expect(tester.getSemantics(find.byKey(Key(k))).getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: '$k can be tapped from the reader');
+    }
+  });
+
+  testWidgets('the keyboard up: the bar steps out of the way and the place has the status bar\'s room again', (tester) async {
+    await open(tester);
+    tester.view.padding = const FakeViewPadding(top: 96);
+    tester.view.viewPadding = const FakeViewPadding(top: 96);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('top-bar')), findsOneWidget);
+    final under = tester.getRect(find.byKey(const Key('top-bar'))).bottom;
+    expect(tester.getRect(find.byKey(const Key('today-greeting'))).top, greaterThanOrEqualTo(under), reason: 'the day starts under the bar');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+    await tester.pumpAndSettle();
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.view.resetPadding);
+    expect(find.byKey(const Key('top-bar')), findsNothing, reason: 'away');
+    expect(tester.getRect(find.byKey(const Key('today-greeting'))).top, greaterThanOrEqualTo(48), reason: 'the place clears the status bar itself');
+  });
+
+  testWidgets('a tap on a place of the palette opens it', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('top-search')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(ListTile), matching: find.text(tr('nav.place.watch'))).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchScreen), findsOneWidget);
+    expect(find.byKey(const Key('top-bar')), findsOneWidget, reason: 'a place of the bar keeps the bar');
+  });
+
+  testWidgets('an answer for an older question never shows under the newer one', (tester) async {
+    await open(tester);
+    held['abc'] = Completer<void>();
+    held['abcd'] = Completer<void>();
+    await tester.tap(find.byKey(const Key('top-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('palette-field')), 'abc');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.enterText(find.byKey(const Key('palette-field')), 'abcd');
+    held['abc']!.complete();
+    await tester.pump();
+    expect(find.text('نتيجة abc'), findsNothing, reason: 'the old answer is dropped');
+    await tester.pump(const Duration(milliseconds: 400));
+    held['abcd']!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('نتيجة abcd'), findsOneWidget);
+    expect(find.text('نتيجة abc'), findsNothing);
+  });
+
+  group('«ليل / نهار» (pure)', () {
+    test('a dark theme goes to «نهار», the Telegram pair keeps to itself, «ليل» brings back the dark one the person last used', () {
+      expect(themeToggleTarget('night', 'night'), 'day');
+      expect(themeToggleTarget('blue-night', 'night'), 'day');
+      expect(themeToggleTarget('tg-night', 'night'), 'tg-day');
+      expect(themeToggleTarget('day', 'blue-night'), 'blue-night');
+      expect(themeToggleTarget('sky', 'night'), 'night');
+      expect(themeToggleTarget('tg-day', 'blue-night'), 'tg-night');
+    });
+  });
+
+  test('the app lands on «اليوم» unless a test says otherwise', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(homePathProvider), '/today');
   });
 
   group('the palette\'s lines (pure)', () {

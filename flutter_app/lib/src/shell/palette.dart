@@ -103,7 +103,7 @@ List<PaletteRow> paletteFound(Map<String, dynamic> answer) {
     out.add(row(strOr(cu, 'name'), company.isEmpty ? tr('pal.customer') : '${tr('pal.customer')} · $company', Icons.people_outline_rounded, '/customer/${strOr(cu, 'id')}'));
   }
   for (final f in listOfMaps(answer, 'files')) {
-    out.add(row(strOr(f, 'name'), tr('pal.file'), Icons.insert_drive_file_outlined, '/files'));
+    out.add((title: strOr(f, 'name'), sub: tr('pal.file'), icon: Icons.insert_drive_file_outlined, target: (path: '/files', go: true)));
   }
   return out;
 }
@@ -121,6 +121,7 @@ class _PaletteSheetState extends ConsumerState<PaletteSheet> {
   int _asked = 0;
   String _query = '';
   bool _loading = false;
+  bool _failed = false;
   List<PaletteRow> _found = const <PaletteRow>[];
 
   @override
@@ -132,18 +133,16 @@ class _PaletteSheetState extends ConsumerState<PaletteSheet> {
 
   void _typed(String value) {
     final q = value.trim();
+    // an answer still on its way belongs to an older question: it is dropped whatever comes next
+    _asked++;
     setState(() {
       _query = q;
-      if (q.length < 2) {
-        _found = const <PaletteRow>[];
-        _loading = false;
-      }
+      _found = const <PaletteRow>[];
+      _failed = false;
+      _loading = q.length >= 2;
     });
     _wait?.cancel();
-    if (q.length < 2) {
-      _asked++;
-      return;
-    }
+    if (q.length < 2) return;
     _wait = Timer(const Duration(milliseconds: 300), () => unawaited(_search(q)));
   }
 
@@ -154,6 +153,7 @@ class _PaletteSheetState extends ConsumerState<PaletteSheet> {
     if (!mounted || mine != _asked) return;
     setState(() {
       _loading = false;
+      _failed = r is! Ok<Map<String, dynamic>>;
       _found = r is Ok<Map<String, dynamic>> ? paletteFound(r.value) : const <PaletteRow>[];
     });
   }
@@ -196,7 +196,7 @@ class _PaletteSheetState extends ConsumerState<PaletteSheet> {
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(_loading ? tr('common.loading') : (_query.length >= 2 ? tr('common.noResults') : tr('pal.hint')), textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.fgMuted)),
+                        child: Text(_loading ? tr('common.loading') : (_failed ? tr('appshell.net.offline') : (_query.length >= 2 ? tr('common.noResults') : tr('pal.hint'))), textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.fgMuted)),
                       ),
                     )
                   : ListView.builder(
