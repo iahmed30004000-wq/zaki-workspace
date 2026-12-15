@@ -3,7 +3,8 @@ import { withApi } from "@/server/api";
 import { activeOrgCtx } from "@/server/services/integrations";
 import { assertMemberCan } from "@/server/policy/actor";
 import { assertNotGuest } from "@/server/services/guest-guard";
-import { ingest, listFiles } from "@/server/services/files";
+import { listFiles } from "@/server/services/files";
+import { acceptLibraryUpload } from "@/server/files/library-door";
 import { currentSpace } from "@/server/services/current-space";
 import { storageTarget } from "@/server/files/storage-policy";
 import { parseMultipartUpload } from "@/server/files/multipart";
@@ -27,9 +28,7 @@ export async function POST(req: Request) {
     let received;
     try {
       ({ upload: received } = await parseMultipartUpload(req, { fieldName: "file", maxBytes: MAX_FILE_BYTES, tempDir: uploadTempDir }));
-      // the library of the space the person is in
-      const space = await currentSpace({ userId: ctx.userId, orgId: ctx.orgId, role: ctx.orgRole });
-      const made = await ingest(ctx, { name: received.name, path: received.path, size: received.size, prefix: received.prefix }, undefined, "LIBRARY", undefined, { workspaceId: space?.id ?? null });
+      const made = await acceptLibraryUpload(ctx, received);
       return NextResponse.json(made, { status: 201 });
     } catch (err) {
       if (err instanceof UploadStreamError && (err.kind === "empty" || err.kind === "invalid")) {
