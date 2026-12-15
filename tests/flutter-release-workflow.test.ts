@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The signed release of the Flutter app (.github/workflows/flutter-release.yml): started by hand only, never on a pull request or a push, signed
+ * with the same key as the Kotlin app, and stopped before the build when the key or a password is missing. The key is never written into git.
+ */
+const yml = readFileSync(".github/workflows/flutter-release.yml", "utf8");
+const gradle = readFileSync("flutter_app/android/app/build.gradle.kts", "utf8");
+
+describe("the Flutter release workflow", () => {
+  it("is started by hand and by nothing else", () => {
+    expect(yml).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
+    expect(yml).not.toMatch(/pull_request|push:|schedule:/);
+  });
+
+  it("stops before the build unless the key and both passwords are there, and never prints them", () => {
+    const stop = yml.indexOf("exit 1");
+    const build = yml.indexOf("flutter build apk --release --flavor prod");
+    expect(stop).toBeGreaterThan(0);
+    expect(stop).toBeLessThan(build);
+    for (const s of ["ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD"]) expect(yml).toContain(`secrets.${s}`);
+    expect(yml).not.toMatch(/echo[^\n]*\$\{\{\s*secrets/);
+    expect(yml).toMatch(/rm -f "\$RUNNER_TEMP\/zaki\.p12"/);
+  });
+
+  it("asks the build for exactly the variables the app's gradle file reads, with the Kotlin app's alias", () => {
+    for (const v of ["ZAKI_KEYSTORE_FILE", "ZAKI_KEYSTORE_PASSWORD", "ZAKI_KEY_ALIAS", "ZAKI_KEY_PASSWORD"]) {
+      expect(yml).toContain(v);
+      expect(gradle).toContain(v);
+    }
+    expect(yml).toContain("ZAKI_KEY_ALIAS: zaki");
+    expect(readFileSync("android/app/build.gradle.kts", "utf8")).toContain('keyAlias = "zaki"');
+  });
+
+  it("builds the real id, not the experimental one", () => {
+    expect(yml).toContain("--flavor prod -t lib/main_prod.dart");
+    expect(yml).not.toContain("--flavor next");
+  });
+});
