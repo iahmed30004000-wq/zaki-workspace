@@ -60,6 +60,16 @@ class SystemMediaPicker implements MediaPicker {
   }
 
   @override
+  Future<LocalFile?> takeRoundVideo() async {
+    try {
+      final x = await _images.pickVideo(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front, maxDuration: maxVideoNote);
+      return x == null ? null : await _of(x, kind: 'VIDEO_NOTE');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<List<LocalFile>> pickFiles({required int limit}) async {
     try {
       final picked = await FilePicker.pickFiles();

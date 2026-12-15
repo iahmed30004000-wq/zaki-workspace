@@ -292,6 +292,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "unit.megabyte",
   "appshell.chat.attach.camera",
   "appshell.chat.attach.video",
+  "appshell.chat.attach.round",
   "appshell.chat.emoji_button",
   "appshell.chat.mic.denied",
   "appshell.chat.file_open_failed",

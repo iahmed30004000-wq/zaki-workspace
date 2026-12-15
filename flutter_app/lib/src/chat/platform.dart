@@ -19,6 +19,9 @@ abstract class MediaPicker {
   /// One video from the camera.
   Future<LocalFile?> takeVideo();
 
+  /// One round video message from the camera facing the person, at most [maxVideoNote] long (the site's «فيديو دايري»).
+  Future<LocalFile?> takeRoundVideo();
+
   /// Any files, at most [limit].
   Future<List<LocalFile>> pickFiles({required int limit});
 }
