@@ -52,7 +52,7 @@ class _WatchScreenState extends ConsumerState<WatchScreen> {
     final live = <WatchSession>[for (final s in shown) if (s.live) s];
     final past = <WatchSession>[for (final s in shown) if (!s.live) s];
     return Scaffold(
-      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('watch-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('watch.title'))),
+      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('watch-back'), onBack: context.canPop() ? () => context.pop() : null, title: tr('watch.title'))),
       body: Column(children: <Widget>[
         Container(
           key: const Key('watch-note'),

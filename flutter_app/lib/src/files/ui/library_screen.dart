@@ -52,14 +52,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
     unawaited(Future<void>.microtask(() => ref.read(libraryProvider.notifier).refresh()));
   }
 
-  Future<void> _pick() async {
-    final files = await ref.read(mediaPickerProvider).pickFiles(limit: 10);
-    if (files.isEmpty || !mounted) return;
-    final sendable = <int>[for (var i = 0; i < files.length; i++) if (files[i].size > 0) i];
-    if (sendable.length != files.length && mounted) toast(context, tr('chat.f.empty'));
-    unawaited(ref.read(libraryProvider.notifier).upload(<LocalFile>[for (final i in sendable) files[i]]));
-  }
-
   Future<void> _open(FileRow f) async {
     if (f.isImage) {
       await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => MediaViewer(items: <Attachment>[Attachment(<String, dynamic>{'id': f.id, 'kind': 'IMAGE', 'name': f.name, 'url': f.rawPath, 'mime': f.mimeType})])));
@@ -152,11 +144,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
       backgroundColor: c.surface,
       // «رفع ملف»: the round accent button at the bottom, at the end of the line (the left in Arabic) — «مشروع جديد»'s — in the page's floating place,
       // so a toast floats above it and it stays where it is (step 7g)
-      floatingActionButton: canUpload
-          ? GlassButton(key: const Key('file-upload'), icon: Icons.upload_rounded, label: tr('files.upload'), size: LibraryLook.upload, iconSize: 28, tone: GlassTone.accent, onPressed: _pick)
-          : null,
-      floatingActionButtonAnimator: floatingMotion(context),
-      body: SafeArea(
+            body: SafeArea(
         bottom: false,
         child: Column(
           children: <Widget>[
@@ -165,7 +153,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
               child: GlassListHead(
                 search: searching ? searchPill(pillKey: const Key('files-search-pill'), closeKey: const Key('files-search-toggle')) : null,
                 backKey: const Key('files-back'),
-                onBack: () => context.canPop() ? context.pop() : context.go('/me'),
+                onBack: context.canPop() ? () => context.pop() : null,
                 titleKey: const Key('files-title'),
                 title: tr('files.title'),
                 pill: <Widget>[
@@ -246,6 +234,35 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
     );
   }
 }
+
+/// «رفع ملف»: the round accent button of the library. It stands in the floating place of the bar's frame (`NavShell`, since the library is a place of the
+/// site's bar, step 8a), so a toast floats above it and the bar never covers it. Drawn while the list is there and open ([libraryCanUpload]).
+class LibraryUploadButton extends ConsumerWidget {
+  const LibraryUploadButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassButton(
+        key: const Key('file-upload'),
+        icon: Icons.upload_rounded,
+        label: tr('files.upload'),
+        size: LibraryLook.upload,
+        iconSize: 28,
+        tone: GlassTone.accent,
+        onPressed: () async {
+          // the messenger is taken before the picker's await (the policy of step 7h): a refusal is said even if the person left the library meanwhile
+          final messenger = ScaffoldMessenger.of(context);
+          final notifier = ref.read(libraryProvider.notifier);
+          final files = await ref.read(mediaPickerProvider).pickFiles(limit: 10);
+          if (files.isEmpty) return;
+          final sendable = <int>[for (var i = 0; i < files.length; i++) if (files[i].size > 0) i];
+          if (sendable.length != files.length) toastTo(messenger, tr('chat.f.empty'));
+          unawaited(notifier.upload(<LocalFile>[for (final i in sendable) files[i]]));
+        },
+      );
+}
+
+/// Whether the library offers «رفع ملف»: its list has come and is not closed to the person.
+bool libraryCanUpload(LibraryState s) => s.list.data != null && !s.list.closed;
 
 /// The measures of the library (step 7d).
 abstract final class LibraryLook {
