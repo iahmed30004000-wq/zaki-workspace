@@ -87,6 +87,26 @@ void withStatusBar(WidgetTester tester) {
 
 void main() {
   group('pictures and videos of a message', () {
+    testWidgets('on a computer with no camera (the Windows app) the attach sheet offers the gallery and files, not the camera, the video or the round video', (tester) async {
+      await openChat(tester, extra: <Override>[cameraOfferedProvider.overrideWithValue(false)]);
+      await tester.tap(find.byKey(const Key('composer-attach')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('attach-gallery')), findsOneWidget);
+      expect(find.byKey(const Key('attach-file')), findsOneWidget);
+      for (final k in <String>['attach-camera', 'attach-video', 'attach-round']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+    });
+
+    testWidgets('on the phone (and in these tests) all five rows are there', (tester) async {
+      await openChat(tester);
+      await tester.tap(find.byKey(const Key('composer-attach')));
+      await tester.pumpAndSettle();
+      for (final k in <String>['attach-gallery', 'attach-camera', 'attach-video', 'attach-round', 'attach-file']) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+    });
+
     testWidgets('three pictures are ONE mosaic in the site\'s shape, the time on its corner (the message has no words)', (tester) async {
       await openChat(tester, messages: <Map<String, dynamic>>[
         msg('p1', body: '', mine: true, status: 'sent', extra: <String, dynamic>{'attachments': <Object>[att('a1'), att('a2', w: 600, h: 800), att('a3', w: 100, h: 100)]}),

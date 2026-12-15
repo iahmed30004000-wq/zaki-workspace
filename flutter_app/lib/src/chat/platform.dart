@@ -91,5 +91,9 @@ final fileOpenerProvider = Provider<FileOpener>((ref) => throw UnimplementedErro
 /// computer's own player (the same `FileOpener` that opens a PDF) behind one big play button.
 final videoInAppProvider = Provider<bool>((ref) => !Platform.isWindows);
 
+/// Does this computer have a camera the app can use? The phone does; the Windows app does not (the image plugin there only opens a file box), so the
+/// «camera / video / round video» rows of the attach sheet are not offered rather than doing nothing. Tests run on the Linux host: they see the camera.
+final cameraOfferedProvider = Provider<bool>((ref) => !Platform.isWindows);
+
 /// Where downloaded attachments are kept: a folder the phone may clear at any time. Replaced at start (`bootstrap.dart`).
 final mediaDirProvider = Provider<Directory>((ref) => throw UnimplementedError('mediaDirProvider is overridden at start'));
