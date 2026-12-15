@@ -49,7 +49,7 @@ object LineNotes {
     }
 
     fun note(c: Context, title: String, body: String, path: String?, tag: String?) {
-        val id = 100 + (Math.abs((tag?.takeIf { it.isNotEmpty() } ?: title).hashCode()) % 1_000_000)
+        val id = 10_000 + (((tag?.takeIf { it.isNotEmpty() } ?: title).hashCode() and 0x7fffffff) % 1_000_000)
         val n = Notification.Builder(c, CH_NOTES)
             .setSmallIcon(ICON).setContentTitle(title).setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
@@ -79,4 +79,7 @@ object LineNotes {
     }
 
     fun cancelRing(c: Context) = manager(c).cancel(RING_ID)
+
+    /** Everything this line posted, gone (the person signed out or the phone was unpaired): nothing of them stays in the shade. */
+    fun cancelAll(c: Context) = manager(c).cancelAll()
 }

@@ -23,14 +23,25 @@ class MainActivity : FlutterFragmentActivity() {
     private fun pathOf(intent: Intent?): String? {
         val data = intent?.data ?: return null
         val base = LineStore.base(this)
-        if (base.isEmpty() || data.host != android.net.Uri.parse(base).host) return null
+        if (base.isEmpty() || data.scheme != "https" || data.host != android.net.Uri.parse(base).host) return null
         val path = data.encodedPath ?: return null
         return if (data.encodedQuery.isNullOrEmpty()) path else "$path?${data.encodedQuery}"
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingPath = pathOf(intent)
+        // a restored process re-reads the intent that started it: the page is opened once, by the first start only
+        if (savedInstanceState == null) pendingPath = pathOf(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        LineService.appInFront = true
+    }
+
+    override fun onPause() {
+        LineService.appInFront = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -74,13 +85,13 @@ class MainActivity : FlutterFragmentActivity() {
         line = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINE_CHANNEL).also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "status" -> result.success(mapOf("paired" to LineStore.token(this).isNotEmpty(), "deviceId" to LineStore.deviceId(this)))
+                    "status" -> result.success(mapOf("paired" to LineStore.token(this).isNotEmpty(), "deviceId" to LineStore.deviceId(this), "owner" to LineStore.owner(this)))
                     "start" -> {
                         val words = (call.argument<Map<String, String>>("words") ?: emptyMap())
                         val base = call.argument<String>("base").orEmpty()
                         val token = call.argument<String>("token").orEmpty()
-                        if (token.isNotEmpty()) LineStore.pair(this, token, call.argument<String>("deviceId").orEmpty(), base, words) else LineStore.refresh(this, base, words)
-                        // Android 13 asks before it shows a notification: asked once, at the first start
+                        if (token.isNotEmpty()) LineStore.pair(this, token, call.argument<String>("deviceId").orEmpty(), call.argument<String>("owner").orEmpty(), base, words) else LineStore.refresh(this, base, words)
+                        // Android 13 asks before it shows a notification: asked at each start until it is granted (the system stops showing the box once refused for good)
                         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
                         }

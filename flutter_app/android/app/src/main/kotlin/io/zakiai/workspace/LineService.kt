@@ -20,7 +20,6 @@ class LineService : Service() {
     @Volatile private var running = false
     @Volatile private var greeted = false
     @Volatile private var connection: HttpURLConnection? = null
-    private var thread: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,7 +32,7 @@ class LineService : Service() {
         }
         if (!running) {
             running = true
-            thread = Thread({ loop() }, "zaki-line").also { it.start() }
+            Thread({ loop() }, "zaki-line").start()
         }
         return START_STICKY
     }
@@ -53,12 +52,13 @@ class LineService : Service() {
             var code = 0
             try {
                 code = connectOnce(token)
-            } catch (_: IOException) {
-                // no network, a cut line: try again below
+            } catch (_: Exception) {
+                // no network, a cut line, anything the line could not read: try again below (a stray error never takes the app down)
             }
             if (code == 401) {
                 // the phone was unpaired on the site: forget the key and stop
                 LineStore.clear(this)
+                LineNotes.cancelAll(this)
                 break
             }
             if (greeted) backoff = 2_000
@@ -79,6 +79,8 @@ class LineService : Service() {
         val c = URL("$base/api/device/stream?since=${LineStore.since(this)}").openConnection() as HttpURLConnection
         connection = c
         try {
+            // the key is never sent anywhere but the site's own address
+            c.instanceFollowRedirects = false
             c.setRequestProperty("Authorization", "Bearer $token")
             c.setRequestProperty("Accept", "text/event-stream")
             c.connectTimeout = 15_000
@@ -121,6 +123,8 @@ class LineService : Service() {
             val path = o.optString("url")
             val tag = o.optString("tag")
             val at = o.optLong("at", 0)
+            // the app on screen has its own ring and its own live line: the service speaks only while the app is not in front
+            if (appInFront) return
             when (event) {
                 "ring" -> LineNotes.ring(this, title, body, path)
                 "missed" -> {
@@ -148,8 +152,12 @@ class LineService : Service() {
             }
         }
 
+        /** True while the app is on screen (MainActivity): its own ring and chat line do the work then. */
+        @Volatile var appInFront = false
+
         fun stop(c: Context) {
             c.stopService(Intent(c, LineService::class.java))
+            LineNotes.cancelAll(c)
         }
     }
 }

@@ -50,6 +50,8 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- a notification's tap is a VIEW of a page of the site: the app's own router opens it (MainActivity), not Flutter's default deep link -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -65,7 +67,7 @@
             android:name=".LineService"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging"/>
-        <receiver android:name=".LineBootReceiver" android:exported="true">
+        <receiver android:name=".LineBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

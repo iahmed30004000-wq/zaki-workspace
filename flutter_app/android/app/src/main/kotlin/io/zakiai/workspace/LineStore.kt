@@ -13,6 +13,9 @@ object LineStore {
 
     fun token(c: Context): String = prefs(c).getString("token", "").orEmpty()
     fun deviceId(c: Context): String = prefs(c).getString("deviceId", "").orEmpty()
+
+    /** Whose pairing it is (the person's id on the site): another person signing in on this phone never inherits it. */
+    fun owner(c: Context): String = prefs(c).getString("owner", "").orEmpty()
     fun base(c: Context): String = prefs(c).getString("base", "").orEmpty()
     fun since(c: Context): Long = prefs(c).getLong("since", 0)
     fun setSince(c: Context, at: Long) = prefs(c).edit().putLong("since", at).apply()
@@ -20,9 +23,9 @@ object LineStore {
     /** The words by name (`status`, `notes`, `calls`, `title`, `answer`, `decline`); a missing one is empty, never a guess. */
     fun word(c: Context, key: String): String = runCatching { JSONObject(prefs(c).getString("words", "{}").orEmpty()).optString(key) }.getOrDefault("")
 
-    fun pair(c: Context, token: String, deviceId: String, base: String, words: Map<String, String>) {
+    fun pair(c: Context, token: String, deviceId: String, owner: String, base: String, words: Map<String, String>) {
         prefs(c).edit()
-            .putString("token", token).putString("deviceId", deviceId).putString("base", base)
+            .putString("token", token).putString("deviceId", deviceId).putString("owner", owner).putString("base", base)
             .putString("words", JSONObject(words).toString())
             .putLong("since", System.currentTimeMillis())
             .apply()
@@ -33,7 +36,7 @@ object LineStore {
         prefs(c).edit().putString("base", base).putString("words", JSONObject(words).toString()).apply()
     }
 
-    fun clear(c: Context) = prefs(c).edit().remove("token").remove("deviceId").apply()
+    fun clear(c: Context) = prefs(c).edit().remove("token").remove("deviceId").remove("owner").apply()
 
     /** A path of the site out of what the server sent; anything else opens the home page. Never another address. */
     fun siteUrl(c: Context, path: String?): String {

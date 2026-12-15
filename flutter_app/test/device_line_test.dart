@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:zaki_workspace/src/auth/session.dart';
 import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/device/device_line.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
@@ -11,15 +12,17 @@ import 'package:zaki_workspace/src/providers.dart';
 import 'support/fakes.dart';
 import 'support/line_fakes.dart';
 
+/// The person is signed in (the controller pairs only for a person who is inside), unless a test says otherwise.
 ProviderContainer boxed(FakeApi api, FakeDeviceLine line) {
-  final c = ProviderContainer(overrides: [
-    workspaceApiProvider.overrideWithValue(api),
-    deviceLineProvider.overrideWithValue(line),
-    appConfigProvider.overrideWithValue(AppConfig.forFlavor(Flavor.prod)),
-  ]);
+  api.signedIn = true;
+  final c = ProviderContainer(overrides: [...rig(api: api).overrides, deviceLineProvider.overrideWithValue(line)]);
   addTearDown(c.dispose);
+  c.read(sessionProvider);
   return c;
 }
+
+/// The calls that concern the phone's pairing (the session's own reads are not the subject).
+List<String> pairingCalls(FakeApi api) => api.calls.where((x) => x.contains('app-devices') || x == 'logout').toList();
 
 void main() {
   group('the live line (F0b): notifications while the app is closed', () {
@@ -27,9 +30,12 @@ void main() {
       final api = FakeApi()
         ..server = (m, p, q, b) async => Ok<Map<String, dynamic>>(<String, dynamic>{'id': 'dev1', 'token': 'zk_abc'});
       final line = FakeDeviceLine();
-      await boxed(api, line).read(deviceLineControllerProvider).ensure();
-      expect(api.calls, <String>['POST /api/me/app-devices']);
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(deviceLineControllerProvider).ensure();
+      expect(pairingCalls(api), <String>['POST /api/me/app-devices']);
       expect(line.log, <String>['pair+start']);
+      expect(line.owner, api.meNow.id, reason: 'the pairing is the person\'s own');
       expect(line.lastToken, 'zk_abc');
       expect(line.deviceId, 'dev1');
       expect(line.lastBase, 'https://workspace.zakiai.io');
@@ -40,16 +46,20 @@ void main() {
 
     test('a phone already paired goes on with no new pairing', () async {
       final api = FakeApi()..server = (m, p, q, b) async => const Err<Map<String, dynamic>>(ApiFailure('x'));
-      final line = FakeDeviceLine(paired: true, deviceId: 'dev1');
-      await boxed(api, line).read(deviceLineControllerProvider).ensure();
-      expect(api.calls, isEmpty);
+      final line = FakeDeviceLine(paired: true, deviceId: 'dev1', owner: api.meNow.id);
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(deviceLineControllerProvider).ensure();
+      expect(pairingCalls(api), isEmpty);
       expect(line.log, <String>['start']);
     });
 
     test('a site that refuses the pairing (the app connection is off) leaves the phone unpaired and nothing throws', () async {
       final api = FakeApi()..server = (m, p, q, b) async => const Err<Map<String, dynamic>>(ApiFailure('off', status: 404));
       final line = FakeDeviceLine();
-      await boxed(api, line).read(deviceLineControllerProvider).ensure();
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(deviceLineControllerProvider).ensure();
       expect(line.log, isEmpty);
     });
 
@@ -57,7 +67,7 @@ void main() {
       final api = FakeApi()..server = (m, p, q, b) async => const Ok<Map<String, dynamic>>(<String, dynamic>{});
       final line = FakeDeviceLine(paired: true, deviceId: 'dev1');
       await boxed(api, line).read(deviceLineControllerProvider).unpair();
-      expect(api.calls, <String>['DELETE /api/me/app-devices/dev1']);
+      expect(pairingCalls(api), <String>['DELETE /api/me/app-devices/dev1']);
       expect(line.log, <String>['stop']);
       expect(line.paired, isFalse);
     });
@@ -67,6 +77,52 @@ void main() {
       final line = FakeDeviceLine(paired: true, deviceId: 'dev1');
       await boxed(api, line).read(deviceLineControllerProvider).unpair();
       expect(line.log, <String>['stop']);
+    });
+
+
+    test('another person\'s pairing is never inherited: it is forgotten here and the phone is paired again for the person who is in', () async {
+      final api = FakeApi()..server = (m, p, q, b) async => Ok<Map<String, dynamic>>(<String, dynamic>{'id': 'dev2', 'token': 'zk_new'});
+      final line = FakeDeviceLine(paired: true, deviceId: 'old', owner: 'somebody-else');
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(deviceLineControllerProvider).ensure();
+      expect(line.log, <String>['stop', 'pair+start']);
+      expect(line.lastToken, 'zk_new');
+    });
+
+    test('two asks at once make one pairing', () async {
+      final api = FakeApi()..server = (m, p, q, b) async => Ok<Map<String, dynamic>>(<String, dynamic>{'id': 'dev1', 'token': 'zk_abc'});
+      final line = FakeDeviceLine();
+      final c = boxed(api, line);
+      await settle(c);
+      final ctl = c.read(deviceLineControllerProvider);
+      await Future.wait(<Future<void>>[ctl.ensure(), ctl.ensure()]);
+      expect(pairingCalls(api), hasLength(1));
+    });
+
+    test('a key the service would not take is taken off the site\'s list again, not left behind', () async {
+      final api = FakeApi()..server = (m, p, q, b) async => Ok<Map<String, dynamic>>(<String, dynamic>{'id': 'dev1', 'token': 'zk_abc'});
+      final line = FakeDeviceLine(startWorks: false);
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(deviceLineControllerProvider).ensure();
+      expect(pairingCalls(api), <String>['POST /api/me/app-devices', 'DELETE /api/me/app-devices/dev1']);
+    });
+
+    test('signing out unpairs BEFORE the server is told (the session still holds), and a session that expires stops the line', () async {
+      final api = FakeApi()..server = (m, p, q, b) async => const Ok<Map<String, dynamic>>(<String, dynamic>{});
+      final line = FakeDeviceLine(paired: true, deviceId: 'dev1');
+      final c = boxed(api, line);
+      await settle(c);
+      await c.read(sessionProvider.notifier).signOut();
+      expect(pairingCalls(api), <String>['DELETE /api/me/app-devices/dev1', 'logout']);
+      expect(line.log, contains('stop'));
+
+      final line2 = FakeDeviceLine(paired: true, deviceId: 'dev1');
+      final c2 = boxed(FakeApi(), line2);
+      await settle(c2);
+      await c2.read(sessionProvider.notifier).expired(const ApiFailure('x', status: 401));
+      expect(line2.log, <String>['stop']);
     });
 
     test('off Android nothing is paired and no door is called', () async {

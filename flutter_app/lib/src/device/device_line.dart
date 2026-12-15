@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../i18n/i18n.dart';
 import '../net/api_result.dart';
+import '../auth/session.dart';
 import '../providers.dart';
 import '../work/work_text.dart';
 
@@ -19,11 +20,11 @@ abstract class DeviceLine {
   /// False where there is no live line to run (not Android): nothing is paired and no door is called.
   bool get available;
 
-  Future<({bool paired, String deviceId})> status();
+  Future<({bool paired, String deviceId, String owner})> status();
 
   /// Starts the line. With a [token] the phone is paired now; without one the existing pairing goes on with the new words and address. False when
   /// there is no pairing to run.
-  Future<bool> start({String token = '', String deviceId = '', required String base, required Map<String, String> words});
+  Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words});
 
   /// Forgets the pairing on the phone and stops the line.
   Future<void> stop();
@@ -33,6 +34,7 @@ abstract class DeviceLine {
 
   /// A notification was tapped while the app runs.
   set onOpen(void Function(String path)? f);
+  void Function(String path)? get onOpenHandler;
 }
 
 /// The words the Android side shows (it writes none of its own): the generated dictionary's.
@@ -63,19 +65,22 @@ class AndroidDeviceLine implements DeviceLine {
   set onOpen(void Function(String path)? f) => _onOpen = f;
 
   @override
-  Future<({bool paired, String deviceId})> status() async {
+  void Function(String path)? get onOpenHandler => _onOpen;
+
+  @override
+  Future<({bool paired, String deviceId, String owner})> status() async {
     try {
       final m = await _channel.invokeMapMethod<String, Object?>('status');
-      return (paired: m?['paired'] == true, deviceId: (m?['deviceId'] as String?) ?? '');
+      return (paired: m?['paired'] == true, deviceId: (m?['deviceId'] as String?) ?? '', owner: (m?['owner'] as String?) ?? '');
     } catch (_) {
-      return (paired: false, deviceId: '');
+      return (paired: false, deviceId: '', owner: '');
     }
   }
 
   @override
-  Future<bool> start({String token = '', String deviceId = '', required String base, required Map<String, String> words}) async {
+  Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words}) async {
     try {
-      return await _channel.invokeMethod<bool>('start', <String, Object>{'token': token, 'deviceId': deviceId, 'base': base, 'words': words}) ?? false;
+      return await _channel.invokeMethod<bool>('start', <String, Object>{'token': token, 'deviceId': deviceId, 'owner': owner, 'base': base, 'words': words}) ?? false;
     } catch (_) {
       return false; // no service: the app works as it did, only a closed app gets nothing
     }
@@ -107,9 +112,11 @@ class _NoLine implements DeviceLine {
   @override
   set onOpen(void Function(String path)? f) {}
   @override
-  Future<({bool paired, String deviceId})> status() async => (paired: false, deviceId: '');
+  void Function(String path)? get onOpenHandler => null;
   @override
-  Future<bool> start({String token = '', String deviceId = '', required String base, required Map<String, String> words}) async => false;
+  Future<({bool paired, String deviceId, String owner})> status() async => (paired: false, deviceId: '', owner: '');
+  @override
+  Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words}) async => false;
   @override
   Future<void> stop() async {}
   @override
@@ -126,21 +133,39 @@ class DeviceLineController {
 
   /// A phone that is not paired yet is paired now; one that is paired goes on. A site that has the app's connection switched off (or any refusal) leaves the
   /// phone unpaired: the app works as it did, and the next opening asks again.
-  Future<void> ensure() async {
+  Future<void> ensure() => _running ??= _ensure().whenComplete(() => _running = null);
+
+  Future<void>? _running;
+
+  Future<void> _ensure() async {
     final line = _ref.read(deviceLineProvider);
     if (!line.available) return;
+    final me = _ref.read(sessionProvider).me?.id ?? '';
     final base = _ref.read(appConfigProvider).baseUrl;
     final st = await line.status();
-    if (st.paired) {
+    if (st.paired && st.owner == me) {
       await line.start(base: base, words: lineWords());
       return;
     }
-    final r = await _ref.read(workspaceApiProvider).sendJson('POST', '/api/me/app-devices', body: <String, String>{'name': Platform.operatingSystem});
+    // a pairing that is not this person's (their session ended without signing out) is forgotten here, never inherited
+    if (st.paired) await line.stop();
+    final api = _ref.read(workspaceApiProvider);
+    final r = await api.sendJson('POST', '/api/me/app-devices', body: <String, String>{'name': Platform.operatingSystem});
     if (r is! Ok<Map<String, dynamic>>) return;
     final token = r.value['token'];
     final id = r.value['id'];
     if (token is! String || token.isEmpty) return;
-    await line.start(token: token, deviceId: id is String ? id : '', base: base, words: lineWords());
+    final deviceId = id is String ? id : '';
+    final stillIn = _ref.read(sessionProvider).gate == Gate.inside;
+    final started = stillIn && await line.start(token: token, deviceId: deviceId, owner: me, base: base, words: lineWords());
+    // a key that nobody keeps (the person signed out meanwhile, or the service would not start) must not stay on the site's list
+    if (!started && deviceId.isNotEmpty) {
+      try {
+        await api.sendJson('DELETE', '/api/me/app-devices/$deviceId');
+      } catch (_) {
+        // the person can remove the phone from the site's list
+      }
+    }
   }
 
   /// Signing out: the phone leaves the person's devices on the site (best effort, while the session still holds), and the line stops.
@@ -183,15 +208,25 @@ class _DeviceLineLayerState extends ConsumerState<DeviceLineLayer> {
     super.initState();
     _line.onOpen = _open;
     unawaited(() async {
-      await ref.read(deviceLineControllerProvider).ensure();
-      final path = await _line.initialPath();
-      if (path != null) _open(path);
+      // the page of the notification that started the app opens first, whatever the pairing does
+      try {
+        final path = await _line.initialPath();
+        if (path != null) _open(path);
+      } catch (_) {
+        // no page to open
+      }
+      try {
+        await ref.read(deviceLineControllerProvider).ensure();
+      } catch (_) {
+        // the app works as it did; only a closed app gets nothing
+      }
     }());
   }
 
   @override
   void dispose() {
-    _line.onOpen = null;
+    // a newer layer may already hold the handler (a remount builds the new one before it disposes the old)
+    if (_line.onOpenHandler == _open) _line.onOpen = null;
     super.dispose();
   }
 
