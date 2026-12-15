@@ -191,6 +191,10 @@ class FakeWorkServer {
   final Map<String, Map<String, dynamic>> sheets = <String, Map<String, dynamic>>{};
   List<Map<String, dynamic>> reminders = <Map<String, dynamic>>[];
 
+  /// The owner's `control-panel/home` (null: the site answers «not found», as to anybody else) and the people dock's `presence` (null: closed).
+  Map<String, dynamic>? companyHome;
+  Map<String, dynamic>? presence;
+
   /// Refusals by `METHOD path`, answered once and kept until a test clears them.
   final Map<String, ApiFailure> refuse = <String, ApiFailure>{};
 
@@ -211,7 +215,7 @@ class FakeWorkServer {
   Map<String, dynamic> _task(String id) => (sheets[id]!['task'] as Map<String, dynamic>);
 
   Future<ApiResult<Map<String, dynamic>>?> _handle(String method, String path, Map<String, String> query, Object? body) async {
-    if (!path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders')) return null;
+    if (!path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders') && path != '/api/control-panel/home' && path != '/api/presence') return null;
     if (method != 'GET') {
       writes.add((method: method, path: path, body: body));
       final slow = hold;
@@ -227,6 +231,8 @@ class FakeWorkServer {
       if (myWorkFailure != null) return Err<Map<String, dynamic>>(myWorkFailure!);
       return Ok(myWork[tab] ?? myWorkJson(tab, <Map<String, dynamic>>[]));
     }
+    if (method == 'GET' && path == '/api/control-panel/home') return companyHome == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"error.not_found"}')) : Ok(companyHome!);
+    if (method == 'GET' && path == '/api/presence') return presence == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"error.not_found"}')) : Ok(presence!);
     if (method == 'GET' && path == '/api/reminders') return Ok(<String, dynamic>{'reminders': reminders, 'timeZone': 'Asia/Amman'});
     if (method == 'POST' && path == '/api/reminders') {
       reminders = <Map<String, dynamic>>[...reminders, <String, dynamic>{'id': 'r-new', 'title': (body as Map)['title'], 'dueAt': body['dueAt'], 'status': 'PENDING', 'fired': false, 'taskId': body['taskId']}];
