@@ -19,6 +19,25 @@ import type { ReceivedUpload } from "./upload-stream";
 export const MAX_OPEN = 8;
 export const PIECE_MAX_BYTES = 4 * 1024 * 1024;
 export const CHUNKED_TTL_MS = 24 * 60 * 60 * 1000;
+/** Open uploads all together on this server: a ceiling next to the per-person one, so many people cannot fill the disk by each holding eight. */
+export const MAX_OPEN_ALL = 200;
+
+/**
+ * One at a time per key, in this process (the site runs as one process): two pieces of one upload, a piece and a finish, or two opens of one person
+ * never interleave their read-then-write. A lock that is not held is forgotten, so the map does not grow.
+ */
+const tails = new Map<string, Promise<unknown>>();
+export async function withChunkedLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const before = tails.get(key) ?? Promise.resolve();
+  const run = before.then(fn, fn);
+  const tail = run.catch(() => undefined);
+  tails.set(key, tail);
+  try {
+    return await run;
+  } finally {
+    if (tails.get(key) === tail) tails.delete(key);
+  }
+}
 
 export type ChunkedTarget = "chat" | "library";
 
@@ -73,7 +92,7 @@ async function sizeOf(id: string): Promise<number> {
   }
 }
 
-/** Remove what is older than a day (and the half-made ones). Cheap: one directory listing; run when a new upload is opened. */
+/** Remove what is older than a day since its last piece (and the half-made ones, with no meta or no part). Run when a new upload is opened. */
 export async function sweepChunked(now = Date.now()): Promise<number> {
   let names: string[];
   try {
@@ -81,54 +100,84 @@ export async function sweepChunked(now = Date.now()): Promise<number> {
   } catch {
     return 0;
   }
-  let removed = 0;
+  const ids = new Set<string>();
   for (const name of names) {
-    if (!name.endsWith(".json")) continue;
-    const id = name.slice(0, -5);
-    let old = false;
+    const m = /^([a-f0-9]{32})\.(json|part)$/.exec(name);
+    if (m?.[1]) ids.add(m[1]);
+  }
+  let removed = 0;
+  for (const id of ids) {
     try {
-      old = now - (JSON.parse(await fs.readFile(metaPath(id), "utf8")) as Meta).createdAt > CHUNKED_TTL_MS;
+      let last: number;
+      try {
+        last = (await fs.stat(partPath(id))).mtimeMs;
+      } catch {
+        last = 0; // a meta with no part, or the other way round: half-made
+      }
+      let created = 0;
+      try {
+        created = (JSON.parse(await fs.readFile(metaPath(id), "utf8")) as Meta).createdAt;
+      } catch {
+        created = 0;
+      }
+      if (now - Math.max(last, created) > CHUNKED_TTL_MS || created === 0 || last === 0) {
+        // a very new half-made pair may be an open in the middle of its two writes: leave what is under a minute old
+        if (created === 0 || last === 0) {
+          const young = await fs.stat(partPath(id)).catch(() => fs.stat(metaPath(id)).catch(() => null));
+          if (young && now - young.mtimeMs < 60_000) continue;
+        }
+        await abortChunked(id, null);
+        removed += 1;
+      }
     } catch {
-      old = true;
-    }
-    if (old) {
-      await abortChunked(id, null);
-      removed += 1;
+      /* one broken entry never stops the others */
     }
   }
   return removed;
 }
 
-async function openOf(userId: string): Promise<number> {
+/** How many uploads are open: this person's and all together (one listing, one small read each of the files that are not this person's is not needed: the owner is in the meta). */
+async function openCounts(userId: string): Promise<{ mine: number; all: number }> {
   let names: string[];
   try {
     names = await fs.readdir(chunkedDir());
   } catch {
-    return 0;
+    return { mine: 0, all: 0 };
   }
-  let n = 0;
+  let mine = 0;
+  let all = 0;
   for (const name of names) {
-    if (!name.endsWith(".json")) continue;
+    if (!/^[a-f0-9]{32}\.json$/.test(name)) continue;
+    all += 1;
     try {
-      if ((JSON.parse(await fs.readFile(join(chunkedDir(), name), "utf8")) as Meta).userId === userId) n += 1;
+      if ((JSON.parse(await fs.readFile(join(chunkedDir(), name), "utf8")) as Meta).userId === userId) mine += 1;
     } catch {
       /* a half-made one is the sweep's */
     }
   }
-  return n;
+  return { mine, all };
 }
 
 export async function openChunked(input: { userId: string; orgId: string; target: ChunkedTarget; name: string; size: number; fields?: Record<string, string>; maxBytes: number; now?: number }): Promise<{ id: string; pieceBytes: number }> {
   if (!Number.isInteger(input.size) || input.size <= 0) throw new ChunkedError("empty");
   if (input.size > input.maxBytes) throw new ChunkedError("too_large");
   await fs.mkdir(chunkedDir(), { recursive: true });
-  await sweepChunked(input.now);
-  if ((await openOf(input.userId)) >= MAX_OPEN) throw new ChunkedError("too_many");
-  const id = randomBytes(16).toString("hex");
-  const meta: Meta = { userId: input.userId, orgId: input.orgId, target: input.target, name: input.name, size: input.size, fields: input.fields ?? {}, createdAt: input.now ?? Date.now() };
-  await fs.writeFile(partPath(id), new Uint8Array(0), { flag: "wx" });
-  await fs.writeFile(metaPath(id), JSON.stringify(meta), { flag: "wx" });
-  return { id, pieceBytes: PIECE_MAX_BYTES };
+  // the count and the creation are one step per person: parallel opens cannot all pass the ceiling
+  return withChunkedLock(`open:${input.userId}`, async () => {
+    await sweepChunked(input.now);
+    const { mine, all } = await openCounts(input.userId);
+    if (mine >= MAX_OPEN || all >= MAX_OPEN_ALL) throw new ChunkedError("too_many");
+    const id = randomBytes(16).toString("hex");
+    const meta: Meta = { userId: input.userId, orgId: input.orgId, target: input.target, name: input.name, size: input.size, fields: input.fields ?? {}, createdAt: input.now ?? Date.now() };
+    try {
+      await fs.writeFile(partPath(id), new Uint8Array(0), { flag: "wx" });
+      await fs.writeFile(metaPath(id), JSON.stringify(meta), { flag: "wx" });
+    } catch (err) {
+      await abortChunked(id, null);
+      throw err;
+    }
+    return { id, pieceBytes: PIECE_MAX_BYTES };
+  });
 }
 
 /** Where the upload stands — the phone asks it after a break and goes on from `received`. */
@@ -143,19 +192,33 @@ export async function statusChunked(id: string, userId: string): Promise<{ recei
  * would pass the declared size is refused.
  */
 export async function appendChunked(id: string, userId: string, offset: number, bytes: Uint8Array): Promise<{ received: number }> {
-  const meta = await readMeta(id, userId);
-  if (!Number.isInteger(offset) || offset < 0 || bytes.length === 0 || bytes.length > PIECE_MAX_BYTES) throw new ChunkedError("bad_piece");
-  const have = await sizeOf(id);
-  if (offset > have) throw new ChunkedError("gap", have);
-  if (offset + bytes.length <= have) return { received: have };
-  if (offset < have) {
-    // a piece that overlaps what is there: only its new tail is added (the same bytes the client sent before)
-    bytes = bytes.subarray(have - offset);
-    offset = have;
-  }
-  if (offset + bytes.length > meta.size) throw new ChunkedError("over", have);
-  await fs.appendFile(partPath(id), bytes);
-  return { received: offset + bytes.length };
+  if (!ID.test(id)) throw new ChunkedError("bad_id");
+  return withChunkedLock(id, async () => {
+    const meta = await readMeta(id, userId);
+    if (!Number.isInteger(offset) || offset < 0 || bytes.length === 0 || bytes.length > PIECE_MAX_BYTES) throw new ChunkedError("bad_piece");
+    // opened for writing WITHOUT creating: an upload thrown away a moment ago is not brought back as a part with no meta
+    let handle;
+    try {
+      handle = await fs.open(partPath(id), "r+");
+    } catch {
+      throw new ChunkedError("not_found");
+    }
+    try {
+      const have = (await handle.stat()).size;
+      if (offset > have) throw new ChunkedError("gap", have);
+      if (offset + bytes.length <= have) return { received: have };
+      let piece = bytes;
+      if (offset < have) {
+        // a piece that overlaps what is there: only its new tail is added (the same bytes the client sent before)
+        piece = bytes.subarray(have - offset);
+      }
+      if (have + piece.length > meta.size) throw new ChunkedError("over", have);
+      await handle.write(piece, 0, piece.length, have);
+      return { received: have + piece.length };
+    } finally {
+      await handle.close();
+    }
+  });
 }
 
 /** The assembled file as the one-shot door's `ReceivedUpload` (its `cleanup` removes the partial and its meta), after the size is checked. */

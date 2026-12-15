@@ -17,7 +17,8 @@ const openSchema = z.object({
   target: z.enum(["chat", "library"]),
   name: z.string().trim().min(1).max(255),
   size: z.number().int().positive(),
-  fields: z.record(z.string(), z.string().max(20000)).optional(),
+  // only what the chat door reads (the library takes none): an unknown key is refused, so the meta stays small
+  fields: z.object({ kind: z.string().max(20), durationMs: z.string().max(20), peaks: z.string().max(20000) }).partial().strict().optional(),
 });
 
 export async function POST(req: Request) {
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     // the library is closed to a guest on every route; a guest may attach to the chat of their spaces
     if (target === "library") assertNotGuest({ orgRole: actor.role });
     try {
-      const made = await openChunked({ userId: actor.userId, orgId: actor.orgId, target, name, size, fields, maxBytes: target === "library" ? MAX_FILE_BYTES : CHAT_LIMITS.VIDEO });
+      const made = await openChunked({ userId: actor.userId, orgId: actor.orgId, target, name, size, fields: fields as Record<string, string> | undefined, maxBytes: target === "library" ? MAX_FILE_BYTES : CHAT_LIMITS.VIDEO });
       return NextResponse.json(made, { status: 201 });
     } catch (err) {
       return chunkedRefusal(err, target);

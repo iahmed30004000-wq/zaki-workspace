@@ -26,10 +26,12 @@ export async function GET(_req: Request, { params }: Ctx) {
 export async function PUT(req: Request, { params }: Ctx) {
   return withApi(async () => {
     const actor = await requireActor();
-    const offset = Number(req.headers.get("x-upload-offset"));
-    // a body over the piece's size is refused before its bytes are read
-    const declared = Number(req.headers.get("content-length") ?? "0");
-    if (!Number.isInteger(offset) || offset < 0 || declared > PIECE_MAX_BYTES) throw new ValidationError([{ path: "piece", message: "upload.bad_piece" }]);
+    const offsetRaw = req.headers.get("x-upload-offset") ?? "";
+    const offset = /^\d{1,15}$/.test(offsetRaw) ? Number(offsetRaw) : -1;
+    // a body over the piece's size is refused before its bytes are read; a body with no stated length (chunked transfer) is refused, it could not be bounded
+    const lengthRaw = req.headers.get("content-length") ?? "";
+    const declared = /^\d{1,15}$/.test(lengthRaw) ? Number(lengthRaw) : -1;
+    if (offset < 0 || declared < 1 || declared > PIECE_MAX_BYTES) throw new ValidationError([{ path: "piece", message: "upload.bad_piece" }]);
     try {
       const bytes = new Uint8Array(await req.arrayBuffer());
       return NextResponse.json(await appendChunked(params.id, actor.userId, offset, bytes));

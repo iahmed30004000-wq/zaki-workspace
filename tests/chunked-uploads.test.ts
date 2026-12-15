@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -40,12 +40,15 @@ describe("opening", () => {
   });
 
   it("sweeps what is older than a day when a new one is opened", async () => {
-    const old = await open({ now: 1000 });
-    const fresh = await open({ now: 1000 + CHUNKED_TTL_MS + 5 });
+    const t = Date.now();
+    const old = await open({ now: t - CHUNKED_TTL_MS - 1000 });
+    const longAgo = new Date(t - CHUNKED_TTL_MS - 1000);
+    utimesSync(join(chunkedDir(), `${old.id}.part`), longAgo, longAgo);
+    const fresh = await open({ now: t });
     await fails(statusChunked(old.id, "u1"), "not_found");
     expect((await statusChunked(fresh.id, "u1")).received).toBe(0);
     expect(existsSync(join(chunkedDir(), `${old.id}.part`))).toBe(false);
-    expect(await sweepChunked(1000 + CHUNKED_TTL_MS + 10)).toBe(0);
+    expect(await sweepChunked(t + 10)).toBe(0);
   });
 });
 
@@ -108,5 +111,48 @@ describe("whose it is", () => {
   it("refuses an id that is not one of ours (no path walks)", async () => {
     await fails(statusChunked("../../etc/passwd", "u1"), "bad_id");
     await fails(abortChunked("..%2f..", "u1"), "bad_id");
+  });
+});
+
+describe("at the same time", () => {
+  it("two identical pieces sent together add the bytes once", async () => {
+    const { id } = await open();
+    const [a, b] = await Promise.all([appendChunked(id, "u1", 0, bytes(1, 2, 3)), appendChunked(id, "u1", 0, bytes(1, 2, 3))]);
+    expect(a.received).toBe(3);
+    expect(b.received).toBe(3);
+    expect(Array.from(readFileSync(join(chunkedDir(), `${id}.part`)))).toEqual([1, 2, 3]);
+  });
+
+  it("parallel opens cannot pass the person's ceiling", async () => {
+    const results = await Promise.allSettled(Array.from({ length: MAX_OPEN + 4 }, () => open()));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(MAX_OPEN);
+  });
+
+  it("a piece that lands after the upload was thrown away is not found and leaves no part behind", async () => {
+    const { id } = await open();
+    await abortChunked(id, "u1");
+    await fails(appendChunked(id, "u1", 0, bytes(1)), "not_found");
+    expect(existsSync(join(chunkedDir(), `${id}.part`))).toBe(false);
+  });
+});
+
+describe("the sweep", () => {
+  it("removes a part with no meta once it is old, skips a stray file and never stops on it", async () => {
+    mkdirSync(chunkedDir(), { recursive: true });
+    const orphan = "a".repeat(32);
+    writeFileSync(join(chunkedDir(), `${orphan}.part`), "x");
+    writeFileSync(join(chunkedDir(), "stray.json"), "{}");
+    const old = new Date(Date.now() - CHUNKED_TTL_MS - 60_000);
+    utimesSync(join(chunkedDir(), `${orphan}.part`), old, old);
+    await open();
+    expect(existsSync(join(chunkedDir(), `${orphan}.part`))).toBe(false);
+    expect(existsSync(join(chunkedDir(), "stray.json"))).toBe(true);
+  });
+
+  it("counts a upload's age from its last piece, not from its opening", async () => {
+    const { id } = await open({ now: Date.now() - CHUNKED_TTL_MS - 1000 });
+    await appendChunked(id, "u1", 0, bytes(1));
+    expect(await sweepChunked()).toBe(0);
+    expect((await statusChunked(id, "u1")).received).toBe(1);
   });
 });

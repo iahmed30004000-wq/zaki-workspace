@@ -122,3 +122,37 @@ describe("the limits of the door", () => {
     expect(received).toMatchObject({ name: "r.pdf", size: 2 });
   });
 });
+
+describe("what the routes refuse", () => {
+  const raw = (headers: Record<string, string>, body: Uint8Array | null) => new Request("http://x/api/uploads/id", { method: "PUT", headers, body });
+
+  it("a piece with no offset, a bad offset or no stated length is a bad piece", async () => {
+    const { body } = await opened();
+    expect((await PUT(raw({ "content-length": "1" }, Uint8Array.from([1])), ctx(body.id))).status).toBe(422);
+    expect((await PUT(raw({ "x-upload-offset": "-1", "content-length": "1" }, Uint8Array.from([1])), ctx(body.id))).status).toBe(422);
+    expect((await PUT(raw({ "x-upload-offset": "0" }, Uint8Array.from([1])), ctx(body.id))).status).toBe(422);
+  });
+
+  it("a field the door does not read is refused at the opening", async () => {
+    expect((await open(json({ target: "chat", name: "v.mp4", size: 5, fields: { kind: "VIDEO", other: "1" } }))).status).toBe(422);
+  });
+
+  it("an upload opened in another company is not found at finish, and its partial is gone", async () => {
+    const { body } = await opened();
+    await PUT(piece(0, 1, 2, 3, 4, 5), ctx(body.id));
+    const meta = join(dir, ".chunked", `${body.id}.json`);
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    writeFileSync(meta, JSON.stringify({ ...JSON.parse(readFileSync(meta, "utf8")), orgId: "other" }));
+    expect((await finish(new Request("http://x", { method: "POST" }), ctx(body.id))).status).toBe(404);
+    expect(accepted.chat).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, ".chunked", `${body.id}.part`))).toBe(false);
+  });
+
+  it("two finishes at once make one file", async () => {
+    const { body } = await opened();
+    await PUT(piece(0, 1, 2, 3, 4, 5), ctx(body.id));
+    const both = await Promise.all([finish(new Request("http://x", { method: "POST" }), ctx(body.id)), finish(new Request("http://x", { method: "POST" }), ctx(body.id))]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 404]);
+    expect(accepted.chat).toHaveBeenCalledTimes(1);
+  });
+});
