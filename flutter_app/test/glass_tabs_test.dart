@@ -105,6 +105,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('six long names at 360 wide and letters 1.5 times bigger: every name whole, none cut, the bar still 57 high', (tester) async {
+      size(tester, const Size(360, 800));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final six = <BarPlace>[for (var i = 0; i < 6; i++) (key: Key('s$i'), label: 'نتفرّج سوا $i', icon: Icons.home_outlined, selectedIcon: Icons.home_outlined, badge: 0)];
+      await tester.pumpWidget(host(GlassTabBar(places: six, index: 0, onPick: (_) {}), bottom: true));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(GlassTabBar)).height, GlassTabBar.height);
+      for (var i = 0; i < 6; i++) {
+        final cell = tester.getRect(find.byKey(Key('s$i')));
+        final name = tester.getRect(find.descendant(of: find.byKey(Key('s$i')), matching: find.byType(Text)));
+        expect(name.left, greaterThanOrEqualTo(cell.left - 0.5), reason: 's$i name inside its cell');
+        expect(name.right, lessThanOrEqualTo(cell.right + 0.5), reason: 's$i name inside its cell');
+      }
+    });
+
     testWidgets('a tablet: still the whole width', (tester) async {
       size(tester, const Size(1000, 700));
       await tester.pumpWidget(host(GlassTabBar(places: places(), index: 0, onPick: (_) {}), bottom: true));

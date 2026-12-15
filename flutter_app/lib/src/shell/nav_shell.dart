@@ -80,9 +80,9 @@ class PopupWatch extends NavigatorObserver {
   }
 }
 
-/// The bar of the signed-in app. It wraps only the six top places: a conversation, a space or a task opens over it, full screen. It floats in glass
-/// (`GlassTabBar`) and the place scrolls behind it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
-/// sheet of the four places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
+/// The bar of the signed-in app. It wraps only the six top places: a conversation, a space or a task opens over it, full screen. It is the site's flat
+/// strip (`GlassTabBar`) and the place ends above it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
+/// sheet of the places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
 ///
 /// The round button of the place on screen («جديد», «مهمة جديدة») stands in this frame's floating place, 16 above the bar (step 7h). Material floats a
 /// toast above the floating place and the bar of the Scaffold that shows it, and the app's one messenger shows every toast of the places here: the

@@ -1120,6 +1120,7 @@ The owner's word of 15/12: «بدي التطبيق متل نسخة الجوال 
 - **«رفع ملف»** moved from the library's page to the bar frame's floating place (as «جديد» on the chat and «مهمة جديدة» on «اليوم»), so a toast floats above it and the bar never covers it.
 - Before / after: `review/before/bar8a_*.png` · `review/after/bar8a_*.png` (today, chat list, my tasks, more; the library after).
 - ⚠️ Not done in this step, on purpose: the landing is still the chat list (the site opens on «اليوم»); the places' own tab strips (the site's «الشغل» has «مهامي · المشاريع · …»); the floating «واحد متصل» line. 🔧 They are the next rows of the table. مش مفحوص على جوال حقيقي.
+- Noticed, not fixed (the independent review): the bar always draws all six places, while the site's bar drops a place the person has no right to or whose feature is off (`requires` / `feature` in `PLACES_V1`) — 🔧 the screens say «مقفل» meanwhile; to follow with the rights the app already reads. The name of a place shrinks to fit its cell (never cut with dots) at the largest letters the bar allows (1.5 times); a test holds it at 360 wide.
 
 ![before](review/before/bar8a_today.png) ![after](review/after/bar8a_today.png)
 

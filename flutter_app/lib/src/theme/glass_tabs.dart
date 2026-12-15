@@ -22,7 +22,6 @@ abstract final class TabSpec {
 
   /// The most the bar's names grow with the person's letters: 28 + 4 + 12 × 1.2 × this fit the cell's 56.
   static const double barLabelScale = 1.5;
-
 }
 
 /// The folder strip of «شكل تيليجرام» in glass (Kotlin's `PillStrip`): ONE pill of glass at the start of the line holding the tabs, scrolling
@@ -166,7 +165,8 @@ class _BarTab extends ConsumerWidget {
                 // the cell is a fixed 56 (the content is padded by it): the name grows with the person's letters only as far as it fits under the pill
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: TabSpec.barLabelScale,
-                  child: Text(place.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? c.fg : c.fgMuted)),
+                  // a name wider than its cell shrinks to fit it, never cut with dots
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(place.label, maxLines: 1, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? c.fg : c.fgMuted))),
                 ),
               ]),
             ),

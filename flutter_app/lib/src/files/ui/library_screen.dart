@@ -135,16 +135,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
     followSearchWords();
     final all = a?.files ?? const <FileRow>[];
     final shown = applyFilter(all, filter, filesSpec);
-    final canUpload = a != null && !state.closed;
+    final canUpload = libraryCanUpload(lib);
     final bottom = MediaQuery.paddingOf(context).bottom;
     // the last row stops above «رفع ملف»
     final pad = EdgeInsets.only(bottom: bottom + (canUpload ? LibraryLook.upload + 32 : 24));
     Widget room(Widget note) => ListView(physics: const AlwaysScrollableScrollPhysics(), padding: pad, children: <Widget>[SizedBox(height: 320, child: note)]);
     return Scaffold(
       backgroundColor: c.surface,
-      // «رفع ملف»: the round accent button at the bottom, at the end of the line (the left in Arabic) — «مشروع جديد»'s — in the page's floating place,
-      // so a toast floats above it and it stays where it is (step 7g)
-            body: SafeArea(
+      body: SafeArea(
         bottom: false,
         child: Column(
           children: <Widget>[
