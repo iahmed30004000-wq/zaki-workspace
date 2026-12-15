@@ -765,10 +765,52 @@ void main() {
       expect((app.work.wrote('PATCH', '/api/tasks/t1').single.body as Map), <String, Object?>{'priority': 'URGENT'});
       expect(find.descendant(of: find.byKey(const Key('task-priority')), matching: find.text(tr('priority.URGENT'))), findsOneWidget);
 
+      // the page is taller now (visibility and pin rows): bring its top back under the finger first
+      await tester.drag(find.byKey(const Key('task-body')), const Offset(0, 600));
+      await tester.pumpAndSettle();
       await tapKey(tester, 'task-status');
       await tapKey(tester, 'pick-c2');
       expect(app.work.wrote('POST', '/api/tasks/t1/move').single.body, <String, Object?>{'columnId': 'c2'});
       expect(find.descendant(of: find.byKey(const Key('task-status')), matching: find.text('منتهي')), findsOneWidget);
+    });
+
+    testWidgets('«مين بيشوفها؟»: going to the whole space is warned and confirmed; going back to the people on it is one pick', (tester) async {
+      final app = await openTask(tester);
+      expect(find.byKey(const Key('task-visibility-hint')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('task-visibility')), matching: find.text(tr('taskpriv.space'))), findsOneWidget);
+      await tapKey(tester, 'task-visibility');
+      await tapKey(tester, 'pick-PARTICIPANTS');
+      expect(app.work.wrote('PATCH', '/api/tasks/t1').single.body, <String, Object?>{'visibility': 'PARTICIPANTS'});
+      expect(find.descendant(of: find.byKey(const Key('task-visibility')), matching: find.text(tr('taskpriv.participants'))), findsOneWidget);
+      expect(find.byKey(const Key('task-visibility-hint')), findsOneWidget);
+      expect(find.byKey(const Key('task-pill-private')), findsOneWidget);
+
+      await tapKey(tester, 'task-visibility');
+      await tapKey(tester, 'pick-SPACE');
+      expect(find.byKey(const Key('visibility-warning')), findsOneWidget);
+      expect(find.textContaining(tr('taskpriv.warn_public')), findsOneWidget);
+      expect(app.work.wrote('PATCH', '/api/tasks/t1'), hasLength(1), reason: 'nothing is sent before the person says yes');
+      await tapKey(tester, 'visibility-public-yes');
+      expect((app.work.wrote('PATCH', '/api/tasks/t1').last.body as Map), <String, Object?>{'visibility': 'SPACE', 'confirmPublic': true});
+      expect(find.byKey(const Key('task-pill-private')), findsNothing);
+    });
+
+    testWidgets('«ثبّت» pins and un-pins through the site\'s door; the site\'s refusal is shown as it is', (tester) async {
+      final app = await openTask(tester);
+      expect(find.byKey(const Key('task-pill-pinned')), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('task-pin')), matching: find.text(tr('pin.button'))), findsOneWidget);
+      await tapKey(tester, 'task-pin');
+      expect(app.work.wrote('POST', '/api/tasks/t1/pin').single.body, <String, Object?>{'pinned': true});
+      expect(find.byKey(const Key('task-pill-pinned')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('task-pin')), matching: find.text(tr('pin.unpin'))), findsOneWidget);
+      await tapKey(tester, 'task-pin');
+      expect(app.work.wrote('POST', '/api/tasks/t1/pin').last.body, <String, Object?>{'pinned': false});
+      expect(find.byKey(const Key('task-pill-pinned')), findsNothing);
+
+      app.work.refuse['POST /api/tasks/t1/pin'] = failureOf(403, '{"error":"forbidden","message":"task.visibility_denied"}');
+      await tapKey(tester, 'task-pin');
+      expect(find.text(tr('task.visibility_denied')), findsOneWidget);
+      expect(find.byKey(const Key('task-pill-pinned')), findsNothing);
     });
 
     testWidgets('title and description are edited in a box; the same text changes nothing', (tester) async {
@@ -897,6 +939,7 @@ void main() {
       final app = await openTask(tester, sheet: sheetJson('t1', canEdit: false));
       expect(find.byKey(const Key('task-readonly')), findsOneWidget);
       expect(find.byKey(const Key('task-done')), findsNothing);
+      expect(find.byKey(const Key('task-pin')), findsNothing);
       await tester.tap(find.byKey(const Key('task-priority')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('pick-URGENT')), findsNothing);
