@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zaki_workspace/src/theme/palettes.g.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
@@ -55,12 +56,138 @@ void main() {
       double lum(Color x) => luminanceOf(x.r, x.g, x.b);
       for (final t in zkThemes) {
         final c = t.colors;
-        for (final (bubble, text) in <(Color, Color)>[(c.bubbleOut, c.bubbleOutFg), (c.bubbleIn, c.bubbleInFg)]) {
-          final ink = replyInk(accent: c.accent, bubble: bubble, text: text);
-          expect(contrastOf(lum(ink), lum(bubble)), greaterThanOrEqualTo(3), reason: t.key);
+        for (final look in <({Color fill, Color border, Color ink})>[
+          bubbleLook(c, mine: true),
+          bubbleLook(c, mine: false),
+        ]) {
+          final ink = replyInk(
+            accent: c.accent,
+            bubble: look.fill,
+            text: look.ink,
+          );
+          expect(
+            contrastOf(lum(ink), lum(look.fill)),
+            greaterThanOrEqualTo(3),
+            reason: t.key,
+          );
         }
       }
     });
+  });
+
+  group(
+    'the marks inside a bubble read on its fill (3:1), in all eight themes',
+    () {
+      test('the ticks (muted and read), the pin and the voice button', () {
+        double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+        for (final t in zkThemes) {
+          final c = t.colors;
+          for (final mine in <bool>[true, false]) {
+            final fill = bubbleLook(c, mine: mine).fill;
+            expect(
+              contrastOf(lum(c.fgMuted), lum(fill)),
+              greaterThanOrEqualTo(3),
+              reason: '${t.key} muted mark mine=$mine',
+            );
+            expect(
+              contrastOf(lum(c.info), lum(fill)),
+              greaterThanOrEqualTo(3),
+              reason: '${t.key} read tick mine=$mine',
+            );
+            expect(
+              contrastOf(lum(c.accent), lum(fill)),
+              greaterThanOrEqualTo(3),
+              reason: '${t.key} voice button mine=$mine',
+            );
+          }
+        }
+      });
+    },
+  );
+
+  group('a group conversation, as the site draws a run', () {
+    testWidgets(
+      'one name over the first of a run, one picture beside the last, none on mine; the ground is the plain surface',
+      (tester) async {
+        final base = DateTime(2026, 12, 10, 9);
+        final items = buildItems(
+          group: true,
+          messages: <Message>[
+            m('a', at: base.toUtc().toIso8601String()),
+            m(
+              'b',
+              at: base
+                  .add(const Duration(minutes: 1))
+                  .toUtc()
+                  .toIso8601String(),
+            ),
+            m(
+              'c',
+              at: base
+                  .add(const Duration(minutes: 2))
+                  .toUtc()
+                  .toIso8601String(),
+            ),
+            m(
+              'd',
+              at: base
+                  .add(const Duration(minutes: 3))
+                  .toUtc()
+                  .toIso8601String(),
+              mine: true,
+              author: 'me',
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: ListView(
+                    children: <Widget>[
+                      for (final it in items)
+                        if (it is MessageItem)
+                          MessageBubble(
+                            item: it,
+                            onLongPress: (_) {},
+                            group: true,
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final names = find.byWidgetPredicate(
+          (w) => w.key is Key && (w.key.toString().contains('author-')),
+        );
+        expect(
+          names,
+          findsOneWidget,
+          reason: 'one name, over the first message of the run',
+        );
+        expect(find.byKey(const Key('author-a')), findsOneWidget);
+        expect(
+          find.byType(ZkAvatar),
+          findsOneWidget,
+          reason: 'one picture, beside the last message of the run',
+        );
+        final avatarY = tester.getCenter(find.byType(ZkAvatar)).dy;
+        expect(
+          avatarY,
+          closeTo(tester.getCenter(find.byKey(const Key('bubble-c'))).dy, 40),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const Key('bubble-d'))).dx,
+          lessThan(tester.getTopLeft(find.byKey(const Key('bubble-c'))).dx),
+          reason: 'mine at the end (left), theirs at the start',
+        );
+      },
+    );
   });
 
   group('the items of a conversation', () {
@@ -211,20 +338,50 @@ void main() {
       expect(writeBarKey(canPost: false, closed: false, muted: false, oversight: false, postingPolicy: 'ANNOUNCEMENTS'), 'chatc.bar.announcements');
       expect(writeBarKey(canPost: false, closed: false, muted: false, oversight: false), 'chatc.bar.denied');
     });
-    test('the corners of a bubble: big, small where it leans on the edge inside a run, the tail corner small; outgoing leans right, incoming left', () {
-      final mineFirst = bubbleRadius(mine: true, firstInRun: true);
-      expect(mineFirst.topLeft.x, BubbleMetrics.radius);
-      expect(mineFirst.topRight.x, BubbleMetrics.radius, reason: 'the first of a run is round on every top corner');
-      expect(mineFirst.bottomRight.x, BubbleMetrics.nearRadius);
-      final mineNext = bubbleRadius(mine: true, firstInRun: false);
-      expect(mineNext.topRight.x, BubbleMetrics.nearRadius);
-      final other = bubbleRadius(mine: false, firstInRun: false);
-      expect(other.topLeft.x, BubbleMetrics.nearRadius);
-      expect(other.topRight.x, BubbleMetrics.radius);
+    test('the corners of a bubble: all round; the last of a run keeps one small corner at the bottom — mine at the end of the line, the others at its start', () {
+      final mineLast = bubbleRadius(mine: true, lastInRun: true);
+      expect(mineLast.bottomEnd.x, BubbleMetrics.nearRadius);
+      expect(mineLast.bottomStart.x, BubbleMetrics.radius);
+      expect(mineLast.topStart.x, BubbleMetrics.radius);
+      expect(mineLast.topEnd.x, BubbleMetrics.radius);
+      final mineMid = bubbleRadius(mine: true, lastInRun: false);
+      expect(
+        mineMid.bottomEnd.x,
+        BubbleMetrics.radius,
+        reason: 'inside a run every corner is round',
+      );
+      final otherLast = bubbleRadius(mine: false, lastInRun: true);
+      expect(otherLast.bottomStart.x, BubbleMetrics.nearRadius);
+      expect(otherLast.bottomEnd.x, BubbleMetrics.radius);
+      final otherMid = bubbleRadius(mine: false, lastInRun: false);
+      expect(otherMid.bottomStart.x, BubbleMetrics.radius);
     });
-    test('the widest bubble: the screen minus 80, and 52 more beside a group avatar', () {
-      expect(BubbleMetrics.maxWidth(400), 320);
-      expect(BubbleMetrics.maxWidth(400, groupAvatar: true), 268);
+    test('the widest bubble: 85% of the row, the screen less its side margins, and less the picture beside a group\'s bubbles', () {
+      expect(BubbleMetrics.maxWidth(400), closeTo(326.4, 0.01));
+      expect(
+        BubbleMetrics.maxWidth(400, groupAvatar: true),
+        closeTo(297.5, 0.01),
+      );
+    });
+    test('the words, the time and the name read on the bubble in all eight themes, mine and theirs', () {
+      double lum(Color x) => luminanceOf(x.r, x.g, x.b);
+      for (final t in zkThemes) {
+        final c = t.colors;
+        for (final mine in <bool>[true, false]) {
+          final look = bubbleLook(c, mine: mine);
+          expect(
+            contrastOf(lum(look.ink), lum(look.fill)),
+            greaterThanOrEqualTo(4.5),
+            reason: '${t.key} ${mine ? 'mine' : 'theirs'}: the words',
+          );
+          expect(
+            contrastOf(lum(c.fgMuted), lum(look.fill)),
+            greaterThanOrEqualTo(4.5),
+            reason:
+                '${t.key} ${mine ? 'mine' : 'theirs'}: the time and the name',
+          );
+        }
+      }
     });
   });
 }

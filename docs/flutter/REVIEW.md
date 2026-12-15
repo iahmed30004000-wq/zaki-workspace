@@ -1137,6 +1137,18 @@ The second row of the order of 15/12 (6.2): the bar over every place is the site
 
 ![before](review/before/top8b_today.png) ![after](review/after/top8b_today.png)
 
+## After — the conversation's messages as the site draws them (step 8c)
+
+The third row of the order of 15/12 (6.3, first half): the bubbles and the ground of a conversation are the site's phone look (`src/components/chat/message/message-item.tsx`, the grouped look the site opens with).
+
+- **The bubble**: 16 round with the corner nearest the speaker 6, a hairline all round, 12 across and 8 down inside, the words 14 on 1.6, the time 12 inside it; at most 85% of the row. Mine is the accent's tenth over the surface with an accent hairline; the other person's is the surface with the border colour. Both read as the ordinary ink, in all eight themes (4.5:1, tested).
+- **Which side**: the other person's messages start at the inline start (the right in Arabic), mine at the end (the left) — as the site draws them; before they were the other way round (the old Telegram-like side). The name of the other person in a group sits over the first of a run (12, semi-bold, muted), the picture (28) beside the last of the run.
+- **The ground** is the plain surface — no wallpaper pattern. The voice's play button is the accent in both.
+- Before / after: `review/before/conv8c_*.png` · `review/after/conv8c_*.png` (the conversation, the selection head; before = after step 8b).
+- ⚠️ Not done in this step, on purpose: the header is still the floating glass head and the composer the glass pill — the flat header with a hairline and the site's composer are the next small request (8d). 🔧 مش مفحوص على جوال حقيقي.
+
+![before](review/before/conv8c_chat.png) ![after](review/after/conv8c_chat.png)
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1176,3 +1188,4 @@ The second row of the order of 15/12 (6.2): the bar over every place is the site
    - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
    - 8a. ✅ The bottom bar as the site draws it: six places, flat, the same icons and words (the section above).
    - 8b. ✅ The top bar as the site draws it, «جديد», the search, and the app opening on «اليوم» (the section above).
+   - 8c. ✅ The conversation's bubbles and ground as the site draws them (the section above); 8d: its header and composer.

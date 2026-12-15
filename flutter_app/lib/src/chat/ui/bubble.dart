@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/dates.dart';
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart' show contrastOf, luminanceOf;
+import '../../theme/palettes.g.dart' show ZkColors;
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart' show uploadProgressProvider;
@@ -17,31 +18,60 @@ import 'attachments.dart';
 import 'avatar.dart';
 import 'cards.dart';
 
-/// The measurements of a bubble, from the Android client of `docs/telegram-parity/06-message-bubble.md` (dp = logical pixel). A test pins them by measuring.
+/// The measurements of a bubble, from the site's phone chat (`src/components/chat/message/message-item.tsx`: `rounded-2xl border px-3 py-2`, text 14, the time 12,
+/// the name 12 semibold, `max-w-[85%]`, a 28 picture). A test pins them by measuring.
 class BubbleMetrics {
   const BubbleMetrics._();
-  static const double radius = 17;
-  static const double nearRadius = 6;
-  static const double text = 16;
-  static const double time = 12;
-  static const double senderName = 14;
-  static const double sideMargin = 8;
+  static const double radius = 16;
 
-  /// Parent width minus 80 dp, minus 52 dp more with a group avatar.
-  static double maxWidth(double parent, {bool groupAvatar = false}) => parent - 80 - (groupAvatar ? 52 : 0);
+  /// The corner next to its author, on the last bubble of a run (`rounded-ee-md` / `rounded-es-md`).
+  static const double nearRadius = 6;
+  static const double text = 14;
+  static const double textHeight = 1.625;
+  static const double time = 12;
+  static const double senderName = 12;
+  static const double sideMargin = 8;
+  static const double padX = 12;
+  static const double padY = 8;
+  static const double share = 0.85;
   static const double groupAvatar = 28;
+  static const double avatarGap = 6;
+
+  /// 85% of the row (the screen less its side margins, less the picture and its gap when the others' pictures stand beside the bubbles).
+  static double maxWidth(double parent, {bool groupAvatar = false}) =>
+      (parent -
+          2 * sideMargin -
+          (groupAvatar ? BubbleMetrics.groupAvatar + avatarGap : 0)) *
+      share;
 }
 
-/// The corners of a bubble. Outgoing bubbles lean on the RIGHT edge of the screen and incoming on the LEFT (as in Telegram, in either direction of the text): the
-/// corners on the leaning side are small inside a run, and the last bubble of a run keeps a small corner where its tail would be. Pure.
-BorderRadius bubbleRadius({required bool mine, required bool firstInRun}) {
+/// What a bubble is made of: mine in the accent at 10% with the accent at 30% for its edge, the others' on the surface with the hairline (`border-accent/30
+/// bg-accent/10` · `border-border bg-surface`); the words in the text colour either way. Pure.
+({Color fill, Color border, Color ink}) bubbleLook(
+  ZkColors c, {
+  required bool mine,
+}) => mine
+    ? (
+        fill: Color.alphaBlend(c.accent.withValues(alpha: 0.10), c.surface),
+        border: c.accent.withValues(alpha: 0.30),
+        ink: c.fg,
+      )
+    : (fill: c.surface, border: c.border, ink: c.fg);
+
+/// The corners of a bubble: round all round, and the last bubble of a run keeps a small corner at the bottom next to where it stands — mine at the END of
+/// the line (the left in Arabic), the others' at its START (the right). Pure.
+BorderRadiusDirectional bubbleRadius({
+  required bool mine,
+  required bool lastInRun,
+}) {
   const big = Radius.circular(BubbleMetrics.radius);
   const small = Radius.circular(BubbleMetrics.nearRadius);
-  final top = firstInRun ? big : small;
-  // the bottom corner on the leaning side is small everywhere: inside a run it joins the next bubble, and the last one carries the tail
-  return mine
-      ? BorderRadius.only(topLeft: big, bottomLeft: big, topRight: top, bottomRight: small)
-      : BorderRadius.only(topRight: big, bottomRight: big, topLeft: top, bottomLeft: small);
+  return BorderRadiusDirectional.only(
+    topStart: big,
+    topEnd: big,
+    bottomStart: mine || !lastInRun ? big : small,
+    bottomEnd: mine && lastInRun ? small : big,
+  );
 }
 
 /// A date heading, an unread divider or a system line: the pill in the middle.
@@ -95,8 +125,8 @@ class MessageBubble extends ConsumerWidget {
     final m = item.message;
     if (m.isSystem) return CenterPill(text: systemSentence(m));
     final mine = m.mine;
-    final bg = mine ? c.bubbleOut : c.bubbleIn;
-    final fg = mine ? c.bubbleOutFg : c.bubbleInFg;
+    final look = bubbleLook(c, mine: mine);
+    final fg = look.ink;
     final width = MediaQuery.sizeOf(context).width;
     final showAvatar = group && !mine;
     final maxW = BubbleMetrics.maxWidth(width, groupAvatar: showAvatar);
@@ -105,24 +135,77 @@ class MessageBubble extends ConsumerWidget {
       child: Container(
         key: Key('bubble-${m.id}'),
         constraints: BoxConstraints(maxWidth: maxW, minWidth: 56),
-        padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
-        decoration: BoxDecoration(color: bg, borderRadius: bubbleRadius(mine: mine, firstInRun: item.firstInRun)),
-        child: _Content(message: m, fg: fg, mine: mine, showAuthor: item.showAuthor, onReplyTap: onReplyTap, onReact: selecting ? null : onReact, onVote: selecting ? null : onVote, onTick: selecting ? null : onTick, innerWidth: maxW - 22),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: BubbleMetrics.padX,
+          vertical: BubbleMetrics.padY,
+        ),
+        decoration: BoxDecoration(
+          color: look.fill,
+          border: Border.all(color: look.border),
+          borderRadius: bubbleRadius(mine: mine, lastInRun: item.lastInRun),
+        ),
+        child: _Content(
+          message: m,
+          fg: fg,
+          fill: look.fill,
+          mine: mine,
+          onReplyTap: onReplyTap,
+          onReact: selecting ? null : onReact,
+          onVote: selecting ? null : onVote,
+          onTick: selecting ? null : onTick,
+          innerWidth: maxW - 2 * BubbleMetrics.padX - 2,
+        ),
       ),
     );
+    // the others' name stands over the first bubble of their run, small and quiet, outside it (`mb-0.5 px-1 text-xs font-semibold text-fg-muted`)
+    final named = item.showAuthor
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 4, bottom: 2),
+                child: Text(
+                  m.authorName,
+                  key: Key('author-${m.id}'),
+                  style: TextStyle(
+                    fontSize: BubbleMetrics.senderName,
+                    fontWeight: FontWeight.w600,
+                    color: c.fgMuted,
+                  ),
+                ),
+              ),
+              bubble,
+            ],
+          )
+        : bubble;
     final row = Padding(
-      padding: EdgeInsets.only(top: item.firstInRun ? 6 : 2, left: BubbleMetrics.sideMargin, right: BubbleMetrics.sideMargin),
+      padding: EdgeInsets.only(
+        top: item.firstInRun ? 10 : 2,
+        left: BubbleMetrics.sideMargin,
+        right: BubbleMetrics.sideMargin,
+      ),
       child: Row(
-        // physical sides: mine on the right, the others on the left, like Telegram
-        textDirection: TextDirection.ltr,
-        mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        // in the reading direction, as the site's: the others start the line (the right in Arabic), mine stand at its end (the left)
+        mainAxisAlignment: mine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           if (showAvatar) ...<Widget>[
-            SizedBox(width: BubbleMetrics.groupAvatar, child: item.lastInRun ? ZkAvatar(name: m.authorName, url: m.authorAvatar, size: BubbleMetrics.groupAvatar) : null),
-            const SizedBox(width: 6),
+            SizedBox(
+              width: BubbleMetrics.groupAvatar,
+              child: item.lastInRun
+                  ? ZkAvatar(
+                      name: m.authorName,
+                      url: m.authorAvatar,
+                      size: BubbleMetrics.groupAvatar,
+                    )
+                  : null,
+            ),
+            const SizedBox(width: BubbleMetrics.avatarGap),
           ],
-          Flexible(child: bubble),
+          Flexible(child: named),
         ],
       ),
     );
@@ -135,25 +218,48 @@ class MessageBubble extends ConsumerWidget {
       onLongPress: () => onSelectTap?.call(m),
       child: Container(
         color: tint,
-        child: Row(textDirection: TextDirection.ltr, children: <Widget>[
-          Padding(padding: const EdgeInsets.only(left: 8), child: Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, key: Key(selected ? 'selected-${m.id}' : 'unselected-${m.id}'), size: 22, color: selected ? c.accent : c.fgMuted, semanticLabel: tr('chatsel.check'))),
-          // the bubble ignores its own taps here: the row takes them
-          Expanded(child: IgnorePointer(child: row)),
-        ]),
+        child: Row(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                key: Key(selected ? 'selected-${m.id}' : 'unselected-${m.id}'),
+                size: 22,
+                color: selected ? c.accent : c.fgMuted,
+                semanticLabel: tr('chatsel.check'),
+              ),
+            ),
+            // the bubble ignores its own taps here: the row takes them
+            Expanded(child: IgnorePointer(child: row)),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.message, required this.fg, required this.mine, required this.showAuthor, required this.innerWidth, this.onReplyTap, this.onReact, this.onVote, this.onTick});
+  const _Content({
+    required this.message,
+    required this.fg,
+    required this.fill,
+    required this.mine,
+    required this.innerWidth,
+    this.onReplyTap,
+    this.onReact,
+    this.onVote,
+    this.onTick,
+  });
   final Message message;
 
   /// The room inside the bubble (its widest size less the padding): the mosaic of pictures takes it.
   final double innerWidth;
   final Color fg;
+
+  /// The bubble's own fill, for what is drawn on it.
+  final Color fill;
   final bool mine;
-  final bool showAuthor;
   final void Function(String id)? onReplyTap;
   final void Function(Message m, String emoji)? onReact;
   final void Function(Message m, List<String> optionIds)? onVote;
@@ -164,32 +270,91 @@ class _Content extends ConsumerWidget {
     final c = ref.zk;
     final m = message;
     final reply = m.replyTo;
-    final timeStyle = TextStyle(fontSize: BubbleMetrics.time, color: fg.withValues(alpha: 0.65));
+    final timeStyle = TextStyle(fontSize: BubbleMetrics.time, color: c.fgMuted);
     final text = m.deleted ? tr('chatc.deleted') : (m.body ?? '');
     // one to three emoji and nothing else are drawn large; one of Zaki's stickers alone is its picture
     final sticker = m.deleted ? null : wholeZakiId(m.body);
-    final bigCount = m.deleted || sticker != null ? null : emojiOnlyCount(m.body);
-    final bodyStyle = TextStyle(fontSize: bigCount == null ? BubbleMetrics.text : (bigCount == 1 ? 52.0 : (bigCount == 2 ? 44.0 : 36.0)), color: fg, height: bigCount == null ? 1.3125 : 1.15, fontStyle: m.deleted ? FontStyle.italic : FontStyle.normal);
+    final bigCount = m.deleted || sticker != null
+        ? null
+        : emojiOnlyCount(m.body);
+    final bodyStyle = TextStyle(
+      fontSize: bigCount == null
+          ? BubbleMetrics.text
+          : (bigCount == 1 ? 52.0 : (bigCount == 2 ? 44.0 : 36.0)),
+      color: fg,
+      height: bigCount == null ? BubbleMetrics.textHeight : 1.15,
+      fontStyle: m.deleted ? FontStyle.italic : FontStyle.normal,
+    );
     final hasFiles = m.attachments.isNotEmpty && !m.deleted;
     // a message of pictures and no words: the time sits on the corner of the mosaic, like Telegram, instead of a line of its own
     final pictureOnly = hasFiles && (m.body ?? '').trim().isEmpty && m.attachments.every((a) => isAlbumMedia(kind: a.kind, mime: a.mime, url: a.url) && !a.round);
     final meta = Container(
-      padding: pictureOnly ? const EdgeInsets.symmetric(horizontal: 6, vertical: 1) : EdgeInsets.zero,
-      decoration: pictureOnly ? BoxDecoration(color: c.scrim.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(10)) : null,
-      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-        if (m.pinned && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 3), child: Icon(Icons.push_pin, key: const Key('pinned-mark'), size: 12, color: pictureOnly ? c.onPhoto : fg.withValues(alpha: 0.65), semanticLabel: tr('chatc.pinned'))),
-        if (m.edited && !m.deleted) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Text(tr('chatc.edited'), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle)),
-        Text(fmtTime12(m.createdAt), style: pictureOnly ? timeStyle.copyWith(color: c.onPhoto) : timeStyle),
-        if (mine && m.status != null) Padding(padding: const EdgeInsetsDirectional.only(start: 3), child: _StatusIcon(status: m.status!, fg: pictureOnly ? c.onPhoto : fg)),
-      ]),
+      padding: pictureOnly
+          ? const EdgeInsets.symmetric(horizontal: 6, vertical: 1)
+          : EdgeInsets.zero,
+      decoration: pictureOnly
+          ? BoxDecoration(
+              color: c.scrim.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(10),
+            )
+          : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (m.pinned && !m.deleted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 3),
+              child: Icon(
+                Icons.push_pin,
+                key: const Key('pinned-mark'),
+                size: 12,
+                color: pictureOnly ? c.onPhoto : c.fgMuted,
+                semanticLabel: tr('chatc.pinned'),
+              ),
+            ),
+          if (m.edited && !m.deleted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              child: Text(
+                tr('chatc.edited'),
+                style: pictureOnly
+                    ? timeStyle.copyWith(color: c.onPhoto)
+                    : timeStyle,
+              ),
+            ),
+          Text(
+            fmtTime12(m.createdAt),
+            style: pictureOnly
+                ? timeStyle.copyWith(color: c.onPhoto)
+                : timeStyle,
+          ),
+          if (mine && m.status != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 3),
+              child: _StatusIcon(
+                status: m.status!,
+                fg: pictureOnly ? c.onPhoto : c.fgMuted,
+                read: pictureOnly ? c.onPhoto : c.info,
+              ),
+            ),
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (showAuthor) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(m.authorName, style: TextStyle(fontSize: BubbleMetrics.senderName, fontWeight: FontWeight.w700, color: avatarColor(c, m.authorName)))),
-        if (m.forwardedFrom != null) Text('${m.forwardedFrom}', style: TextStyle(fontSize: 13, color: c.accent, fontWeight: FontWeight.w600)),
-        if (reply != null) _ReplyBlock(reply: reply, fg: fg, bg: mine ? c.bubbleOut : c.bubbleIn, onTap: onReplyTap),
+        if (m.forwardedFrom != null)
+          Text(
+            '${m.forwardedFrom}',
+            style: TextStyle(
+              fontSize: 13,
+              color: c.accent,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        if (reply != null)
+          _ReplyBlock(reply: reply, fg: fg, bg: fill, onTap: onReplyTap),
         if (m.poll != null && !m.deleted) ...<Widget>[
           Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m.body ?? '', style: TextStyle(fontSize: BubbleMetrics.text, fontWeight: FontWeight.w700, color: fg))),
           PollCard(message: m, fg: fg, onVote: (msg, ids) => onVote?.call(msg, ids)),
@@ -225,12 +390,26 @@ class _Content extends ConsumerWidget {
 }
 
 class _StatusIcon extends StatelessWidget {
-  const _StatusIcon({required this.status, required this.fg});
+  const _StatusIcon({
+    required this.status,
+    required this.fg,
+    required this.read,
+  });
   final String status;
   final Color fg;
+  final Color read;
 
   @override
-  Widget build(BuildContext context) => Icon(status == 'sent' ? Icons.done : Icons.done_all, size: 15, color: fg.withValues(alpha: status == 'read' ? 1 : 0.65), semanticLabel: tr(status == 'read' ? 'chatc.tick.read' : (status == 'sent' ? 'chatc.tick.sent' : 'chatc.tick.delivered')));
+  Widget build(BuildContext context) => Icon(
+    status == 'sent' ? Icons.done : Icons.done_all,
+    size: 15,
+    color: status == 'read' ? read : fg,
+    semanticLabel: tr(
+      status == 'read'
+          ? 'chatc.tick.read'
+          : (status == 'sent' ? 'chatc.tick.sent' : 'chatc.tick.delivered'),
+    ),
+  );
 }
 
 /// The colour of a quoted reply inside a bubble: the accent where it reads on the bubble (3:1), else the bubble's own text colour — on a theme whose
@@ -299,33 +478,88 @@ class PendingBubble extends ConsumerWidget {
     final c = ref.zk;
     final o = item.item;
     final width = MediaQuery.sizeOf(context).width;
+    final look = bubbleLook(c, mine: true);
     return Padding(
-      padding: EdgeInsets.only(top: item.firstInRun ? 6 : 2, left: BubbleMetrics.sideMargin, right: BubbleMetrics.sideMargin),
+      padding: EdgeInsets.only(
+        top: item.firstInRun ? 10 : 2,
+        left: BubbleMetrics.sideMargin,
+        right: BubbleMetrics.sideMargin,
+      ),
       child: Row(
-        textDirection: TextDirection.ltr,
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
           Flexible(
             child: Container(
               key: Key('pending-${o.clientId}'),
-              constraints: BoxConstraints(maxWidth: BubbleMetrics.maxWidth(width)),
-              padding: const EdgeInsetsDirectional.fromSTEB(11, 6, 11, 6),
-              decoration: BoxDecoration(color: c.bubbleOut, borderRadius: bubbleRadius(mine: true, firstInRun: item.firstInRun)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: <Widget>[
-                if (o.files.isNotEmpty) _PendingFiles(item: o, fg: c.bubbleOutFg),
-                if (o.body.isNotEmpty || o.files.isEmpty) Text(o.body.isEmpty ? tr('outbox.attachments_only') : o.body, style: TextStyle(fontSize: BubbleMetrics.text, color: c.bubbleOutFg, height: 1.3125)),
-                const SizedBox(height: 2),
-                if (!o.failed)
-                  Text(o.files.isNotEmpty ? tr('chat.f.uploading') : tr('outbox.pending'), style: TextStyle(fontSize: BubbleMetrics.time, color: c.bubbleOutFg.withValues(alpha: 0.65)))
-                else ...<Widget>[
-                  Text('${tr('outbox.failed')}: ${tr(o.reason ?? 'outbox.reason.other')}', style: TextStyle(fontSize: 13, color: c.danger, fontWeight: FontWeight.w600)),
-                  Wrap(spacing: 4, children: <Widget>[
-                    TextButton(key: const Key('pending-retry'), onPressed: onRetry, child: Text(tr('outbox.retry'))),
-                    TextButton(key: const Key('pending-edit'), onPressed: onEdit, child: Text(tr('outbox.edit'))),
-                    TextButton(key: const Key('pending-delete'), onPressed: onDelete, child: Text(tr('outbox.delete'))),
-                  ]),
+              constraints: BoxConstraints(
+                maxWidth: BubbleMetrics.maxWidth(width),
+              ),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: BubbleMetrics.padX,
+                vertical: BubbleMetrics.padY,
+              ),
+              decoration: BoxDecoration(
+                color: look.fill,
+                border: Border.all(color: look.border),
+                borderRadius: bubbleRadius(mine: true, lastInRun: true),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (o.files.isNotEmpty) _PendingFiles(item: o, fg: look.ink),
+                  if (o.body.isNotEmpty || o.files.isEmpty)
+                    Text(
+                      o.body.isEmpty ? tr('outbox.attachments_only') : o.body,
+                      style: TextStyle(
+                        fontSize: BubbleMetrics.text,
+                        color: look.ink,
+                        height: BubbleMetrics.textHeight,
+                      ),
+                    ),
+                  const SizedBox(height: 2),
+                  if (!o.failed)
+                    Text(
+                      o.files.isNotEmpty
+                          ? tr('chat.f.uploading')
+                          : tr('outbox.pending'),
+                      style: TextStyle(
+                        fontSize: BubbleMetrics.time,
+                        color: c.fgMuted,
+                      ),
+                    )
+                  else ...<Widget>[
+                    Text(
+                      '${tr('outbox.failed')}: ${tr(o.reason ?? 'outbox.reason.other')}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: c.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 4,
+                      children: <Widget>[
+                        TextButton(
+                          key: const Key('pending-retry'),
+                          onPressed: onRetry,
+                          child: Text(tr('outbox.retry')),
+                        ),
+                        TextButton(
+                          key: const Key('pending-edit'),
+                          onPressed: onEdit,
+                          child: Text(tr('outbox.edit')),
+                        ),
+                        TextButton(
+                          key: const Key('pending-delete'),
+                          onPressed: onDelete,
+                          child: Text(tr('outbox.delete')),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ),
         ],

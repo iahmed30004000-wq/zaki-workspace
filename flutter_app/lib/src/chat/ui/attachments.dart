@@ -259,8 +259,9 @@ class VoiceTile extends ConsumerWidget {
     // against the note's own loudest moment: a quiet note keeps its shape
     final bars = toLoudest(barsFor(a.peaks, 28));
     final failure = mine_ ? now.failure : null;
-    final button = mine ? c.accentFg : c.accent;
-    final buttonFg = mine ? c.bubbleOut : c.accentFg;
+    // the bubble is a tint of the accent now (mine) or the surface (theirs): the button is the accent on both
+    final button = c.accent;
+    final buttonFg = c.accentFg;
     return SizedBox(
       width: width,
       child: Row(children: <Widget>[

@@ -12,6 +12,7 @@ import 'package:zaki_workspace/src/chat/chat_state.dart' show outboxProvider;
 import 'package:zaki_workspace/src/chat/local_file.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 import 'package:zaki_workspace/src/chat/ui/attachments.dart';
+import 'package:zaki_workspace/src/chat/ui/bubble.dart' show BubbleMetrics;
 import 'package:zaki_workspace/src/chat/ui/media_viewer.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
@@ -90,8 +91,8 @@ void main() {
         msg('p1', body: '', mine: true, status: 'sent', extra: <String, dynamic>{'attachments': <Object>[att('a1'), att('a2', w: 600, h: 800), att('a3', w: 100, h: 100)]}),
       ], bytes: <String, Uint8List>{for (final id in <String>['a1', 'a2', 'a3']) '/api/chat/attachments/$id': tinyPng});
       expect(find.byKey(const Key('album')), findsOneWidget);
-      // the room inside a bubble on a 400 px screen: 400 - 80 - 22 of padding
-      final expected = layoutAlbum(const <AlbumSize>[AlbumSize(800, 600), AlbumSize(600, 800), AlbumSize(100, 100)], width: 298);
+      // the room inside a bubble on a 400 px screen: 85% of the row, less the padding and the hairline (300)
+      final expected = layoutAlbum(const <AlbumSize>[AlbumSize(800, 600), AlbumSize(600, 800), AlbumSize(100, 100)], width: 300);
       final box = tester.getSize(find.byKey(const Key('album')));
       expect(box.width, expected.width.toDouble());
       expect(box.height, expected.height.toDouble());
@@ -217,7 +218,7 @@ void main() {
       }
 
       expect(sizeOf('🎉'), 52);
-      expect(sizeOf('تمام'), 16);
+      expect(sizeOf('تمام'), BubbleMetrics.text);
       expect(find.byKey(const Key('sticker-smile')), findsOneWidget);
       expect(find.textContaining(':zaki_smile:', findRichText: true), findsNothing, reason: 'the code is drawn as the picture, never as text');
     });
