@@ -48,14 +48,14 @@ class Screen {
   final Rig r;
 }
 
-Future<Screen> openChat(WidgetTester tester, {List<Map<String, dynamic>> messages = const <Map<String, dynamic>>[], Map<String, Uint8List> bytes = const <String, Uint8List>{}, FakePicker? picker, FakeRecorder? recorder, List<Override> extra = const <Override>[]}) async {
+Future<Screen> openChat(WidgetTester tester, {List<Map<String, dynamic>> messages = const <Map<String, dynamic>>[], Map<String, Uint8List> bytes = const <String, Uint8List>{}, FakePicker? picker, FakeRecorder? recorder, FakeOpener? opener, List<Override> extra = const <Override>[]}) async {
   final api = FakeApi(signedIn: true);
   final server = FakeChatServer(api);
   server.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
   server.messages['dm1'] = <Map<String, dynamic>>[...messages];
   server.header('dm1');
   api.bytes = <String, Uint8List>{...bytes};
-  final r = rig(api: api, picker: picker, recorder: recorder);
+  final r = rig(api: api, picker: picker, recorder: recorder, opener: opener);
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -209,6 +209,33 @@ void main() {
           expect(contrastOf(lum(Colors.white), lum(under)), greaterThanOrEqualTo(4.5), reason: '${t.key}: the clock over $picture');
         }
       }
+    });
+
+    testWidgets('where the computer plays no video in the app (Windows) the viewer shows one big play button that hands the video to the computer\'s own player', (tester) async {
+      final opener = FakeOpener();
+      await openChat(
+        tester,
+        opener: opener,
+        extra: <Override>[videoInAppProvider.overrideWithValue(false)],
+        messages: <Map<String, dynamic>>[
+          msg('v1', body: '', extra: <String, dynamic>{'attachments': <Object>[att('v1a', kind: 'VIDEO', mime: 'video/mp4', name: 'v.mp4', durationMs: 65000)]}),
+        ],
+        bytes: <String, Uint8List>{'/api/chat/attachments/v1a': Uint8List.fromList(<int>[0, 0, 0, 24, 102, 116, 121, 112])},
+      );
+      await tester.tap(find.text('1:05'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('viewer-play-outside')), findsOneWidget);
+      expect(opener.opened, isEmpty, reason: 'nothing opens by itself');
+      await tester.tap(find.byKey(const Key('viewer-play-outside')));
+      await tester.pumpAndSettle();
+      expect(opener.opened, hasLength(1));
+      expect(opener.opened.single, endsWith('.mp4'));
+      expect(find.byKey(const Key('viewer-no-player')), findsNothing);
+
+      opener.answer = false;
+      await tester.tap(find.byKey(const Key('viewer-play-outside')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('appshell.chat.file_open_failed')), findsOneWidget);
     });
 
     testWidgets('a video is a still tile with the play mark and its length; a round video is a circle', (tester) async {

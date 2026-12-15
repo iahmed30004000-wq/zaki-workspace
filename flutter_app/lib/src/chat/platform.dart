@@ -87,6 +87,10 @@ final voiceRecorderProvider = Provider<VoiceRecorder>((ref) => throw Unimplement
 final audioPlaybackProvider = Provider<AudioPlayback>((ref) => throw UnimplementedError('audioPlaybackProvider is overridden at start'));
 final fileOpenerProvider = Provider<FileOpener>((ref) => throw UnimplementedError('fileOpenerProvider is overridden at start'));
 
+/// Does this computer play a video inside the app? The phone does; the Windows app has no video plugin, so the viewer hands the downloaded video to the
+/// computer's own player (the same `FileOpener` that opens a PDF) behind one big play button.
+final videoInAppProvider = Provider<bool>((ref) => !Platform.isWindows);
+
 /// Does this computer have a camera the app can use? The phone does; the Windows app does not (the image plugin there only opens a file box), so the
 /// «camera / video / round video» rows of the attach sheet are not offered rather than doing nothing. Tests run on the Linux host: they see the camera.
 final cameraOfferedProvider = Provider<bool>((ref) => !Platform.isWindows);
