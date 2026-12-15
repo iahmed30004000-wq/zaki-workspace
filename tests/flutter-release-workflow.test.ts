@@ -20,8 +20,24 @@ describe("the Flutter release workflow", () => {
     expect(stop).toBeGreaterThan(0);
     expect(stop).toBeLessThan(build);
     for (const s of ["ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD"]) expect(yml).toContain(`secrets.${s}`);
-    expect(yml).not.toMatch(/echo[^\n]*\$\{\{\s*secrets/);
+    // a secret appears only as the value of an env: line, never inside a script
+    for (const line of yml.split("\n").filter((l) => l.includes("${{ secrets."))) expect(line).toMatch(/^\s+[A-Z0-9_]+: \$\{\{ secrets\.[A-Z0-9_]+ \}\}$/);
+    expect(yml).not.toContain("set -x");
+    expect(yml).toMatch(/permissions:\n {2}contents: read/);
+    expect(yml).not.toContain("pull_request_target");
     expect(yml).toMatch(/rm -f "\$RUNNER_TEMP\/zaki\.p12"/);
+  });
+
+  it("builds only from main, in its own environment, and checks the key before spending minutes on tests", () => {
+    expect(yml).toContain("if: github.ref == 'refs/heads/main'");
+    expect(yml).toContain("environment: release-signing");
+    expect(yml.indexOf("exit 1")).toBeLessThan(yml.indexOf("flutter analyze"));
+    expect(yml).toContain("keytool -list");
+  });
+
+  it("uses the Flutter version CI tests with", () => {
+    const pin = (f: string) => /FLUTTER_VERSION: '([^']+)'/.exec(readFileSync(f, "utf8"))?.[1];
+    expect(pin(".github/workflows/flutter-release.yml")).toBe(pin(".github/workflows/flutter.yml"));
   });
 
   it("asks the build for exactly the variables the app's gradle file reads, with the Kotlin app's alias", () => {

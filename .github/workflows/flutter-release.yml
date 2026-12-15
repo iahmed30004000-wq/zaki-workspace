@@ -21,6 +21,9 @@ env:
 
 jobs:
   release:
+    # a signed build of the real id comes from `main` only (a branch that edits this file cannot reach the key), and from the environment that holds it
+    if: github.ref == 'refs/heads/main'
+    environment: release-signing
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -34,22 +37,6 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Accept the Android SDK licences
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-
-      - run: flutter pub get --enforce-lockfile
-
-      - name: Analyze and test before anything is signed
-        run: |
-          flutter analyze --fatal-infos
-          flutter test
-
       - name: Put the signing key in place (stops when the repository does not have all three)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -60,7 +47,26 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD must all be set: the real app is never signed with the debug key"
             exit 1
           fi
+          umask 077
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/zaki.p12"
+          # a wrong secret stops here with a clear word, not later inside gradle
+          keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/zaki.p12" -storepass "$KEYSTORE_PASSWORD" -alias zaki > /dev/null
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: false
+
+      - name: Accept the Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Analyze and test before anything is signed
+        run: |
+          flutter analyze --fatal-infos
+          flutter test
 
       - name: Build the signed release of the real id
         env:

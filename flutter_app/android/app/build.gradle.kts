@@ -55,6 +55,7 @@ android {
         if (signedForRelease) {
             create("zaki") {
                 storeFile = file(keystorePath!!)
+                storeType = "pkcs12"
                 storePassword = System.getenv("ZAKI_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ZAKI_KEY_ALIAS")
                 keyPassword = System.getenv("ZAKI_KEY_PASSWORD")
