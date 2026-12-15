@@ -443,6 +443,17 @@ void main() {
       expect(find.byKey(const Key('tray-remove-1')), findsOneWidget);
     });
 
+    testWidgets('the round video from the camera goes up as VIDEO_NOTE', (tester) async {
+      final picker = FakePicker()..round = const LocalFile(path: '/cache/r.mp4', name: 'r.mp4', kind: 'VIDEO_NOTE', size: 2000, mime: 'video/mp4');
+      final s = await openChat(tester, picker: picker);
+      await attach(tester, 'round');
+      expect(picker.asked, <String>['round']);
+      expect(find.byKey(const Key('tray-remove-0')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('composer-send')));
+      await idle(tester);
+      expect(s.api.uploads.single.fields['kind'], 'VIDEO_NOTE');
+    });
+
     testWidgets('hold the microphone, let go: the voice goes up as VOICE with its length and wave, and the message is a voice message', (tester) async {
       final s = await openChat(tester);
       final mic = find.byKey(const Key('composer-mic'));

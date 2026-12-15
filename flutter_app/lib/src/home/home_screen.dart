@@ -135,7 +135,9 @@ class _MeCard extends ConsumerWidget {
     final person = me;
     final name = person?.name ?? '';
     final handle = (person?.username ?? '').isNotEmpty ? '@${person!.username}' : (person?.email ?? '');
-    final job = person?.jobTitle ?? '';
+    // the capsule is the rank, as the site's menu has it; an older server sends none, and then the job title stands there
+    final rankKey = switch (person?.rank) { 'OWNER' => 'role.owner', 'ADMIN' => 'role.admin', 'LEAD' => 'role.lead', 'MEMBER' => 'role.member', 'GUEST' => 'role.guest', _ => null };
+    final job = rankKey != null ? tr(rankKey) : (person?.jobTitle ?? '');
     final picture = person?.avatarUrl ?? '';
     final quiet = c.accentFg.withValues(alpha: MoreLook.quiet);
     return Padding(
