@@ -299,6 +299,9 @@ class TaskController extends Notifier<TaskState> {
   Future<TaskOutcome> complete(bool done) => _act(() => _repo.complete(id, done));
   Future<TaskOutcome> move(String columnId) => _act(() => _repo.move(id, columnId));
   Future<TaskOutcome> priority(String p) => _act(() => _repo.patch(id, <String, Object?>{'priority': p}));
+  /// «مين بيشوفها؟»: `SPACE` (all of the space) or `PARTICIPANTS` (the people on it only). Going public is always confirmed (`confirmPublic`), as the site asks when the task came from a private talk.
+  Future<TaskOutcome> visibility(String v) => _act(() => _repo.patch(id, <String, Object?>{'visibility': v, if (v == 'SPACE') 'confirmPublic': true}));
+  Future<TaskOutcome> pin(bool pinned) => _act(() => _repo.pin(id, pinned));
   Future<TaskOutcome> rename(String title) => _act(() => _repo.patch(id, <String, Object?>{'title': title.trim()}));
   Future<TaskOutcome> describe(String text) => _act(() => _repo.patch(id, <String, Object?>{'description': text}));
 

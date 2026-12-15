@@ -104,6 +104,36 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     if (p != null && p != s.priority) await _run(_ctl.priority(p));
   }
 
+  /// «مين بيشوفها؟». Going to the whole space is said plainly first (⚠️ with its 🔧), then confirmed; the site's own refusal is shown as it is.
+  Future<void> _visibility(TaskSheet s) async {
+    final c = ref.zk;
+    final v = await pickOne<String>(
+      context,
+      title: tr('taskpriv.label'),
+      options: <({String value, String label, bool selected, Color? color})>[
+        (value: 'SPACE', label: tr('taskpriv.space'), selected: !s.private, color: null),
+        (value: 'PARTICIPANTS', label: tr('taskpriv.participants'), selected: s.private, color: c.fgMuted),
+      ],
+    );
+    if (v == null || !mounted || (v != 'SPACE') == s.private) return;
+    if (v == 'SPACE') {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text('${tr('taskpriv.warn_public')}\n${tr('taskpriv.fix_public')}', key: const Key('visibility-warning')),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('task.cancel'))),
+            FilledButton(key: const Key('visibility-public-yes'), onPressed: () => Navigator.of(context).pop(true), child: Text(tr('taskpriv.make_public'))),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    await _run(_ctl.visibility(v), said: tr('task.updated'));
+  }
+
+  Future<void> _pin(TaskSheet s) => _run(_ctl.pin(!s.pinned), said: s.pinned ? tr('pin.undone') : tr('pin.done')).then((_) {});
+
   Future<void> _status(TaskSheet s) async {
     final to = await pickOne<String>(
       context,
@@ -292,6 +322,7 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                     StateCapsule(key: const Key('task-pill-priority'), text: priorityText(s.priority), color: priorityColor(c, s.priority)),
                     if (day != null) StateCapsule(key: const Key('task-pill-due'), text: day, color: late ? c.danger : c.fgMuted),
                     if (s.private) StateCapsule(key: const Key('task-pill-private'), text: tr('mytasks.panel.private'), color: c.fgMuted),
+                    if (s.pinned) StateCapsule(key: const Key('task-pill-pinned'), text: tr('pin.pinned'), color: c.accent),
                   ],
                 ),
               ),
@@ -361,6 +392,28 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
                 people: holders,
                 onTap: can && s.members.isNotEmpty ? () => _people(s) : null,
               ),
+              _Field(
+                key: const Key('task-visibility'),
+                icon: s.private ? Icons.lock_rounded : Icons.groups_rounded,
+                label: tr('taskpriv.label'),
+                value: s.private ? tr('taskpriv.participants') : tr('taskpriv.space'),
+                onTap: can ? () => _visibility(s) : null,
+              ),
+              if (s.private)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                  child: Text(tr('taskpriv.hint_private'), key: const Key('task-visibility-hint'), style: TextStyle(fontSize: 13, color: c.fgMuted)),
+                ),
+              if (can)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const Key('task-pin'),
+                    onPressed: () => _pin(s),
+                    icon: Icon(s.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined, size: 18),
+                    label: Text(s.pinned ? tr('pin.unpin') : tr('pin.button')),
+                  ),
+                ),
               TaskTimeBox(key: ValueKey<String>('time-${s.id}'), taskId: s.id),
               _Heading(icon: Icons.notes_rounded, text: tr('task.description')),
               InkWell(
