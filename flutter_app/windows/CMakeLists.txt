@@ -31,6 +31,9 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
+# The newest Visual Studio on GitHub's runners refuses `<experimental/coroutine>` that the local_auth plugin still uses (error STL1011); this keeps the
+# plugin building until it moves to C++20 coroutines. It is read by every plugin added below.
+add_definitions(-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 
 # Compilation settings that should be applied to most targets.
 #

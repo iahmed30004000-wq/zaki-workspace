@@ -193,7 +193,7 @@ describe("the project's own rules", () => {
   it("the Windows job builds the same Flutter code on a Windows runner after the tests, from the locked packages, and only keeps a zip (it publishes nothing)", () => {
     type Step = { uses?: string; run?: string; with?: Record<string, string> };
     const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): { jobs: Record<string, { "runs-on": string; needs?: string; steps: Step[] }> } };
-    const job = yaml.load(read(".github/workflows/flutter.yml")).jobs.windows;
+    const job = yaml.load(read(".github/workflows/flutter.yml")).jobs.windows!;
     expect(job["runs-on"]).toBe("windows-latest");
     expect(job.needs).toBe("test");
     const runs = job.steps.map((s) => s.run ?? "").join("\n");
