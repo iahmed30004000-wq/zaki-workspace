@@ -608,6 +608,19 @@ void main() {
   });
 
   group('«مهامي»', () {
+    testWidgets('a row says the first line of the task\'s description under its title; a task with none says nothing', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[
+          workRow('t1', 'جهّز العرض', description: '\n  اتفقنا على النسخة الثانية  \nوسطر تاني'),
+          workRow('t2', 'أرسل التقرير'),
+        ]);
+      });
+      await go(tester, 'nav-tasks');
+      expect(find.descendant(of: find.byKey(const ValueKey<String>('mywork-t1')), matching: find.text('اتفقنا على النسخة الثانية')), findsOneWidget);
+      expect(find.text('وسطر تاني'), findsNothing);
+      expect(find.descendant(of: find.byKey(const ValueKey<String>('mywork-t2')), matching: find.byKey(const Key('task-summary'))), findsNothing);
+    });
+
     testWidgets('the six tabs with their counts; a tab asks the site for itself; a tick closes and reopens', (tester) async {
       final app = await openApp(tester, setUp: (w) {
         w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);

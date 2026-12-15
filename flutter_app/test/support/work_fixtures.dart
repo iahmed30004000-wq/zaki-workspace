@@ -72,8 +72,9 @@ Map<String, dynamic> quickAddJson({int targets = 1}) => <String, dynamic>{
       'dueTomorrow': '2026-12-13T10:00:00.000Z',
     };
 
-Map<String, dynamic> workRow(String id, String title, {String? due, bool done = false, bool editable = true, String priority = 'NORMAL', List<String> names = const <String>['أحمد']}) => <String, dynamic>{
+Map<String, dynamic> workRow(String id, String title, {String? due, bool done = false, bool editable = true, String priority = 'NORMAL', List<String> names = const <String>['أحمد'], String? description}) => <String, dynamic>{
       'editable': editable,
+      'description': ?description,
       'task': <String, dynamic>{
         'id': id,
         'key': 'T-$id',
