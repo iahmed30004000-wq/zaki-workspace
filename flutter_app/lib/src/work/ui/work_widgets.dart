@@ -41,6 +41,7 @@ class TaskTile extends ConsumerWidget {
     required this.done,
     required this.priority,
     this.meta,
+    this.summary,
     this.due,
     this.dueLabel,
     this.late = false,
@@ -56,6 +57,9 @@ class TaskTile extends ConsumerWidget {
   final bool done;
   final String priority;
   final String? meta;
+
+  /// A short line of the task's description, under the title (one line, cut with «…»).
+  final String? summary;
 
   /// A due day as a chip (the phone's words) or, when the site already wrote it in Arabic, [dueLabel].
   final DueChip? due;
@@ -90,6 +94,7 @@ class TaskTile extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, color: done ? c.fgMuted : c.fg, decoration: done ? TextDecoration.lineThrough : null)),
+                if (summary != null && summary!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(summary!, key: const Key('task-summary'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.fgMuted))),
                 if (meta != null && meta!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.fgMuted))),
               ]),
             ),

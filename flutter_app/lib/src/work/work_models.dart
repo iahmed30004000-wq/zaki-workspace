@@ -192,6 +192,17 @@ class WorkRow {
   final Map<String, dynamic> json;
 
   bool get editable => boolOf(json, 'editable');
+
+  /// The first line of the task's description, for the short line under its title (nothing when there is none).
+  String get summary {
+    final d = json['description'];
+    if (d is! String) return '';
+    for (final line in d.split('\n')) {
+      if (line.trim().isNotEmpty) return line.trim();
+    }
+    return '';
+  }
+
   WorkTask get task => WorkTask(mapOf(json, 'task') ?? const <String, dynamic>{});
 }
 

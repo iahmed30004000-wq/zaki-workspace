@@ -169,6 +169,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> with GlassListSearc
       title: t.title,
       done: t.done,
       priority: t.priority,
+      summary: row.summary,
       meta: <String>[t.projectName, if (t.assigneeNames.isNotEmpty) t.assigneeNames.join(' · ')].where((s) => s.isNotEmpty).join(' · '),
       due: due,
       pinned: t.pinned,
