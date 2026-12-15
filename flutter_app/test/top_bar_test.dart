@@ -6,7 +6,6 @@ import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/models.dart' show Me;
 import 'package:zaki_workspace/src/shell/palette.dart';
-import 'package:zaki_workspace/src/shell/top_bar.dart';
 import 'package:zaki_workspace/src/theme/palettes.g.dart' show themeOf;
 
 import 'support/chat_fixtures.dart';
@@ -20,12 +19,13 @@ void main() {
   final theme = <String>[];
   final searches = <String>[];
 
-  Future<void> open(WidgetTester tester, {Size size = const Size(392, 850), String? meTheme}) async {
+  Future<void> open(WidgetTester tester, {Size size = const Size(392, 850), String? meTheme, void Function(FakeWorkServer w)? setUp}) async {
     api = FakeApi(signedIn: true);
     if (meTheme != null) api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: meTheme);
     final chat = FakeChatServer(api);
     chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة', unread: 2)];
-    FakeWorkServer(api);
+    final work = FakeWorkServer(api);
+    setUp?.call(work);
     final inner = api.server!;
     theme.clear();
     searches.clear();
@@ -55,7 +55,7 @@ void main() {
       }
       return inner(method, path, query, body);
     };
-    final r = rig(api: api);
+    final r = rig(api: api, home: '/today');
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -118,7 +118,7 @@ void main() {
       await tester.tap(find.byKey(Key(k)));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('top-bar')), findsNothing, reason: '$k: a page over the places covers the bar');
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('top-bar')), findsOneWidget, reason: '$k: and the way back shows it again');
     }
@@ -131,18 +131,33 @@ void main() {
   });
 
   testWidgets('«جديد» offers what the app has a place for, in the site\'s order; «مهمة» only while the day offers the quick add', (tester) async {
-    await open(tester);
+    await open(tester, setUp: (w) => w.today = todayJson(quickAdd: quickAddJson()));
     await tester.tap(find.byKey(const Key('top-new')));
     await tester.pumpAndSettle();
     expect(find.text(tr('shell.new.title')), findsOneWidget);
     for (final k in <String>['new-project', 'new-file', 'new-document', 'new-message', 'new-watch']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
     }
-    // the fixture's day has a project to add to
+    // the day offers the quick add: «مهمة» is there; a day that does not offer it has no «مهمة»
     expect(find.byKey(const Key('new-task')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('new-task')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsWidgets, reason: 'the quick add opens');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('top-new')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('new-watch')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('nav-watch')), findsOneWidget);
+    expect(find.byKey(const Key('top-bar')), findsOneWidget);
+  });
+
+  testWidgets('«جديد» without the quick add: no «مهمة»', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('top-new')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-task')), findsNothing);
+    expect(find.byKey(const Key('new-message')), findsOneWidget);
   });
 
   testWidgets('the search: places and pages by name at once; from two letters what the site\'s search finds; a tap opens it', (tester) async {

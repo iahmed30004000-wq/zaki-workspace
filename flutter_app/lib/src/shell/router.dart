@@ -47,13 +47,14 @@ import '../crm/ui/customer_screen.dart';
 import 'nav_shell.dart';
 import 'splash.dart';
 
+/// Where a signed-in person lands: «اليوم», the site's first place (a test starts where its screen is).
+final homePathProvider = Provider<String>((ref) => '/today');
+
 /// Which address a person may be on, by where they stand. Pure: a test pins every row.
-String? gateRedirect(Gate gate, String location) {
+String? gateRedirect(Gate gate, String location, {String home = '/today'}) {
   const splash = '/splash';
   const signIn = '/sign-in';
   const onboarding = '/onboarding';
-  // the site opens on «اليوم» (its first place), so the app does
-  const home = '/today';
   switch (gate) {
     case Gate.starting:
       return location == splash ? null : splash;
@@ -82,7 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final location = state.uri.path;
       ref.read(crashStoreProvider).currentScreen = location;
-      return gateRedirect(ref.read(sessionProvider).gate, location);
+      return gateRedirect(ref.read(sessionProvider).gate, location, home: ref.read(homePathProvider));
     },
     routes: <RouteBase>[
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),

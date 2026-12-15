@@ -19,6 +19,7 @@ import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/models.dart';
 import 'package:zaki_workspace/src/net/workspace_api.dart';
 import 'package:zaki_workspace/src/providers.dart';
+import 'package:zaki_workspace/src/shell/router.dart' show homePathProvider;
 import 'package:zaki_workspace/src/store/kv_store.dart';
 
 import 'call_fakes.dart';
@@ -228,7 +229,7 @@ class Rig {
 }
 
 /// Everything a screen needs, with stand-ins. [flavor] picks `next` (the banner) or `prod`.
-Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod, FakePicker? picker, FakeRecorder? recorder, FakePlayback? playback, FakeOpener? opener}) {
+Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod, FakePicker? picker, FakeRecorder? recorder, FakePlayback? playback, FakeOpener? opener, String home = '/'}) {
   final fake = api ?? FakeApi();
   final authenticator = auth ?? FakeAuthenticator();
   final lockStore = lock ?? MemoryLockStore();
@@ -258,6 +259,7 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
     media: media,
     overrides: <Override>[
       appConfigProvider.overrideWithValue(AppConfig.forFlavor(flavor)),
+      homePathProvider.overrideWithValue(home),
       workspaceApiProvider.overrideWithValue(fake),
       crashStoreProvider.overrideWithValue(store),
       appInfoProvider.overrideWithValue(const AppInfo(version: '5.0.0', versionCode: 100, device: 'test', osVersion: 'test')),

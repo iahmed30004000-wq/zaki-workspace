@@ -187,7 +187,8 @@ void main() {
       expect(fab.hitTestable(), findsNothing, reason: 'the round button does not catch the taps meant for the popup');
       expect(tester.widget<Visibility>(find.byKey(const Key('place-button-room'))).visible, isFalse, reason: 'nor is it drawn over it');
       expect(tester.getRect(fab), fabRoom, reason: 'its room is kept: a toast does not move');
-      await tester.tapAt(const Offset(200, 20));
+      // the barrier of a popup on the places' navigator covers the place, not the bar over it: the tap is on the place's own edge
+      await tester.tapAt(const Offset(10, 400));
       await tester.pumpAndSettle();
       expect(tester.widget<Visibility>(find.byKey(const Key('nav-bar-room'))).visible, isTrue);
       expect(bar.hitTestable(), findsOneWidget);

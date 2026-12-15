@@ -104,7 +104,8 @@ class NavShell extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's
-      body: Column(children: <Widget>[const SiteTopBar(), Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child))]),
+      // the Builder: the place reads the Scaffold's own measures (the bar's room at the foot), not the ones above it
+      body: Column(children: <Widget>[const SiteTopBar(), Expanded(child: Builder(builder: (inner) => MediaQuery.removePadding(context: inner, removeTop: true, child: child)))]),
       floatingActionButton: _placeButton(context, ref),
       floatingActionButtonAnimator: floatingMotion(context),
       bottomNavigationBar: _StepsAside(
