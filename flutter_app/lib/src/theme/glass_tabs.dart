@@ -11,17 +11,17 @@ abstract final class TabSpec {
   static const double stripPadding = 3;
   static const double stripGap = 2;
 
-  /// A place of the floating bar: its height and corner, the bar's corner and padding, its distance from the screen's edges, its widest.
-  static const double barTab = 48;
-  static const double barTabRadius = 16;
-  static const double barRadius = 24;
-  static const double barPadding = 4;
-  static const double barSide = 12;
-  static const double barBottom = 8;
-  static const double barMaxWidth = 448;
+  /// A place of the bottom bar (the site's `bottom-nav.tsx`, 360 and up): its cell 56 high, the icon's pill 48×28 (the accent at 15% when chosen), the
+  /// icon 20, the name 12 under it 4 below; the bar is a flat strip the width of the screen on `surface-1`, a 1 hairline over it, no corner, no gap.
+  static const double barTab = 56;
+  static const double barBorder = 1;
+  static const double barPillWidth = 48;
+  static const double barPillHeight = 28;
+  static const double barIcon = 20;
+  static const double barGap = 4;
 
-  /// A press shrinks a place to this (none under reduced motion).
-  static const double pressScale = 0.95;
+  /// The most the bar's names grow with the person's letters: 28 + 4 + 12 × 1.2 × this fit the cell's 56.
+  static const double barLabelScale = 1.5;
 }
 
 /// The folder strip of «شكل تيليجرام» in glass (Kotlin's `PillStrip`): ONE pill of glass at the start of the line holding the tabs, scrolling
@@ -89,14 +89,14 @@ class GlassTab extends ConsumerWidget {
   }
 }
 
-/// One place of the floating bar.
+/// One place of the bottom bar.
 typedef BarPlace = ({Key key, String label, IconData icon, IconData selectedIcon, int badge});
 
-/// The floating tab bar of «شكل تيليجرام» in glass (Kotlin's `FloatingTabBar`, the site's `telegram-tab-bar.tsx`): one pill of glass above the system's
-/// bar — 12 from the sides, 8 from the bottom, at most 448 wide — with what scrolls behind it frosted. Each place is 48 high: its icon over its name; the
-/// chosen one is a solid capsule of the accent at 15% with the accent on it; a count on the icon's top end corner, «9+» past nine; a press shrinks a
-/// place a little.
-class GlassTabBar extends StatelessWidget {
+/// The bottom bar as the site draws it on a phone (`src/components/shell/bottom-nav.tsx`): a flat strip the width of the screen on `surface-1` with a
+/// hairline over it, the places side by side and equal, each 56 high — an icon in a 48×28 pill over its name; the chosen one has the pill filled with
+/// the accent at 15% and the accent on the icon, and its name in the text colour, semibold; the others the quiet colour; a count on the pill's top end
+/// corner, «9+» past nine. The system's own bar is added under it (the bar is as tall as [height] plus that).
+class GlassTabBar extends ConsumerWidget {
   const GlassTabBar({super.key, required this.places, required this.index, required this.onPick});
 
   final List<BarPlace> places;
@@ -104,31 +104,25 @@ class GlassTabBar extends StatelessWidget {
   final ValueChanged<int> onPick;
 
   /// The height the bar takes above the system's own bar.
-  static const double height = TabSpec.barTab + 2 * TabSpec.barPadding + TabSpec.barBottom;
+  static const double height = TabSpec.barTab + TabSpec.barBorder;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    // a Container, not a DecoratedBox: the border takes its 1 of the bar's height, as the site's `border-t` does
+    return Container(
+      decoration: BoxDecoration(color: c.surface1, border: Border(top: BorderSide(color: c.border, width: TabSpec.barBorder))),
+      child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(TabSpec.barSide, 0, TabSpec.barSide, TabSpec.barBottom),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: TabSpec.barMaxWidth),
-              child: Glass(
-                radius: TabSpec.barRadius,
-                padding: const EdgeInsets.all(TabSpec.barPadding),
-                child: Row(spacing: 2, children: <Widget>[
-                  for (var i = 0; i < places.length; i++) Expanded(child: _BarTab(place: places[i], selected: i == index, onTap: () => onPick(i))),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
+        child: Row(children: <Widget>[
+          for (var i = 0; i < places.length; i++) Expanded(child: _BarTab(place: places[i], selected: i == index, onTap: () => onPick(i))),
+        ]),
+      ),
+    );
+  }
 }
 
-class _BarTab extends ConsumerStatefulWidget {
+class _BarTab extends ConsumerWidget {
   const _BarTab({required this.place, required this.selected, required this.onTap});
 
   final BarPlace place;
@@ -136,58 +130,45 @@ class _BarTab extends ConsumerStatefulWidget {
   final VoidCallback onTap;
 
   @override
-  ConsumerState<_BarTab> createState() => _BarTabState();
-}
-
-class _BarTabState extends ConsumerState<_BarTab> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
-    final p = widget.place;
-    final selected = widget.selected;
     final chosen = selectionOn(c, c.surface1);
-    final ink = selected ? chosen.ink : c.fgMuted;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(TabSpec.barTabRadius));
     return Semantics(
-      key: p.key,
+      key: place.key,
       button: true,
       selected: selected,
-      label: p.label,
-      value: p.badge > 0 ? '${p.badge}' : null,
+      label: place.label,
+      value: place.badge > 0 ? '${place.badge}' : null,
       excludeSemantics: true,
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _down && !still ? TabSpec.pressScale : 1,
-        duration: still ? Duration.zero : GlassSpec.press,
-        curve: Curves.easeOut,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            customBorder: shape,
-            onTap: widget.onTap,
-            onHighlightChanged: (down) => setState(() => _down = down),
-            splashColor: c.fg.withValues(alpha: 0.08),
-            highlightColor: Colors.transparent,
-            child: Ink(
-              decoration: ShapeDecoration(shape: shape, color: selected ? chosen.fill : null),
-              child: SizedBox(
-                height: TabSpec.barTab,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-                  SizedBox(
-                    width: 40,
-                    height: 24,
-                    child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
-                      Icon(selected ? p.selectedIcon : p.icon, size: 22, color: ink),
-                      if (p.badge > 0) PositionedDirectional(top: -4, end: -6, child: CountBadge(count: p.badge, cap: 9)),
-                    ]),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: ink)),
-                ]),
-              ),
+      onTap: onTap,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: c.fg.withValues(alpha: 0.08),
+          highlightColor: Colors.transparent,
+          child: SizedBox(
+            height: TabSpec.barTab,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                Ink(
+                  width: TabSpec.barPillWidth,
+                  height: TabSpec.barPillHeight,
+                  decoration: ShapeDecoration(shape: const StadiumBorder(), color: selected ? chosen.fill : null),
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
+                    Icon(selected ? place.selectedIcon : place.icon, size: TabSpec.barIcon, color: selected ? chosen.ink : c.fgMuted),
+                    if (place.badge > 0) PositionedDirectional(top: 0, end: 4, child: CountBadge(count: place.badge, cap: 9)),
+                  ]),
+                ),
+                const SizedBox(height: TabSpec.barGap),
+                // the cell is a fixed 56 (the content is padded by it): the name grows with the person's letters only as far as it fits under the pill
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: TabSpec.barLabelScale,
+                  // a name wider than its cell shrinks to fit it, never cut with dots
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(place.label, maxLines: 1, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? c.fg : c.fgMuted))),
+                ),
+              ]),
             ),
           ),
         ),

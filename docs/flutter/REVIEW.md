@@ -1111,6 +1111,19 @@ Noticed in 7f: on a phone 320 wide the six reactions and «+» spilled 12 points
 room, 42 on a 320 phone, never under a 40 target (seven at 40 need 280 wide: no supported phone is narrower); the emoji grows and shrinks with its circle. `test/chat_menus_test.dart` › «on a phone 320 wide the six reactions
 and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on the right»). مش مفحوص على جوال حقيقي.
 
+## After — the bottom bar as the site draws it (step 8a)
+
+The owner's word of 15/12: «بدي التطبيق متل نسخة الجوال من الموقع». The site at 390 is the reference; the first row of the table above (6.1) is done:
+
+- **The six places of the site, in its order** (`PLACES_V1`, `src/lib/nav/places.ts`): اليوم · الدردشة · الشغل · المكتبة · نتفرّج سوا · الإدارة, the first on the right. «الشغل» is «مهامي», «المكتبة» the library, «نتفرّج سوا» the watch page, «الإدارة» the list of everything else (the app's «المزيد» page, until each place has its tabs). The library and the watch page are places of the bar now (their way back is shown only when something is under them).
+- **The bar's own look**, from `bottom-nav.tsx`: flat, the width of the screen, `surface-1` with a hairline over it, no corner and no gap, 56 per place; the icon in a 48×28 pill (the accent at 15% with the accent on the icon when chosen), the name 12 under it (semibold, in the text colour, when chosen); the count on the pill's top end corner. The icons are Material's nearest outlined ones to lucide's house, message-circle, list-checks, library, clapperboard and building-2. The names are the site's own words (`nav.place.*`, added to the generator's list).
+- **«رفع ملف»** moved from the library's page to the bar frame's floating place (as «جديد» on the chat and «مهمة جديدة» on «اليوم»), so a toast floats above it and the bar never covers it.
+- Before / after: `review/before/bar8a_*.png` · `review/after/bar8a_*.png` (today, chat list, my tasks, more; the library after).
+- ⚠️ Not done in this step, on purpose: the landing is still the chat list (the site opens on «اليوم»); the places' own tab strips (the site's «الشغل» has «مهامي · المشاريع · …»); the floating «واحد متصل» line. 🔧 They are the next rows of the table. مش مفحوص على جوال حقيقي.
+- Noticed, not fixed (the independent review): the bar always draws all six places, while the site's bar drops a place the person has no right to or whose feature is off (`requires` / `feature` in `PLACES_V1`) — 🔧 the screens say «مقفل» meanwhile; to follow with the rights the app already reads. The name of a place shrinks to fit its cell (never cut with dots) at the largest letters the bar allows (1.5 times); a test holds it at 360 wide.
+
+![before](review/before/bar8a_today.png) ![after](review/after/bar8a_today.png)
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1148,3 +1161,4 @@ and «+» fit the row…» fails before («RenderFlex overflowed by 12 pixels on
    - 7n. ✅ Back while searching closes the search first (the section above).
    - 7o. ✅ «رسالة جديدة» scrolls when it is tight (the section above).
    - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
+   - 8a. ✅ The bottom bar as the site draws it: six places, flat, the same icons and words (the section above).

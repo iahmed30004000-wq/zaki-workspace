@@ -11,6 +11,7 @@ import 'package:zaki_workspace/src/filters/list_filter.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf, offlineFailure;
 import 'package:zaki_workspace/src/net/models.dart' show Me;
+import 'package:zaki_workspace/src/shell/nav_shell.dart' show navPlaces;
 import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/theme/glass_tabs.dart';
@@ -99,21 +100,26 @@ void main() {
       expect(find.byKey(const Key('nav-bar')), findsNothing, reason: 'a conversation is full screen');
     });
 
-    testWidgets('the bar floats in glass, not a flat strip with a gold pill: 12 from the sides, 8 above the bottom, the place runs behind it', (tester) async {
+    testWidgets('the bar is the site\'s: a flat strip the width of the screen on the bottom edge, six places in the site\'s order, the place runs behind it', (tester) async {
       await openApp(tester);
-      expect(find.byType(NavigationBar), findsNothing, reason: 'no flat Material strip');
-      final glass = find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass));
-      expect(glass, findsOneWidget);
-      final pill = tester.getRect(glass);
+      expect(find.byType(NavigationBar), findsNothing, reason: 'no Material strip');
+      expect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)), findsNothing, reason: 'no glass: a flat strip');
+      final bar = tester.getRect(find.byKey(const Key('nav-bar')));
       final screen = tester.getSize(find.byType(ZakiApp));
-      expect(pill.left, closeTo(TabSpec.barSide, 0.5));
-      expect(pill.right, closeTo(screen.width - TabSpec.barSide, 0.5));
-      expect(pill.bottom, closeTo(screen.height - TabSpec.barBottom, 0.5), reason: 'it floats 8 above the bottom');
+      expect(bar.left, 0);
+      expect(bar.right, screen.width);
+      expect(bar.bottom, screen.height);
+      final names = <String>['nav-today', 'nav-chat', 'nav-tasks', 'nav-files', 'nav-watch', 'nav-me'];
+      final xs = <double>[for (final k in names) tester.getRect(find.byKey(Key(k))).center.dx];
+      for (var i = 1; i < xs.length; i++) {
+        expect(xs[i], lessThan(xs[i - 1]), reason: 'اليوم · الدردشة · الشغل · المكتبة · نتفرّج سوا · الإدارة, the first on the right');
+      }
+      expect(<String>[for (final p in navPlaces) tr(p.label)], <String>['اليوم', 'الدردشة', 'الشغل', 'المكتبة', 'نتفرّج سوا', 'الإدارة']);
       // the place scrolls behind it: the shell lets its body run under the bar
       expect(tester.widget<Scaffold>(find.ancestor(of: find.byKey(const Key('nav-bar')), matching: find.byType(Scaffold)).first).extendBody, isTrue);
     });
 
-    testWidgets('the chosen place is a solid capsule of the accent at 15% with the accent on it — never the gold; the others are quiet', (tester) async {
+    testWidgets('the chosen place is the icon in a pill of the accent at 15% with the accent on it — never the gold; the others are quiet', (tester) async {
       await openApp(tester);
       final c = themeOf(defaultThemeKey).colors;
       final chosen = selectionOn(c, c.surface1);
@@ -122,11 +128,11 @@ void main() {
       Text nameOf(String key) => tester.widget<Text>(find.descendant(of: find.byKey(Key(key)), matching: find.text(tr(key == 'nav-chat' ? 'nav.place.chat' : 'nav.place.today'))));
       Color? fillOf(String key) => (tester.widget<Ink>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Ink))).decoration as ShapeDecoration?)?.color;
       expect(iconOf('nav-chat').color, c.accent);
-      expect(nameOf('nav-chat').style!.color, c.accent);
+      expect(nameOf('nav-chat').style!.color, c.fg, reason: 'the site: the chosen name is the text colour, semibold');
       expect(fillOf('nav-chat'), chosen.fill);
       expect(iconOf('nav-today').color, c.fgMuted);
       expect(nameOf('nav-today').style!.color, c.fgMuted);
-      expect(fillOf('nav-today'), isNull, reason: 'the others are the glass itself');
+      expect(fillOf('nav-today'), isNull, reason: 'the others have no pill');
       expect(tester.getSemantics(find.byKey(const Key('nav-chat'))), matchesSemantics(label: tr('nav.place.chat'), value: '1', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true));
       await go(tester, 'nav-today');
       expect(iconOf('nav-today').color, c.accent);
@@ -134,7 +140,7 @@ void main() {
       expect(iconOf('nav-chat').color, c.fgMuted);
     });
 
-    testWidgets('a sheet of the four places is never under the bar: it opens over the whole app, measured against the screen, and the bar is back after', (tester) async {
+    testWidgets('a sheet of the places is never under the bar: it opens over the whole app, measured against the screen, and the bar is back after', (tester) async {
       final app = await openApp(tester, setUp: (w) => w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض')]));
       final bar = find.byKey(const Key('nav-bar'));
       final room = tester.getRect(bar);
@@ -203,7 +209,7 @@ void main() {
 
     testWidgets('the last line of «المزيد» and of the day can scroll above the bar, never stay under it', (tester) async {
       await openApp(tester, setUp: (w) => w.today = todayJson(today: <Map<String, dynamic>>[for (var i = 0; i < 14; i++) todayTask('t$i', 'مهمة $i')]));
-      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      final bar = tester.getRect(find.byKey(const Key('nav-bar')));
       await go(tester, 'nav-today');
       await scrollToEnd(tester, find.byKey(const Key('today-list')));
       expect(tester.getRect(find.byKey(const Key('today-task-t13'))).bottom, lessThanOrEqualTo(bar.top), reason: 'the end of the day clears the bar');
@@ -376,7 +382,7 @@ void main() {
       expect(button.size, 56);
       expect(button.label, tr('task.new'));
       final at = tester.getRect(add);
-      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      final bar = tester.getRect(find.byKey(const Key('nav-bar')));
       final screen = tester.getSize(find.byType(ZakiApp));
       expect(at.left, closeTo(16, 0.5), reason: 'the end of a right-to-left screen is its left');
       expect(at.bottom, lessThanOrEqualTo(bar.top - 8), reason: 'above the bar, never on it');

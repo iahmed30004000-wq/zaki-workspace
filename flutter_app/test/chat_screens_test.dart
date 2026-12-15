@@ -167,7 +167,7 @@ void main() {
       expect(tester.widget<GlassButton>(fab).tone, GlassTone.accent);
       expect(find.byType(FloatingActionButton), findsNothing);
       final r = tester.getRect(fab);
-      final bar = tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass)));
+      final bar = tester.getRect(find.byKey(const Key('nav-bar')));
       // in the floating place of the bar's frame (step 7h, `NavShell`), whose way in ends on a whole turn: a hair off in floating point
       expect(r.width, closeTo(56, 0.01));
       expect(r.height, closeTo(56, 0.01));
@@ -180,7 +180,7 @@ void main() {
       await scrollToEnd(tester, find.byKey(const Key('chat-rows')));
       final last = tester.getRect(find.byKey(const ValueKey<String>('c19')));
       expect(last.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const Key('new-chat'))).top + 0.5));
-      expect(last.bottom, lessThan(tester.getRect(find.descendant(of: find.byKey(const Key('nav-bar')), matching: find.byType(Glass))).top));
+      expect(last.bottom, lessThan(tester.getRect(find.byKey(const Key('nav-bar'))).top));
     });
 
     testWidgets('the magnifier turns the title into a glass search field; its cross closes it, clears it and brings the title back', (tester) async {

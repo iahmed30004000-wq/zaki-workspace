@@ -88,10 +88,13 @@ void main() {
     expect(appRouteOf(null), isNull);
   });
 
-  test('the bar: four places, an unknown path is the first', () {
-    expect(navPlaces.map((p) => p.path), <String>['/', '/today', '/tasks', '/me']);
+  test('the bar: the site\'s six places in its order, an unknown path is the first', () {
+    expect(navPlaces.map((p) => p.path), <String>['/today', '/', '/tasks', '/files', '/watch', '/me']);
     expect(navIndexOf('/tasks'), 2);
-    expect(navIndexOf('/today'), 1);
+    expect(navIndexOf('/today'), 0);
+    expect(navIndexOf('/files'), 3);
+    expect(navIndexOf('/watch'), 4);
+    expect(navIndexOf('/me'), 5);
     expect(navIndexOf('/anything'), 0);
   });
 

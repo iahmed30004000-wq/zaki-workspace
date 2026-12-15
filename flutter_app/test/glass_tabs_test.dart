@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/theme/glass_tabs.dart';
+import 'package:zaki_workspace/src/theme/palettes.g.dart' show themeOf;
 import 'package:zaki_workspace/src/theme/zk_theme.dart';
 
 /// The tabs of «شكل تيليجرام» in glass: the folder strip of the chat list and the floating bar of the shell.
@@ -76,28 +77,54 @@ void main() {
     });
   });
 
-  group('the floating bar', () {
-    testWidgets('a phone: 12 from the sides, 8 above the bottom, four places of 48 in the reading direction', (tester) async {
+  group('the bottom bar', () {
+    testWidgets('a phone: flat, the width of the screen, on the bottom edge, four places of 56 side by side in the reading direction, a hairline over it', (tester) async {
       size(tester, const Size(400, 800));
       await tester.pumpWidget(host(GlassTabBar(places: places(), index: 0, onPick: (_) {}), bottom: true));
-      final pill = tester.getRect(find.byType(Glass));
-      expect(pill.left, closeTo(TabSpec.barSide, 0.5));
-      expect(pill.right, closeTo(400 - TabSpec.barSide, 0.5));
-      expect(pill.bottom, closeTo(800 - TabSpec.barBottom, 0.5));
-      expect(pill.height, TabSpec.barTab + 2 * TabSpec.barPadding);
-      expect(tester.getSize(find.byType(GlassTabBar)).height, GlassTabBar.height);
+      expect(find.byType(Glass), findsNothing, reason: 'the site\'s bar is a flat strip, not glass');
+      final bar = tester.getRect(find.byType(GlassTabBar));
+      expect(bar.left, 0);
+      expect(bar.right, 400);
+      expect(bar.bottom, 800);
+      expect(bar.height, GlassTabBar.height);
+      expect(GlassTabBar.height, TabSpec.barTab + TabSpec.barBorder);
       for (final k in <String>['p0', 'p1', 'p2', 'p3']) {
         expect(tester.getSize(find.byKey(Key(k))).height, TabSpec.barTab, reason: k);
+        expect(tester.getSize(find.byKey(Key(k))).width, closeTo(100, 0.5), reason: '$k: equal cells');
       }
       expect(tester.getRect(find.byKey(const Key('p0'))).center.dx, greaterThan(tester.getRect(find.byKey(const Key('p3'))).center.dx), reason: 'the first place is the right one in Arabic');
     });
 
-    testWidgets('a tablet: never wider than 448, in the middle', (tester) async {
+    testWidgets('six places fit a phone 360 wide, each 60', (tester) async {
+      size(tester, const Size(360, 800));
+      final six = <BarPlace>[for (var i = 0; i < 6; i++) (key: Key('s$i'), label: 'place $i', icon: Icons.home_outlined, selectedIcon: Icons.home_outlined, badge: 0)];
+      await tester.pumpWidget(host(GlassTabBar(places: six, index: 0, onPick: (_) {}), bottom: true));
+      for (var i = 0; i < 6; i++) {
+        expect(tester.getSize(find.byKey(Key('s$i'))).width, closeTo(60, 0.5));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('six long names at 360 wide and letters 1.5 times bigger: every name whole, none cut, the bar still 57 high', (tester) async {
+      size(tester, const Size(360, 800));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final six = <BarPlace>[for (var i = 0; i < 6; i++) (key: Key('s$i'), label: 'نتفرّج سوا $i', icon: Icons.home_outlined, selectedIcon: Icons.home_outlined, badge: 0)];
+      await tester.pumpWidget(host(GlassTabBar(places: six, index: 0, onPick: (_) {}), bottom: true));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(GlassTabBar)).height, GlassTabBar.height);
+      for (var i = 0; i < 6; i++) {
+        final cell = tester.getRect(find.byKey(Key('s$i')));
+        final name = tester.getRect(find.descendant(of: find.byKey(Key('s$i')), matching: find.byType(Text)));
+        expect(name.left, greaterThanOrEqualTo(cell.left - 0.5), reason: 's$i name inside its cell');
+        expect(name.right, lessThanOrEqualTo(cell.right + 0.5), reason: 's$i name inside its cell');
+      }
+    });
+
+    testWidgets('a tablet: still the whole width', (tester) async {
       size(tester, const Size(1000, 700));
       await tester.pumpWidget(host(GlassTabBar(places: places(), index: 0, onPick: (_) {}), bottom: true));
-      final pill = tester.getRect(find.byType(Glass));
-      expect(pill.width, closeTo(TabSpec.barMaxWidth, 0.5));
-      expect(pill.center.dx, closeTo(500, 0.5));
+      expect(tester.getSize(find.byType(GlassTabBar)).width, 1000);
     });
 
     testWidgets('a place says its name, that it is chosen and how many wait; a tap picks it', (tester) async {
@@ -110,42 +137,44 @@ void main() {
       expect(picked, <int>[2]);
     });
 
-    testWidgets('the chosen place shows its filled icon; its count stands on the icon\'s top end corner — the left in Arabic', (tester) async {
+    testWidgets('the icon sits in a 48×28 pill — filled with the accent at 15% when chosen — the same icon either way; the count on the pill\'s top end corner', (tester) async {
       size(tester, const Size(400, 800));
       await tester.pumpWidget(host(GlassTabBar(places: places(badge: 4), index: 0, onPick: (_) {}), bottom: true));
-      expect(find.byIcon(Icons.chat_bubble_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsNothing);
-      expect(find.byIcon(Icons.wb_sunny_outlined), findsOneWidget);
+      final pill = find.descendant(of: find.byKey(const Key('p0')), matching: find.byType(Ink));
+      expect(tester.getSize(pill), const Size(TabSpec.barPillWidth, TabSpec.barPillHeight));
       final icon = tester.getRect(find.byIcon(Icons.chat_bubble_rounded));
+      expect(icon.size, const Size(TabSpec.barIcon, TabSpec.barIcon));
       final badge = tester.getRect(find.byType(CountBadge));
-      expect(badge.center.dx, lessThan(icon.center.dx));
-      expect(badge.center.dy, lessThan(icon.center.dy));
+      expect(badge.center.dx, lessThan(icon.center.dx), reason: 'the left, the end of a right-to-left line');
+      expect(badge.top, closeTo(tester.getRect(pill).top, 0.5), reason: 'the site\'s top-0');
+      // 4 under the pill, the name; and the cell is the 56 the content is padded by
+      expect(tester.getRect(find.text('a')).top, greaterThanOrEqualTo(tester.getRect(pill).bottom + TabSpec.barGap - 0.5));
     });
 
-    testWidgets('a press shrinks the place to 0.95 and lets go; under reduced motion nothing moves', (tester) async {
+    testWidgets('the chosen place: the accent on its icon, its name in the text colour semibold; the others quiet', (tester) async {
       size(tester, const Size(400, 800));
-      double scale() => tester.widget<AnimatedScale>(find.descendant(of: find.byKey(const Key('p1')), matching: find.byType(AnimatedScale))).scale;
-      await tester.pumpWidget(host(GlassTabBar(places: places(), index: 0, onPick: (_) {}), bottom: true));
-      final press = await tester.startGesture(tester.getCenter(find.byKey(const Key('p1'))));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(scale(), TabSpec.pressScale);
-      await press.up();
-      await tester.pumpAndSettle();
-      expect(scale(), 1);
-
-      await tester.pumpWidget(host(GlassTabBar(places: places(), index: 0, onPick: (_) {}), bottom: true, still: true));
-      final still = await tester.startGesture(tester.getCenter(find.byKey(const Key('p1'))));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(scale(), 1);
-      await still.up();
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(GlassTabBar(places: places(), index: 1, onPick: (_) {}), bottom: true));
+      final c = themeOf('night').colors;
+      final chosen = selectionOn(c, c.surface1);
+      Icon iconOf(String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon)));
+      Text nameOf(String key, String text) => tester.widget<Text>(find.descendant(of: find.byKey(Key(key)), matching: find.text(text)));
+      expect(iconOf('p1').color, chosen.ink);
+      expect(nameOf('p1', 'b').style!.color, c.fg);
+      expect(nameOf('p1', 'b').style!.fontWeight, FontWeight.w600);
+      expect(iconOf('p0').color, c.fgMuted);
+      expect(nameOf('p0', 'a').style!.color, c.fgMuted);
+      expect((tester.widget<Ink>(find.descendant(of: find.byKey(const Key('p1')), matching: find.byType(Ink))).decoration as ShapeDecoration).color, chosen.fill);
+      expect((tester.widget<Ink>(find.descendant(of: find.byKey(const Key('p0')), matching: find.byType(Ink))).decoration as ShapeDecoration).color, isNull);
     });
 
-    testWidgets('every theme draws it: the glass, the chosen capsule and the words', (tester) async {
+    testWidgets('every theme draws it: surface-1 with the hairline, the count and the words', (tester) async {
       size(tester, const Size(400, 800));
       for (final theme in <String>['night', 'day', 'islamic-epic', 'neon-coast', 'sky', 'blue-night', 'tg-night', 'tg-day']) {
         await tester.pumpWidget(host(GlassTabBar(places: places(badge: 12), index: 1, onPick: (_) {}), theme: theme, bottom: true));
-        expect(find.byType(Glass), findsOneWidget, reason: theme);
+        final c = themeOf(theme).colors;
+        final box = tester.widget<DecoratedBox>(find.descendant(of: find.byType(GlassTabBar), matching: find.byType(DecoratedBox)).first).decoration as BoxDecoration;
+        expect(box.color, c.surface1, reason: theme);
+        expect((box.border! as Border).top.color, c.border, reason: theme);
         expect(find.text('9+'), findsOneWidget, reason: theme);
         expect(tester.takeException(), isNull, reason: theme);
       }

@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../chat/chat_state.dart';
 import '../chat/ui/chat_list_screen.dart' show ChatListMetrics, NewChatButton;
+import '../files/files_state.dart' show libraryProvider;
+import '../files/ui/library_screen.dart' show LibraryLook, LibraryUploadButton, libraryCanUpload;
 import '../i18n/i18n.dart';
 import '../theme/glass.dart' show floatingMotion;
 import '../theme/glass_tabs.dart';
@@ -14,15 +16,20 @@ import '../theme/zk_theme.dart' show toastRoom;
 import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
 import '../work/work_state.dart' show todayProvider;
 
-/// The four places of the bar at the bottom, in the order the person reads them (the first is on the right): the chat, the day, my tasks, more.
+/// The six places of the bar at the bottom, in the site's order (`PLACES_V1`, src/lib/nav/places.ts) as the person reads them (the first is on the right): the
+/// day, the chat, the work, the library, «نتفرّج سوا», the administration. «الإدارة» opens the list of everything else («المزيد» of the app: the
+/// account, the departments, the people…) until each place has its tabs. Icons: the site's own (lucide's house, message-circle, list-checks, library,
+/// clapperboard, building-2), the nearest of Material's outlined set.
 const List<({String path, String label, IconData icon, IconData selectedIcon})> navPlaces = <({String path, String label, IconData icon, IconData selectedIcon})>[
-  (path: '/', label: 'nav.place.chat', icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_rounded),
-  (path: '/today', label: 'nav.place.today', icon: Icons.wb_sunny_outlined, selectedIcon: Icons.wb_sunny_rounded),
-  (path: '/tasks', label: 'nav.tab.myWork', icon: Icons.check_circle_outline_rounded, selectedIcon: Icons.check_circle_rounded),
-  (path: '/me', label: 'nav.tab.more', icon: Icons.menu_rounded, selectedIcon: Icons.menu_rounded),
+  (path: '/today', label: 'nav.place.today', icon: Icons.home_outlined, selectedIcon: Icons.home_outlined),
+  (path: '/', label: 'nav.place.chat', icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_outline_rounded),
+  (path: '/tasks', label: 'nav.place.work', icon: Icons.checklist_rounded, selectedIcon: Icons.checklist_rounded),
+  (path: '/files', label: 'nav.place.library', icon: Icons.library_books_outlined, selectedIcon: Icons.library_books_outlined),
+  (path: '/watch', label: 'nav.place.watch', icon: Icons.movie_creation_outlined, selectedIcon: Icons.movie_creation_outlined),
+  (path: '/me', label: 'nav.place.admin', icon: Icons.apartment_outlined, selectedIcon: Icons.apartment_outlined),
 ];
 
-/// Which place a path belongs to (pure: a test pins it). A path outside the four is the first.
+/// Which place a path belongs to (pure: a test pins it). A path outside the six is the first.
 int navIndexOf(String path) {
   final i = navPlaces.indexWhere((p) => p.path == path);
   return i < 0 ? 0 : i;
@@ -73,9 +80,9 @@ class PopupWatch extends NavigatorObserver {
   }
 }
 
-/// The bar of the signed-in app. It wraps only the four top places: a conversation, a space or a task opens over it, full screen. It floats in glass
-/// (`GlassTabBar`) and the place scrolls behind it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
-/// sheet of the four places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
+/// The bar of the signed-in app. It wraps only the six top places: a conversation, a space or a task opens over it, full screen. It is the site's flat
+/// strip (`GlassTabBar`) and the place ends above it: the screens under it read their bottom padding from `MediaQuery`, which holds the bar. While a
+/// sheet of the places is open ([PopupWatch]) the bar steps aside — not painted and not touchable, its room kept so nothing behind moves.
 ///
 /// The round button of the place on screen («جديد», «مهمة جديدة») stands in this frame's floating place, 16 above the bar (step 7h). Material floats a
 /// toast above the floating place and the bar of the Scaffold that shows it, and the app's one messenger shows every toast of the places here: the
@@ -120,7 +127,7 @@ class NavShell extends ConsumerWidget {
     );
   }
 
-  /// «جديد» on the chat, «مهمة جديدة» on «اليوم» when the person may add, nothing on the other two (each its own, so Material lets one go and grows
+  /// «جديد» on the chat, «مهمة جديدة» on «اليوم» when the person may add, «رفع ملف» on the library when it is open, nothing on the others (each its own, so Material lets one go and grows
   /// the other when the person changes place). It steps aside with the bar while a popup of the places is open, its room kept: the toast does not
   /// move. And it leaves the floating place while the room above it cannot hold a toast ([roomForPlaceButton]: a phone lying down with the keyboard
   /// up), so the toast stands above the keyboard, on screen; it is kept alive meanwhile (`Offstage`), so what it opened still finishes, and it
@@ -132,6 +139,7 @@ class NavShell extends ConsumerWidget {
           final quick? => (TodayNewTaskButton(quick: quick), TodayLook.fab),
           null => (null, 0.0),
         },
+      '/files' => ref.watch(libraryProvider.select(libraryCanUpload)) ? (const LibraryUploadButton(), LibraryLook.upload) : (null, 0.0),
       _ => (null, 0.0),
     };
     if (button == null) return null;

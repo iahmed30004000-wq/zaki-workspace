@@ -91,7 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => ChatLifecycle(child: CallRingLayer(child: child)),
         routes: <RouteBase>[
-          // the four places of the bar at the bottom
+          // the six places of the bar at the bottom
           ShellRoute(
             observers: <NavigatorObserver>[popups],
             builder: (context, state, child) => NavShell(path: state.uri.path, popups: popups, child: child),
@@ -99,6 +99,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
               GoRoute(path: '/today', builder: (context, state) => const TodayScreen()),
               GoRoute(path: '/tasks', builder: (context, state) => const MyWorkScreen()),
+              GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
+              GoRoute(path: '/watch', builder: (context, state) => const WatchScreen()),
               GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
             ],
           ),
@@ -113,7 +115,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/guide', builder: (context, state) => const GuideScreen()),
           GoRoute(path: '/guide/:slug', builder: (context, state) => GuideArticleScreen(key: ValueKey<String>(state.pathParameters['slug']!), slug: state.pathParameters['slug']!)),
           GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
-          GoRoute(path: '/watch', builder: (context, state) => const WatchScreen()),
           GoRoute(path: '/requests', builder: (context, state) => const RequestsScreen()),
           GoRoute(path: '/analytics', builder: (context, state) => const AnalyticsScreen()),
           GoRoute(path: '/departments', builder: (context, state) => const DepartmentsScreen()),
@@ -129,7 +130,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/product/:id', builder: (context, state) => SheetScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/campaigns', builder: (context, state) => const CampaignsScreen()),
           GoRoute(path: '/campaign/:id', builder: (context, state) => CampaignScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
-          GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
           GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
           GoRoute(path: '/projects', builder: (context, state) => const ProjectsScreen()),
           GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
