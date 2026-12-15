@@ -6,6 +6,7 @@ class Me {
     this.email,
     this.name = '',
     this.jobTitle,
+    this.rank,
     this.theme,
     this.avatarUrl,
     this.hue,
@@ -18,6 +19,9 @@ class Me {
   final String? email;
   final String name;
   final String? jobTitle;
+
+  /// OWNER · ADMIN · LEAD · MEMBER · GUEST — the rank the site's menu shows in the capsule; null from an older server or a person with none.
+  final String? rank;
   final String? theme;
   final String? avatarUrl;
   final int? hue;
@@ -25,7 +29,7 @@ class Me {
   final bool transparencyPending;
 
   /// The same person with another theme key (what `POST /api/me/theme` saved).
-  Me withTheme(String key) => Me(id: id, username: username, email: email, name: name, jobTitle: jobTitle, theme: key, avatarUrl: avatarUrl, hue: hue, mustChangePassword: mustChangePassword, transparencyPending: transparencyPending);
+  Me withTheme(String key) => Me(id: id, username: username, email: email, name: name, jobTitle: jobTitle, rank: rank, theme: key, avatarUrl: avatarUrl, hue: hue, mustChangePassword: mustChangePassword, transparencyPending: transparencyPending);
 
   /// A temporary password or the notice is still owed: the onboarding comes before anything else.
   bool get owesOnboarding => mustChangePassword || transparencyPending;
@@ -38,6 +42,7 @@ class Me {
       email: s('email'),
       name: s('name') ?? '',
       jobTitle: s('jobTitle'),
+      rank: s('rank'),
       theme: s('theme'),
       avatarUrl: s('avatarUrl'),
       hue: json['hue'] is num ? (json['hue'] as num).toInt() : null,

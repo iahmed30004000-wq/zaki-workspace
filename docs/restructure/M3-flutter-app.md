@@ -36,3 +36,7 @@ Flutter stable + Dart · Riverpod · go_router · an HTTP client with an encrypt
 ⚠️ Rewriting about 31,500 lines (24 sections) is long. 🔧 Phases land one by one, each useful alone, and the Kotlin app stays live meanwhile.
 ⚠️ iPhone needs an Apple developer account and a Mac builder. 🔧 Not in the plan; a separate phase if the owner asks.
 ⚠️ Fingerprint, camera, background notifications and calls cannot be proven on an emulator. 🔧 Each PR says «مش مفحوص على جوال حقيقي» until Ahmad checks it.
+
+## The signed release (F7 step 1, built 2026-12-15)
+
+`.github/workflows/flutter-release.yml` — Actions → «Flutter release» → Run workflow, on `main` only. It needs the same three repository secrets the Kotlin app uses (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; alias `zaki`) and stops before building when one is missing. The result is the artifact `zaki-workspace-flutter-release` (the real id `io.zakiai.workspace`, signed with the old key, so it installs over the Kotlin app). The job sits in the GitHub environment `release-signing` (created on the first run; the secrets may stay at repository level). Removing the Kotlin app is still the owner's word.

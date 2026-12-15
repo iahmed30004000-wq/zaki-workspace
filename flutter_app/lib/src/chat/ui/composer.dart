@@ -173,6 +173,7 @@ class ComposerState extends ConsumerState<Composer> {
           ListTile(key: const Key('attach-gallery'), leading: const Icon(Icons.photo_library_rounded), title: Text(tr('chat.f.attach_media')), onTap: () => Navigator.pop(ctx, 'gallery')),
           ListTile(key: const Key('attach-camera'), leading: const Icon(Icons.photo_camera_rounded), title: Text(tr('appshell.chat.attach.camera')), onTap: () => Navigator.pop(ctx, 'camera')),
           ListTile(key: const Key('attach-video'), leading: const Icon(Icons.videocam_rounded), title: Text(tr('appshell.chat.attach.video')), onTap: () => Navigator.pop(ctx, 'video')),
+          ListTile(key: const Key('attach-round'), leading: const Icon(Icons.motion_photos_on_rounded), title: Text(tr('appshell.chat.attach.round')), onTap: () => Navigator.pop(ctx, 'round')),
           ListTile(key: const Key('attach-file'), leading: const Icon(Icons.insert_drive_file_rounded), title: Text(tr('chat.f.attach_file')), onTap: () => Navigator.pop(ctx, 'file')),
         ]),
       ),
@@ -186,6 +187,9 @@ class ComposerState extends ConsumerState<Composer> {
         if (f != null) _take(<LocalFile>[f], messenger);
       case 'video':
         final f = await picker.takeVideo();
+        if (f != null) _take(<LocalFile>[f], messenger);
+      case 'round':
+        final f = await picker.takeRoundVideo();
         if (f != null) _take(<LocalFile>[f], messenger);
       case 'file':
         _take(await picker.pickFiles(limit: room), messenger);

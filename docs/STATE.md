@@ -13,7 +13,7 @@ Everything the build can do without a new server door, a migration or a real pho
 
 **Small polish noticed, not blocking (a screen each if Ahmad wants it):** the chat list's own search has the same «back» habit as 7n · «+» in the reactions row has no spoken label · the side panel has no close button or drag · the avatar's silence in the few places left · dialog buttons' danger colour and footer · the toast's icon by kind · large-text overflow in the chat list row and the bar's tabs. The rest of the screens already sit in the same look (the bar, sheets, dialogs, menus and toasts are done everywhere).
 
-**Waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls on a real phone · the resumable upload · the round video · the rank on «المزيد» · F7, the switch and the signed release. The session stops here.
+**Waits for Ahmad's word** (each needs a new server door or a real phone): notifications while the app is closed · calls on a real phone · the resumable upload · the round video · F7, the switch and the signed release. The session stops here.
 
 ⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone, light and dark.
 
@@ -54,10 +54,9 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 - **What is built:** the library sends each picked file once, one after the other; a lost connection fails that file with its reason on its own line and the person sends it again (the whole file). The notification centre and the library need no server change.
 - **What is missing:** the chunked protocol above for `POST /api/files` as well. ⚠️ On a weak line a big file may never get through. 🔧 The same route pair (open → send ranges → finish) ending in `ingest`, shared by the chat and the library.
 
-### 7d — the rank on «المزيد»
+### 7d — the rank on «المزيد» — ✅ BUILT (Ahmad's order of 15/12)
 
-- **What is built:** «المزيد» shows the person on the accent as the site's phone menu does — the initial, the name, the @name — and the job title in the capsule.
-- **What is missing:** the site's capsule carries the person's rank («مالك», «مدير», …); the phone's `/api/me` does not send it. ⚠️ Without it the capsule shows the job title, or nothing for a person with none. 🔧 One optional field (the rank) on the answer of `/api/me`, read by the phone when it is there: no migration, and an older phone ignores it. A server change: Ahmad's word.
+- `GET /api/me` now carries `user.rank` (OWNER · ADMIN · LEAD · MEMBER · GUEST — the oldest ACTIVE membership, read from the database; `null` for a person with none). The phone's «المزيد» capsule shows it as the site's menu does and falls back to the job title against an older server. No migration. Tests: `tests/me-rank-route.test.ts`, `flutter_app/test/more_glass_test.dart`.
 
 ### F1b — recording a round video message
 
