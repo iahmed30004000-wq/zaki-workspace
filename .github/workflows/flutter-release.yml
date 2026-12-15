@@ -118,12 +118,17 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     needs: release
+    # the same environment as the build: set its «deployment branches» to `main` only (GitHub → Settings → Environments → release-signing), so a branch that
+    # edits this file can neither reach the key nor publish
+    environment: release-signing
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -139,7 +144,7 @@ jobs:
             --android prod=files/zaki-prod.apk --android next=files/zaki-next.apk > files/latest.json
           cat files/latest.json
 
-      # one release with a fixed tag, its files replaced in place: the apps' link never changes and there is no moment with no release
+      # one release with a fixed tag, its files replaced in place (the tag stays on the commit of the first publish; the title says the version): the apps' link never changes and there is no moment with no release
       - name: Publish to the release `flutter-latest`
         env:
           GH_TOKEN: ${{ github.token }}
@@ -150,5 +155,7 @@ jobs:
             --title "Zaki Workspace — the Flutter app" \
             --notes "The signed Flutter app. The apps update themselves from this release; nobody needs to download a file by hand." \
             --target "${GITHUB_SHA}"
-          gh release upload flutter-latest files/zaki-prod.apk files/zaki-next.apk files/latest.json --clobber
+          # the files first, the newest-version file last: it never names a file that is not there yet
+          gh release upload flutter-latest files/zaki-prod.apk files/zaki-next.apk --clobber
+          gh release upload flutter-latest files/latest.json --clobber
           gh release edit flutter-latest --title "Zaki Workspace — the Flutter app ${NAME} (${BUILD})"

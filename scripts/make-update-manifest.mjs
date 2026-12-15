@@ -41,8 +41,10 @@ function parseArgs(argv) {
     else if (k === "--tag") a.tag = v;
     else if (k === "--windows") a.windows = v;
     else if (k === "--android") {
-      const [flavour, path] = v.split("=");
-      if (!flavour || !path) throw new Error("--android takes flavour=path");
+      const at = v.indexOf("=");
+      const flavour = v.slice(0, at);
+      const path = v.slice(at + 1);
+      if (at < 1 || !path) throw new Error("--android takes flavour=path");
       a.android[flavour] = path;
     } else throw new Error(`unknown option ${k}`);
   }
