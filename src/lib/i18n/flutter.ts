@@ -1351,6 +1351,13 @@ export const FLUTTER_KEYS: readonly string[] = [
   // F6s theme
   "theme.picker",
   "theme.picker_hint",
+  // F0b the live line (notifications while the app is closed)
+  "appshell.line.status",
+  "appshell.line.notes",
+  "appshell.line.calls",
+  "appshell.line.title",
+  "appshell.line.answer",
+  "appshell.line.decline",
 ];
 
 /**
