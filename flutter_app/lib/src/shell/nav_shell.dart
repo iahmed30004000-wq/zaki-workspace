@@ -15,6 +15,7 @@ import '../theme/glass_tabs.dart';
 import '../theme/zk_theme.dart' show toastRoom;
 import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
 import '../work/work_state.dart' show todayProvider;
+import 'top_bar.dart';
 
 /// The six places of the bar at the bottom, in the site's order (`PLACES_V1`, src/lib/nav/places.ts) as the person reads them (the first is on the right): the
 /// day, the chat, the work, the library, «نتفرّج سوا», the administration. «الإدارة» opens the list of everything else («المزيد» of the app: the
@@ -100,9 +101,16 @@ class NavShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // the badge on the chat: how many chats have something unread (a muted one is quiet)
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
+    final away = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       extendBody: true,
-      body: child,
+      // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's. While the
+      // keyboard is up the bar is away and the status bar's room is the place's again. The bar steps aside with the bottom bar while a popup of the places is open.
+      // the Builder: the place reads the Scaffold's own measures (the bar's room at the foot), not the ones above it
+      body: Column(children: <Widget>[
+        _StepsAside(popups: popups, room: const Key('top-bar-room'), child: SiteTopBar(away: away)),
+        Expanded(child: Builder(builder: (inner) => MediaQuery.removePadding(context: inner, removeTop: !away, child: child))),
+      ]),
       floatingActionButton: _placeButton(context, ref),
       floatingActionButtonAnimator: floatingMotion(context),
       bottomNavigationBar: _StepsAside(

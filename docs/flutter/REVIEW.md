@@ -1124,6 +1124,19 @@ The owner's word of 15/12: «بدي التطبيق متل نسخة الجوال 
 
 ![before](review/before/bar8a_today.png) ![after](review/after/bar8a_today.png)
 
+## After — the top bar as the site draws it (step 8b)
+
+The second row of the order of 15/12 (6.2): the bar over every place is the site's phone bar (`src/components/shell/top-bar.tsx`).
+
+- **The bar**: the mark (to «اليوم»), the space's name (dropped under 380 wide, as the site drops it), «ليل / نهار» (saves the other theme for the person through the account's own door and the phone follows at once), «؟» (the guide), the bell with how many are unread, the gold «جديد», the person's avatar (to the account) — 44 targets, 6 above and below — and «وين بدك تروح؟» on a line of its own under them, a hairline at the foot. It stands over «اليوم» · الدردشة · الشغل · المكتبة · نتفرّج سوا · الإدارة; a page over the places (a conversation, a task, the account) covers it, as on the site. While the keyboard is up the bar steps out of the way.
+- **«جديد»** is a sheet of what the app has a place for, in the site's order (مهمة · مشروع · ملف · مستند · رسالة · نتفرّج سوا): «مهمة» only while the day offers the quick add, «رسالة» opens the new-chat sheet, the others open their place. ⚠️ Like the site's, it is discoverability only: each form is refused by the server on its own.
+- **«وين بدك تروح؟»** lists the places and the pages of «المزيد» by name; from two letters it asks the site's own search (`GET /api/search`) and lists what comes back (tasks, projects, boards, topics, messages, documents, ideas, tickets, customers, files — each only if the person could open it, decided on the site).
+- **The app opens on «اليوم»**, the site's first place (it opened on the chat list).
+- Before / after: `review/before/top8b_*.png` · `review/after/top8b_*.png` (today, chat list, my tasks; before = after step 8a).
+- ⚠️ Not done in this step, on purpose: the bar still draws all six places for everybody — the site drops a place the person lacks the right to or whose feature is off, and no door the app already reads says which, so the screen says «مقفل» meanwhile (a new door waits for Ahmad); the search does not offer people (the site's list opens no page for a person). 🔧 مش مفحوص على جوال حقيقي.
+
+![before](review/before/top8b_today.png) ![after](review/after/top8b_today.png)
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1162,3 +1175,4 @@ The owner's word of 15/12: «بدي التطبيق متل نسخة الجوال 
    - 7o. ✅ «رسالة جديدة» scrolls when it is tight (the section above).
    - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
    - 8a. ✅ The bottom bar as the site draws it: six places, flat, the same icons and words (the section above).
+   - 8b. ✅ The top bar as the site draws it, «جديد», the search, and the app opening on «اليوم» (the section above).

@@ -136,7 +136,7 @@ void main() {
         expect(find.ancestor(of: find.byKey(Key(k)), matching: find.byType(GlassPill)), findsOneWidget, reason: k);
       }
       // the chats run under the head (it floats), the first one starts below it
-      expect(tester.getRect(find.byKey(const Key('chat-rows'))).top, 0);
+      expect(tester.getRect(find.byKey(const Key('chat-rows'))).top, tester.getRect(find.byKey(const Key('top-bar'))).bottom, reason: 'the chats start under the site\'s bar over the places');
       expect(tester.getRect(find.byKey(const ValueKey<String>('t1'))).top, greaterThanOrEqualTo(tester.getRect(strip).bottom));
       // RTL: the title at the right, the buttons at the left
       expect(tester.getRect(find.byKey(const Key('chat-list-title'))).center.dx, greaterThan(tester.getRect(find.byKey(const Key('open-me'))).center.dx));

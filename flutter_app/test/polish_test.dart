@@ -58,7 +58,10 @@ Future<void> tapKey(WidgetTester tester, String key, {bool settle = true}) async
     await tester.scrollUntilVisible(finder, 300, scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first);
   }
   await tester.ensureVisible(finder);
-  if (tester.getCenter(finder).dy > 560) await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+  final dy = tester.getCenter(finder).dy;
+  // clear of the bar at the bottom, by the exact way: a plain drag of the row's own distance, settled (the list under the bar over the places is shorter)
+  if (dy > 700) await tester.drag(find.byType(ListView).first, Offset(0, -(dy - 300)));
+  await tester.pumpAndSettle();
   await tester.pump();
   await tester.tap(finder);
   if (settle) {

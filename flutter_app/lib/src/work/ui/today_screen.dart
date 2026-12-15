@@ -54,20 +54,23 @@ class TodayNewTaskButton extends StatelessWidget {
         size: TodayLook.fab,
         iconSize: 28,
         tone: GlassTone.accent,
-        onPressed: () async {
-          // the app's messenger, taken now: the button leaves when the day stops offering the quick add while the sheet is open, and the
-          // word of where the task landed is still said (the last look at step 7h)
-          final messenger = ScaffoldMessenger.of(context);
-          final landed = await showZkSheet<String>(
-            context: context,
-            useRootNavigator: true,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (_) => QuickAddSheet(quick: quick),
-          );
-          if (landed != null) toastTo(messenger, tr('today.quick.added_in', <String, Object?>{'name': landed}));
-        },
+        onPressed: () => openQuickAdd(context, quick),
       );
+}
+
+/// Opens the quick add in a sheet over the whole app and says where the task landed. Shared by «مهمة جديدة» and the top bar's «جديد». The app's messenger is
+/// taken now: the button leaves when the day stops offering the quick add while the sheet is open, and the word of where the task landed is still said
+/// (the last look at step 7h).
+Future<void> openQuickAdd(BuildContext context, QuickAdd quick) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final landed = await showZkSheet<String>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => QuickAddSheet(quick: quick),
+  );
+  if (landed != null) toastTo(messenger, tr('today.quick.added_in', <String, Object?>{'name': landed}));
 }
 
 /// «اليوم» (F2): the person's day in the space they are in — the greeting, «المهمّة الجاية», what is late, what is today, what waits for them, what

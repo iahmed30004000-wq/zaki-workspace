@@ -10,6 +10,7 @@ import '../net/models.dart';
 import '../notifications/notifications_state.dart';
 import '../projects/ui/projects_widgets.dart' show RowChevron;
 import '../providers.dart';
+import '../shell/more_pages.dart';
 import '../theme/glass.dart';
 import '../theme/glass_head.dart';
 import '../theme/zk_theme.dart';
@@ -59,29 +60,7 @@ class HomeScreen extends ConsumerWidget {
                   _MeCard(me: me, onTap: () => context.push('/account')),
                   if (config.isNext) const _NextNote(),
                   const SizedBox(height: 6),
-                  place('home-notifications', Icons.notifications_none_rounded, tr('notif.title'), '/notifications', count: unread),
-                  place('home-files', Icons.folder_open_rounded, tr('nav.files'), '/files'),
-                  place('home-watch', Icons.live_tv_rounded, tr('watch.title'), '/watch'),
-                  place('home-requests', Icons.inbox_rounded, tr('workreq.title'), '/requests'),
-                  place('home-approvals', Icons.fact_check_outlined, tr('nav.approvals'), '/approvals'),
-                  place('home-tickets', Icons.confirmation_number_outlined, tr('nav.tickets'), '/tickets'),
-                  place('home-ideas', Icons.lightbulb_outline_rounded, tr('nav.ideas'), '/ideas'),
-                  place('home-calendar', Icons.calendar_month_outlined, tr('nav.calendar'), '/calendar'),
-                  place('home-checkins', Icons.event_available_outlined, tr('checkins.title'), '/checkins'),
-                  place('home-time', Icons.timer_outlined, tr('tt.today.title'), '/time'),
-                  place('home-spaces', Icons.dashboard_outlined, tr('spaces.overview.title'), '/spaces'),
-                  place('home-teamdev', Icons.trending_up_rounded, tr('teamdev.title'), '/team-development'),
-                  place('home-production', Icons.checklist_rounded, tr('prod.title'), '/production'),
-                  place('home-departments', Icons.account_tree_outlined, tr('dept.title'), '/departments'),
-                  place('home-analytics', Icons.bar_chart_rounded, tr('analytics.title'), '/analytics'),
-                  place('home-people', Icons.groups_outlined, tr('teams.title'), '/people'),
-                  place('home-guide', Icons.menu_book_outlined, tr('guide.title'), '/guide'),
-                  place('home-crm', Icons.people_outline_rounded, tr('nav.crm'), '/crm'),
-                  place('home-documents', Icons.description_outlined, tr('docs.title'), '/documents'),
-                  place('home-knowledge', Icons.inventory_2_outlined, tr('knowledge.title'), '/knowledge'),
-                  place('home-campaigns', Icons.campaign_outlined, tr('desk.myCampaigns'), '/campaigns'),
-                  place('home-projects', Icons.folder_outlined, tr('nav.projects'), '/projects'),
-                  place('home-goals', Icons.flag_outlined, tr('nav.goals'), '/goals'),
+                  for (final p in morePages) place(p.key, p.icon, tr(p.label), p.path, count: p.path == '/notifications' ? unread : 0),
                   const SizedBox(height: 6),
                   line(),
                   Padding(
