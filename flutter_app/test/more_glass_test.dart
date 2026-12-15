@@ -107,6 +107,14 @@ void main() {
       expect(rectOf(tester, 'mywork-title').center.dy, closeTo(more.center.dy, 0.5), reason: 'the same line as «مهامي»\'s title');
     });
 
+    testWidgets('the capsule is the rank the server says (the site\'s menu), and the job title only while the server says none', (tester) async {
+      await openMore(tester, me: const Me(id: 'u1', name: 'أحمد', username: 'ahmad', jobTitle: 'المدير العام', rank: 'ADMIN'));
+      expect(find.descendant(of: find.byKey(const Key('home-me-job')), matching: find.text(tr('role.admin'))), findsOneWidget);
+      expect(find.text('المدير العام'), findsNothing);
+      expect(Me.fromJson(<String, dynamic>{'id': 'u1', 'rank': 'OWNER'}).rank, 'OWNER');
+      expect(Me.fromJson(<String, dynamic>{'id': 'u1'}).rank, isNull, reason: 'an older server sends none');
+    });
+
     testWidgets('the person on the accent, as the site\'s phone menu: the initial, the name, the @name left to right, the job; a tap opens the account', (tester) async {
       await openMore(tester, me: const Me(id: 'u1', name: 'أحمد', username: 'ahmad', jobTitle: 'المدير العام'));
       final c = colorsOf(tester);

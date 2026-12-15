@@ -31,9 +31,16 @@ export async function GET() {
     if (!me) {
       return NextResponse.json({ error: "auth.required" }, { status: 401 });
     }
+    // the rank of the oldest ACTIVE membership (the one the site's menu draws), read from the database; null for a person with none
+    const membership = await db.organizationMember.findFirst({
+      where: { userId: user.id, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+      select: { role: true },
+    });
     return NextResponse.json({
       user: {
         ...me,
+        rank: membership?.role ?? null,
         hue: avatarHue(me.name),
         mustChangePassword: user.mustChangePassword,
         transparencyPending: user.transparencyPending,
