@@ -108,3 +108,38 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-next-debug.apk
           # a run on main is the one the owner installs from: keep it long enough to still be there when he looks (flutter_app/README.md, «How to install»)
           retention-days: 30
+
+  # THE WINDOWS APP is the phone's own Flutter code built for Windows (the owner's order of 2026-12-15: the same screens, the same look, the same
+  # navigation). It is built and run-tested here, never on anybody's computer. A pull request publishes nothing: the build is only kept as a
+  # zip for 30 days so the owner can open it from the run (flutter_app/README.md, «Windows»). The signed installer is a later step.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    needs: test
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      # the experimental flavour's own entry point (no Android «flavor» exists on Windows)
+      - name: Build the experimental app for Windows (release)
+        run: flutter build windows --release -t lib/main_next.dart
+
+      - name: Zip the build
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath zaki-next-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zaki-next-windows
+          path: flutter_app/zaki-next-windows.zip
+          retention-days: 30
