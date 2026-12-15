@@ -218,27 +218,28 @@ void main() {
       return s;
     }
 
-    testWidgets('opens on the newest messages, mine on the right and the other person\'s on the left, with their times', (tester) async {
+    testWidgets('opens on the newest messages, the other person\'s at the start (right) and mine at the end (left), as the site draws them', (tester) async {
       await openDm(tester);
       expect(find.textContaining('صباح الخير', findRichText: true), findsOneWidget);
       final mine = tester.getRect(find.byKey(const Key('bubble-m2')));
       final theirs = tester.getRect(find.byKey(const Key('bubble-m1')));
-      expect(mine.right, closeTo(400 - BubbleMetrics.sideMargin, 1));
-      expect(theirs.left, closeTo(BubbleMetrics.sideMargin, 1));
+      expect(mine.left, closeTo(BubbleMetrics.sideMargin, 1));
+      expect(theirs.right, closeTo(400 - BubbleMetrics.sideMargin, 1));
+      expect(find.byKey(const Key('chat-wallpaper')), findsOneWidget, reason: 'the ground is the plain surface, as the site\'s');
       expect(find.text(tr('time.today')), findsNothing, reason: 'the day heading reads «اليوم» only for today; the fixtures are in the past');
     });
 
-    testWidgets('a bubble is never wider than the screen minus 80, and its corners are 17 round', (tester) async {
+    testWidgets('a bubble is never wider than 85% of the row, and its corners are 16 round', (tester) async {
       await openDm(tester, setUp: (s) => s.messages['dm1']!.add(msg('long', body: List<String>.filled(60, 'كلمة طويلة').join(' '), at: '2026-12-12T09:00:00.000Z')));
       final w = tester.getSize(find.byKey(const Key('bubble-long'))).width;
       expect(w, lessThanOrEqualTo(BubbleMetrics.maxWidth(400)));
       expect(w, greaterThan(BubbleMetrics.maxWidth(400) - 30), reason: 'a long text fills the width');
       final deco = tester.widget<Container>(find.byKey(const Key('bubble-long'))).decoration as BoxDecoration;
-      expect((deco.borderRadius as BorderRadius).topLeft.x, BubbleMetrics.radius);
-      expect((deco.borderRadius as BorderRadius).topRight.x, BubbleMetrics.radius);
+      expect((deco.borderRadius as BorderRadiusDirectional).topStart.x, BubbleMetrics.radius);
+      expect((deco.borderRadius as BorderRadiusDirectional).topEnd.x, BubbleMetrics.radius);
     });
 
-    testWidgets('the message text is 16 and the time 12', (tester) async {
+    testWidgets('the message text is 14 and the time 12', (tester) async {
       await openDm(tester);
       final bubble = find.byKey(const Key('bubble-m1'));
       final rich = tester.widgetList<RichText>(find.descendant(of: bubble, matching: find.byType(RichText))).toList();

@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/zk_theme.dart';
 
-/// The conversation's wallpaper, the Kotlin app's (`Modifier.chatWallpaper`): the theme's `chat-wallpaper` with two isometric boxes drawn in
-/// `chat-pattern` on a 96 tile. It is what the glass of the header and the composer frosts as the messages pass under them.
+/// The conversation's background as the site's phone chat has it: the page's own surface, plain — no pattern (the Kotlin app's tiled boxes are kept as
+/// [WallpaperPainter] for the mock screens of the glass study only). It is what the glass of the header and the composer frosts as the messages pass under them.
 class ChatWallpaper extends ConsumerWidget {
   const ChatWallpaper({super.key, this.child});
 
@@ -13,7 +13,11 @@ class ChatWallpaper extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.zk;
-    return CustomPaint(painter: WallpaperPainter(base: c.chatWallpaper, pattern: c.chatPattern), child: child ?? const SizedBox.expand());
+    return ColoredBox(
+      key: const Key('chat-wallpaper'),
+      color: c.surface,
+      child: child ?? const SizedBox.expand(),
+    );
   }
 }
 

@@ -75,7 +75,7 @@ class _ConversationMock extends StatelessWidget {
     final items = buildItems(messages: _messages());
     return Scaffold(
       body: Stack(children: [
-        const Positioned.fill(child: ChatWallpaper()),
+        Positioned.fill(child: CustomPaint(painter: WallpaperPainter(base: c.chatWallpaper, pattern: c.chatPattern))),
         Positioned.fill(
           child: ListView(
             reverse: true,
