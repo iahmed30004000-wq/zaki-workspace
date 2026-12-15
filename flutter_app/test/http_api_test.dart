@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -9,6 +10,7 @@ import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/net/http_workspace_api.dart';
 import 'package:zaki_workspace/src/net/workspace_api.dart';
+import 'package:zaki_workspace/src/store/kv_store.dart';
 
 import 'support/fakes.dart';
 
@@ -125,5 +127,98 @@ void main() {
     final failure = (refused as Err<LiveStream>).failure;
     expect(failure.key, 'auth.required');
     expect(failure.signedOut, isTrue);
+  });
+
+  group('a big file goes in pieces', () {
+    late Directory tmp;
+    late File big;
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('zk-up');
+      big = File('${tmp.path}/v.mp4')..writeAsBytesSync(List<int>.generate(25, (i) => i));
+    });
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    HttpWorkspaceApi small(ScriptedAdapter a, {KvStore? resume}) =>
+        HttpWorkspaceApi(config: AppConfig.forFlavor(Flavor.prod), jar: CookieJar(), userAgent: 't', adapter: a, resume: resume, pieceFrom: 10);
+
+    test('opens, sends each piece from where the server holds it, finishes, and answers what the one-shot door answers', () async {
+      var held = 0;
+      final adapter = ScriptedAdapter((o, b) {
+        if (o.path == '/api/uploads' && o.method == 'POST') return json(201, '{"id":"abc","pieceBytes":10}');
+        if (o.path == '/api/uploads/abc' && o.method == 'PUT') {
+          held = int.parse(o.headers['X-Upload-Offset'] as String) + (o.data as List<int>).length;
+          return json(200, '{"received":$held}');
+        }
+        if (o.path == '/api/uploads/abc/finish') return json(201, '{"attachment":{"id":"a1"}}');
+        return json(500, '{}');
+      });
+      final progress = <double>[];
+      final r = await small(adapter).uploadFile('/api/chat/uploads', filePath: big.path, fileName: 'v.mp4', fields: {'kind': 'VIDEO'}, onProgress: progress.add);
+      expect(((r as Ok<Map<String, dynamic>>).value['attachment'] as Map)['id'], 'a1');
+      expect(adapter.requests.map((q) => '${q.method} ${q.path}'), ['POST /api/uploads', 'PUT /api/uploads/abc', 'PUT /api/uploads/abc', 'PUT /api/uploads/abc', 'POST /api/uploads/abc/finish']);
+      expect(adapter.requests.where((q) => q.method == 'PUT').map((q) => q.headers['X-Upload-Offset']), ['0', '10', '20']);
+      expect(adapter.requests.where((q) => q.method == 'PUT').map((q) => (q.data as List<int>).length), [10, 10, 5]);
+      expect(adapter.bodies.first, contains('"target":"chat"'));
+      expect(adapter.bodies.first, contains('"kind":"VIDEO"'));
+      expect(progress.last, 1);
+    });
+
+    test('a file under the limit stays one request, and a path with no resumable door too', () async {
+      final adapter = ScriptedAdapter((o, b) => json(201, '{"ok":true}'));
+      final tiny = File('${tmp.path}/t.txt')..writeAsBytesSync([1, 2, 3]);
+      await small(adapter).uploadFile('/api/chat/uploads', filePath: tiny.path, fileName: 't.txt');
+      await small(adapter).uploadFile('/api/stories', filePath: big.path, fileName: 'v.mp4');
+      expect(adapter.requests.map((q) => q.path), ['/api/chat/uploads', '/api/stories']);
+    });
+
+    test('a broken line keeps the id; the next try asks where the server stands and sends only what is missing', () async {
+      final kv = MemoryKvStore();
+      var held = 0;
+      var down = false;
+      final adapter = ScriptedAdapter((o, b) {
+        if (down && o.path.startsWith('/api/uploads/')) throw DioException.connectionError(requestOptions: o, reason: 'down');
+        if (o.path == '/api/uploads' && o.method == 'POST') return json(201, '{"id":"abc","pieceBytes":10}');
+        if (o.path == '/api/uploads/abc' && o.method == 'GET') return json(200, '{"received":$held,"size":25,"target":"library"}');
+        if (o.path == '/api/uploads/abc' && o.method == 'PUT') {
+          final at = int.parse(o.headers['X-Upload-Offset'] as String);
+          held = at + (o.data as List<int>).length;
+          if (at == 10) down = true; // the line drops after the second piece arrives
+          return json(200, '{"received":$held}');
+        }
+        if (o.path == '/api/uploads/abc/finish') return json(201, '{"file":{"id":"f1"}}');
+        return json(500, '{}');
+      });
+      final a = small(adapter, resume: kv);
+      final first = await a.uploadFile('/api/files', filePath: big.path, fileName: 'v.mp4');
+      expect(first, isA<Err<Map<String, dynamic>>>());
+      expect((first as Err<Map<String, dynamic>>).failure.offline, isTrue);
+      down = false;
+      adapter.requests.clear();
+      final second = await a.uploadFile('/api/files', filePath: big.path, fileName: 'v.mp4');
+      expect(second, isA<Ok<Map<String, dynamic>>>());
+      expect(adapter.requests.map((q) => '${q.method} ${q.path} ${q.headers['X-Upload-Offset'] ?? ''}'.trim()), ['GET /api/uploads/abc', 'PUT /api/uploads/abc 20', 'POST /api/uploads/abc/finish']);
+    });
+
+    test('a refusal at the finish ends the upload for good; the next try opens a new one', () async {
+      final kv = MemoryKvStore();
+      var opens = 0;
+      final adapter = ScriptedAdapter((o, b) {
+        if (o.path == '/api/uploads' && o.method == 'POST') {
+          opens++;
+          return json(201, '{"id":"id$opens","pieceBytes":30}');
+        }
+        if (o.method == 'PUT') return json(200, '{"received":25}');
+        return json(403, '{"error":"chat.f.too_large"}');
+      });
+      final a = small(adapter, resume: kv);
+      expect(await a.uploadFile('/api/chat/uploads', filePath: big.path, fileName: 'v.mp4'), isA<Err<Map<String, dynamic>>>());
+      await a.uploadFile('/api/chat/uploads', filePath: big.path, fileName: 'v.mp4');
+      expect(opens, 2);
+    });
+
+    test('a file that is gone from the phone is a local failure, not a retry', () async {
+      final r = await small(ScriptedAdapter((o, b) => json(500, '{}'))).uploadFile('/api/chat/uploads', filePath: '${tmp.path}/none.mp4', fileName: 'x');
+      expect((r as Err<Map<String, dynamic>>).failure.key, 'LOCAL_FILE');
+    });
   });
 }
