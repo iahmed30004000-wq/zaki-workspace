@@ -6,13 +6,17 @@
 ## وين وصلنا — Workspace session (2026-12-15, Ahmad's direct order of 22:18: build everything, no waiting)
 
 **Merged (15/12):** #510–#513 (the bar, the top bar, the conversation's bubbles, its head and composer) · #514 (the rank on «المزيد») · #515 (the bar's places by the person's permissions) · #518 (guide: «نتفرّج سوا») · #519 (the signed release workflow) · #520 (the round video from the camera) · #516 + #517 (resumable uploads: the server door and the app) · #521 (the live line: notifications and the ring of a call while the app is closed — Android host code, tested by CI's APK build only) · #524 («اليوم»: the owner's numbers and «واحد متصل») · #525 («مهامي»: the description line).
-**Open:** #523 (the task page: «مين بيشوفها؟» and «ثبّت») · #526 (the Windows app: runner and build job).
+**Merged since:** #523 (the task page: who sees it, and pin) · #526 (the Windows runner and build job) · #527 (Windows: phone width, mouse drag, no camera rows).
+**Open:** #528 (Windows: videos and files open in the computer's own apps).
 
 **The six that waited for Ahmad — now built (all «مش مفحوص على جوال حقيقي»):** notifications while the app is closed (#521) · calls (F5, built earlier) · the resumable upload (#516/#517) · the round video (#520, the phone's own camera screen, not a live round preview) · the rank on «المزيد» (#514) · F7: the signed release workflow `Flutter release` (#519, by hand, main only, the Kotlin app's key from the repository secrets, stops without them). The switch itself — removing the Kotlin app — is NOT done: it is marked, not removed, and stays Ahmad's «Run workflow» + his decision after a day of use beside the old app.
 
 **Optional site steps not built, with the reason (each is a product decision or a risk, not a gap):** Q1.8 (the assistant answering about products — customer/product data to a model) · I1.5 (Telegram bridge — messages with customer data) · F1.10 (two app containers — changes how production runs) · M1b (native Android web shell — the Flutter app replaces it). I1.4 (decisions log) is harmless and may come.
 
-**Next, in the coordinator's order:** the phone app is done (REVIEW's four open items are built); now the Windows desktop app from the same Flutter code (same screens and navigation), built and tested on GitHub.
+**Next, in the coordinator's order (Ahmad's order of 16/12 02:51, after the site and the phone app — both done):**
+1. **The phone app updates itself:** it finds the newest published version, downloads it and asks to install with one press (nobody downloads an APK by hand); the file is signed with the same key as the release workflow (`Flutter release`, #519).
+2. **The Windows program, the phone app screen for screen (the same Flutter code), in an installer, with its own automatic update.**
+Each is its own small PR. No new server door unless a place to publish the versions is needed — and then it is written FIRST in that PR's description. Still to do on Windows before it: the lock (Windows Hello) and desktop notifications.
 
 **Not built, on purpose:** «a toast with no room above the composer when the phone lies down with the keyboard up» — no honest simple fix; the side panel (7k) covers a phone lying down at 768 wide or more.
 
