@@ -10,7 +10,15 @@ import '../config/app_config.dart';
 import '../i18n/i18n.dart';
 import 'api_result.dart';
 import 'models.dart';
+import '../store/kv_store.dart';
 import 'workspace_api.dart';
+
+/// Files from this size go in pieces (the site's resumable door, `/api/uploads`); the piece size the site names when it opens one is used, this is only the fallback.
+const int chunkedFrom = 1024 * 1024;
+const int defaultPieceBytes = 1024 * 1024;
+
+/// The target of the resumable door for a one-shot upload path, or null when the path has none.
+String? chunkedTargetOf(String path) => switch (path) { '/api/chat/uploads' => 'chat', '/api/files' => 'library', _ => null };
 
 /// The name of the site's session cookie (src/server/session.ts `COOKIE_NAME`).
 const String sessionCookieName = 'zaki_session';
@@ -29,7 +37,7 @@ String userAgentOf(String version, String os) => 'ZakiApp/$version (Flutter; $os
 /// The real network: Dio with the cookie jar (encrypted on the phone in the app). Answers are read as text and decoded here, so what the app does
 /// with a malformed answer is ours, not the library's.
 class HttpWorkspaceApi implements WorkspaceApi {
-  HttpWorkspaceApi({required this.config, required this.jar, required String userAgent, HttpClientAdapter? adapter})
+  HttpWorkspaceApi({required this.config, required this.jar, required String userAgent, HttpClientAdapter? adapter, this.resume, this.pieceFrom = chunkedFrom})
       : _dio = Dio(BaseOptions(
           baseUrl: config.baseUrl,
           connectTimeout: const Duration(seconds: 15),
@@ -46,6 +54,12 @@ class HttpWorkspaceApi implements WorkspaceApi {
   final AppConfig config;
   final CookieJar jar;
   final Dio _dio;
+
+  /// Where an unfinished upload's id is kept (key: the file, its size and its time), so a closed app goes on from where the server holds it. Null = not kept.
+  final KvStore? resume;
+
+  /// Files from this size are sent in pieces ([uploadFile]); under it one request is cheaper.
+  final int pieceFrom;
 
   Uri get _base => Uri.parse(config.baseUrl);
 
@@ -127,6 +141,15 @@ class HttpWorkspaceApi implements WorkspaceApi {
 
   @override
   Future<ApiResult<Map<String, dynamic>>> uploadFile(String path, {required String filePath, required String fileName, Map<String, String> fields = const <String, String>{}, void Function(double progress)? onProgress}) async {
+    final target = chunkedTargetOf(path);
+    if (target != null) {
+      try {
+        final size = await File(filePath).length();
+        if (size >= pieceFrom) return await _uploadInPieces(target, filePath, fileName, fields, size, onProgress);
+      } on FileSystemException {
+        return Err<Map<String, dynamic>>(ApiFailure(tr('appshell.net.unreadable'), status: 404, key: 'LOCAL_FILE'));
+      }
+    }
     final FormData form;
     try {
       form = FormData.fromMap(<String, Object>{...fields, 'file': await MultipartFile.fromFile(filePath, filename: fileName)});
@@ -141,6 +164,89 @@ class HttpWorkspaceApi implements WorkspaceApi {
           options: Options(sendTimeout: const Duration(minutes: 30), receiveTimeout: const Duration(minutes: 2)),
           onSendProgress: onProgress == null ? null : (sent, total) => onProgress(total <= 0 ? 0 : sent / total),
         ));
+  }
+
+  /// A big file in pieces: open (or find the one the phone already opened for this very file), send each piece from where the server holds it, finish.
+  /// A piece that fails is asked about once (`GET`) and sent again from the server's own count; a line that stays down leaves the id kept, so the
+  /// next try — even after the app was closed — sends only what is missing. The answer is the one-shot door's own.
+  Future<ApiResult<Map<String, dynamic>>> _uploadInPieces(String target, String filePath, String fileName, Map<String, String> fields, int size, void Function(double progress)? onProgress) async {
+    final file = File(filePath);
+    final String memo;
+    try {
+      memo = 'upload.$target.${(await file.lastModified()).millisecondsSinceEpoch}.$size.${Uri.encodeComponent(filePath)}';
+    } on FileSystemException {
+      return Err<Map<String, dynamic>>(ApiFailure(tr('appshell.net.unreadable'), status: 404, key: 'LOCAL_FILE'));
+    }
+    String? id;
+    var piece = defaultPieceBytes;
+    var held = 0;
+    final kept = await resume?.read(memo);
+    if (kept is Map && kept['id'] is String) {
+      final st = await _call(() => _dio.get<String>('/api/uploads/${kept['id']}', options: Options(headers: _noCache)));
+      if (st case Ok(:final value)) {
+        id = kept['id'] as String;
+        held = (value['received'] as num?)?.toInt() ?? 0;
+        piece = (kept['piece'] as num?)?.toInt() ?? piece;
+      } else if (st case Err(:final failure) when failure.offline) {
+        return st;
+      } else {
+        await resume?.remove(memo); // the server forgot it (swept, finished): open a new one
+      }
+    }
+    if (id == null) {
+      final opened = await _call(() => _dio.post<String>('/api/uploads',
+          data: jsonEncode(<String, Object>{'target': target, 'name': fileName, 'size': size, if (fields.isNotEmpty) 'fields': fields}), options: _json));
+      if (opened case Err(:final failure)) return Err(failure);
+      final v = (opened as Ok<Map<String, dynamic>>).value;
+      id = v['id'] as String?;
+      if (id == null) return Err(ApiFailure(tr('appshell.net.unreadable'), key: 'PARSE'));
+      piece = (v['pieceBytes'] as num?)?.toInt() ?? piece;
+      held = 0;
+      await resume?.write(memo, <String, Object>{'id': id, 'piece': piece});
+    }
+    onProgress?.call(size == 0 ? 0 : held / size);
+    final raf = await file.open();
+    try {
+      var stalls = 0;
+      while (held < size) {
+        final len = size - held < piece ? size - held : piece;
+        await raf.setPosition(held);
+        final bytes = await raf.read(len);
+        if (bytes.length != len) return Err(ApiFailure(tr('appshell.net.unreadable'), status: 404, key: 'LOCAL_FILE'));
+        final sent = await _call(() => _dio.put<String>('/api/uploads/$id',
+            data: bytes, options: Options(contentType: 'application/octet-stream', headers: <String, String>{'X-Upload-Offset': '$held'}, sendTimeout: const Duration(minutes: 5))));
+        if (sent case Ok(:final value)) {
+          held = (value['received'] as num?)?.toInt() ?? held + len;
+          stalls = 0;
+          onProgress?.call(held / size);
+          continue;
+        }
+        final failure = (sent as Err<Map<String, dynamic>>).failure;
+        if (failure.status == 404) {
+          await resume?.remove(memo);
+          return sent;
+        }
+        // ask where the server stands; a line that is down answers nothing and the id stays kept for the next try
+        final st = await _call(() => _dio.get<String>('/api/uploads/$id', options: Options(headers: _noCache)));
+        if (st case Ok(:final value)) {
+          final now = (value['received'] as num?)?.toInt() ?? held;
+          stalls = now > held ? 0 : stalls + 1;
+          held = now;
+          if (stalls >= 3) return sent;
+        } else {
+          return sent;
+        }
+      }
+    } on FileSystemException {
+      return Err(ApiFailure(tr('appshell.net.unreadable'), status: 404, key: 'LOCAL_FILE'));
+    } finally {
+      await raf.close();
+    }
+    final done = await _call(() => _dio.post<String>('/api/uploads/$id/finish', data: jsonEncode(<String, String>{}), options: Options(contentType: Headers.jsonContentType, receiveTimeout: const Duration(minutes: 2))));
+    // a refusal the person must read (too big, not allowed) ends this upload for good; a broken line keeps it
+    final refused = done is Err<Map<String, dynamic>> && !done.failure.offline && done.failure.status != null && done.failure.status! < 500 && done.failure.status != 409;
+    if (done is Ok || refused) await resume?.remove(memo);
+    return done;
   }
 
   @override
