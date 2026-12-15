@@ -129,6 +129,10 @@ void main() {
         'android.permission.FOREGROUND_SERVICE_CAMERA',
         // the ring of an incoming call while the app is open (F5b) shakes the phone
         'android.permission.VIBRATE',
+        // the live line (F0b): a notification (Android 13 asks first), its remote-messaging service (Android 14), and its return after the phone starts
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
+        'android.permission.RECEIVE_BOOT_COMPLETED',
       ]));
       expect(manifest, contains('android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"'), reason: 'the old Bluetooth permission only where BLUETOOTH_CONNECT does not exist');
       expect(manifest, contains('android:name="android.hardware.camera" android:required="false"'), reason: 'a phone without a camera still installs the app');

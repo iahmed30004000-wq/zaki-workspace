@@ -5,16 +5,18 @@
 
 ## وين وصلنا — Workspace session (2026-12-15, Ahmad's direct order of 22:18: build everything, no waiting)
 
-**Merged (15/12):** #510–#513 (the bar, the top bar, the conversation's bubbles, its head and composer) · #514 (the rank on «المزيد») · #515 (the bar's places by the person's permissions) · #518 (guide: «نتفرّج سوا») · #519 (the signed release workflow) · #520 (the round video from the camera).
-**Open:** #516 (server: the resumable upload door `/api/uploads`) + #517 (the app sends big files in pieces; merge #516 first) · #521 (the live line: notifications and the ring of a call while the app is closed — Android host code, tested by CI's APK build only).
+**Merged (15/12):** #510–#513 (the bar, the top bar, the conversation's bubbles, its head and composer) · #514 (the rank on «المزيد») · #515 (the bar's places by the person's permissions) · #518 (guide: «نتفرّج سوا») · #519 (the signed release workflow) · #520 (the round video from the camera) · #516 + #517 (resumable uploads: the server door and the app) · #521 (the live line: notifications and the ring of a call while the app is closed — Android host code, tested by CI's APK build only) · #524 («اليوم»: the owner's numbers and «واحد متصل») · #525 («مهامي»: the description line).
+**Open:** #523 (the task page: «مين بيشوفها؟» and «ثبّت») · #526 (the Windows app: runner and build job).
 
 **The six that waited for Ahmad — now built (all «مش مفحوص على جوال حقيقي»):** notifications while the app is closed (#521) · calls (F5, built earlier) · the resumable upload (#516/#517) · the round video (#520, the phone's own camera screen, not a live round preview) · the rank on «المزيد» (#514) · F7: the signed release workflow `Flutter release` (#519, by hand, main only, the Kotlin app's key from the repository secrets, stops without them). The switch itself — removing the Kotlin app — is NOT done: it is marked, not removed, and stays Ahmad's «Run workflow» + his decision after a day of use beside the old app.
 
 **Optional site steps not built, with the reason (each is a product decision or a risk, not a gap):** Q1.8 (the assistant answering about products — customer/product data to a model) · I1.5 (Telegram bridge — messages with customer data) · F1.10 (two app containers — changes how production runs) · M1b (native Android web shell — the Flutter app replaces it). I1.4 (decisions log) is harmless and may come.
 
-**Next, in the coordinator's order:** the phone app to the end (the task page like the site, the owner's numbers, «واحد متصل», «ثبّت / مين بيشوفها»), then the Windows desktop app from the same Flutter code (same screens and navigation), built and tested on GitHub.
+**Next, in the coordinator's order:** the phone app is done (REVIEW's four open items are built); now the Windows desktop app from the same Flutter code (same screens and navigation), built and tested on GitHub.
 
 **Not built, on purpose:** «a toast with no room above the composer when the phone lies down with the keyboard up» — no honest simple fix; the side panel (7k) covers a phone lying down at 768 wide or more.
+
+⚠️ مش مفحوص على جوال حقيقي: the newest install file on his phone, light and dark.
 
 ## التطبيق الجاهز للتجربة (Flutter)
 
@@ -31,7 +33,7 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 | Phase | State |
 |---|---|
 | F0 foundation | built (sign-in, onboarding, theme, RTL, fonts, lock, crash reports). The sign-in and the onboarding are on the site's door since 2026-12-13: the logo, the stars of «ليل», the form on a card of glass (`docs/flutter/REVIEW.md`, step 6). Since 2026-12-14 the owner's approved logo is the app's adaptive launcher icon and its launch screen (on «ليل»'s colour), cut by `scripts/make-icons.mjs` with the site's icons. ⚠️ مش مفحوص على جوال حقيقي. 🔧 Ahmad looks at the icon on the home screen and the launch screen on his phone, light and dark, before F7. |
-| F0b the Android pieces (live line service, notifications while the app is closed, call ring, boot receiver) | **built (#521, review pending merge).** ⚠️ مش مفحوص على جوال حقيقي. The full-screen call screen over a locked phone is not ported on purpose (it would put the app over the lock). |
+| F0b the Android pieces (live line service, notifications while the app is closed, call ring, boot receiver) | **built (#521, merged).** ⚠️ مش مفحوص على جوال حقيقي. The full-screen call screen over a locked phone is not ported on purpose (it would put the app over the lock). |
 | F1a–F1c chat | built (list, folders, send/receive, outbox, menus, reactions, forward, pins, groups, topics, bots, search); a chat upload resumes only per file (see below). In glass (`docs/flutter/REVIEW.md`, steps 2, 3 and 7f): the conversation's header and composer, the chat list and the bar, and since step 7f the selection's and the search's heads and the picture viewer — nothing of Material's bar is left in the chat |
 | F2 today and tasks | built. «اليوم» and «مهامي» in glass since 2026-12-13 (`docs/flutter/REVIEW.md`, step 7a): the mission card on the dusk scene with one glass panel, «مهمة جديدة» as a round glass button that opens a sheet, «مهامي» with the chat list's head. The independent review of 7a answered in its own pull request: the sheets open over the whole app (above the keyboard and the phone's own bar), kept search words open the search, nothing in the sheet changes while a task is on its way, no «مهمة جديدة» over «ما إلك صلاحية», and the empty card points to the round button. One task in glass since 2026-12-14 (step 7b): the conversation's head pinned at the top, «أنشأها … · …» under the title, the status, the priority and the day as capsules, «إكمال» as a round button, the comments as bubbles, the glass comment box over the keyboard. |
 | F3 projects and boards | built. In glass since 2026-12-14 (`docs/flutter/REVIEW.md`, step 7c): «المشاريع» with the chat list's head, the inbox pinned on top and every project a row with its state as a capsule, its description and who made it when; one project and one board with the task page's floating head, the tabs in one glass strip, «لوحة جديدة» the last row, and the board's raised cards with the site's facts. |
@@ -42,16 +44,10 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 
 ## بيستنى أحمد
 
-### F1b — a chat upload that resumes in the middle of a file
+### F1b + F4 — a file that resumes in the middle (chat and library) — BUILT
 
-- **What is built:** the phone uploads each file once and remembers every finished upload (in the outbox), so a lost connection or a closed app repeats only the file that was on its way. A 100 MB video cut at 90 % is sent again whole.
-- **What is missing:** a resumable (chunked) protocol for `POST /api/chat/uploads` — the site only has the one-shot multipart. ⚠️ On a weak line a big video may never get through. 🔧 A new route pair (open an upload → send ranges → finish) in `src/server/chat/` that stores the parts under `UPLOAD_DIR` and ends in the same `createChatUpload`; no migration if the partial state lives in a temp file next to the upload, one additive table if it must survive a restart.
-- **Decision for Ahmad:** build the chunked route (a server PR, then the phone uses it) or keep the one-shot for chat and only chunk the library's files (F4 has the same need).
-
-### F4 — the library's upload resumes in the middle of a file (same need as the chat's)
-
-- **What is built:** the library sends each picked file once, one after the other; a lost connection fails that file with its reason on its own line and the person sends it again (the whole file). The notification centre and the library need no server change.
-- **What is missing:** the chunked protocol above for `POST /api/files` as well. ⚠️ On a weak line a big file may never get through. 🔧 The same route pair (open → send ranges → finish) ending in `ingest`, shared by the chat and the library.
+- **Server (PR #516):** `/api/uploads` — open · `PUT` pieces of up to 4 MB · status · finish; it ends in the same functions as `POST /api/chat/uploads` and `POST /api/files`. No migration. The one-shot doors stay.
+- **Phone:** `HttpWorkspaceApi.uploadFile` sends a file of 1 MB or more in pieces for those two paths; an unfinished upload's id is kept on the phone, so even a closed app sends only what is missing. Same answer shape, so the outbox and the library are unchanged. ⚠️ Not tried on a real phone.
 
 ### 7d — the rank on «المزيد» — ✅ BUILT (Ahmad's order of 15/12)
 

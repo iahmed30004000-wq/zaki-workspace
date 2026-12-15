@@ -344,6 +344,16 @@ export const FLUTTER_KEYS: readonly string[] = [
   "today.dash.week",
   "today.dash.week_of",
   "today.dash.unread",
+  "shell.dock.online.one",
+  "shell.dock.online.two",
+  "shell.dock.online.few",
+  "shell.dock.online.many",
+  "cp.kpi.title",
+  "cp.kpi.overdue",
+  "cp.kpi.done_today",
+  "cp.kpi.on_time",
+  "cp.kpi.active",
+  "cp.kpi.active_value",
   "pin.card.title",
   "reminder.title",
   "reminder.add",
@@ -1352,6 +1362,13 @@ export const FLUTTER_KEYS: readonly string[] = [
   // F6s theme
   "theme.picker",
   "theme.picker_hint",
+  // F0b the live line (notifications while the app is closed)
+  "appshell.line.status",
+  "appshell.line.notes",
+  "appshell.line.calls",
+  "appshell.line.title",
+  "appshell.line.answer",
+  "appshell.line.decline",
 ];
 
 /**

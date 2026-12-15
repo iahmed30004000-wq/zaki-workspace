@@ -246,6 +246,30 @@ void main() {
       expect(app.api.calls, contains('GET /api/today'));
     });
 
+    testWidgets('the owner sees the company\'s numbers and who is online; a missing rate is «—», never 0', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.companyHome = <String, dynamic>{
+          'kpis': <String, dynamic>{'doneToday': 5, 'overdue': 3, 'open': 40, 'onTimeRate': null, 'activeToday': 4, 'staff': 9},
+        };
+        w.presence = <String, dynamic>{'people': <Object>[], 'onlineCount': 2, 'total': 9};
+      });
+      await go(tester, 'nav-today');
+      expect(find.byKey(const Key('today-company')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('company-overdue')), matching: find.text('3')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('company-done')), matching: find.text('5')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('company-ontime')), matching: find.text('—')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('company-active')), matching: find.text(tr('cp.kpi.active_value', <String, Object?>{'n': 4, 'total': 9}))), findsOneWidget);
+      expect(find.text(tr('shell.dock.online.two')), findsOneWidget);
+    });
+
+    testWidgets('anybody else gets neither the numbers (the site says «not found») nor a line for nobody online', (tester) async {
+      await openApp(tester, setUp: (w) => w.presence = <String, dynamic>{'people': <Object>[], 'onlineCount': 0, 'total': 3});
+      await go(tester, 'nav-today');
+      expect(find.byKey(const Key('today-greeting')), findsOneWidget);
+      expect(find.byKey(const Key('today-company')), findsNothing);
+      expect(find.byKey(const Key('today-presence')), findsNothing);
+    });
+
     testWidgets('«المهمّة الجاية» in «ليل»: the dusk scene across the top, everything read or pressed on one glass panel over its foot', (tester) async {
       final app = await openApp(tester, setUp: (w) {
         w.today = todayJson(overdue: <Map<String, dynamic>>[todayTask('a', 'سدّد الفاتورة', due: 'متأخرة يومين', priority: 'URGENT')], today: <Map<String, dynamic>>[todayTask('b', 'اتصل بالمورّد')]);
@@ -584,6 +608,19 @@ void main() {
   });
 
   group('«مهامي»', () {
+    testWidgets('a row says the first line of the task\'s description under its title; a task with none says nothing', (tester) async {
+      await openApp(tester, setUp: (w) {
+        w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[
+          workRow('t1', 'جهّز العرض', description: '\n  اتفقنا على النسخة الثانية  \nوسطر تاني'),
+          workRow('t2', 'أرسل التقرير'),
+        ]);
+      });
+      await go(tester, 'nav-tasks');
+      expect(find.descendant(of: find.byKey(const ValueKey<String>('mywork-t1')), matching: find.text('اتفقنا على النسخة الثانية')), findsOneWidget);
+      expect(find.text('وسطر تاني'), findsNothing);
+      expect(find.descendant(of: find.byKey(const ValueKey<String>('mywork-t2')), matching: find.byKey(const Key('task-summary'))), findsNothing);
+    });
+
     testWidgets('the six tabs with their counts; a tab asks the site for itself; a tick closes and reopens', (tester) async {
       final app = await openApp(tester, setUp: (w) {
         w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);

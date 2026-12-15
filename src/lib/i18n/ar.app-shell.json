@@ -76,5 +76,11 @@
   "appshell.filter.unread": "غير مقروء",
   "appshell.filter.read": "مقروء",
   "appshell.filter.category": "التصنيف",
-  "appshell.today.mission_empty": "ما في مهمّة مستحقّة اليوم. أضف وحدة من زر «مهمة جديدة»، وبتصير هي مهمّتك الجاية."
+  "appshell.today.mission_empty": "ما في مهمّة مستحقّة اليوم. أضف وحدة من زر «مهمة جديدة»، وبتصير هي مهمّتك الجاية.",
+  "appshell.line.status": "الاتصال",
+  "appshell.line.notes": "الإشعارات",
+  "appshell.line.calls": "المكالمات",
+  "appshell.line.title": "ذكي متصل",
+  "appshell.line.answer": "رد",
+  "appshell.line.decline": "رفض"
 }

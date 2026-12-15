@@ -9,6 +9,7 @@ import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
+import '../company_panel.dart';
 import '../work_models.dart';
 import '../work_state.dart';
 import '../work_text.dart';
@@ -104,6 +105,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     toast(context, failure == null ? tr('today.done_toast') : (hasWord(failure.key ?? '') ? failure.message : tr('today.done_failed')));
   }
 
+  /// Pulled down: the day, and the owner's numbers and who is online with it.
+  Future<void> _refreshAll() {
+    ref
+      ..invalidate(companyNumbersProvider)
+      ..invalidate(presenceProvider);
+    return ref.read(todayProvider.notifier).refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(todayProvider);
@@ -128,7 +137,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         ? CenterNote(tr('section.view_denied'))
                         : answer == null
                             ? FailedNote(title: tr('mytasks.error.load'), failure: failure!, onRetry: () => ref.read(todayProvider.notifier).refresh())
-                            : RefreshIndicator(onRefresh: () => ref.read(todayProvider.notifier).refresh(), child: _body(answer, state, c, bottom: bottom, roomForNew: canAdd)),
+                            : RefreshIndicator(onRefresh: _refreshAll, child: _body(answer, state, c, bottom: bottom, roomForNew: canAdd)),
               ),
             ]),
           ),
@@ -155,6 +164,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     // the floating bar of the shell stands at the bottom (MediaQuery holds it): the day ends above it, and above «مهمة جديدة»
     return ListView(key: const Key('today-list'), physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: bottom + (roomForNew ? TodayLook.fabRoom : 24)), children: <Widget>[
       head,
+      const _PresenceLine(),
+      const _CompanyCard(),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: TodayHero(mission: a.mission, canAdd: roomForNew, onOpen: () => _open(a.mission!.id), onDone: () => _tick(a.mission!.id)),
@@ -499,5 +510,76 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           child: Text(tr('today.quick.submit')),
         ),
       ]);
+  }
+}
+
+/// «واحد متصل»: a small line under the greeting saying how many are at their screen now, with a green dot. Nothing when the site sends no one.
+class _PresenceLine extends ConsumerWidget {
+  const _PresenceLine();
+
+  /// The site's own forms of the number: one, two, a few (3–10), many.
+  static String _words(int n) => switch (n) {
+        1 => tr('shell.dock.online.one'),
+        2 => tr('shell.dock.online.two'),
+        >= 3 && <= 10 => tr('shell.dock.online.few', <String, Object?>{'n': n}),
+        _ => tr('shell.dock.online.many', <String, Object?>{'n': n}),
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(presenceProvider).value?.online ?? 0;
+    if (n <= 0) return const SizedBox.shrink();
+    final c = ref.zk;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      child: Row(children: <Widget>[
+        DecoratedBox(decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle), child: const SizedBox(width: 8, height: 8)),
+        const SizedBox(width: 8),
+        Text(_words(n), key: const Key('today-presence'), style: TextStyle(fontSize: 13, color: c.fgMuted)),
+      ]),
+    );
+  }
+}
+
+/// «أرقام اليوم» of the company, for the owner only (the site answers nobody else): late, done today, kept deadlines, and who was active. A missing
+/// rate is «—», never a zero.
+class _CompanyCard extends ConsumerWidget {
+  const _CompanyCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(companyNumbersProvider).value;
+    if (n == null) return const SizedBox.shrink();
+    final c = ref.zk;
+    Widget tile(String key, String label, String value, {Color? color}) => Expanded(
+          child: Column(key: Key(key), crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: color ?? c.fg)),
+            const SizedBox(height: 2),
+            Text(label, style: TextStyle(fontSize: 12, color: c.fgMuted)),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: DecoratedBox(
+        key: const Key('today-company'),
+        decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border, width: 0.5)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text(tr('cp.kpi.title'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.fgMuted)),
+            const SizedBox(height: 10),
+            Row(children: <Widget>[
+              tile('company-overdue', tr('cp.kpi.overdue'), '${n.overdue}', color: n.overdue > 0 ? c.danger : null),
+              tile('company-done', tr('cp.kpi.done_today'), '${n.doneToday}'),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: <Widget>[
+              tile('company-ontime', tr('cp.kpi.on_time'), n.onTimeRate == null ? '—' : '${n.onTimeRate}%'),
+              tile('company-active', tr('cp.kpi.active'), tr('cp.kpi.active_value', <String, Object?>{'n': n.active, 'total': n.staff})),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 }
