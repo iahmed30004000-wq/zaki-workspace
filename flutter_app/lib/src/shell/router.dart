@@ -52,7 +52,8 @@ String? gateRedirect(Gate gate, String location) {
   const splash = '/splash';
   const signIn = '/sign-in';
   const onboarding = '/onboarding';
-  const home = '/';
+  // the site opens on «اليوم» (its first place), so the app does
+  const home = '/today';
   switch (gate) {
     case Gate.starting:
       return location == splash ? null : splash;

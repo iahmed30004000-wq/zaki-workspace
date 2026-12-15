@@ -133,9 +133,9 @@ void main() {
       expect(gateRedirect(Gate.onboarding, '/'), '/onboarding');
       expect(gateRedirect(Gate.onboarding, '/sign-in'), '/onboarding');
       expect(gateRedirect(Gate.onboarding, '/onboarding'), isNull);
-      expect(gateRedirect(Gate.inside, '/splash'), '/');
-      expect(gateRedirect(Gate.inside, '/sign-in'), '/');
-      expect(gateRedirect(Gate.inside, '/onboarding'), '/');
+      expect(gateRedirect(Gate.inside, '/splash'), '/today');
+      expect(gateRedirect(Gate.inside, '/sign-in'), '/today');
+      expect(gateRedirect(Gate.inside, '/onboarding'), '/today');
       expect(gateRedirect(Gate.inside, '/'), isNull);
     });
   });

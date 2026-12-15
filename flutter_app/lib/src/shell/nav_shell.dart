@@ -15,6 +15,7 @@ import '../theme/glass_tabs.dart';
 import '../theme/zk_theme.dart' show toastRoom;
 import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
 import '../work/work_state.dart' show todayProvider;
+import 'top_bar.dart';
 
 /// The six places of the bar at the bottom, in the site's order (`PLACES_V1`, src/lib/nav/places.ts) as the person reads them (the first is on the right): the
 /// day, the chat, the work, the library, «نتفرّج سوا», the administration. «الإدارة» opens the list of everything else («المزيد» of the app: the
@@ -102,7 +103,8 @@ class NavShell extends ConsumerWidget {
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
     return Scaffold(
       extendBody: true,
-      body: child,
+      // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's
+      body: Column(children: <Widget>[const SiteTopBar(), Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child))]),
       floatingActionButton: _placeButton(context, ref),
       floatingActionButtonAnimator: floatingMotion(context),
       bottomNavigationBar: _StepsAside(
