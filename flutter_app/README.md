@@ -353,6 +353,6 @@ The owner's order of 2026-12-15: a Windows app that is the phone app, screen for
 (`flutter_app/windows/` is only the runner). It is built on GitHub (`flutter.yml`, job `windows`: `flutter build windows --release -t lib/main_next.dart`)
 and kept as the zip `zaki-next-windows` of the run for 30 days; nothing is published and no installer is signed yet.
 
-- The window opens the shape of a phone (430 × 900) and the title is «زاكي — تجريبي»; it can be widened, the screens are the phone's.
+- The window opens the shape of a phone (430 × 900) and the title is «زاكي — تجريبي»; widened, the screens keep a phone's width (520) in the middle on the theme's ground (`DesktopFrame`), so every screen is the phone's, never stretched. Lists drag with the mouse too (`ZakiScrollBehavior`). The attach sheet has no camera rows (`cameraOfferedProvider`).
 - ⚠️ Not tried on a real Windows computer (the build is proven on GitHub, the look and the keyboard/mouse feel are not). 🔧 «مش مفحوص على جهاز حقيقي» is said in every PR until Ahmad opens the zip.
 - ⚠️ The Android-only parts (the live line, the call ring, the home-screen host) have no Windows twin yet: each answers «not available» and the screen hides it.
