@@ -124,7 +124,7 @@ describe("the limits of the door", () => {
 });
 
 describe("what the routes refuse", () => {
-  const raw = (headers: Record<string, string>, body: Uint8Array | null) => new Request("http://x/api/uploads/id", { method: "PUT", headers, body });
+  const raw = (headers: Record<string, string>, body: Uint8Array | null) => new Request("http://x/api/uploads/id", { method: "PUT", headers, body: body as unknown as BodyInit });
 
   it("a piece with no offset, a bad offset or no stated length is a bad piece", async () => {
     const { body } = await opened();
