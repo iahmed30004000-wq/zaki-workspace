@@ -1161,6 +1161,10 @@ The third row of the order of 15/12 (6.3, second half): the head and the foot of
 
 ![before](review/before/conv8d_chat.png) ![after](review/after/conv8d_chat.png)
 
+## After — the bar leaves out a place the site does not offer (step 9a)
+
+From the order of 15/12 (a server door is allowed now): `GET /api/me/places` (`src/server/services/places-app.ts`) hands the phone the site's own map for the person — the same `buildNav` over the same `navSubjectOf` as the (app) layout — as keys and addresses. The bar (`visibleNavPlaces`) draws only the places in it: no right to one, or the company switched its feature off, and it is not there, as on the site. «المزيد» (the app's own list) is always drawn. With no answer (an older server, the line down, not read yet) all six are drawn, so a failure never takes a place away. This closes the «مقفل» note of 8a/8b. ⚠️ Discoverability only: every page and route still refuses for itself. 🔧 مش مفحوص على جوال حقيقي.
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's

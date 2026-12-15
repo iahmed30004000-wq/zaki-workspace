@@ -98,6 +98,16 @@ void main() {
     expect(navIndexOf('/anything'), 0);
   });
 
+  test('the bar leaves out a place the site does not offer the person; «المزيد» stays; no answer draws all six', () {
+    List<String> paths(Set<String>? offered) => <String>[for (final p in visibleNavPlaces(offered)) p.path];
+    expect(paths(null), <String>['/today', '/', '/tasks', '/files', '/watch', '/me'], reason: 'an older server or the line down: nothing is taken away');
+    expect(paths(<String>{'today', 'chat', 'work', 'library', 'watch', 'admin'}), <String>['/today', '/', '/tasks', '/files', '/watch', '/me']);
+    expect(paths(<String>{'today', 'chat', 'work'}), <String>['/today', '/', '/tasks', '/me']);
+    expect(paths(<String>{}), <String>['/me'], reason: '«المزيد» is the app\'s own list: always there');
+    expect(navIndexOf('/tasks', visibleNavPlaces(<String>{'today', 'chat', 'work'})), 2);
+    expect(navIndexOf('/files', visibleNavPlaces(<String>{'today', 'chat', 'work'})), 0, reason: 'a place not drawn falls back to the first');
+  });
+
   test('a day text is the shape of the site\'s date box', () {
     expect(dayText(DateTime(2026, 3, 4)), '2026-03-04');
     expect(dayText(DateTime(2026, 12, 31, 23)), '2026-12-31');

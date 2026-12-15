@@ -9,6 +9,7 @@ class FakePicker implements MediaPicker {
   List<LocalFile> gallery = <LocalFile>[];
   LocalFile? photo;
   LocalFile? video;
+  LocalFile? round;
   List<LocalFile> files = <LocalFile>[];
   final List<String> asked = <String>[];
 
@@ -28,6 +29,12 @@ class FakePicker implements MediaPicker {
   Future<LocalFile?> takeVideo() async {
     asked.add('video');
     return video;
+  }
+
+  @override
+  Future<LocalFile?> takeRoundVideo() async {
+    asked.add('round');
+    return round;
   }
 
   @override

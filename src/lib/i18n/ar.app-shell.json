@@ -31,6 +31,7 @@
   "appshell.chat.reply_to": "رد على {name}",
   "appshell.chat.attach.camera": "صوّر",
   "appshell.chat.attach.video": "صوّر فيديو",
+  "appshell.chat.attach.round": "صوّر فيديو دايري",
   "appshell.chat.emoji_button": "رموز وصور متحركة",
   "appshell.chat.mic.denied": "التطبيق ما معه إذن المايكروفون. افتح إعدادات التلفون وسمح له.",
   "appshell.chat.file_open_failed": "ما قدرنا نفتح الملف. يمكن ما في تطبيق بيفتح هالنوع.",

@@ -116,6 +116,7 @@ const Map<String, String> zkStrings = <String, String>{
   'appshell.call.no_media': 'ما قدرنا نوصل للمايك أو الكاميرا. اسمحلهم من إعدادات التلفون وجرّب مرة تانية.',
   'appshell.call.speaker': 'مكبّر الصوت',
   'appshell.chat.attach.camera': 'صوّر',
+  'appshell.chat.attach.round': 'صوّر فيديو دايري',
   'appshell.chat.attach.video': 'صوّر فيديو',
   'appshell.chat.emoji_button': 'رموز وصور متحركة',
   'appshell.chat.file_open_failed': 'ما قدرنا نفتح الملف. يمكن ما في تطبيق بيفتح هالنوع.',
