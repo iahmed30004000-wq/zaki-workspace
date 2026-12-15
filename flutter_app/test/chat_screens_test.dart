@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/chat_models.dart';
+import 'package:zaki_workspace/src/chat/ui/composer.dart' show RoundAccent;
 import 'package:zaki_workspace/src/chat/ui/bubble.dart';
 import 'package:zaki_workspace/src/chat/ui/chat_row_tile.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
@@ -283,7 +284,7 @@ void main() {
       expect(find.byKey(const Key('composer-send')), findsNothing, reason: 'spaces are not words');
       await tester.enterText(find.byKey(const Key('composer-field')), 'x');
       await tester.pump();
-      expect(tester.widget<GlassButton>(find.byKey(const Key('composer-send'))).onPressed, isNotNull);
+      expect(tester.widget<RoundAccent>(find.byKey(const Key('composer-send'))).onPressed, isNotNull);
     });
 
     // ───────── the conversation in glass (docs/flutter/REVIEW.md: the owner's phone, 13/12) ─────────
@@ -309,15 +310,24 @@ void main() {
       expect(find.text(tr('chat.f.hold_to_record')), findsOneWidget);
     });
 
-    testWidgets('the header floats in glass: back points the way back («→» in a right-to-left page), the call buttons and the search stand in it', (tester) async {
+    testWidgets('the header is flat on the surface with a hairline: back points the way back («→» in a right-to-left page), the call buttons and the search stand in it', (tester) async {
       await openDm(tester);
-      expect(find.byType(AppBar), findsNothing, reason: 'no flat bar: the glass header floats over the messages');
+      expect(find.byType(AppBar), findsNothing, reason: 'no Material bar: the header is the site\'s strip');
       final back = tester.widget<Icon>(find.descendant(of: find.byKey(const Key('conv-back')), matching: find.byType(Icon)));
       expect(back.icon, Icons.arrow_back_rounded);
       expect(back.icon!.matchTextDirection, isTrue, reason: 'the back arrow turns with the page: it points right in Arabic');
       expect(find.byKey(const Key('conv-call')), findsOneWidget);
       expect(find.byKey(const Key('conv-video')), findsOneWidget);
+      expect(find.byKey(const Key('conv-more')), findsOneWidget, reason: 'the search stands in «⋮», as the site\'s');
+      final plus = tester.getRect(find.byKey(const Key('composer-attach')));
+      expect(plus.width, 44, reason: 'the whole ring taps');
+      expect(plus.right, greaterThan(tester.getRect(find.byKey(const Key('composer-field'))).right), reason: '«+» at the start (the right), the field after it');
+      expect(tester.getRect(find.byKey(const Key('composer-mic'))).left, lessThan(tester.getRect(find.byKey(const Key('composer-field'))).left), reason: 'the accent circle at the end (the left)');
+      await tester.tap(find.byKey(const Key('conv-more')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('conv-search')), findsOneWidget);
+      await tester.tapAt(const Offset(5, 300));
+      await tester.pumpAndSettle();
       // the first message starts under the header, not behind it
       final header = tester.getRect(find.byKey(const Key('conv-identity')));
       final top = find.byKey(const Key('messages'));
@@ -338,7 +348,7 @@ void main() {
       await openDm(tester, setUp: (s) => s.headers['dm1']!['calls'] = false);
       expect(find.byKey(const Key('conv-call')), findsNothing);
       expect(find.byKey(const Key('conv-video')), findsNothing);
-      expect(find.byKey(const Key('conv-search')), findsOneWidget, reason: 'the search stays');
+      expect(find.byKey(const Key('conv-more')), findsOneWidget, reason: 'the search stays');
     });
 
     test('who may see the call buttons is the Kotlin app\'s rule: calls on, and I may call — in a topic only when the server says so', () {
@@ -395,7 +405,7 @@ void main() {
     testWidgets('with the company\'s voice notes off there is no mic: the button is send, quiet until there are words', (tester) async {
       await openDm(tester, setUp: (s) => s.headers['dm1']!['voiceNotes'] = false);
       expect(find.byKey(const Key('composer-mic')), findsNothing);
-      expect(tester.widget<GlassButton>(find.byKey(const Key('composer-send'))).onPressed, isNull);
+      expect(tester.widget<RoundAccent>(find.byKey(const Key('composer-send'))).onPressed, isNull);
     });
 
     testWidgets('a long press offers reply, copy, edit (mine only) and delete; reply puts the quote over the field and the send carries replyToId', (tester) async {
@@ -423,6 +433,8 @@ void main() {
       await tester.tap(find.byKey(const Key('menu-edit')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byKey(const Key('composer-field'))).controller!.text, 'صباح النور');
+      expect(find.byKey(const Key('composer-attach')), findsNothing, reason: 'no «+» while a message is edited, as the site\'s');
+      expect(find.byKey(const Key('composer-mic')), findsNothing, reason: 'the accent circle is ✓');
       await tester.enterText(find.byKey(const Key('composer-field')), 'صباح الورد');
       await tester.pump();
       await tester.tap(find.byKey(const Key('composer-send')));

@@ -6,6 +6,7 @@ import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/chat/chat_models.dart';
 import 'package:zaki_workspace/src/chat/merge.dart';
 import 'package:zaki_workspace/src/chat/ui/forward_sheet.dart';
+import 'package:zaki_workspace/src/chat/ui/conversation_header.dart' show HeadStrip;
 import 'package:zaki_workspace/src/chat/ui/message_sheet.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
@@ -364,11 +365,11 @@ void main() {
       // the selection's head is in the glass header's place, never a bar: the way out in round glass, the count in a glass pill, forward, copy
       // and delete in one glass pill — in the glass's text colour (the danger colour on glass is under 3:1 in five themes)
       expect(find.byType(AppBar), findsNothing);
-      expect(tester.widget(find.byKey(const Key('sel-close'))), isA<GlassButton>());
+      expect(tester.widget(find.byKey(const Key('sel-close'))), isA<PillIcon>());
       expect(find.descendant(of: find.byKey(const Key('sel-count-pill')), matching: find.text(trPlural('chatsel.bar.count', 1))), findsOneWidget);
       final c = themeOf(defaultThemeKey).colors;
       for (final key in <String>['sel-forward', 'sel-copy', 'sel-delete']) {
-        expect(find.ancestor(of: find.byKey(Key(key)), matching: find.byType(GlassPill)), findsOneWidget, reason: '$key in the pill');
+        expect(find.ancestor(of: find.byKey(Key(key)), matching: find.byType(HeadStrip)), findsOneWidget, reason: '$key on the strip');
       }
       expect(iconColour(tester, 'sel-forward'), c.fg);
       expect(iconColour(tester, 'sel-copy'), c.fg);

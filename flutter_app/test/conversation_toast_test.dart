@@ -93,8 +93,8 @@ void main() {
     await scrollFarUp(tester);
     final jump = tester.getRect(find.byKey(const Key('to-newest')));
     final before = composer(tester);
-    // measured on main before the step: 12 from the end of the line (the left in Arabic), its foot 16 above the composer's pill
-    expect(jump, rectMoreOrLessEquals(const Rect.fromLTRB(12, 682, 56, 726), epsilon: 0.5));
+    // measured after step 8d (the site's composer: a hairline, 8 above the field, 44 high): 12 from the end of the line (the left in Arabic), its foot 16 above the composer's field
+    expect(jump, rectMoreOrLessEquals(const Rect.fromLTRB(12, 678, 56, 722), epsilon: 0.5));
     say(tester, 'x');
     await tester.pumpAndSettle();
     final pill = toastPill(tester);

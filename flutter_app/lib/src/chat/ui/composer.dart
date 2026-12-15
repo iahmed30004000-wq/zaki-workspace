@@ -284,109 +284,130 @@ class ComposerState extends ConsumerState<Composer> {
     final c = ref.zk;
     final ctx = widget.context;
     final recording = _rec != _Rec.idle;
-    // the composer floats over the wallpaper in glass: the context and the tray above, then ONE pill (☺ at the start, the field, 📎 at the end) with the
-    // round mic — or send, or ✓ while editing — beside it (the Kotlin app's composer)
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (ctx != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Glass(
-                  radius: 16,
-                  child: Container(
-                    key: const Key('composer-context'),
-                    decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: c.accent, width: 3))),
-                    padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
-                    child: Row(children: <Widget>[
-                      Icon(ctx.editing ? Icons.edit : Icons.reply, size: 20, color: c.accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                          Text(ctx.editing ? tr('chatc.editing') : ctx.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent)),
-                          Text(ctx.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted)),
+    // the composer is the site's: a strip on the page's surface under a hairline — the context and the tray above, then «+» at the start, the field
+    // (☺ at its end) and the round mic — or send, or ✓ while editing — at the end
+    return ColoredBox(
+      color: c.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (ctx != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: _Plate(
+                      radius: 16,
+                      child: Container(
+                        key: const Key('composer-context'),
+                        decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: c.accent, width: 3))),
+                        padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
+                        child: Row(children: <Widget>[
+                          Icon(ctx.editing ? Icons.edit : Icons.reply, size: 20, color: c.accent),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                              Text(ctx.editing ? tr('chatc.editing') : ctx.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent)),
+                              Text(ctx.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted)),
+                            ]),
+                          ),
+                          IconButton(key: const Key('composer-cancel'), tooltip: ctx.editing ? tr('chatc.cancel') : tr('chatc.cancel_reply'), icon: const Icon(Icons.close), onPressed: widget.onCancelContext),
                         ]),
                       ),
-                      IconButton(key: const Key('composer-cancel'), tooltip: ctx.editing ? tr('chatc.cancel') : tr('chatc.cancel_reply'), icon: const Icon(Icons.close), onPressed: widget.onCancelContext),
-                    ]),
+                    ),
                   ),
-                ),
-              ),
-            if (_files.isNotEmpty && !recording) Padding(padding: const EdgeInsets.only(bottom: 6), child: Glass(radius: 16, child: _tray(c))),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-              Expanded(
-                child: Glass(
-                  key: const Key('composer-pill'),
-                  radius: 23,
-                  child: recording
-                      ? _recordingBar(c)
-                      : Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-                          PillIcon(
-                            key: const Key('composer-emoji'),
-                            icon: _panel ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
-                            label: tr('appshell.chat.emoji_button'),
-                            color: _panel ? c.accent : c.fgMuted,
-                            size: 46,
-                            iconSize: 24,
-                            onPressed: () {
-                              setState(() => _panel = !_panel);
-                              if (_panel) {
-                                _focus.unfocus();
-                              } else {
-                                _focus.requestFocus();
-                              }
-                            },
-                          ),
-                          Expanded(
-                            child: TextField(
-                              key: const Key('composer-field'),
-                              controller: _controller,
-                              focusNode: _focus,
-                              minLines: 1,
-                              maxLines: 5,
-                              textInputAction: TextInputAction.newline,
-                              keyboardType: TextInputType.multiline,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: TextStyle(fontSize: 16, color: c.fg),
-                              decoration: InputDecoration(
-                                hintText: tr('chatc.message'),
-                                hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
-                                isDense: true,
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                if (_files.isNotEmpty && !recording) Padding(padding: const EdgeInsets.only(bottom: 6), child: _Plate(radius: 16, child: _tray(c))),
+                // as the site's: «+» at the start in a bordered circle, the field, and the accent circle at the end (the mic, or send)
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+                  if (!_editing && !recording) ...<Widget>[
+                    _attachButton(c),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(
+                    child: Container(
+                      key: const Key('composer-pill'),
+                      constraints: const BoxConstraints(minHeight: _round),
+                      decoration: BoxDecoration(color: c.surface, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(16)),
+                      child: recording
+                          ? _recordingBar(c)
+                          : Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  key: const Key('composer-field'),
+                                  controller: _controller,
+                                  focusNode: _focus,
+                                  minLines: 1,
+                                  maxLines: 5,
+                                  textInputAction: TextInputAction.newline,
+                                  keyboardType: TextInputType.multiline,
+                                  textCapitalization: TextCapitalization.sentences,
+                                  style: TextStyle(fontSize: 16, color: c.fg),
+                                  decoration: InputDecoration(
+                                    hintText: tr('chatc.message'),
+                                    hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
+                                    isDense: true,
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          if (!_editing) PillIcon(key: const Key('composer-attach'), icon: Icons.attach_file_rounded, label: tr('chatc.attach'), color: c.fgMuted, size: 46, iconSize: 23, onPressed: _attach),
-                          if (_editing) const SizedBox(width: 12),
-                        ]),
-                ),
-              ),
-              const SizedBox(width: 6),
-              _canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c)),
-            ]),
-            if (_panel && !recording)
-              Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(16), child: EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)))),
-          ],
+                              // the emoji panel the site's field has not: kept, at the field's end
+                              PillIcon(
+                                key: const Key('composer-emoji'),
+                                icon: _panel ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
+                                label: tr('appshell.chat.emoji_button'),
+                                color: _panel ? c.accent : c.fgMuted,
+                                size: _round - 2,
+                                iconSize: 22,
+                                onPressed: () {
+                                  setState(() => _panel = !_panel);
+                                  if (_panel) {
+                                    _focus.unfocus();
+                                  } else {
+                                    _focus.requestFocus();
+                                  }
+                                },
+                              ),
+                            ]),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c)),
+                ]),
+                if (_panel && !recording)
+                  Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(16), child: EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)))),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _sendButton(ComposerContext? ctx) => GlassButton(
+  /// The round size of the site's composer buttons (`h-11 w-11`).
+  static const double _round = 44;
+
+  /// «+» : the site's bordered circle at the start (it opens the menu of what can be added — here the attach sheet).
+  Widget _attachButton(ZkColors c) => DecoratedBox(
+        // the ring is drawn over the whole 44 target, so all of it taps
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border)),
+        child: PillIcon(key: const Key('composer-attach'), icon: Icons.add_rounded, label: tr('chatc.attach'), color: c.fg, size: _round, iconSize: 24, onPressed: _attach),
+      );
+
+  Widget _sendButton(ComposerContext? ctx) => RoundAccent(
         key: const Key('composer-send'),
         icon: ctx?.editing == true ? Icons.check_rounded : Icons.send_rounded,
         label: ctx?.editing == true ? tr('chatc.save') : tr('chatc.send'),
-        size: 46,
+        size: _round,
         iconSize: 22,
-        tone: GlassTone.accent,
         onPressed: _canSend ? _send : null,
       );
 
@@ -397,13 +418,12 @@ class ComposerState extends ConsumerState<Composer> {
         onLongPressMoveUpdate: (d) => _recMove(d.offsetFromOrigin.dx),
         onLongPressEnd: (_) => unawaited(_recFinish(send: !_willCancel)),
         onLongPressCancel: () => unawaited(_recFinish(send: false)),
-        child: GlassButton(
+        child: RoundAccent(
           icon: Icons.mic_rounded,
           label: tr('chat.f.record'),
-          size: _rec == _Rec.idle ? 46 : 64,
+          size: _rec == _Rec.idle ? _round : 64,
           iconSize: _rec == _Rec.idle ? 24 : 30,
-          tone: _willCancel ? GlassTone.danger : GlassTone.accent,
-          tooltip: false,
+          danger: _willCancel,
           onPressed: () => _toast(tr('chat.f.hold_to_record')),
         ),
       );
@@ -412,7 +432,7 @@ class ComposerState extends ConsumerState<Composer> {
     final secs = _clock.elapsed.inSeconds;
     return Container(
       key: const Key('recording-bar'),
-      height: 46,
+      height: _round - 2,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(children: <Widget>[
         Icon(Icons.fiber_manual_record_rounded, size: 14, color: c.danger),
@@ -486,6 +506,61 @@ class WriteBar extends ConsumerWidget {
             Expanded(child: Text(text, style: TextStyle(color: c.fgMuted))),
             if (onJoin != null) FilledButton(key: const Key('join-button'), onPressed: joining ? null : onJoin, child: Text(joining ? tr('chatc.joining') : tr('chatc.join'))),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The plate the context line and the tray of the composer stand on: the second surface with the border, flat.
+class _Plate extends ConsumerWidget {
+  const _Plate({required this.radius, required this.child});
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: c.surface1, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(radius)),
+      // the ink of the buttons inside draws on this, not under the plate
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+
+/// The site's round accent button (`bg-accent text-accent-fg`): send and the mic; the danger colour while a recording is about to be thrown away.
+class RoundAccent extends ConsumerWidget {
+  const RoundAccent({super.key, required this.icon, required this.label, required this.onPressed, this.size = 44, this.iconSize = 22, this.danger = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final double size;
+  final double iconSize;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final fill = danger ? c.danger : c.accent;
+    final ink = danger ? c.dangerFg : c.accentFg;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Opacity(
+        opacity: onPressed == null ? 0.5 : 1,
+        child: Material(
+          color: fill,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox.square(dimension: size, child: Center(child: Icon(icon, size: iconSize, color: ink))),
+          ),
         ),
       ),
     );

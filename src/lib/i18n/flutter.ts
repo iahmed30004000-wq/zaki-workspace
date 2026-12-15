@@ -182,6 +182,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "chatc.menu.failed",
   "chatc.title_fallback",
   "chatc.back",
+  "chatc.more",
   "chatc.members.one",
   "chatc.members.two",
   "chatc.members.few",

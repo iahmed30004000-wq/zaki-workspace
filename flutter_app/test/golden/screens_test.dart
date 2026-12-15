@@ -142,6 +142,8 @@ void main() {
           <String, dynamic>{'id': 'j1', 'conversationId': 'dm1', 'conversationTitle': 'سارة', 'authorName': 'أحمد', 'at': on(12, 10, 5), 'snippet': 'الطلبية الأولى وصلت كاملة على المستودع'},
         ];
         await t.push(tester, '/chat/dm1');
+        await tester.tap(find.byKey(const Key('conv-more')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('conv-search')));
         await tester.pumpAndSettle();
         await tester.enterText(find.byKey(const Key('conv-search-field')), 'الطلبية');

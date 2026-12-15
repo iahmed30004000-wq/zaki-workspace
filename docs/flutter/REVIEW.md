@@ -1149,6 +1149,18 @@ The third row of the order of 15/12 (6.3, first half): the bubbles and the groun
 
 ![before](review/before/conv8c_chat.png) ![after](review/after/conv8c_chat.png)
 
+## After — the conversation's header and composer as the site draws them (step 8d)
+
+The third row of the order of 15/12 (6.3, second half): the head and the foot of a conversation are the site's phone ones (`conversation-header.tsx`, `chat-composer.tsx`), flat on the page's surface — no more floating glass.
+
+- **The header**: a strip of the page's surface with a hairline under it: the way back «→» at the start, the name (the topic's emoji before it) with the last seen or the number of people under it — a tap opens the details where the app has them —, the video and the voice call (plain outline icons), and «⋮» whose menu holds the search (the site's phone menu; the app has no board or settings to put there). While messages are picked, or the chat is searched, the same strip carries the selection's head or the search's field (a bordered box, 16 round). The pinned bar and the notes stand under the strip. The round picture of the person no longer stands in the header (the site's has none).
+- **The composer**: a hairline over it on the page's surface; «+» in a bordered circle at the start (the attach sheet), the field (bordered, 16 round, 44 high and growing) and the accent circle at the end — the mic, or send, or ✓ while editing; the danger colour while a recording is about to be thrown away. The emoji panel the site's field has not stays, as a small icon at the field's end (a feature is marked, not removed). The context line (reply, edit) and the tray of files are flat plates.
+- **The words**: «المزيد» (`chatc.more`) added to the generated keys; no sentence written by hand.
+- Before / after: `review/before/conv8d_*.png` · `review/after/conv8d_*.png` (the conversation, the picked messages, the search; before = after step 8c).
+- ⚠️ Not done in this step, on purpose: the site's «⋮» also holds the board and the topic settings, the sound switch and «لخّصلي» sit in its header, and the «+» menu holds the poll and «/» commands — the app has no place for them yet, so the menu has only the search. The date pills and system lines were not touched. 🔧 مش مفحوص على جوال حقيقي.
+
+![before](review/before/conv8d_chat.png) ![after](review/after/conv8d_chat.png)
+
 ## Order of the fixes
 
 1. ✅ The review, the screenshot harness, the glass system (with its contrast proof in every theme), the mock screens, and the chat list's
@@ -1188,4 +1200,5 @@ The third row of the order of 15/12 (6.3, first half): the bubbles and the groun
    - 7p. ✅ The message menu's reactions fit a phone 320 wide (the section above).
    - 8a. ✅ The bottom bar as the site draws it: six places, flat, the same icons and words (the section above).
    - 8b. ✅ The top bar as the site draws it, «جديد», the search, and the app opening on «اليوم» (the section above).
-   - 8c. ✅ The conversation's bubbles and ground as the site draws them (the section above); 8d: its header and composer.
+   - 8c. ✅ The conversation's bubbles and ground as the site draws them (the section above).
+   - 8d. ✅ The conversation's header and composer as the site draws them, flat (the section above).

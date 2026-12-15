@@ -64,7 +64,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
   List<ChatItem> _shown = const <ChatItem>[];
 
-  /// The height of what floats at the top (the glass header, the pins, the notes under it): the messages start under it and scroll beneath it.
+  /// The height of what stands at the top (the header's strip, the pins, the notes under it): the messages start under it and scroll beneath it.
   double _topSpace = 0;
 
   /// The message the screen was opened at, until it has been shown once.
@@ -147,13 +147,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           _closeSearch();
         }
       },
-      // the wallpaper stands behind the whole page, the composer's foot too, so the composer floats on it (step 7i)
+      // the plain ground stands behind the whole page; the header's strip and the composer's strip are solid on it, with a hairline each (step 8d)
       child: ChatWallpaper(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(children: <Widget>[
             Positioned.fill(child: list),
-            // the head floats over the messages, which pass under its glass: the conversation's, or while messages are picked the
+            // the head stands over the messages, which pass under its strip: the conversation's, or while messages are picked the
             // selection's, or while the chat is searched the search's — in the same place, so nothing under it moves
             Positioned(
               top: 0,
@@ -163,27 +163,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 onSize: (size) {
                   if ((size.height - _topSpace).abs() > 0.5 && mounted) setState(() => _topSpace = size.height);
                 },
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                // the strip the site's header is: the page's surface, the hairline under the head; what is pinned and said stands under it
+                child: ColoredBox(
+                  color: c.surface,
+                  child: SafeArea(
+                    bottom: false,
                     child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      if (_selecting)
-                        _selectionHead()
-                      else if (_searching)
-                        ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
-                      else
-                        ConversationGlassHeader(
-                          title: title,
-                          avatarUrl: header?.peerAvatarUrl ?? row?.avatarUrl,
-                          emoji: header?.emoji ?? row?.emoji,
-                          subtitle: _subtitle(header, row),
-                          onBack: () => context.canPop() ? context.pop() : context.go('/'),
-                          onSearch: () => setState(() => _searching = true),
-                          showCalls: header?.callable ?? false,
-                          onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                          onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
-                        ),
+                      HeadStrip(
+                        child: _selecting
+                            ? _selectionHead()
+                            : _searching
+                                ? ConversationSearchHead(controller: _searchField, onChanged: (v) => setState(() => _q = v), onClose: _closeSearch)
+                                : ConversationHeaderBar(
+                                    title: title,
+                                    emoji: header?.emoji ?? row?.emoji,
+                                    subtitle: _subtitle(header, row),
+                                    onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                                    onSearch: () => setState(() => _searching = true),
+                                    showCalls: header?.callable ?? false,
+                                    onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                                    onVideo: _calling ? null : () => _startCall(video: true, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
+                                  ),
+                      ),
                       if (pins != null) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: pins)),
                       for (final n in notes) Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: n)),
                     ]),

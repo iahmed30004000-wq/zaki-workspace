@@ -449,6 +449,8 @@ void main() {
       final g = await tester.startGesture(tester.getCenter(mic));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       expect(find.byKey(const Key('recording-bar')), findsOneWidget);
+      expect(find.byKey(const Key('composer-attach')), findsNothing, reason: '«+» steps aside while recording; the mic stays under the finger');
+      expect(find.byKey(const Key('composer-mic')), findsOneWidget);
       expect(s.r.recorder.log, <String>['start']);
       // a real second passes while recording (the stopwatch is the clock of the recording)
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1100)));
