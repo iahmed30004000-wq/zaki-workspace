@@ -271,9 +271,12 @@ class FakeWorkServer {
         if (ids is List && ids.any((x) => higher.contains(x))) {
           return Ok(<String, dynamic>{'task': <String, dynamic>{'id': id, 'assignRequest': <String, dynamic>{'id': 'rq1', 'toUserId': 'u9'}, 'coRequests': <Object>[]}});
         }
-        for (final k in <String>['title', 'description', 'priority', 'dueDate', 'assigneeIds']) {
+        for (final k in <String>['title', 'description', 'priority', 'dueDate', 'assigneeIds', 'visibility']) {
           if (b.containsKey(k)) _task(id)[k] = b[k];
         }
+        return Ok(<String, dynamic>{'task': <String, dynamic>{'id': id}});
+      case 'POST pin':
+        _task(id)['pinned'] = b['pinned'];
         return Ok(<String, dynamic>{'task': <String, dynamic>{'id': id}});
       case 'POST steps':
         final steps = (sheets[id]!['steps'] as Map<String, dynamic>)['steps'] as List;

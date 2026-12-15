@@ -34,6 +34,9 @@ class WorkRepository {
     };
   }
 
+  /// «ثبّت»: the owner and a space's admin only (the site answers 403 to anybody else, and its sentence is shown).
+  Future<ApiResult<void>> pin(String id, bool pinned) async => _void(await api.sendJson('POST', '/api/tasks/$id/pin', body: <String, Object?>{'pinned': pinned}));
+
   /// A new task on a board; the answer is the task's id.
   Future<ApiResult<String>> create({required String workspaceId, required String projectId, required String boardId, required String title, String? assigneeId, String? dueDate}) async {
     final r = await api.sendJson('POST', '/api/tasks', body: <String, Object?>{'workspaceId': workspaceId, 'projectId': projectId, 'boardId': boardId, 'title': title.trim(), 'assigneeId': ?assigneeId, 'dueDate': ?dueDate});

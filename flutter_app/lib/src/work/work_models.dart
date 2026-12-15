@@ -309,6 +309,9 @@ class TaskSheet {
   String? get createdAt => strOf(task, 'createdAt');
   List<String> get assigneeIds => listOfStrings(task, 'assigneeIds');
   bool get private => strOr(task, 'visibility', 'SPACE') != 'SPACE';
+
+  /// Pinned by the owner or a space's admin: it comes first in lists (a pin never changes who may open it).
+  bool get pinned => boolOf(task, 'pinned');
   List<SheetComment> get comments => listOfMaps(task, 'comments').map(SheetComment.new).toList(growable: false);
 
   bool get canEdit => boolOf(json, 'canEdit');
