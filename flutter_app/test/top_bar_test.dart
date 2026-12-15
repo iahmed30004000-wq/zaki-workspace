@@ -26,6 +26,9 @@ void main() {
   // a test may hold an answer back: the question's text → when to answer
   final held = <String, Completer<void>>{};
 
+  // the places the site offers the person (`GET /api/me/places`): null = no such door (an older server)
+  List<String>? offered;
+
   Future<void> open(WidgetTester tester, {Size size = const Size(392, 850), String? meTheme, void Function(FakeWorkServer w)? setUp}) async {
     api = FakeApi(signedIn: true);
     if (meTheme != null) api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: meTheme);
@@ -48,6 +51,11 @@ void main() {
             },
           ],
         });
+      }
+      if (path == '/api/me/places') {
+        final o = offered;
+        if (o == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
+        return Ok(<String, dynamic>{'places': <Object>[for (final k in o) <String, dynamic>{'key': k, 'href': '/$k'}]});
       }
       if (path == '/api/me/theme') {
         theme.add((body! as Map)['theme'] as String);
@@ -73,6 +81,28 @@ void main() {
     await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a place the site does not offer the person is not in the bar; «المزيد» stays; with no answer all six are drawn', (tester) async {
+    offered = <String>['today', 'chat', 'work'];
+    await open(tester);
+    for (final k in <String>['today', 'chat', 'tasks']) {
+      expect(find.byKey(Key('nav-$k')), findsOneWidget, reason: k);
+    }
+    expect(find.byKey(const Key('nav-files')), findsNothing);
+    expect(find.byKey(const Key('nav-watch')), findsNothing);
+    expect(find.byKey(const Key('nav-me')), findsOneWidget, reason: '«المزيد» is always there');
+    await tester.tap(find.byKey(const Key('nav-tasks')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('nav-bar')), findsOneWidget);
+  });
+
+  testWidgets('with no such door (an older server) the bar draws all six places', (tester) async {
+    offered = null;
+    await open(tester);
+    for (final k in <String>['today', 'chat', 'tasks', 'files', 'watch', 'me']) {
+      expect(find.byKey(Key('nav-$k')), findsOneWidget, reason: k);
+    }
+  });
 
   testWidgets('the app opens on «اليوم», the site\'s first place, with the bar over it', (tester) async {
     await open(tester);
