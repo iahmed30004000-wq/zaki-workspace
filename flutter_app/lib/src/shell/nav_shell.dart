@@ -15,6 +15,7 @@ import '../theme/glass_tabs.dart';
 import '../theme/zk_theme.dart' show toastRoom;
 import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
 import '../work/work_state.dart' show todayProvider;
+import 'places_state.dart';
 import 'top_bar.dart';
 
 /// The six places of the bar at the bottom, in the site's order (`PLACES_V1`, src/lib/nav/places.ts) as the person reads them (the first is on the right): the
@@ -30,9 +31,21 @@ const List<({String path, String label, IconData icon, IconData selectedIcon})> 
   (path: '/me', label: 'nav.place.admin', icon: Icons.apartment_outlined, selectedIcon: Icons.apartment_outlined),
 ];
 
-/// Which place a path belongs to (pure: a test pins it). A path outside the six is the first.
-int navIndexOf(String path) {
-  final i = navPlaces.indexWhere((p) => p.path == path);
+/// The site's place keys (`PlaceKey`, src/lib/nav/places.ts) the bar's paths stand for. «المزيد» (`/me`) is the app's own list of everything else and is
+/// always drawn.
+const Map<String, String> navPlaceKeys = <String, String>{'/today': 'today', '/': 'chat', '/tasks': 'work', '/files': 'library', '/watch': 'watch'};
+
+/// The places of the bar for the person (pure: a test pins it): the six, minus a place the site does not offer them — no right to it, or its feature
+/// switched off by the company — as the site's own bar leaves it out. [offered] null (the answer is not there: an older server, the line down, not
+/// read yet) draws all six, so a failure never takes a place away.
+List<({String path, String label, IconData icon, IconData selectedIcon})> visibleNavPlaces(Set<String>? offered) => <({String path, String label, IconData icon, IconData selectedIcon})>[
+      for (final p in navPlaces)
+        if (offered == null || navPlaceKeys[p.path] == null || offered.contains(navPlaceKeys[p.path])) p,
+    ];
+
+/// Which place a path belongs to (pure: a test pins it). A path outside the places is the first.
+int navIndexOf(String path, [List<({String path, String label, IconData icon, IconData selectedIcon})>? places]) {
+  final i = (places ?? navPlaces).indexWhere((p) => p.path == path);
   return i < 0 ? 0 : i;
 }
 
@@ -102,6 +115,7 @@ class NavShell extends ConsumerWidget {
     // the badge on the chat: how many chats have something unread (a muted one is quiet)
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
     final away = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final shown = visibleNavPlaces(ref.watch(offeredPlacesProvider).asData?.value);
     return Scaffold(
       extendBody: true,
       // the site's bar over every place (under the status bar); the place under it has the status bar's room taken out, it is the bar's. While the
@@ -118,10 +132,10 @@ class NavShell extends ConsumerWidget {
         room: const Key('nav-bar-room'),
         child: GlassTabBar(
           key: const Key('nav-bar'),
-          index: navIndexOf(path),
-          onPick: (i) => context.go(navPlaces[i].path),
+          index: navIndexOf(path, shown),
+          onPick: (i) => context.go(shown[i].path),
           places: <BarPlace>[
-            for (final p in navPlaces)
+            for (final p in shown)
               (
                 key: Key('nav-${p.path == '/' ? 'chat' : p.path.substring(1)}'),
                 label: tr(p.label),
