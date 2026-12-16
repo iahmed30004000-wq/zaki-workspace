@@ -87,7 +87,7 @@ Translate (text would leave to an outside service), Stories, Gifts, Emoji status
 | # | Phase | Pictures |
 |---|---|---|
 | 3c (PR open) | **Match 01–10 and 65–70:** LTR arrangement of the chrome and the chat pane (as photographed), the list row (picture at the left, tag of the folder, ⊕, search icon when pictures-only), the rail's look, message menu with the floating reactions pill, chat menu order + «Mute for…», the info panel's counts, the narrow window keeps the rail | 01, 03–10, 16, 07, 65–70 |
-| 4 | Shortcuts (50–54) and the motion | 50–54 |
+| 4 (PR open) | Shortcuts (50–54) and the motion — **done:** Ctrl+W / Ctrl+F4 (to the icon) · Ctrl+M · Ctrl+Q · Ctrl+L (only with the lock on) · Ctrl+F (the chat's search, or the list's field) · Esc (info panel, archive, then the chat; in the box: drops a reply/edit) · Ctrl+PgUp/PgDown and Alt+↑/↓ · Ctrl+Alt+Home/End · Ctrl+0 «محفوظاتي» · Ctrl+1 all, Ctrl+2…7 the folders, Ctrl+8 the last · Ctrl+Shift+↑/↓ the folders · Ctrl+9 the archive · Ctrl+J a new chat · Ctrl+R mark as read · ↑ edits my last message · Ctrl+↑ replies. **Not here:** Ctrl+Shift+T (reopen a window — one window), Ctrl+Space / Ctrl+\\ / Ctrl+] (the message and chat menus from the keyboard), Ctrl+S (stash), the media keys (with the viewer). The pane fades in 160 ms when something else opens in it; menus fade 120 ms; the info panel slides 180 ms | 50–54 |
 | 5 | ☰ panel | 02 |
 | 6 | Emoji / stickers / GIFs column and the full reactions panel | 11–13, 19 |
 | 7 | Composer: reply/edit bars, draft, send arrow, attach menu, send window, drag and drop, paste, upload progress | 14–18, 27–36, page 1 |
