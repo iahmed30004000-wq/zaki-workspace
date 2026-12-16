@@ -47,8 +47,8 @@ describe("sending to a phone", () => {
 
   it("sends DATA only, at high priority, living 45 seconds for a ring; and asks for the access token once", async () => {
     const calls = fake();
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, 1000)).toBe("sent");
-    expect(await sendToPhone(sa, "phone-token-bbbbbbbbbbbb", ring, 2000)).toBe("sent");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1", 1000)).toBe("sent");
+    expect(await sendToPhone(sa, "phone-token-bbbbbbbbbbbb", ring, "user-1", 2000)).toBe("sent");
     expect(calls.filter((c) => c.url.includes("oauth2"))).toHaveLength(1);
     const sent = calls.filter((c) => c.url.includes("fcm.googleapis.com"));
     expect(sent).toHaveLength(2);
@@ -56,38 +56,38 @@ describe("sending to a phone", () => {
     expect(sent[0]!.headers["authorization"]).toBe("Bearer ya29.test");
     const message = (JSON.parse(sent[0]!.body) as { message: Record<string, unknown> }).message;
     expect(message["token"]).toBe("phone-token-aaaaaaaaaaaa");
-    expect(message["data"]).toEqual({ kind: "ring", title: ring.title, body: ring.body, url: ring.url, tag: ring.tag });
+    expect(message["data"]).toEqual({ kind: "ring", title: ring.title, body: ring.body, url: ring.url, tag: ring.tag, owner: "user-1", at: "1000" });
     expect(message["android"]).toEqual({ priority: "HIGH", ttl: "45s" });
     expect(message).not.toHaveProperty("notification"); // the app builds its own call screen; a «notification» block would be shown by the system instead
   });
 
   it("asks for a new access token when the old one is about to end", async () => {
     const calls = fake();
-    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, 0);
-    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, 3_600_000);
+    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1", 0);
+    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1", 3_600_000);
     expect(calls.filter((c) => c.url.includes("oauth2"))).toHaveLength(2);
   });
 
   it("a phone the push service no longer knows is `gone`; any other trouble is only `failed`", async () => {
     fake({ send: 404 });
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring)).toBe("gone");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1")).toBe("gone");
     fake({ send: 400, sendBody: '{"error":{"status":"INVALID_ARGUMENT","details":[{"errorCode":"UNREGISTERED"}]}}' });
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring)).toBe("gone");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1")).toBe("gone");
     fake({ send: 500 });
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring)).toBe("failed");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1")).toBe("failed");
     fake({ token: 401 });
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring)).toBe("failed");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1")).toBe("failed");
     setFcmFetchForTests(async () => {
       throw new Error("network down");
     });
-    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring)).toBe("failed");
+    expect(await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", ring, "user-1")).toBe("failed");
   });
 
   it("a missed call lives an hour and a note a day; the «cancel» that stops a ring lives as short as the ring", async () => {
     const calls = fake();
-    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "missed" });
-    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "note" });
-    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "cancel" });
+    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "missed" }, "user-1");
+    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "note" }, "user-1");
+    await sendToPhone(sa, "phone-token-aaaaaaaaaaaa", { ...ring, kind: "cancel" }, "user-1");
     const ttls = calls.filter((c) => c.url.includes("fcm.")).map((c) => ((JSON.parse(c.body) as { message: { android: { ttl: string } } }).message.android.ttl));
     expect(ttls).toEqual(["3600s", "86400s", "45s"]);
   });

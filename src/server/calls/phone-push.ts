@@ -72,7 +72,7 @@ export async function pushToPhones(userIds: string[], message: PhoneMessage, org
   for (let i = 0; i < targets.length; i += AT_ONCE) {
     await Promise.all(
       targets.slice(i, i + AT_ONCE).map(async (d) => {
-        const result = await sendToPhone(sa, d.pushToken!, message);
+        const result = await sendToPhone(sa, d.pushToken!, message, d.userId);
         if (result === "sent") reached.add(d.userId);
         else if (result === "gone") await db.appDevice.updateMany({ where: { id: d.id, pushToken: d.pushToken }, data: { pushToken: null, pushTokenAt: null } }).catch(() => undefined);
         else log.warn("phone_push.failed", { kind: message.kind });

@@ -116,7 +116,8 @@ export interface PhoneMessage {
 /** `sent`; `gone`: the push service no longer knows this phone (the app was removed): forget its address; `failed`: try again with the next message. */
 export type FcmResult = "sent" | "gone" | "failed";
 
-export async function sendToPhone(sa: ServiceAccount, phoneToken: string, message: PhoneMessage, nowMs: number = Date.now()): Promise<FcmResult> {
+/** `owner` is the person the message is for: the app drops a message that is not for the person paired on the phone now (an address the site still holds for the one who left). */
+export async function sendToPhone(sa: ServiceAccount, phoneToken: string, message: PhoneMessage, owner: string, nowMs: number = Date.now()): Promise<FcmResult> {
   const send = fetcher ?? realFetch;
   try {
     const access = await accessToken(sa, nowMs);
@@ -129,7 +130,7 @@ export async function sendToPhone(sa: ServiceAccount, phoneToken: string, messag
         message: {
           token: phoneToken,
           // data only: the app builds what the person sees; a «notification» block would be shown by the system without our call screen
-          data: { kind: message.kind, title: message.title.slice(0, 200), body: message.body.slice(0, 400), url: message.url.slice(0, 300), tag: message.tag.slice(0, 120) },
+          data: { kind: message.kind, title: message.title.slice(0, 200), body: message.body.slice(0, 400), url: message.url.slice(0, 300), tag: message.tag.slice(0, 120), owner: owner.slice(0, 80), at: String(nowMs) },
           android: { priority: "HIGH", ttl },
         },
       }),

@@ -119,7 +119,7 @@ describe("waking the phone", () => {
     await db.pushSubscription.create({ data: { userId: t.member.id, endpoint: `https://push.test.local/android-${t.member.id}`, p256dh: "k", auth: "a", userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/130" } });
     await db.pushSubscription.create({ data: { userId: t.member.id, endpoint: `https://push.test.local/laptop-${t.member.id}`, p256dh: "k", auth: "a", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/130" } });
     await pushTo([t.member.id], ringFor(t.org.id));
-    expect(sentToGoogle).toEqual([{ phone: TOKEN, data: { kind: "ring", title: ringFor(null).title, body: ringFor(null).body, url: ringFor(null).url, tag: ringFor(null).tag }, android: { priority: "HIGH", ttl: "45s" } }]);
+    expect(sentToGoogle).toEqual([{ phone: TOKEN, data: { kind: "ring", title: ringFor(null).title, body: ringFor(null).body, url: ringFor(null).url, tag: ringFor(null).tag, owner: t.member.id, at: expect.any(String) }, android: { priority: "HIGH", ttl: "45s" } }]);
     expect(webPushed).toEqual([`https://push.test.local/laptop-${t.member.id}`]);
   });
 
