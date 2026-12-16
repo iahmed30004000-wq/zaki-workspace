@@ -133,7 +133,7 @@ describe("the rail, closed and open", () => {
     const html = rail({ open: true, onOpenChange: () => {} });
     expect(aside(html)).toContain('data-rail-open="true"');
     expect(aside(html)).toContain(`width:${RAIL.OPEN_PX}px`);
-    expect(html).toMatch(/data-rail-name=""[^>]*>[\s\S]*تيم ذكي/);
+    expect(html).toMatch(/data-rail-name=""[^>]*>[\s\S]*ذكي تيم/);
     expect(html).toMatch(/<button[^>]*data-rail-toggle=""[^>]*aria-expanded="true"/);
     expect(html).toContain(`aria-label="${AR["rail.collapse"]}"`);
     // the foot wears its row variants while open: the avatar shows the person's name
@@ -141,9 +141,9 @@ describe("the rail, closed and open", () => {
   });
 
   it("the Arabic name is a key of the dictionary, written nowhere in the component", () => {
-    expect(AR["app.nameAr"]).toBe("تيم ذكي");
+    expect(AR["app.nameAr"]).toBe("ذكي تيم");
     expect(read("src/components/shell/rail.tsx")).toContain('t("app.nameAr")');
-    expect(read("src/components/shell/rail.tsx")).not.toContain("تيم ذكي");
+    expect(read("src/components/shell/rail.tsx")).not.toContain("ذكي تيم");
   });
 
   it("the edge is a separator the keyboard can reach (Enter or Space toggles); without a handler the rail cannot be opened and draws neither the button nor the edge", () => {

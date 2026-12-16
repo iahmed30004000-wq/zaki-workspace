@@ -113,7 +113,7 @@ export async function* dumpDatabase(client: Client, stats: DumpStats, now: Date 
     ).rows;
     const ordered = orderTables(tableRows, edges);
 
-    yield "-- Zaki Workspace logical backup: the DATA of the database, as SQL.\n";
+    yield "-- Zaki Team logical backup: the DATA of the database, as SQL.\n";
     yield "-- The tables come from `prisma migrate deploy` on an empty database; this file only fills them.\n";
     yield `-- manifest: ${JSON.stringify({ format: DUMP_FORMAT, createdAt: now.toISOString(), tables: ordered.length, migrations })}\n`;
     yield "SET client_encoding = 'UTF8';\nSET standard_conforming_strings = on;\nSET session_replication_role = replica;\n";

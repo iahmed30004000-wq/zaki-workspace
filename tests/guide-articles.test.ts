@@ -449,7 +449,7 @@ describe("«من تيليجرام لذكي» (I1.2): which group becomes which s
   const text = () => articleText(article(), "staff");
 
   it("exists in the guide for the team (staff and above), never for a guest, and sits before the credits", () => {
-    expect(article().title).toBe("من تيليجرام لذكي");
+    expect(article().title).toBe("من تيليجرام لذكي تيم");
     expect(article().audience).toBe("staff");
     expect(articlesFor("everyone").map((a) => a.slug)).not.toContain("telegram-to-zaki");
     expect(articlesFor("staff").map((a) => a.slug)).toContain("telegram-to-zaki");
