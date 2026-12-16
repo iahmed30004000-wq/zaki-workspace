@@ -14,6 +14,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../knowledge_models.dart';
+import 'sheet_cover.dart';
 import '../knowledge_state.dart';
 import '../../theme/glass_head.dart';
 
@@ -81,8 +82,15 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
                                 for (final s in shown)
                                   ListRow(
                                     key: Key('sheet-${s.id}'),
+                                    leading: SheetCover(key: Key('sheet-cover-${s.id}'), fileId: s.coverFileId),
                                     title: s.name,
-                                    sub: <String>[if (s.category != null) s.category!, if (s.tagline.isNotEmpty) s.tagline].join(' · '),
+                                    sub: <String>[
+                                      if (s.isTest) tr('knowledge.badge.test'),
+                                      if (s.isNew) tr('knowledge.badge.new'),
+                                      if (s.gaps.isNotEmpty) tr('knowledge.filter.lacking'),
+                                      if (s.category != null) s.category!,
+                                      if (s.tagline.isNotEmpty) s.tagline,
+                                    ].join(' · '),
                                     trailing: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
                                       if (s.price != null) Text(moneyText(s.price!, s.currency), key: Key('sheet-price-${s.id}'), style: TextStyle(fontSize: 13, color: s.stale ? c.warn : c.fg)),
                                       if (s.price == null) Text(tr('knowledge.no_price_short'), style: TextStyle(fontSize: 12, color: c.fgMuted)),
