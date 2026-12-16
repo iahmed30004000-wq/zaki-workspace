@@ -104,7 +104,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/today', builder: (context, state) => const TodayScreen()),
               GoRoute(path: '/tasks', builder: (context, state) => const MyWorkScreen()),
               GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
-              GoRoute(path: '/watch', builder: (context, state) => const WatchScreen()),
+              // the other two tabs of the library place: under the same bar
+              GoRoute(path: '/documents', builder: (context, state) => const DocumentsScreen()),
+              GoRoute(path: '/knowledge', builder: (context, state) => const KnowledgeScreen()),
+              // the other two tabs of the library place: under the same bar
+                      GoRoute(path: '/watch', builder: (context, state) => const WatchScreen()),
               GoRoute(path: '/me', builder: (context, state) => const HomeScreen()),
             ],
           ),
@@ -128,9 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/account', builder: (context, state) => const AccountScreen()),
           GoRoute(path: '/crm', builder: (context, state) => const CrmScreen()),
           GoRoute(path: '/customer/:id', builder: (context, state) => CustomerScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
-          GoRoute(path: '/documents', builder: (context, state) => const DocumentsScreen()),
           GoRoute(path: '/document/:id', builder: (context, state) => DocumentScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
-          GoRoute(path: '/knowledge', builder: (context, state) => const KnowledgeScreen()),
           GoRoute(path: '/product/:id', builder: (context, state) => SheetScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),
           GoRoute(path: '/campaigns', builder: (context, state) => const CampaignsScreen()),
           GoRoute(path: '/campaign/:id', builder: (context, state) => CampaignScreen(key: ValueKey<String>(state.pathParameters['id']!), id: state.pathParameters['id']!)),

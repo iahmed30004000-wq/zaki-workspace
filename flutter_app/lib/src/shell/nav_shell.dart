@@ -11,6 +11,7 @@ import '../files/files_state.dart' show libraryProvider;
 import '../files/ui/library_screen.dart' show LibraryLook, LibraryUploadButton, libraryCanUpload;
 import '../i18n/i18n.dart';
 import '../theme/glass.dart' show floatingMotion;
+import '../files/ui/library_tabs.dart';
 import '../theme/glass_tabs.dart';
 import '../theme/zk_theme.dart' show toastRoom;
 import '../work/ui/today_screen.dart' show TodayLook, TodayNewTaskButton, todayQuickAdd;
@@ -45,7 +46,9 @@ List<({String path, String label, IconData icon, IconData selectedIcon})> visibl
 
 /// Which place a path belongs to (pure: a test pins it). A path outside the places is the first.
 int navIndexOf(String path, [List<({String path, String label, IconData icon, IconData selectedIcon})>? places]) {
-  final i = (places ?? navPlaces).indexWhere((p) => p.path == path);
+  // the tabs of the library place (files · documents · products) are that place
+  final place = libraryTabPaths.contains(path) ? '/files' : path;
+  final i = (places ?? navPlaces).indexWhere((p) => p.path == place);
   return i < 0 ? 0 : i;
 }
 
