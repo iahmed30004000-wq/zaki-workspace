@@ -110,9 +110,13 @@ export function CallRing() {
 
   // ONE tab rings (the others stay silent and take over if it closes): the chosen ringtone and the vibration, for as long as the card is up
   const ringingId = ringing?.id ?? null;
+  const ringMs = ringing?.ringSeconds ? ringing.ringSeconds * 1000 : RING_FOR_MS;
   React.useEffect(() => {
     if (!ringingId) return;
-    const stop = setTimeout(() => setRinging(null), RING_FOR_MS);
+    // this browser is RINGING: the caller's «عم يتصل…» becomes «عم يرن…» (best effort; saying it twice changes nothing)
+    void fetch(`/api/calls/${encodeURIComponent(ringingId)}/ringing`, { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    // it rings as long as the company says (a private call's `ringSeconds`), the old 30 s when the server does not say
+    const stop = setTimeout(() => setRinging(null), ringMs);
     const tone = startSharedRing(ringingId, () => {
       const stopSound = startRing();
       const stopShake = startVibration();
@@ -125,7 +129,7 @@ export function CallRing() {
       clearTimeout(stop);
       tone();
     };
-  }, [ringingId]);
+  }, [ringingId, ringMs]);
 
   if (!ringing) return null;
   return (
