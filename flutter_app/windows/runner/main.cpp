@@ -5,8 +5,8 @@
 #include "flutter_window.h"
 #include "utils.h"
 
-// «زاكي — تجريبي» written as escapes so no file encoding can change it
-constexpr wchar_t kWindowTitle[] = L"\u0632\u0627\u0643\u064a \u2014 \u062a\u062c\u0631\u064a\u0628\u064a";
+// «ذكي تيم — تجريبي» written as escapes so no file encoding can change it
+constexpr wchar_t kWindowTitle[] = L"\u0630\u0643\u064a \u062a\u064a\u0645 \u2014 \u062a\u062c\u0631\u064a\u0628\u064a";
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -44,7 +44,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   // The same app as the phone's, so the window opens the shape of a phone (logical pixels: Windows scales them to the screen) and keeps it when the
-  // person widens it, the screens being the phone's own. The title is «زاكي — تجريبي» written as escapes so no file encoding can change it.
+  // person widens it, the screens being the phone's own. The title is «ذكي تيم — تجريبي» written as escapes so no file encoding can change it.
   Win32Window::Point origin(40, 40);
   Win32Window::Size size(430, 900);
   if (!window.Create(kWindowTitle, origin, size)) {

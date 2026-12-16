@@ -1,4 +1,4 @@
-# Zaki Workspace
+# Zaki Team
 
 AI-powered collaborative work operating system: projects, Kanban boards, tasks,
 teams, ideas, documents, Telegram integration, automation and an AI assistant.
