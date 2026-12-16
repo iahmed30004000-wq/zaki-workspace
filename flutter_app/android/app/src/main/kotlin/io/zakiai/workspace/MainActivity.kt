@@ -103,10 +103,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val base = call.argument<String>("base").orEmpty()
                         val token = call.argument<String>("token").orEmpty()
                         if (token.isNotEmpty()) LineStore.pair(this, token, call.argument<String>("deviceId").orEmpty(), call.argument<String>("owner").orEmpty(), base, words) else LineStore.refresh(this, base, words)
-                        // Android 13 asks before it shows a notification: asked at each start until it is granted (the system stops showing the box once refused for good)
-                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
-                        }
+                        // the permissions are asked from `requestCallPermissions`, once, after the app has explained them in Arabic
                         LineService.start(this)
                         // the push address of this phone goes to the site under the pairing's key (nothing happens in a build without a push project)
                         PushRegistrar.register(this)
@@ -115,6 +112,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "stop" -> {
                         // the site forgets this phone's push address BEFORE the key is forgotten here: a call for the person who leaves must not ring on this phone
                         PushRegistrar.release(this, LineStore.base(this), LineStore.token(this))
+                        LineNotes.cancelRing(this)
                         LineStore.clear(this)
                         LineService.stop(this)
                         result.success(null)
@@ -122,13 +120,11 @@ class MainActivity : FlutterFragmentActivity() {
                     // what the incoming-call screen needs: the notifications, and (Android 14) the permission to open over the lock screen
                     "callPermissions" -> result.success(callPermissions())
                     "requestCallPermissions" -> {
+                        // the notification box first; the full-screen settings page opens after its answer (two screens at once would cover each other)
                         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
-                        }
-                        if (Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
-                            runCatching {
-                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:$packageName")))
-                            }
+                        } else {
+                            openFullScreenSettings()
                         }
                         result.success(null)
                     }
@@ -140,6 +136,19 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+    }
+
+    private fun openFullScreenSettings() {
+        if (Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
+            runCatching {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:$packageName")))
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7302) openFullScreenSettings()
     }
 
     private fun callPermissions(): Map<String, Boolean> {

@@ -57,7 +57,9 @@ class LineService : Service() {
             }
             if (code == 401) {
                 // the phone was unpaired on the site: forget the key and stop
+                LineNotes.cancelRing(this)
                 LineStore.clear(this)
+                PushRegistrar.forget(this)
                 LineNotes.cancelAll(this)
                 break
             }

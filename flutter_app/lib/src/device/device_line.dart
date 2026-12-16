@@ -203,13 +203,21 @@ class DeviceLineController {
   Future<void> unpair() async {
     final line = _ref.read(deviceLineProvider);
     if (!line.available) return;
+    var deviceId = '';
     try {
       final st = await line.status();
-      if (st.paired && st.deviceId.isNotEmpty) await _ref.read(workspaceApiProvider).sendJson('DELETE', '/api/me/app-devices/${st.deviceId}');
+      if (st.paired) deviceId = st.deviceId;
+    } catch (_) {
+      // no word on the pairing: the line is still stopped below
+    }
+    // the phone's push address goes first, under the pairing's own key (the site drops that key with the device just below)
+    await line.stop();
+    if (deviceId.isEmpty) return;
+    try {
+      await _ref.read(workspaceApiProvider).sendJson('DELETE', '/api/me/app-devices/$deviceId');
     } catch (_) {
       // the site could not be told: the key is still forgotten here, and the person can remove the phone from the site's list
     }
-    await line.stop();
   }
 }
 

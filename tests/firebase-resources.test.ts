@@ -45,3 +45,18 @@ describe("scripts/firebase-resources.mjs", () => {
     expect(ignore).toContain("/android/app/src/next/res/values/firebase.xml");
   });
 });
+
+describe("what cannot be a string resource", () => {
+  it("refuses a value that starts like a reference or carries a backslash or a line break, and writes no crash-reporting key", () => {
+    const good = {
+      project_info: { project_id: "p", project_number: "1" },
+      client: [{ client_info: { mobilesdk_app_id: "1:1:android:a", android_client_info: { package_name: "io.x" } }, api_key: [{ current_key: "k" }] }],
+    };
+    expect(firebaseResources(good, "io.x")).not.toContain("crash_reporting");
+    for (const bad of ["@string/x", "?attr/x", "a\\b", "a\nb"]) {
+      const j = JSON.parse(JSON.stringify(good));
+      j.client[0].api_key[0].current_key = bad;
+      expect(() => firebaseResources(j, "io.x")).toThrow();
+    }
+  });
+});

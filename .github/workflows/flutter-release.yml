@@ -72,11 +72,12 @@ jobs:
             exit 0
           fi
           umask 077
+          # removed whatever happens below (a failing step must not leave the file on the runner)
+          trap 'rm -f "$RUNNER_TEMP/google-services.json"' EXIT
           printf '%s' "$FIREBASE_JSON" > "$RUNNER_TEMP/google-services.json"
           mkdir -p android/app/src/prod/res/values android/app/src/next/res/values
           node ../scripts/firebase-resources.mjs "$RUNNER_TEMP/google-services.json" io.zakiai.workspace > android/app/src/prod/res/values/firebase.xml
           node ../scripts/firebase-resources.mjs "$RUNNER_TEMP/google-services.json" io.zakiai.workspace.next > android/app/src/next/res/values/firebase.xml
-          rm -f "$RUNNER_TEMP/google-services.json"
 
       - uses: subosito/flutter-action@v2
         with:

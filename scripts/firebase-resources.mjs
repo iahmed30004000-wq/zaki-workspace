@@ -8,7 +8,12 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const xml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "\\'");
+const xml = (v) => {
+  const s = String(v);
+  // an Android string resource: a leading @ or ? is a reference, a backslash or a line break changes the text (the project's values have none of them)
+  if (/^[@?]|[\\\r\n]/.test(s)) throw new Error("a value in the file cannot be written as a string resource");
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "\\'");
+};
 
 /** @param {unknown} json @param {string} packageName */
 export function firebaseResources(json, packageName) {
@@ -24,7 +29,6 @@ export function firebaseResources(json, packageName) {
     ["google_app_id", appId],
     ["gcm_defaultSenderId", info.project_number],
     ["google_api_key", apiKey],
-    ["google_crash_reporting_api_key", apiKey],
     ["project_id", info.project_id],
   ];
   if (info.storage_bucket) rows.push(["google_storage_bucket", info.storage_bucket]);

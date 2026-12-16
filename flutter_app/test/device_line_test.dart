@@ -73,6 +73,19 @@ void main() {
       expect(line.paired, isFalse);
     });
 
+    test('the phone\'s push address is released (line stop) BEFORE the device key is taken off the site, which would end the key', () async {
+      late FakeDeviceLine line;
+      final seenAtDelete = <List<String>>[];
+      final api = FakeApi()
+        ..server = (m, p, q, b) async {
+          if (m == 'DELETE') seenAtDelete.add(List<String>.of(line.log));
+          return const Ok<Map<String, dynamic>>(<String, dynamic>{});
+        };
+      line = FakeDeviceLine(paired: true, deviceId: 'dev1');
+      await boxed(api, line).read(deviceLineControllerProvider).unpair();
+      expect(seenAtDelete, <List<String>>[<String>['stop']]);
+    });
+
     test('an offline site cannot be told, but the key is still forgotten on the phone', () async {
       final api = FakeApi();
       final line = FakeDeviceLine(paired: true, deviceId: 'dev1');

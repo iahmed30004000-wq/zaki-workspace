@@ -103,8 +103,13 @@ object LineNotes {
     }
 
     /** The ring is over (answered, declined, cancelled by the site, or timed out): the notification and the call screen go, and a late copy of it is not shown. */
-    fun cancelRing(c: Context) {
+    fun cancelRing(c: Context, only: String = "") {
         val tag = LineStore.ringTag(c)
+        // a cancel that comes before its ring is remembered, so the ring that arrives late is not shown; one for another call leaves this ring alone
+        if (only.isNotEmpty() && only != tag) {
+            LineStore.setCancelled(c, only)
+            return
+        }
         if (tag.isNotEmpty()) LineStore.setCancelled(c, tag)
         LineStore.setRingTag(c, "")
         manager(c).cancel(RING_ID)

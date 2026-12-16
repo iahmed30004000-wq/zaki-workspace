@@ -18,17 +18,24 @@ class PushService : FirebaseMessagingService() {
         val c = applicationContext
         if (LineStore.token(c).isEmpty()) return
         val d = message.data
-        handle(c, d["kind"].orEmpty(), d["title"].orEmpty(), d["body"].orEmpty(), d["url"], d["tag"].orEmpty())
+        // only what the site addressed to the person paired NOW: an address the site still holds for the one who left rings for nobody here
+        val owner = LineStore.owner(c)
+        if (owner.isEmpty() || d["owner"] != owner) return
+        val kind = d["kind"].orEmpty()
+        // a ring that waited (Doze, a retry) past its minute is over: it would be a phantom call
+        val at = d["at"]?.toLongOrNull()
+        if (kind == "ring" && at != null && System.currentTimeMillis() - at > LineNotes.RING_MS) return
+        handle(c, kind, d["title"].orEmpty(), d["body"].orEmpty(), d["url"], d["tag"].orEmpty())
     }
 
     companion object {
         /** What the live line does with an event, shared with this push: one place says how a ring, a missed call, a note or a cancel look. */
         fun handle(c: android.content.Context, kind: String, title: String, body: String, path: String?, tag: String) {
             when (kind) {
-                "cancel" -> LineNotes.cancelRing(c)
+                "cancel" -> LineNotes.cancelRing(c, tag)
                 "ring" -> if (!LineService.appInFront) LineNotes.ring(c, title, body, path, tag)
                 "missed" -> {
-                    LineNotes.cancelRing(c)
+                    LineNotes.cancelRing(c, tag)
                     if (!LineService.appInFront) LineNotes.note(c, title, body, path, tag)
                 }
                 "note" -> if (!LineService.appInFront) LineNotes.note(c, title, body, path, tag)

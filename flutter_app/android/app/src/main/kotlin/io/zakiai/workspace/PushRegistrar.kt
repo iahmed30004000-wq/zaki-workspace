@@ -31,7 +31,7 @@ object PushRegistrar {
         val base = LineStore.base(c)
         if (key.isEmpty() || base.isEmpty() || token == LineStore.pushSent(c)) return
         Thread {
-            if (call(base, key, "PUT", "{\"token\":\"$token\"}")) LineStore.setPushSent(c, token)
+            if (call(base, key, "PUT", org.json.JSONObject().put("token", token).toString())) LineStore.setPushSent(c, token)
         }.start()
     }
 
@@ -42,6 +42,11 @@ object PushRegistrar {
             call(base, key, "DELETE", null)
             if (available(c)) runCatching { FirebaseMessaging.getInstance().deleteToken() }
         }.start()
+    }
+
+    /** The key is already gone (unpaired on the site): only this phone's own address is dropped, so nothing more reaches it for that person. */
+    fun forget(c: Context) {
+        if (available(c)) Thread { runCatching { FirebaseMessaging.getInstance().deleteToken() } }.start()
     }
 
     private fun call(base: String, key: String, method: String, json: String?): Boolean {
