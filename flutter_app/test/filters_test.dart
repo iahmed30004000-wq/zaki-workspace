@@ -71,7 +71,7 @@ Future<void> tapKey(WidgetTester tester, String key) async {
     }
     final dy = tester.getCenter(find.byKey(Key(key))).dy;
     if (dy > 700) {
-      await tester.drag(find.byType(ListView).first, Offset(0, -(dy - 300)));
+      await Scrollable.ensureVisible(tester.element(find.byKey(Key(key))), alignment: 0.3);
       await tester.pumpAndSettle();
     }
   }

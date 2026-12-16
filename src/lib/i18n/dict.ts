@@ -93,6 +93,7 @@ import assistantMeetings from "./ar.assistant-meetings.json";
 import appDevices from "./ar.app-devices.json";
 import appUpdate from "./ar.app-update.json";
 import mobilePush from "./ar.mobile-push.json";
+import callTimings from "./ar.call-timings.json";
 import themeSwitch from "./ar.theme-switch.json";
 import themeGallery from "./ar.theme-gallery.json";
 import navV2 from "./ar.nav-v2.json";
@@ -172,6 +173,7 @@ export const AR: Record<string, string> = {
   ...appDevices,
   ...appUpdate,
   ...mobilePush,
+  ...callTimings,
   ...libraryDrive,
   ...instant,
   ...taskLinks,

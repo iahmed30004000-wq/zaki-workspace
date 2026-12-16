@@ -1,0 +1,9 @@
+{
+  "calltimings.title": "مهلة الرنين",
+  "calltimings.subtitle": "كم ثانية بترنّ المكالمة الخاصة، ومتى بيصير المتصل يشوف «مش متصل هلق».",
+  "calltimings.ring": "مدة الرنين (بالثواني) قبل «ما رد»",
+  "calltimings.reach": "مدة «عم يتصل…» (بالثواني) قبل «مش متصل هلق»",
+  "calltimings.range": "من {min} لـ {max}",
+  "calltimings.save": "احفظ المُهَل",
+  "calltimings.saved": "انحفظت المُهَل"
+}
