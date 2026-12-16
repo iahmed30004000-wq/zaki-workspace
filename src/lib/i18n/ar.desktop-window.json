@@ -12,5 +12,8 @@
   "desktop.folder.remove": "حذف المجلد",
   "desktop.archive.title": "المحادثات المؤرشفة",
   "desktop.archive.back": "رجوع للمحادثات",
-  "desktop.pane.pick": "اختار محادثة لتبدأ"
+  "desktop.pane.pick": "اختار محادثة لتبدأ",
+  "desktop.menu.leave": "غادر المحادثة",
+  "desktop.menu.leave_ask": "بدك تغادر «{name}»؟ بتقدر ترجع إذا حدا ضافك.",
+  "desktop.menu.cancel": "إلغاء"
 }

@@ -28,10 +28,11 @@ class DesktopLayout extends ConsumerWidget {
     if (!ref.watch(desktopFrameProvider) || !plan.three) return child;
     final c = ref.zk;
     final paneWidth = plan.paneOf(mq.size.width);
-    // the Material the rail's and the column's text fields and menus are printed on (the pane's own pages bring theirs)
-    return Material(
-      type: MaterialType.transparency,
-      child: Row(
+    // the Scaffold (its Material and its messenger) the rail's and the column's fields, menus and toasts stand on; the pane's own pages bring theirs
+    return Scaffold(
+      backgroundColor: const Color(0x00000000),
+      resizeToAvoidBottomInset: false,
+      body: Row(
       textDirection: TextDirection.ltr,
       children: <Widget>[
         // the rail and the list stand at the LEFT of the window, as Telegram's do, whatever the language's direction (the screens inside keep theirs)

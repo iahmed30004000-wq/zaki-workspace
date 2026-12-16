@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../chat/chat_models.dart';
 import '../../chat/chat_state.dart';
 import '../../chat/merge.dart';
+import '../../chat/mute.dart';
 import '../../chat/ui/chat_list_screen.dart' show emptyText, searchRows, tabsOf;
 import '../../chat/ui/search_results.dart';
 import '../../i18n/i18n.dart';
+import 'context_menu.dart';
 import '../../net/api_result.dart';
 import '../../shell/router.dart';
+import '../../work/ui/work_widgets.dart' show toast;
 import '../../theme/zk_theme.dart';
 import 'desktop_row.dart';
 import 'folders_rail.dart';
@@ -49,6 +52,68 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
     }
   }
 
+  /// A right click on a chat: pin · mute › · read/unread · archive · leave (a group or a topic; a private chat cannot be left). «Open in new window»,
+  /// «Add to folder» and «Clear history» are not here: the program has one window and the site has no such doors.
+  Future<void> _rowMenu(ChatRow row, Offset at) async {
+    final c = ref.zk;
+    final personal = ref.read(chatListProvider).personal;
+    if (!personal || row.kind == 'SPACE') return;
+    final choice = await showDeskMenu<String>(
+      context,
+      at: at,
+      colors: c,
+      entries: <DeskEntry<String>>[
+        DeskEntry<String>(key: 'dm-pin', icon: Icons.push_pin_outlined, label: tr(row.pinnedByMe ? 'chatui.menu.unpin' : 'chatui.menu.pin'), value: 'pin'),
+        DeskEntry<String>(key: 'dm-archive', icon: row.archivedByMe ? Icons.unarchive_outlined : Icons.archive_outlined, label: tr(row.archivedByMe ? 'chatps.unarchive' : 'chatps.archive'), value: 'archive'),
+        DeskEntry<String>(key: 'dm-mute', icon: row.muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, label: tr(row.muted ? 'chatps.unmute' : 'chatps.mute_label'), value: row.muted ? 'unmute' : 'mute', submenu: !row.muted),
+        DeskEntry<String>(key: 'dm-read', icon: row.hasUnread ? Icons.mark_chat_read_outlined : Icons.mark_chat_unread_outlined, label: tr(row.hasUnread ? 'chatps.mark_read' : 'chatps.mark_unread'), value: 'read'),
+        if (row.kind != 'DM') DeskEntry<String>(key: 'dm-leave', icon: Icons.logout_rounded, label: tr('desktop.menu.leave'), value: 'leave', danger: true),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    final list = ref.read(chatListProvider.notifier);
+    ApiFailure? failure;
+    switch (choice) {
+      case 'pin':
+        failure = await list.mine(row, pinned: !row.pinnedByMe);
+      case 'archive':
+        failure = await list.mine(row, archived: !row.archivedByMe);
+      case 'read':
+        failure = await list.mine(row, markedUnread: !row.hasUnread);
+      case 'unmute':
+        failure = await list.mine(row, unmute: true);
+      case 'mute':
+        final preset = await showDeskMenu<MutePreset>(
+          context,
+          at: at,
+          colors: c,
+          entries: <DeskEntry<MutePreset>>[for (final p in mutePresets) DeskEntry<MutePreset>(key: 'dm-mute-${p.key}', label: tr(p.labelKey), value: p)],
+        );
+        if (!mounted || preset == null) return;
+        failure = await list.mine(row, mutedUntil: mutedUntilOf(preset, DateTime.now()));
+      case 'leave':
+        final sure = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            content: Text(tr('desktop.menu.leave_ask', <String, Object?>{'name': row.title})),
+            actions: <Widget>[
+              TextButton(key: const Key('leave-no'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('desktop.menu.cancel'))),
+              TextButton(key: const Key('leave-yes'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('desktop.menu.leave'), style: TextStyle(color: c.danger))),
+            ],
+          ),
+        );
+        if (!mounted || sure != true) return;
+        final r = await ref.read(chatRepositoryProvider).leave(row.id);
+        if (r is Err<void>) {
+          failure = r.failure;
+        } else {
+          if (widget.openId == row.id) ref.read(routerProvider).go('/');
+          await ref.read(chatListProvider.notifier).refresh();
+        }
+    }
+    if (failure != null && mounted) toast(context, failure.detail == 'chatps.pins_full' ? failure.message : tr('chatps.failed'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = ref.zk;
@@ -73,7 +138,7 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
             Expanded(
               child: q.length >= 2 && !pictures
                   ? ListView(key: const Key('desk-search-results'), children: <Widget>[
-                      for (final r in rows) DesktopChatRow(key: ValueKey<String>('s-${r.id}'), row: r, selected: r.id == widget.openId, picturesOnly: false, onTap: () => _open(r)),
+                      for (final r in rows) DesktopChatRow(key: ValueKey<String>('s-${r.id}'), row: r, selected: r.id == widget.openId, picturesOnly: false, onTap: () => _open(r), onMenu: (at) => _rowMenu(r, at)),
                       ChatSearchSections(
                         query: q,
                         knownIds: <String>{for (final r in rows) r.id},
@@ -98,7 +163,7 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
                         final hasHead = (archived > 0 && !_archive) || _archive;
                         if (hasHead && i == 0) return _ArchiveRow(count: archived, back: _archive, picturesOnly: pictures, onTap: () => setState(() => _archive = !_archive));
                         final row = rows[hasHead ? i - 1 : i];
-                        return DesktopChatRow(key: ValueKey<String>(row.id), row: row, selected: row.id == widget.openId, picturesOnly: pictures, onTap: () => _open(row));
+                        return DesktopChatRow(key: ValueKey<String>(row.id), row: row, selected: row.id == widget.openId, picturesOnly: pictures, onTap: () => _open(row), onMenu: (at) => _rowMenu(row, at));
                       },
                     ),
             ),
