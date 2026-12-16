@@ -286,7 +286,7 @@ jobs:
           NAME: ${{ needs.release.outputs.name }}
         run: |
           gh release view flutter-latest > /dev/null 2>&1 || gh release create flutter-latest \
-            --title "Zaki Workspace — the Flutter app" \
+            --title "Zaki Team — the Flutter app" \
             --notes "The signed Flutter app. The apps update themselves from this release; nobody needs to download a file by hand." \
             --target "${GITHUB_SHA}"
           # the files first, the newest-version file last: it never names a file that is not there yet
@@ -298,4 +298,4 @@ jobs:
             gh release delete-asset flutter-latest zaki-windows-setup.exe -y || true
           fi
           gh release upload flutter-latest files/latest.json --clobber
-          gh release edit flutter-latest --title "Zaki Workspace — the Flutter app ${NAME} (${BUILD})"
+          gh release edit flutter-latest --title "Zaki Team — the Flutter app ${NAME} (${BUILD})"
