@@ -52,7 +52,7 @@ Future<FakeProjectsServer> openProjects(WidgetTester tester, {required void Func
   await tester.scrollUntilVisible(find.byKey(const Key('home-projects')), 300);
   final dy = tester.getCenter(find.byKey(const Key('home-projects'))).dy;
   if (dy > 560) {
-    await tester.drag(find.byType(ListView).first, Offset(0, -(dy - 300)));
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('home-projects'))), alignment: 0.3);
     await tester.pumpAndSettle();
   }
   await tester.tap(find.byKey(const Key('home-projects')));

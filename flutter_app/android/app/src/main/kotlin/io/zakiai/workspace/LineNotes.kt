@@ -100,6 +100,8 @@ object LineNotes {
         n.flags = n.flags or Notification.FLAG_INSISTENT
         manager(c).notify(RING_ID, n)
         RingTimeout.arm(c, tag, title, path)
+        // the caller reads «عم يرن…»: this phone says it rings
+        RingAck.callIdOf(tag, path)?.let { RingAck.send(c, it) }
     }
 
     /** The ring is over (answered, declined, cancelled by the site, or timed out): the notification and the call screen go, and a late copy of it is not shown. */

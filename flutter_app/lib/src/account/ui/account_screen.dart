@@ -18,6 +18,8 @@ import '../../theme/glass_page.dart';
 import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
+import '../../update/about_app.dart';
+import '../../update/update_card.dart';
 import '../account_models.dart';
 import '../account_state.dart';
 
@@ -168,6 +170,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             SliverList.list(
               children: <Widget>[
                 _Person(me: me),
+                line(),
+                const AboutAppCard(),
+                const UpdateCard(),
                 line(),
                 SectionHeading(tr('profile.changePassword')),
                 if (!_open)
