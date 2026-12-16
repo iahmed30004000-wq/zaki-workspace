@@ -43,8 +43,8 @@ export function vapidKeys(source: NodeJS.ProcessEnv = process.env): PushKeys {
 }
 
 export interface PushMessage {
-  /** «ring»: somebody is ringing; «missed»: nobody answered; «note»: one of the bell's notifications */
-  kind: "ring" | "missed" | "note";
+  /** «ring»: somebody is ringing; «missed»: nobody answered; «note»: one of the bell's notifications; «cancel»: the ring is over (the caller hung up, or somebody answered) */
+  kind: "ring" | "missed" | "note" | "cancel";
   title: string;
   body: string;
   /** the page a tap opens */
@@ -69,6 +69,8 @@ export function setPushSenderForTests(next: Sender | null): void {
  * call; a browser the service no longer knows (404 / 410) is forgotten.
  */
 export async function pushTo(userIds: string[], message: PushMessage): Promise<void> {
+  // «cancel» goes to the browsers only (the phones' apps have their own cancel, `cancelRingOnPhones`), whatever the person chose about calls: a ring that was shown must be able to stop
+  if (message.kind === "cancel") return pushToBrowsers(userIds, message);
   // C4.1: a person who switched «المكالمات» off in their own settings is not rung or told of a missed call when the site is closed (the live ring in an open tab is
   // not a push and is not touched)
   if (message.kind === "ring" || message.kind === "missed") userIds = await withCallsOn(userIds);
@@ -88,6 +90,20 @@ export async function pushTo(userIds: string[], message: PushMessage): Promise<v
   // while the app is connected it shows the message itself: the browser of the same phone (an Android one) stays quiet, so nothing shows twice.
   // Laptops, other browsers and a phone whose app is not connected are reached by Web Push as before.
   const subs = all.filter((s) => !(onPhone.has(s.userId) && /android/i.test(s.userAgent ?? "")));
+  await sendToSubs(subs, message);
+}
+
+type Sub = { id: string; endpoint: string; p256dh: string; auth: string };
+
+/** The ring is over: every browser of these people closes the ring it shows (the tab need not be open). Best effort. */
+async function pushToBrowsers(userIds: string[], message: PushMessage): Promise<void> {
+  if (userIds.length === 0) return;
+  const subs = await db.pushSubscription.findMany({ where: { userId: { in: userIds } }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+  await sendToSubs(subs, message);
+}
+
+/** One message to these browsers (the keys, the urgency and the forgetting of a browser the service no longer knows). */
+async function sendToSubs(subs: Sub[], message: PushMessage): Promise<void> {
   if (subs.length === 0) return;
   let keys: PushKeys;
   try {
@@ -99,8 +115,8 @@ export async function pushTo(userIds: string[], message: PushMessage): Promise<v
   const options: webpush.RequestOptions = {
     vapidDetails: { subject: appUrl().startsWith("https://") ? appUrl() : "mailto:calls@zakiai.io", publicKey: keys.publicKey, privateKey: keys.privateKey },
     // a ring is worth nothing a minute later; a note still matters the next day
-    TTL: message.kind === "ring" ? 45 : message.kind === "note" ? 86400 : 3600,
-    urgency: message.kind === "ring" ? "high" : "normal",
+    TTL: message.kind === "ring" || message.kind === "cancel" ? 45 : message.kind === "note" ? 86400 : 3600,
+    urgency: message.kind === "ring" || message.kind === "cancel" ? "high" : "normal",
   };
   const payload = JSON.stringify(message);
   const send: Sender = sender ?? ((sub, body, opts) => webpush.sendNotification(sub, body, opts));
