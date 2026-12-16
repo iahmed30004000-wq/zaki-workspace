@@ -112,6 +112,11 @@ describe("the Flutter release workflow", () => {
       expect(yml).toMatch(/zaki-thumb\.pfx[\s\S]*finally \{\s*Remove-Item -Force \$pfx/);
     });
 
+    it("the installer is stamped with the build number the updater reads back", () => {
+      expect(yml).toContain('"/DAppBuild=$env:BUILD"');
+      expect(readFileSync("flutter_app/windows/installer/zaki.iss", "utf8")).toContain("VersionInfoVersion={#AppVersion}.{#AppBuild}");
+    });
+
     it("a Windows failure does not stop the phone apps from being published", () => {
       expect(yml).toContain("!cancelled() && needs.release.result == 'success'");
     });

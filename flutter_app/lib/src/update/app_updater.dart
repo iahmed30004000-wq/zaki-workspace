@@ -120,7 +120,7 @@ abstract class ApkInstaller {
 
   /// What is downloaded: `apk` on the phone, `exe` (the signed installer) on Windows.
   String get fileKind;
-  Future<InstallStart> install(String path);
+  Future<InstallStart> install(String path, {int build = 0});
   Future<void> openPermissionSettings();
 }
 
@@ -134,7 +134,7 @@ class AndroidApkInstaller implements ApkInstaller {
   String get fileKind => 'apk';
 
   @override
-  Future<InstallStart> install(String path) async {
+  Future<InstallStart> install(String path, {int build = 0}) async {
     try {
       return switch (await _channel.invokeMethod<String>('install', <String, String>{'path': path})) {
         'started' => InstallStart.started,
@@ -155,21 +155,62 @@ class AndroidApkInstaller implements ApkInstaller {
 }
 
 /// THE WINDOWS PROGRAM UPDATES ITSELF (Ahmad's order of 2026-12-16). Windows has no lock like Android's that refuses a file signed by another key, so the program
-/// makes its own: the installer is run only when its SHA-256 and size match the manifest AND Windows reads its signature as made by exactly the certificate
-/// whose thumbprint was written into this build (`AppConfig.windowsSigner`, from the certificate the release workflow signs with). A build with no thumbprint
-/// never updates itself. The installer runs silently and closes the program (`/CLOSEAPPLICATIONS`, and its own `[Code]` ends a hidden one); the update opens it again.
+/// makes its own: the installer is run only when Windows reads its signature as made by exactly the certificate whose thumbprint was written into this build
+/// (`AppConfig.windowsSigner`, from the certificate the release workflow signs with) and unchanged since, AND the build number stamped inside the signed file is the
+/// one the manifest offered (so an old, validly signed installer cannot be passed off as a new one). A build with no thumbprint never updates itself.
+/// The path and the pinned values reach PowerShell through the environment, never inside its script text. The installer runs silently and closes the program
+/// (`/CLOSEAPPLICATIONS`, and its own `[Code]` ends a hidden one); the update opens it again.
 class WindowsInstaller implements ApkInstaller {
-  WindowsInstaller({required this.thumbprint, Future<ProcessResult> Function(String exe, List<String> args)? run, Future<void> Function(String exe, List<String> args)? launch, void Function(int code)? quit})
-      : _run = run ?? ((exe, args) => Process.run(exe, args)),
+  WindowsInstaller({
+    required this.thumbprint,
+    Future<int> Function(String exe, List<String> args, Map<String, String> env)? run,
+    Future<void> Function(String exe, List<String> args)? launch,
+    void Function(int code)? quit,
+    Future<String> Function(File f)? stage,
+  })  : _run = run ?? _runKilling,
         _launch = launch ?? ((exe, args) async => Process.start(exe, args, mode: ProcessStartMode.detached).then((_) {})),
-        _quit = quit ?? exit;
+        _quit = quit ?? exit,
+        _stage = stage ?? _copyAside;
 
   final String thumbprint;
-  final Future<ProcessResult> Function(String exe, List<String> args) _run;
+  final Future<int> Function(String exe, List<String> args, Map<String, String> env) _run;
   final Future<void> Function(String exe, List<String> args) _launch;
   final void Function(int code) _quit;
+  final Future<String> Function(File f) _stage;
 
   static final RegExp _thumb = RegExp(r'^[0-9A-Fa-f]{40,64}$');
+
+  /// The check, fixed text: «Valid» (a certificate Windows trusts) or «NotTrusted» (the owner's own certificate, which this Windows does not list) and nothing
+  /// else: a changed file, no signature, or any other failure of the signature is refused; the signer must be the pinned one; the stamped build must be the offered one.
+  static const String script = r"$p = $env:ZAKI_UPDATE_FILE; "
+      r"$s = Get-AuthenticodeSignature -LiteralPath $p; "
+      r"if ($s.SignerCertificate -eq $null) { exit 1 }; "
+      r"if ($s.SignerCertificate.Thumbprint -ne $env:ZAKI_PINNED) { exit 1 }; "
+      r"if ($s.Status -ne 'Valid' -and $s.Status -ne 'NotTrusted') { exit 1 }; "
+      r"$parts = (Get-Item -LiteralPath $p).VersionInfo.FileVersion.Split('.'); "
+      r"if ($parts.Length -lt 4 -or $parts[3] -ne $env:ZAKI_BUILD) { exit 1 }; "
+      r"exit 0";
+
+  static Future<int> _runKilling(String exe, List<String> args, Map<String, String> env) async {
+    final p = await Process.start(exe, args, environment: env);
+    unawaited(p.stdout.drain<void>());
+    unawaited(p.stderr.drain<void>());
+    return p.exitCode.timeout(const Duration(seconds: 60), onTimeout: () {
+      p.kill();
+      return 1;
+    });
+  }
+
+  /// The file is copied into a new folder with a random name and the check and the launch use the copy: nothing that is swapped in the download folder
+  /// after the check can be what runs.
+  static Future<String> _copyAside(File f) async {
+    final dir = await Directory.systemTemp.createTemp('zaki-run-');
+    final copy = File('${dir.path}${Platform.pathSeparator}zaki-windows-setup.exe');
+    await f.copy(copy.path);
+    return copy.path;
+  }
+
+  static String get _powershell => '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
 
   @override
   bool get available => _thumb.hasMatch(thumbprint);
@@ -177,25 +218,32 @@ class WindowsInstaller implements ApkInstaller {
   @override
   String get fileKind => 'exe';
 
-  /// True only for a file Windows reads as signed (and not changed since) by the pinned certificate. A certificate the person's own Windows does not trust
-  /// (the owner's own, not a bought one) reads as «not trusted»: that is accepted, because the thumbprint is what is pinned; a changed file or no signature is not.
-  Future<bool> signedByPinned(String path) async {
-    if (!available || path.contains("'") || path.contains('"')) return false;
-    final script = "\$s = Get-AuthenticodeSignature -LiteralPath '$path'; "
-        "if (\$s.SignerCertificate -ne \$null -and \$s.SignerCertificate.Thumbprint -eq '${thumbprint.toUpperCase()}' -and (\$s.Status -eq 'Valid' -or \$s.Status -eq 'UnknownError' -or \$s.Status -eq 'NotTrusted')) { exit 0 } else { exit 1 }";
+  /// True only for a file signed by the pinned certificate, unchanged, and stamped with [build].
+  Future<bool> signedByPinned(String path, int build) async {
+    if (!available || build < 1) return false;
     try {
-      final r = await _run('powershell.exe', <String>['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]).timeout(const Duration(seconds: 60));
-      return r.exitCode == 0;
+      final code = await _run(
+        _powershell,
+        const <String>['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+        <String, String>{...Platform.environment, 'ZAKI_UPDATE_FILE': path, 'ZAKI_PINNED': thumbprint.toUpperCase(), 'ZAKI_BUILD': '$build'},
+      );
+      return code == 0;
     } catch (_) {
       return false;
     }
   }
 
   @override
-  Future<InstallStart> install(String path) async {
-    if (!await signedByPinned(path)) return InstallStart.noFile;
+  Future<InstallStart> install(String path, {int build = 0}) async {
+    final String staged;
     try {
-      await _launch(path, const <String>['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS']);
+      staged = await _stage(File(path));
+    } catch (_) {
+      return InstallStart.noFile;
+    }
+    if (!await signedByPinned(staged, build)) return InstallStart.noFile;
+    try {
+      await _launch(staged, const <String>['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS']);
     } catch (_) {
       return InstallStart.noFile;
     }
@@ -214,7 +262,7 @@ class _NoInstaller implements ApkInstaller {
   @override
   String get fileKind => 'apk';
   @override
-  Future<InstallStart> install(String path) async => InstallStart.noFile;
+  Future<InstallStart> install(String path, {int build = 0}) async => InstallStart.noFile;
   @override
   Future<void> openPermissionSettings() async {}
 }
@@ -336,7 +384,7 @@ class UpdateController extends Notifier<UpdateState> {
       return;
     }
     final installer = ref.read(apkInstallerProvider);
-    switch (await installer.install(path)) {
+    switch (await installer.install(path, build: offer.build)) {
       case InstallStart.started:
         state = state.copyWith(phase: UpdatePhase.ready);
       case InstallStart.noPermission:

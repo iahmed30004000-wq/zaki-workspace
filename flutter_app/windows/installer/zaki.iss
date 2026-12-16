@@ -9,6 +9,10 @@
 #ifndef SourceDir
   #error SourceDir must be given: /DSourceDir=<the Release folder of the Flutter Windows build>
 #endif
+#ifndef AppBuild
+  ; the build number stamped into the signed file: the program's updater reads it back, so an old signed installer cannot pass for a new one
+  #define AppBuild "0"
+#endif
 #ifndef OutDir
   #define OutDir "."
 #endif
@@ -18,6 +22,7 @@
 AppId={{E09B9EEA-56A6-4465-9907-E4EB6D9FC64F}
 AppName=Zaki Workspace Next
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}.{#AppBuild}
 AppPublisher=Zaki
 DefaultDirName={autopf}\Zaki Workspace Next
 DefaultGroupName=Zaki Workspace Next
