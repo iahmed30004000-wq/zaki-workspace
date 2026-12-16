@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
@@ -54,6 +55,33 @@ void main() {
         await tester.pumpAndSettle();
         await settleAssetImages(tester);
         await shot(tester, 'desktop/$theme/phase2_open_chat');
+      });
+
+      desktopTest('phase 3: a right click on a chat — the menu at the mouse', (tester) async {
+        await openTour(tester, theme: theme, extra: on);
+        await tester.tap(find.byKey(const ValueKey<String>('dm1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('g2')), kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        await settleAssetImages(tester);
+        expect(find.byKey(const Key('dm-leave')), findsOneWidget);
+        await shot(tester, 'desktop/$theme/phase3_chat_menu');
+      });
+
+      desktopTest('phase 3: a right click on a message — reactions, the actions, when it was sent', (tester) async {
+        await openTour(tester, theme: theme, extra: on);
+        await tester.tap(find.byKey(const ValueKey<String>('dm1')));
+        await tester.pumpAndSettle();
+        final bubbles = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('bubble-'));
+        final shown = bubbles.evaluate().where((e) {
+          final p = tester.getCenter(find.byElementPredicate((x) => x == e));
+          return p.dx > 500 && p.dy > 200 && p.dy < 420;
+        }).toList();
+        await tester.tap(find.byElementPredicate((x) => x == shown.first), kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        await settleAssetImages(tester);
+        expect(find.byKey(const Key('dm-reply')), findsOneWidget);
+        await shot(tester, 'desktop/$theme/phase3_message_menu');
       });
 
       testWidgets('phase 2: a narrower window — the list folds to round pictures', (tester) async {

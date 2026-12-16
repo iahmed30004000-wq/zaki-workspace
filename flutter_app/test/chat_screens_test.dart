@@ -304,10 +304,12 @@ void main() {
       expect(jump.overlaps(mic), isFalse, reason: 'the jump button never covers the mic');
       expect(jump.bottom, lessThanOrEqualTo(pill.top + 0.5), reason: 'it stands above the composer, at the end of the messages');
       expect(jump.left, lessThan(200), reason: 'at the end of a right-to-left page: the left');
-      // a tap on the mic reaches the mic: it says how to record
+      // a tap on the mic reaches the mic: it starts a locked take
       await tester.tap(find.byKey(const Key('composer-mic')));
       await tester.pump();
-      expect(find.text(tr('chat.f.hold_to_record')), findsOneWidget);
+      expect(find.byKey(const Key('recording-bar')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('rec-cancel')));
+      await tester.pump();
     });
 
     testWidgets('the header is flat on the surface with a hairline: back points the way back («→» in a right-to-left page), the call buttons and the search stand in it', (tester) async {

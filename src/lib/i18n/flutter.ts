@@ -296,6 +296,14 @@ export const FLUTTER_KEYS: readonly string[] = [
   "chatalb.close",
   "chatalb.position",
   "tgvoice.slide_cancel",
+  "appshell.chat.rec.short",
+  "appshell.chat.rec.paused",
+  "tgvoice.pause",
+  "tgvoice.resume",
+  "tgvoice.trash",
+  "tgvoice.slide_lock",
+  "chat.f.send_recording",
+  "chat.f.recording",
   "tgvoice.cancelling",
   "chatemoji.picker.emoji",
   "chatemoji.picker.zaki",
@@ -1494,6 +1502,9 @@ export const FLUTTER_KEYS: readonly string[] = [
   "desktop.archive.title",
   "desktop.archive.back",
   "desktop.pane.pick",
+  "desktop.menu.leave",
+  "desktop.menu.leave_ask",
+  "desktop.menu.cancel",
 ];
 
 /**

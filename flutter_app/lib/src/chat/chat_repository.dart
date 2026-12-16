@@ -144,6 +144,9 @@ class ChatRepository {
   Future<ApiResult<void>> hideForMe(String messageId) async => _void(await api.sendJson('POST', '/api/chat/messages/$messageId/hide', body: <String, Object?>{}));
 
   /// The read mark moves up to [upTo] (never back) and clears my «علّم كغير مقروء».
+  /// `DELETE /api/chat/conversations/<id>`: leave a group or a topic (a private chat cannot be left: the site refuses).
+  Future<ApiResult<void>> leave(String conversationId) async => _void(await api.sendJson('DELETE', '/api/chat/conversations/$conversationId'));
+
   Future<ApiResult<void>> markRead(String conversationId, String upTo) async =>
       _void(await api.sendJson('POST', '/api/chat/conversations/$conversationId/read', body: <String, Object?>{}, query: <String, String>{'upTo': upTo}));
 
