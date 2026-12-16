@@ -84,21 +84,20 @@ describe("the Flutter release workflow", () => {
       expect(win).toContain("--build-number");
     });
 
-    it("signs only when the certificate is in the environment, and publishes nothing unsigned", () => {
+    it("signs only when the certificate is in the environment, and offers nothing unsigned to the updater", () => {
       expect(win).toContain("secrets.WINDOWS_SIGN_PFX_B64");
       expect(win).toContain("secrets.WINDOWS_SIGN_PFX_PASSWORD");
       expect(win).toContain("signed=false");
       expect(win).toContain("Set-AuthenticodeSignature");
       expect(win).toContain("Remove-Item -Force $pfx");
-      // the file leaves the job as an artifact only when it was signed
-      expect(win).toMatch(/upload-artifact@v4\n {8}if: steps\.sign\.outputs\.signed == 'true'/);
-      // and the publishing job adds the Windows entry only for a signed one
-      expect(yml).toContain('if [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi');
+      // an unsigned installer is still published (a file for a hand install), but the manifest names it only when it is signed
+      expect(win).not.toMatch(/upload-artifact@v4\n {8}if:/);
+      expect(yml).toContain('if [ "$WINDOWS_SIGNED" = "true" ] && [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi');
       // the signed file is read back before it leaves the job; an old installer is removed when a run has none
       expect(win).toContain("Get-AuthenticodeSignature");
       expect(win).toContain("TimeStamperCertificate");
       expect(yml).toContain("gh release delete-asset flutter-latest zaki-windows-setup.exe");
-      expect(yml).toMatch(/download-artifact@v4\n {8}if: needs\.windows\.outputs\.signed == 'true'/);
+      expect(yml).toMatch(/download-artifact@v4\n {8}if: needs\.windows\.result == 'success'/);
     });
 
     it("a Windows failure does not stop the phone apps from being published", () => {

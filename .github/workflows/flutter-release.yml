@@ -115,8 +115,8 @@ jobs:
           retention-days: 30
 
   # The Windows installer (the phone's own code, built on a Windows runner). It is signed (Authenticode) ONLY when the environment holds the certificate: an
-  # unsigned installer is never published, because Windows has no «same key as the installed app» rule to fall back on, so the app's updater must be able
-  # to check who signed what it runs. The certificate and its password never leave this job.
+  # unsigned installer is never OFFERED TO THE APP'S UPDATER, because Windows has no «same key as the installed app» rule to fall back on, so the app's updater must be able
+  # to check who signed what it runs. (An unsigned one is still published as a file for a hand install.) The certificate and its password never leave this job.
   windows:
     needs: release
     if: github.ref == 'refs/heads/main'
@@ -184,8 +184,8 @@ jobs:
         shell: pwsh
         run: Remove-Item -Force "$env:RUNNER_TEMP\zaki-sign.pfx" -ErrorAction SilentlyContinue
 
+      # the installer is kept signed or not: unsigned, it is only a file to install BY HAND (the manifest names it for the app's updater only when it is signed)
       - uses: actions/upload-artifact@v4
-        if: steps.sign.outputs.signed == 'true'
         with:
           name: zaki-workspace-windows-release
           path: flutter_app/installer-out/zaki-windows-setup.exe
@@ -215,7 +215,7 @@ jobs:
 
       # the signed Windows installer, when there is one (the job did not sign, or did not run: no entry, and the Windows app is simply not offered an update)
       - uses: actions/download-artifact@v4
-        if: needs.windows.outputs.signed == 'true'
+        if: needs.windows.result == 'success'
         # the installer is a bonus of this run: a missing artifact never stops the phone files
         continue-on-error: true
         with:
@@ -226,9 +226,11 @@ jobs:
         env:
           BUILD: ${{ needs.release.outputs.build }}
           NAME: ${{ needs.release.outputs.name }}
+          WINDOWS_SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           extra=""
-          if [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi
+          # the app's updater is offered the installer only when it is signed: an unsigned one sits on the release for a hand install and no manifest names it
+          if [ "$WINDOWS_SIGNED" = "true" ] && [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi
           node scripts/make-update-manifest.mjs --build "$BUILD" --name "$NAME" --tag flutter-latest \
             --android prod=files/zaki-prod.apk --android next=files/zaki-next.apk $extra > files/latest.json
           cat files/latest.json
@@ -249,7 +251,7 @@ jobs:
           if [ -f files/zaki-windows-setup.exe ]; then
             gh release upload flutter-latest files/zaki-windows-setup.exe --clobber
           else
-            # no signed installer in this run: an older one must not stay beside a manifest that no longer names it
+            # no installer in this run (the job failed): an older one must not stay beside a newer release
             gh release delete-asset flutter-latest zaki-windows-setup.exe -y || true
           fi
           gh release upload flutter-latest files/latest.json --clobber
