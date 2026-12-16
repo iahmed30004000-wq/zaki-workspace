@@ -58,15 +58,18 @@ class FakeSource implements UpdateSource {
 }
 
 class FakeInstaller implements ApkInstaller {
-  FakeInstaller({this.available = true});
+  FakeInstaller({this.available = true, this.kind = 'apk'});
+  final String kind;
   @override
   final bool available;
+  @override
+  String get fileKind => kind;
   InstallStart answer = InstallStart.started;
   final List<String> installed = <String>[];
   int settingsOpened = 0;
 
   @override
-  Future<InstallStart> install(String path) async {
+  Future<InstallStart> install(String path, {int build = 0}) async {
     installed.add(path);
     return answer;
   }
@@ -75,9 +78,9 @@ class FakeInstaller implements ApkInstaller {
   Future<void> openPermissionSettings() async => settingsOpened++;
 }
 
-({ProviderContainer c, FakeSource source, FakeInstaller installer, Directory dir, MemoryKvStore kv}) make({int installedBuild = 100, bool available = true, Flavor flavor = Flavor.prod, MemoryKvStore? kv}) {
+({ProviderContainer c, FakeSource source, FakeInstaller installer, Directory dir, MemoryKvStore kv}) make({int installedBuild = 100, bool available = true, Flavor flavor = Flavor.prod, MemoryKvStore? kv, String kind = 'apk'}) {
   final source = FakeSource();
-  final installer = FakeInstaller(available: available);
+  final installer = FakeInstaller(available: available, kind: kind);
   final dir = Directory.systemTemp.createTempSync('zk-update-');
   addTearDown(() => dir.existsSync() ? dir.deleteSync(recursive: true) : null);
   final store = kv ?? MemoryKvStore();
@@ -120,6 +123,98 @@ void main() {
       expect(offerOf(manifestOf(), flavor: 'prod', feed: 'http://example.com/x'), isNull);
       expect(offerOf('nope', flavor: 'prod', feed: feed), isNull);
       expect(offerOf(<String, dynamic>{...manifestOf(), 'android': <String, dynamic>{}}, flavor: 'prod', feed: feed), isNull);
+    });
+  });
+
+  group('the Windows program\'s own update', () {
+    final withWindows = <String, dynamic>{
+      ...manifestOf(),
+      'windows': <String, dynamic>{'file': 'zaki-windows-setup.exe', 'sha256': goodHash, 'size': goodBytes.length},
+    };
+    const thumb = 'AB12CD34EF56AB12CD34EF56AB12CD34EF56AB12';
+
+    test('the manifest\'s `windows` entry is the offer for the program; a phone file name or a path there is no offer; no entry is no offer', () {
+      final o = offerOf(withWindows, flavor: 'next', feed: feed, windows: true)!;
+      expect(o.file, 'zaki-windows-setup.exe');
+      expect(o.url.toString(), '$feed/zaki-windows-setup.exe');
+      expect(offerOf(manifestOf(), flavor: 'next', feed: feed, windows: true), isNull, reason: 'an unsigned build publishes no Windows file');
+      for (final bad in <String>['zaki.apk', '../zaki-windows-setup.exe', 'a/b.exe']) {
+        final m = <String, dynamic>{...withWindows, 'windows': <String, dynamic>{'file': bad, 'sha256': goodHash, 'size': goodBytes.length}};
+        expect(offerOf(m, flavor: 'next', feed: feed, windows: true), isNull, reason: bad);
+      }
+      expect(offerOf(withWindows, flavor: 'next', feed: feed)!.file, 'zaki-next.apk', reason: 'the phone still reads its own file');
+    });
+
+    test('the updater downloads the installer file and keeps it as an .exe', () async {
+      final t = make(kind: 'exe');
+      t.source.answer = withWindows;
+      await t.c.read(updateProvider.notifier).check();
+      final s = t.c.read(updateProvider);
+      expect(s.phase, UpdatePhase.ready);
+      expect(s.path, endsWith('.exe'));
+      expect(t.source.downloads.single.toString(), '$feed/zaki-windows-setup.exe');
+    });
+
+    test('a build with no pinned certificate never updates itself; a thumbprint of the wrong shape is no thumbprint', () {
+      expect(WindowsInstaller(thumbprint: '').available, isFalse);
+      expect(WindowsInstaller(thumbprint: 'not-a-thumbprint').available, isFalse);
+      expect(WindowsInstaller(thumbprint: thumb).available, isTrue);
+    });
+
+    test('the installer is run, silently, only when Windows reads it as signed by the pinned certificate; then the program leaves', () async {
+      final seen = <Map<String, String>>[];
+      final scripts = <String>[];
+      final launched = <List<String>>[];
+      var left = -1;
+      var code = 0;
+      final w = WindowsInstaller(
+        thumbprint: thumb,
+        stage: (f) async => r'C:\run\zaki-windows-setup.exe',
+        run: (exe, args, env) async {
+          scripts.add(args.last);
+          seen.add(env);
+          expect(exe, endsWith('powershell.exe'));
+          return code;
+        },
+        launch: (exe, args) async => launched.add(<String>[exe, ...args]),
+        quit: (c) => left = c,
+      );
+      expect(await w.install(r'C:\u\zaki-130.exe', build: 130), InstallStart.started);
+      expect(seen.single['ZAKI_PINNED'], thumb, reason: 'the pinned thumbprint is what is compared');
+      expect(seen.single['ZAKI_BUILD'], '130', reason: 'the stamped build must be the offered one');
+      expect(seen.single['ZAKI_UPDATE_FILE'], r'C:\run\zaki-windows-setup.exe', reason: 'the copy is checked and the copy is run');
+      expect(launched.single, <String>[r'C:\run\zaki-windows-setup.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS']);
+      expect(left, 0);
+
+      launched.clear();
+      left = -1;
+      code = 1;
+      expect(await w.install(r'C:\u\zaki-130.exe', build: 130), InstallStart.noFile, reason: 'another signer, no signature, a changed file or another build');
+      expect(launched, isEmpty);
+      expect(left, -1);
+    });
+
+    test('the check accepts «Valid» and «NotTrusted» only: never «UnknownError», never a changed file; the path is never inside the script', () {
+      const s = WindowsInstaller.script;
+      expect(s, contains("'Valid'"));
+      expect(s, contains("'NotTrusted'"));
+      expect(s, isNot(contains('UnknownError')));
+      expect(s, isNot(contains('HashMismatch')));
+      expect(s, contains(r'$env:ZAKI_UPDATE_FILE'));
+      expect(s, contains('SignerCertificate.Thumbprint'));
+      expect(s, contains('FileVersion'));
+    });
+
+    test('no build number to compare, or an unstaged file, is no install', () async {
+      var ran = false;
+      final w = WindowsInstaller(thumbprint: thumb, stage: (f) async => 'x.exe', run: (e, a, v) async {
+        ran = true;
+        return 0;
+      });
+      expect(await w.install(r'C:\u\a.exe'), InstallStart.noFile);
+      expect(ran, isFalse);
+      final failing = WindowsInstaller(thumbprint: thumb, stage: (f) async => throw const FileSystemException('gone'), run: (e, a, v) async => 0);
+      expect(await failing.install(r'C:\u\a.exe', build: 5), InstallStart.noFile);
     });
   });
 
