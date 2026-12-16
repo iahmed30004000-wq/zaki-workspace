@@ -71,6 +71,21 @@ void main() {
     expect(appRouteOf('/documents/d1'), '/document/d1');
   });
 
+  testWidgets('the library place has its three tabs: files, documents and products move into each other under the same bar at the bottom', (tester) async {
+    await openApp(tester, setUp: (s) => s.docs['d1'] = docJson('d1', 'خطة الإطلاق', 'نص'));
+    await tapKey(tester, 'nav-files');
+    expect(find.byKey(const Key('library-tabs')), findsOneWidget);
+    await tapKey(tester, 'library-tab-documents');
+    expect(find.byKey(const Key('doc-d1')), findsOneWidget);
+    expect(find.byKey(const Key('nav-bar')), findsOneWidget, reason: 'the bar of the places stays: the documents are still the library');
+    expect(find.byKey(const Key('library-tabs')), findsOneWidget);
+    await tapKey(tester, 'library-tab-knowledge');
+    expect(find.byKey(const Key('knowledge-search')), findsOneWidget);
+    expect(find.byKey(const Key('nav-bar')), findsOneWidget);
+    await tapKey(tester, 'library-tab-files');
+    expect(find.byKey(const Key('files-title')), findsOneWidget);
+  });
+
   testWidgets('the list shows the space\'s documents with the shared mark', (tester) async {
     await openApp(tester, setUp: (s) {
       s.docs['d1'] = docJson('d1', 'خطة الإطلاق', 'نص');
