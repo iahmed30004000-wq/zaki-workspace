@@ -22,12 +22,16 @@ object UpdateInstaller {
         val file = File(path).canonicalFile
         if (file.parentFile != dir || !file.isFile || !file.name.endsWith(".apk")) return "no_file"
         if (!ctx.packageManager.canRequestPackageInstalls()) return "no_permission"
-        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", file)
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        return "started"
+        return try {
+            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", file)
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+            "started"
+        } catch (e: Exception) {
+            "no_file"
+        }
     }
 
     /** The phone's «install unknown apps» page for this app. */

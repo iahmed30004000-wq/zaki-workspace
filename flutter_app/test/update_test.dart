@@ -36,6 +36,7 @@ class FakeSource implements UpdateSource {
   List<int> body = goodBytes;
   bool finishes = true;
   int manifestCalls = 0;
+  int? askedMax;
   final List<Uri> downloads = <Uri>[];
 
   @override
@@ -46,8 +47,9 @@ class FakeSource implements UpdateSource {
   }
 
   @override
-  Future<bool> download(Uri url, File to, void Function(int bytes) onBytes) async {
+  Future<bool> download(Uri url, File to, int maxBytes, void Function(int bytes) onBytes) async {
     downloads.add(url);
+    askedMax = maxBytes;
     await to.parent.create(recursive: true);
     await to.writeAsBytes(body);
     onBytes(body.length);
@@ -121,6 +123,21 @@ void main() {
     });
   });
 
+  group('redirects', () {
+    test('only https and GitHub\'s own hosts are followed, relative ones resolve against the page', () {
+      final from = Uri.parse('$feed/zaki-prod.apk');
+      expect(redirectTarget(from, 'https://release-assets.githubusercontent.com/x/y')?.host, 'release-assets.githubusercontent.com');
+      expect(redirectTarget(from, 'https://objects.githubusercontent.com/x')?.host, 'objects.githubusercontent.com');
+      expect(redirectTarget(from, '/other')?.host, 'github.com');
+      expect(redirectTarget(from, 'http://objects.githubusercontent.com/x'), isNull);
+      expect(redirectTarget(from, 'https://evil.example.com/x'), isNull);
+      expect(redirectTarget(from, 'https://githubusercontent.com.evil.com/x'), isNull);
+      expect(redirectTarget(from, null), isNull);
+      expect(redirectTarget(from, ''), isNull);
+      expect(updateHostAllowed(Uri.parse('http://github.com/x')), isFalse);
+    });
+  });
+
   group('the updater', () {
     test('a newer build is downloaded, checked, and kept ready; one press hands it to the installer', () async {
       final t = make();
@@ -131,6 +148,7 @@ void main() {
       expect(s.offer!.name, '5.0.0');
       expect(File(s.path!).readAsBytesSync(), goodBytes);
       expect(t.source.downloads.single.toString(), '$feed/zaki-prod.apk');
+      expect(t.source.askedMax, goodBytes.length, reason: 'the download is cut at the size the manifest declared');
       expect(t.installer.installed, isEmpty, reason: 'it never installs by itself: the person presses');
 
       await t.c.read(updateProvider.notifier).install();

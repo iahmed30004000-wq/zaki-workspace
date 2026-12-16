@@ -16,7 +16,7 @@ class UpdateOffer {
 /// A file may be this big at most (a runaway or hostile answer must not fill the phone).
 const int maxUpdateBytes = 300 * 1024 * 1024;
 
-final RegExp _fileName = RegExp(r'^[A-Za-z0-9._-]{1,80}\.apk$');
+final RegExp _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.apk$');
 final RegExp _hash = RegExp(r'^[0-9a-f]{64}$');
 final RegExp _version = RegExp(r'^\d+\.\d+\.\d+$');
 final RegExp _tag = RegExp(r'^[A-Za-z0-9._-]{1,60}$');
@@ -40,4 +40,21 @@ UpdateOffer? offerOf(Object? json, {required String flavor, required String feed
   if (base == null || base.scheme != 'https' || base.host.isEmpty) return null;
   // the file sits beside the manifest on the same release, never at an address the manifest chose
   return UpdateOffer(build: build, name: name, file: file, sha256: sha, size: size, url: Uri.parse('$feed/$file'));
+}
+
+/// Redirects are followed by hand, so a hop to plain http or to a host that is not GitHub's is never followed.
+const int updateMaxRedirects = 5;
+const Duration updateDownloadBudget = Duration(minutes: 15);
+
+bool updateHostAllowed(Uri u) {
+  if (u.scheme != 'https') return false;
+  final h = u.host.toLowerCase();
+  return h == 'github.com' || h == 'githubusercontent.com' || h.endsWith('.githubusercontent.com');
+}
+
+/// Where a redirect from [from] with this `Location` goes; null when it has none or the place is not allowed.
+Uri? redirectTarget(Uri from, String? location) {
+  if (location == null || location.isEmpty) return null;
+  final to = from.resolve(location);
+  return updateHostAllowed(to) ? to : null;
 }

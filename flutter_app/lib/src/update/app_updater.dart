@@ -21,25 +21,45 @@ abstract class UpdateSource {
   Future<Object?> manifest(String feed);
 
   /// Writes [url] to [to] (a temporary file that is the caller's to keep or delete), telling how many bytes arrived. False when the download did not finish.
-  Future<bool> download(Uri url, File to, void Function(int bytes) onBytes);
+  Future<bool> download(Uri url, File to, int maxBytes, void Function(int bytes) onBytes);
 }
 
 class HttpUpdateSource implements UpdateSource {
   HttpUpdateSource([HttpClient? client]) : _client = client ?? (HttpClient()..connectionTimeout = const Duration(seconds: 20));
   final HttpClient _client;
 
-  @override
-  Future<Object?> manifest(String feed) async {
-    try {
-      final req = await _client.getUrl(Uri.parse('$feed/latest.json'));
+  /// A GET that follows redirects by hand: only https, only the hosts GitHub serves releases from, at most [updateMaxRedirects] hops.
+  Future<HttpClientResponse?> _get(Uri url) async {
+    var at = url;
+    for (var hop = 0; hop <= updateMaxRedirects; hop++) {
+      if (!updateHostAllowed(at)) return null;
+      final req = await _client.getUrl(at);
+      req.followRedirects = false;
       final res = await req.close().timeout(const Duration(seconds: 30));
+      if (res.isRedirect) {
+        final next = redirectTarget(at, res.headers.value(HttpHeaders.locationHeader));
+        await res.drain<void>();
+        if (next == null) return null;
+        at = next;
+        continue;
+      }
       if (res.statusCode != 200) {
         await res.drain<void>();
         return null;
       }
+      return res;
+    }
+    return null;
+  }
+
+  @override
+  Future<Object?> manifest(String feed) async {
+    try {
+      final res = await _get(Uri.parse('$feed/latest.json'));
+      if (res == null) return null;
       // a manifest is a few hundred bytes: anything big is not one
       final bytes = BytesBuilder();
-      await for (final chunk in res) {
+      await for (final chunk in res.timeout(const Duration(seconds: 30))) {
         bytes.add(chunk);
         if (bytes.length > 64 * 1024) return null;
       }
@@ -50,24 +70,30 @@ class HttpUpdateSource implements UpdateSource {
   }
 
   @override
-  Future<bool> download(Uri url, File to, void Function(int bytes) onBytes) async {
+  Future<bool> download(Uri url, File to, int maxBytes, void Function(int bytes) onBytes) async {
     IOSink? sink;
     try {
-      final req = await _client.getUrl(url);
-      final res = await req.close();
-      if (res.statusCode != 200) {
+      final res = await _get(url);
+      if (res == null) return false;
+      if (res.contentLength > maxBytes) {
         await res.drain<void>();
         return false;
       }
       await to.parent.create(recursive: true);
       sink = to.openWrite();
       var got = 0;
-      await for (final chunk in res) {
-        sink.add(chunk);
-        got += chunk.length;
-        onBytes(got);
-        if (got > maxUpdateBytes) return false;
-      }
+      // a stalled connection ends the download (every chunk has 30 seconds), and so does a download that goes on past 15 minutes
+      final stream = res.timeout(const Duration(seconds: 30));
+      final work = () async {
+        await for (final chunk in stream) {
+          sink!.add(chunk);
+          got += chunk.length;
+          onBytes(got);
+          if (got > maxBytes) return false;
+        }
+        return true;
+      }();
+      if (!await work.timeout(updateDownloadBudget)) return false;
       await sink.flush();
       await sink.close();
       sink = null;
@@ -208,7 +234,7 @@ class UpdateController extends Notifier<UpdateState> {
     await _clean(keep: null);
     state = UpdateState(phase: UpdatePhase.downloading, offer: offer);
     final part = File('${file.path}.part');
-    final done = await ref.read(updateSourceProvider).download(offer.url, part, (b) {
+    final done = await ref.read(updateSourceProvider).download(offer.url, part, offer.size, (b) {
       if (ref.mounted) state = state.copyWith(progress: (b / offer.size).clamp(0, 1).toDouble());
     });
     if (!ref.mounted) return;
