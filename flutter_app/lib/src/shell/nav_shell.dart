@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chat/chat_state.dart';
+import '../desktop/layout/pane.dart';
 import '../chat/ui/chat_list_screen.dart' show ChatListMetrics, NewChatButton;
 import '../files/files_state.dart' show libraryProvider;
 import '../files/ui/library_screen.dart' show LibraryLook, LibraryUploadButton, libraryCanUpload;
@@ -115,6 +116,8 @@ class NavShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // inside the Windows program's pane the places have no bar of their own: the rail and the ☰ menu are the way around
+    if (ref.watch(inPaneProvider)) return child;
     // the badge on the chat: how many chats have something unread (a muted one is quiet)
     final unreadChats = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.hasUnread && !r.muted && !r.archivedByMe).length));
     final away = MediaQuery.viewInsetsOf(context).bottom > 0;

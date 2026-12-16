@@ -3,5 +3,14 @@
   "desktop.win.maximize": "تكبير",
   "desktop.win.restore": "استعادة",
   "desktop.win.close": "إغلاق",
-  "desktop.tray.unread": "{n} محادثة بانتظارك"
+  "desktop.tray.unread": "{n} محادثة بانتظارك",
+  "desktop.rail.menu": "القائمة",
+  "desktop.rail.all": "الكل",
+  "desktop.rail.edit": "تعديل",
+  "desktop.folder.edit": "تعديل المجلد",
+  "desktop.folder.read": "علّم الكل كمقروء",
+  "desktop.folder.remove": "حذف المجلد",
+  "desktop.archive.title": "المحادثات المؤرشفة",
+  "desktop.archive.back": "رجوع للمحادثات",
+  "desktop.pane.pick": "اختار محادثة لتبدأ"
 }
