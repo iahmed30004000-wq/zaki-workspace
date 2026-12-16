@@ -6,17 +6,14 @@
 ## وين وصلنا — Workspace session (2026-12-15, Ahmad's direct order of 22:18: build everything, no waiting)
 
 **Merged (15/12):** #510–#513 (the bar, the top bar, the conversation's bubbles, its head and composer) · #514 (the rank on «المزيد») · #515 (the bar's places by the person's permissions) · #518 (guide: «نتفرّج سوا») · #519 (the signed release workflow) · #520 (the round video from the camera) · #516 + #517 (resumable uploads: the server door and the app) · #521 (the live line: notifications and the ring of a call while the app is closed — Android host code, tested by CI's APK build only) · #524 («اليوم»: the owner's numbers and «واحد متصل») · #525 («مهامي»: the description line).
-**Merged since:** #523 (the task page: who sees it, and pin) · #526 (the Windows runner and build job) · #527 (Windows: phone width, mouse drag, no camera rows).
-**Open:** #528 (Windows: videos and files open in the computer's own apps).
+**Merged since:** #523 (the task page: who sees it, and pin) · #526 (the Windows runner and build job) · #527 (Windows: phone width, mouse drag, no camera rows) · #528 (Windows: videos and files open in the computer's own apps) · #529 (this file) · #530 (the release feed: the signed apps are published on the release `flutter-latest`, no server door) · #531 (the phone app updates itself: finds, downloads, checks, installs on one press).
+**Open:** the Windows installer PR (Inno Setup, built and published by the release workflow; signed only when the certificate below is in place).
 
 **The six that waited for Ahmad — now built (all «مش مفحوص على جوال حقيقي»):** notifications while the app is closed (#521) · calls (F5, built earlier) · the resumable upload (#516/#517) · the round video (#520, the phone's own camera screen, not a live round preview) · the rank on «المزيد» (#514) · F7: the signed release workflow `Flutter release` (#519, by hand, main only, the Kotlin app's key from the repository secrets, stops without them). The switch itself — removing the Kotlin app — is NOT done: it is marked, not removed, and stays Ahmad's «Run workflow» + his decision after a day of use beside the old app.
 
 **Optional site steps not built, with the reason (each is a product decision or a risk, not a gap):** Q1.8 (the assistant answering about products — customer/product data to a model) · I1.5 (Telegram bridge — messages with customer data) · F1.10 (two app containers — changes how production runs) · M1b (native Android web shell — the Flutter app replaces it). I1.4 (decisions log) is harmless and may come.
 
-**Next, in the coordinator's order (Ahmad's order of 16/12 02:51, after the site and the phone app — both done):**
-1. **The phone app updates itself:** it finds the newest published version, downloads it and asks to install with one press (nobody downloads an APK by hand); the file is signed with the same key as the release workflow (`Flutter release`, #519).
-2. **The Windows program, the phone app screen for screen (the same Flutter code), in an installer, with its own automatic update.**
-Each is its own small PR. No new server door unless a place to publish the versions is needed — and then it is written FIRST in that PR's description. Still to do on Windows before it: the lock (Windows Hello) and desktop notifications.
+**Next (Ahmad's order of 16/12 02:51):** (1) the phone app updates itself — **DONE (#531)**; it works for real after the first run of «Flutter release»; the first signed `zaki-next.apk` is installed once by hand (today's one is debug-signed). (2) Windows: the installer (open PR) → then the Windows app's own automatic update (it downloads the installer and runs it only if it is signed by the pinned certificate), the lock (Windows Hello) and desktop notifications. Each its own small PR.
 
 **Not built, on purpose:** «a toast with no room above the composer when the phone lies down with the keyboard up» — no honest simple fix; the side panel (7k) covers a phone lying down at 768 wide or more.
 
@@ -46,7 +43,48 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 | F6 the rest | built: approvals, tickets, ideas, CRM, check-ins, campaigns, knowledge sheets, documents, calendar, time, people, departments, spaces, goals, team development, daily routine, reports, requests, watch (list; player not on the phone), guide, account (password, devices, last-seen, theme). In glass since 2026-12-14 (`docs/flutter/REVIEW.md`, step 7e): every list opened from «المزيد» with the chat list's head in the place of Material's bar, one thing opened from a list (an approval, a ticket, a customer, a product sheet, a campaign, an article of the guide, a document) with the task page's head, every «new» button the round accent glass button. Not built on purpose: the list at the end of this file |
 | F7 the switch and the signed release | **the signed release workflow is built (#519)**; removing the Kotlin app is Ahmad's decision after a day of use. The Kotlin app in `android/` is untouched. |
 
+## مكالمة واردة بتطلع كاملة حتى لو التطبيق مسكّر — أمر أحمد 16/12 04:24 (أولويتها قبل برنامج ويندوز)
+
+**الطلب:** بس حدا يرنّ على شخص، جوال الشخص التاني يرنّ متل مكالمة حقيقية (شاشة اتصال وارد كاملة، رنّة واهتزاز، «ردّ» و«رفض») حتى لو التطبيق مسكّر أو الجوال مقفول. هلق بيطلع إشعار بس إذا التطبيق شغّال. **الترحيل إضافة بس. كل جزء طلب لحاله، وبيندمج لما يخضر.**
+
+**الخطة (كل بند طلب):**
+1. **السيرفر:** رسالة دفع (Firebase Cloud Messaging) عالية الأولوية بتصحّي الجوال: تسجيل «توكن» كل جهاز (عمود جديد اختياري على `AppDevice`، إضافة بس)، ومفتاح الخدمة بينحط من **إعدادات الموقع** (مشفّر، كتابة فقط، مو من متغيرات السيرفر)، والإرسال بنفس `pushTo` اللي بيرنّ فيه الموقع اليوم، ورسالة «وقّفت» لما المتصل يسكّر أو حدا يردّ.
+2. **تطبيق الجوال (Zaki Team):** شاشة الاتصال الوارد الكاملة بطريقة أندرويد الرسمية للمكالمات (إشعار مكالمة بـ«شاشة كاملة» فوق القفل، رنّة واهتزاز، وبتوقف لحالها لما المتصل يسكّر أو بعد دقيقة وبتصير «مكالمة فائتة»). الأذونات (الإشعارات + «شاشة كاملة») بتنطلب مرة وحدة مع شرح بالعربي.
+3. **الموقع وبرنامج ويندوز:** إشعار ورنّة حتى لو التبويب مش مفتوح.
+4. **مشاركة الشاشة بالمكالمة (طلب أحمد 16/12):** التطبيق هلق بيعرض شاشة اللي بيشارك بس، وما بيقدر يشارك شاشتو. بنضيفها بالتطبيق (أندرويد: إذن تسجيل الشاشة وخدمة أمامية خاصة) وببرنامج ويندوز (التقاط الشاشة)، على نفس باب المكالمات. طلب لحاله بعد الرنّة.
+
+⚠️ مش مفحوص على جوال حقيقي: الرنّة فوق القفل والأذونات ما بتنثبت إلا على جوال. 🔧 أحمد بيجرّب مكالمة وحدة قبل ما نعتبرها خلصت.
+
+**شو بدّو يعمل أحمد (مرة وحدة، لما أقلّو إنو جاهز):**
+1. يفتح console.firebase.google.com ← «Add project» ← اسم مثلاً «Zaki» (بلا Analytics).
+2. جوا المشروع ← «Add app» ← أندرويد ← اسم الحزمة `io.zakiai.workspace`، وبعدين يضيف تطبيق تاني باسم `io.zakiai.workspace.next` ← ينزّل ملف `google-services.json` (بيحتوي الاتنين).
+3. GitHub ← المستودع ← Settings ← Environments ← `release-signing` ← «Add environment secret» باسم `FIREBASE_GOOGLE_SERVICES_JSON` والقيمة محتوى الملف كلو.
+4. Firebase ← ⚙ Project settings ← «Service accounts» ← «Generate new private key» ← بينزل ملف JSON.
+5. الموقع ← الإعدادات ← «تنبيهات الجوال» ← يلصق محتوى هالملف ويحفظ (بينكتب مرة وحدة وما بيرجع يظهر).
+6. يشغّل «Flutter release» من Actions على `main`، وينزّل `zaki-next.apk` الجديد ويركّبو (أول مرة بإيدو)، ويوافق على الأذونات مرة وحدة.
+⚠️ بلا الخطوة 3 التطبيق بيشتغل عادي بس بلا رنّة وهو مسكّر. بلا الخطوة 5 السيرفر ما بيبعت دفع.
+
 ## بيستنى أحمد
+
+### شهادة توقيع ويندوز (لتحديث ويندوز التلقائي) — بيستنى أحمد
+
+لحد ما تنحط، بيطلع مثبّت ويندوز **بلا توقيع**: بتثبّته بإيدك مرة وحدة وبيشتغل، والتحديث التلقائي لتطبيق الجوال ما بيتأثر. ما بنعرض على ويندوز تحديث تلقائي بلا توقيع لأنو ما في عندو (متل أندرويد) قفل بيمنع ملف من مفتاح تاني.
+
+الخطوات (مرة وحدة، على أي كمبيوتر ويندوز):
+1. افتح «PowerShell» والصق هالأسطر واحد واحد (غيّر كلمة السر بكلمة قوية من عندك):
+```
+$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Zaki" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(5)
+$p = ConvertTo-SecureString "كلمة-السر-تبعتك" -AsPlainText -Force
+Export-PfxCertificate -Cert $c -FilePath $HOME\zaki.pfx -Password $p
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\zaki.pfx")) | Set-Clipboard
+$c.Thumbprint
+```
+2. آخر سطر بيطبعلك «البصمة» (حروف وأرقام): هاي مو سر، ابعتها للمنسّق.
+3. على GitHub: المستودع ← Settings ← Environments ← `release-signing` ← «Add environment secret»: اسم `WINDOWS_SIGN_PFX_B64` والقيمة هي اللي بالحافظة (الأمر الرابع نسخها)، واسم `WINDOWS_SIGN_PFX_PASSWORD` والقيمة كلمة السر. وتأكد إنو «Deployment branches» = `main` بس.
+4. امسح ملف `zaki.pfx` من الكمبيوتر بعد ما تحفظ نسخة بمكان آمن (بدونو ما بتقدر تجدّد الشهادة).
+5. شغّل «Flutter release» من Actions على `main`: بيطلع المثبّت موقّع وبيدخل بملف النسخ.
+
+⚠️ شهادة بتوقيعك أنت (مو مشتراة) بتخلّي ويندوز يقول «ناشر غير معروف» عند أول تثبيت يدوي. 🔧 شهادة مشتراة بتشيل التنبيه، ولا شي ثاني بيتغيّر. ⚠️ صفحات المثبّت نفسه بالإنجليزي (إعداد Inno الافتراضي)، والتحديثات بتمشي بصمت.
 
 ### F1b + F4 — a file that resumes in the middle (chat and library) — BUILT
 

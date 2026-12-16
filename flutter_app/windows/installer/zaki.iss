@@ -1,0 +1,47 @@
+; The Windows installer of the Flutter app (Inno Setup 6). Built on GitHub only (flutter.yml and flutter-release.yml, job `windows`):
+;   ISCC.exe /DAppVersion=5.0.0 /DSourceDir=<build\windows\x64\runner\Release> /DOutDir=<where> zaki.iss
+; It installs for the person only (no administrator, no machine-wide change), puts a Start-menu shortcut, and can be run silently by the app's own updater:
+;   zaki-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS
+; No path, name or number of a person is in this file.
+#ifndef AppVersion
+  #error AppVersion must be given: /DAppVersion=5.0.0
+#endif
+#ifndef SourceDir
+  #error SourceDir must be given: /DSourceDir=<the Release folder of the Flutter Windows build>
+#endif
+#ifndef OutDir
+  #define OutDir "."
+#endif
+
+[Setup]
+; the same id in every version: a new one installs OVER the old one instead of beside it
+AppId={{E09B9EEA-56A6-4465-9907-E4EB6D9FC64F}
+AppName=Zaki Workspace Next
+AppVersion={#AppVersion}
+AppPublisher=Zaki
+DefaultDirName={autopf}\Zaki Workspace Next
+DefaultGroupName=Zaki Workspace Next
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir={#OutDir}
+OutputBaseFilename=zaki-windows-setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\zaki_workspace.exe
+; the running app is closed for the update and opened again by the entry below
+CloseApplications=yes
+RestartApplications=no
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\Zaki Workspace Next"; Filename: "{app}\zaki_workspace.exe"
+
+[Run]
+; after a hand install: offer to open it; after a silent one (the updater): open it again
+Filename: "{app}\zaki_workspace.exe"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\zaki_workspace.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
