@@ -77,10 +77,23 @@ function world(opts: { network?: (url: string) => FakeResponse | Promise<FakeRes
         if (at >= 0) shown.splice(at, 1);
         shown.push({ title, options });
       },
-      getNotifications: async (filter: { tag?: string } = {}) => shown.filter((n) => !filter.tag || n.options["tag"] === filter.tag).map((n) => ({ tag: n.options["tag"], data: n.options["data"] })),
+      getNotifications: async (filter: { tag?: string } = {}) =>
+        shown
+          .filter((n) => !filter.tag || n.options["tag"] === filter.tag)
+          .map((n) => ({
+            tag: n.options["tag"],
+            data: n.options["data"],
+            close: () => {
+              const at = shown.indexOf(n);
+              if (at >= 0) shown.splice(at, 1);
+            },
+          })),
     },
   };
-  const context = vm.createContext({ self, caches, fetch: fetchFn, URL, Response, Promise, console });
+  // the worker's waits (a ring's minute, the quiet «over» note) are recorded, not run: a test fires them by hand
+  const timers: { fn: () => void; ms: number }[] = [];
+  const setTimeoutFake = (fn: () => void, ms: number) => void timers.push({ fn, ms });
+  const context = vm.createContext({ self, caches, fetch: fetchFn, URL, Response, Promise, console, setTimeout: setTimeoutFake });
   vm.runInContext(SOURCE, context);
 
   /** Fires an event; `respondWith` and `waitUntil` are recorded, then awaited. */
@@ -89,13 +102,21 @@ function world(opts: { network?: (url: string) => FakeResponse | Promise<FakeRes
     let responded: Promise<unknown> | null = null;
     const full = { ...event, waitUntil: (p: Promise<unknown>) => void waits.push(p), respondWith: (p: Promise<unknown>) => void (responded = p) };
     for (const handler of handlers[type] ?? []) handler(full);
-    await Promise.all(waits);
+    // what the worker still waits for (a recorded timer) is not waited for here: the handlers' own work is
+    await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 25))]);
     return { responded: responded as Promise<FakeResponse> | null, result: responded ? await (responded as Promise<FakeResponse>).catch((e: unknown) => e) : undefined };
   }
   const get = (url: string, mode = "cors", method = "GET") => fire("fetch", { request: { url: new URL(url, ORIGIN).href, method, mode } });
   const message = (data: unknown, sourceUrl = `${ORIGIN}/chat`) => fire("message", { data, source: { url: sourceUrl } });
   const push = (data: unknown) => fire("push", { data: { json: () => data } });
-  return { fire, get, message, push, stores, fetched, shown, opened, windows, context, handlers };
+  /** Runs the recorded waits (the ring's minute, the «over» note's moment) and lets the work behind them finish. */
+  const runTimers = async () => {
+    const due = timers.splice(0);
+    for (const t of due) t.fn();
+    await new Promise((r) => setTimeout(r, 25));
+    return due.map((t) => t.ms);
+  };
+  return { fire, get, message, push, stores, fetched, shown, opened, windows, context, handlers, runTimers };
 }
 
 const chatNote = (conversation: string, message: string, body: string) => ({
@@ -277,6 +298,50 @@ describe("a chat message is one notification per conversation", () => {
       "/chat/%E0%A4%A",
     ];
     for (const url of urls) expect(theirs(url), String(url)).toBe(conversationOfUrl(url as string | null, ORIGIN));
+  });
+});
+
+describe("the ring on a closed site", () => {
+  const ring = { kind: "ring", title: "فلان عم يرنّ عليك", body: "", url: "/calls/abc", tag: "call-abc" };
+  const cancel = { kind: "cancel", title: "خلصت المكالمة.", body: "", url: "/calls/abc", tag: "call-abc" };
+
+  it("a ring is closed by the worker after its minute if nobody touched it", async () => {
+    const w = world();
+    await w.push(ring);
+    expect(w.shown).toHaveLength(1);
+    expect(await w.runTimers()).toEqual([60000]);
+    expect(w.shown).toHaveLength(0);
+  });
+
+  it("a ring that became a later note under the same tag is not closed by the old ring's timer", async () => {
+    const w = world();
+    await w.push(ring);
+    await w.push({ kind: "note", title: "ملاحظة", body: "x", url: "/x", tag: "call-abc" });
+    await w.runTimers();
+    expect(w.shown.map((n) => n.title)).toEqual(["ملاحظة"]);
+  });
+
+  it("the cancel replaces the ring with a quiet «the call ended» that goes by itself", async () => {
+    const w = world();
+    await w.push(ring);
+    await w.push(cancel);
+    expect(w.shown).toHaveLength(1);
+    expect(w.shown[0]!.title).toBe("خلصت المكالمة.");
+    expect(w.shown[0]!.options["requireInteraction"]).toBe(false);
+    expect(w.shown[0]!.options["silent"]).toBe(true);
+    await w.runTimers();
+    expect(w.shown).toHaveLength(0);
+  });
+
+  it("a cancel with a window on screen shows nothing; one with nothing to take down shows only a note that closes at once", async () => {
+    const w = world();
+    w.windows.push({ url: `${ORIGIN}/chat`, visibilityState: "visible", focus: async () => undefined, navigate: async () => undefined, navigated: [] });
+    await w.push(cancel);
+    expect(w.shown).toHaveLength(0);
+    w.windows.length = 0;
+    await w.push(cancel);
+    await w.runTimers();
+    expect(w.shown).toHaveLength(0);
   });
 });
 

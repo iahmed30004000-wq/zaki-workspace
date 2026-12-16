@@ -116,8 +116,28 @@ describe("the missed call", () => {
     await settle();
     const lines = await db.chatMessage.findMany({ where: { conversationId: dm, kind: "SYSTEM" }, orderBy: { createdAt: "asc" } });
     expect(lines.map((l) => (JSON.parse(l.body) as { k: string }).k)).toEqual(["call_started", "call_missed"]);
-    expect(sent.map((s) => s.message.kind)).toEqual(["ring", "missed"]);
-    expect(sent[1]?.message.url).toBe(`/chat/${dm}`);
+    // the hang-up also takes the ring down on the person's browser (the tab need not be open), whatever order the two pushes landed in
+    expect(sent.map((s) => s.message.kind).sort()).toEqual(["cancel", "missed", "ring"]);
+    const missed = sent.find((s) => s.message.kind === "missed");
+    expect(missed?.message.url).toBe(`/chat/${dm}`);
+    const cancel = sent.find((s) => s.message.kind === "cancel");
+    expect(cancel).toMatchObject({ endpoint: endpointOf("admin-phone"), message: { tag: `call-${id}`, url: `/calls/${id}` } });
+    expect(cancel?.message.title).toBeTruthy();
+  });
+
+  it("a person who answers on one device stops the ring on their other browsers", async () => {
+    const t = await world();
+    await subscribeAs(t.admin.id, "admin-laptop");
+    await loginAs(t.member.id);
+    const dm = (await call(dmRoute.POST, { body: { userId: t.admin.id } })).json?.["id"] as string;
+    const id = (await call(convCallRoute.POST, { params: { id: dm }, body: {} })).json?.["id"] as string;
+    await settle();
+    sent.length = 0;
+    await loginAs(t.admin.id);
+    await call(tokenRoute.POST, { method: "POST", params: { id } }); // answered on another device
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ endpoint: endpointOf("admin-laptop"), message: { kind: "cancel", tag: `call-${id}` } });
   });
 
   it("a DM call the other person answered ends as «خلصت المكالمة»", async () => {

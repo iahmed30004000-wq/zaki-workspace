@@ -145,6 +145,11 @@ async function notifyRing(orgId: string, callId: string, callerId: string, userI
   }).catch(() => undefined);
 }
 
+/** The browsers' «the ring is over»: closes the ring notification of this call (its tag), whatever tab or window is open. */
+function ringOverMessage(callId: string, orgId: string) {
+  return { kind: "cancel" as const, title: ct("calls.ended"), body: "", url: `/calls/${callId}`, tag: `call-${callId}`, orgId };
+}
+
 /**
  * «وقّفت» on the phones of the people the call rang and who have not joined: it is over (the caller hung up, or it ended). Best effort and never awaited by
  * the one who ends the call: a slow push service must not slow «إنهاء».
@@ -158,7 +163,11 @@ function stopRinging(call: { id: string; orgId: string; conversationId: string |
       const conv = await db.conversation.findUnique({ where: { id: call.conversationId }, select: { kind: true, members: { select: { userId: true } } } });
       if (conv?.kind === "DM") for (const m of conv.members) ids.add(m.userId);
     }
-    await cancelRingOnPhones([...ids], call.id, call.orgId);
+    await Promise.all([
+      cancelRingOnPhones([...ids], call.id, call.orgId),
+      // the browsers (a laptop with the site closed) stop their ring too
+      pushTo([...ids], ringOverMessage(call.id, call.orgId)),
+    ]);
   })().catch(() => undefined); // a push that cannot be sent never stops a call from ending
 }
 
@@ -456,6 +465,7 @@ async function stampJoined(call: { orgId: string; conversationId: string | null 
   if (call.conversationId) await emitRealtime(db, call.orgId, "call.changed", { conversationId: call.conversationId, callId, userId });
   // answered: this person's other phones stop ringing (the others rung by a group call still ring)
   void cancelRingOnPhones([userId], callId, call.orgId).catch(() => undefined);
+  void pushTo([userId], ringOverMessage(callId, call.orgId)).catch(() => undefined);
 }
 
 /**

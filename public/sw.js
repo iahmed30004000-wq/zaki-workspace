@@ -198,7 +198,13 @@ self.addEventListener("push", function (event) {
   } catch (e) {
     data = {};
   }
-  if (!data || !data.title || !data.url) return;
+  if (!data) return;
+  // the ring is over (the caller hung up, or somebody answered elsewhere): the ring of this call stops ringing here too
+  if (data.kind === "cancel" && data.tag) {
+    event.waitUntil(endRing(String(data.tag), String(data.title || "")));
+    return;
+  }
+  if (!data.title || !data.url) return;
   event.waitUntil(
     (async function () {
       var windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -231,11 +237,56 @@ self.addEventListener("push", function (event) {
         vibrate: data.kind === "ring" ? [400, 200, 400, 200, 400, 200, 400] : [200],
         dir: "rtl",
         lang: "ar",
-        data: { url: data.url, lines: entries },
+        data: { url: data.url, lines: entries, kind: data.kind },
       });
+      // a ring lasts a minute here too (the browser keeps a notification that asks for a tap until it is tapped): after that it is the «missed» note that stays
+      if (data.kind === "ring") await closeRingAfter(tag, RING_MS);
     })(),
   );
 });
+
+var RING_MS = 60000;
+
+function wait(ms) {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** Closes the ring notification with this tag once its minute is over (only if it is still the ring: a later note with the same tag stays). */
+async function closeRingAfter(tag, ms) {
+  await wait(ms);
+  var shown = await self.registration.getNotifications({ tag: tag });
+  shown.forEach(function (n) {
+    if (n.data && n.data.kind === "ring") n.close();
+  });
+}
+
+/**
+ * The ring is over. The ring notification is replaced by a quiet «خلصت المكالمة» that closes by itself a moment later (a push must always show something: the
+ * browser would otherwise show its own «updated in the background» card), and only when a ring of this call was really showing.
+ */
+async function endRing(tag, words) {
+  var shown = await self.registration.getNotifications({ tag: tag });
+  var rings = shown.filter(function (n) {
+    return n.data && n.data.kind === "ring";
+  });
+  if (rings.length === 0) {
+    // a window is on screen (it rang by itself, or the call page is open): nothing to take down and nothing to show
+    var windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (windows.some(function (w) { return w.visibilityState === "visible"; })) return;
+    // nothing of this call is showing here: a quiet, instantly closed note keeps the browser from its own «updated in the background» card
+    await self.registration.showNotification(words || "ذكي", { tag: tag + "-over", silent: true, requireInteraction: false, dir: "rtl", lang: "ar", data: { kind: "over" } });
+    await wait(300);
+  } else {
+    await self.registration.showNotification(words || "ذكي", { tag: tag, silent: true, requireInteraction: false, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", dir: "rtl", lang: "ar", data: { kind: "over", url: rings[0].data.url } });
+    await wait(2500);
+  }
+  var left = await self.registration.getNotifications();
+  left.forEach(function (n) {
+    if (n.data && n.data.kind === "over") n.close();
+  });
+}
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
