@@ -61,6 +61,16 @@ void main() {
       expect(shell.asked, 1, reason: 'the same call is one ring');
     });
 
+    testWidgets('the ring tells the site this device is RINGING (the caller\'s «عم يرن…»), once per ring, and rings as long as the company says', (tester) async {
+      final a = await boot(tester, setUp: (s, _) => s.detail = callJson(startedByMe: false, ringSeconds: 45));
+      await rang(tester, a, 'k9');
+      expect(a.calls.count('POST /api/calls/k9/ringing'), 1);
+      await tester.pump(const Duration(seconds: 31));
+      expect(find.byKey(const Key('ring-screen')), findsOneWidget, reason: 'the old 30 s no longer ends it: the company said 45');
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.byKey(const Key('ring-screen')), findsNothing);
+    });
+
     testWidgets('«ردّ» opens the call screen on that call and joins it; the ring goes quiet', (tester) async {
       final a = await boot(tester, setUp: theirs());
       await rang(tester, a, 'k9');
