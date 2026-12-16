@@ -25,9 +25,11 @@ void main() {
     testWidgets('a menu at the mouse: pin · archive · mute › · mark as unread (a private chat has no «leave»)', (tester) async {
       await open(tester);
       await rightClick(tester, find.byKey(const ValueKey<String>('dm1')));
-      for (final k in <String>['dm-pin', 'dm-archive', 'dm-mute', 'dm-read']) {
+      for (final k in <String>['dm-archive', 'dm-pin', 'dm-mute', 'dm-read']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
       }
+      // Telegram's order (pictures 04–05): Archive, then Pin, Mute ›, Mark as unread
+      expect(tester.getTopLeft(find.byKey(const Key('dm-archive'))).dy < tester.getTopLeft(find.byKey(const Key('dm-pin'))).dy, isTrue);
       expect(find.byKey(const Key('dm-leave')), findsNothing, reason: 'the site never lets a private chat be left');
       // the menu opens where the mouse is (the row's place), and stays inside the window
       final box = tester.getRect(find.byKey(const Key('dm-pin')));
@@ -52,14 +54,19 @@ void main() {
       expect(t.api.calls.where((c) => c.startsWith('PUT /api/chat/conversations/dm2/me')), isEmpty);
     });
 
-    testWidgets('«mute ›» opens the five presets at the same place; a group can be left, after an ask', (tester) async {
+    testWidgets('«mute ›» opens «Mute for… ›» (the presets) and «Mute forever»; a group can be left, after an ask', (tester) async {
       final t = await open(tester);
       await rightClick(tester, find.byKey(const ValueKey<String>('g2')));
       expect(find.byKey(const Key('dm-leave')), findsOneWidget);
       await tester.tap(find.byKey(const Key('dm-mute')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('dm-mute-hour')), findsOneWidget);
+      // Telegram's second menu: «Mute for… ›» and «Mute forever» (red)
+      expect(find.byKey(const Key('dm-mute-for')), findsOneWidget);
       expect(find.byKey(const Key('dm-mute-forever')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dm-mute-for')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dm-mute-hour')), findsOneWidget);
+      expect(find.byKey(const Key('dm-mute-week')), findsOneWidget);
       await tester.tap(find.byKey(const Key('dm-mute-day')));
       await tester.pumpAndSettle();
       expect(t.api.calls.where((c) => c.startsWith('PUT /api/chat/conversations/g2/me')), hasLength(1));
@@ -92,6 +99,9 @@ void main() {
       expect(onScreen, isNotEmpty);
       await rightClick(tester, find.byElementPredicate((x) => x == onScreen.last));
       expect(find.byKey(const Key('desk-react-👍')), findsOneWidget);
+      // the pill of reactions floats ABOVE the menu, apart from it (picture 08)
+      expect(tester.getBottomLeft(find.byKey(const Key('desk-react-👍'))).dy < tester.getTopLeft(find.byKey(const Key('dm-reply'))).dy, isTrue);
+      expect(find.byKey(const Key('desk-react-more')), findsOneWidget, reason: '«⌄»: the whole panel');
       expect(find.byKey(const Key('dm-reply')), findsOneWidget);
       expect(find.byKey(const Key('dm-copy')), findsOneWidget);
       expect(find.byKey(const Key('dm-forward')), findsOneWidget);

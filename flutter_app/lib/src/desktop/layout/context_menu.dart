@@ -18,7 +18,7 @@ class DeskEntry<T> {
 }
 
 /// A right-click menu, where the mouse is (Telegram Desktop's): it opens at the pointer — moved to stay wholly inside the window — fades in quickly, and
-/// closes by a click outside it, by Esc, or by choosing. [header] sits above the lines (the reactions strip of a message). Null when nothing was chosen.
+/// closes by a click outside it, by Esc, or by choosing. [header] floats as its own pill ABOVE the menu (the reactions strip of a message). Null when nothing was chosen.
 Future<T?> showDeskMenu<T>(
   BuildContext context, {
   required Offset at,
@@ -33,7 +33,8 @@ Future<T?> showDeskMenu<T>(
     barrierLabel: '',
     barrierColor: const Color(0x00000000),
     transitionDuration: const Duration(milliseconds: 120),
-    pageBuilder: (ctx, _, _) => _MenuLayer<T>(at: at, entries: entries, colors: colors, header: header, footer: footer),
+    // the menus are laid out as Telegram's are (left to right); the words in them are Arabic
+    pageBuilder: (ctx, _, _) => Directionality(textDirection: TextDirection.ltr, child: _MenuLayer<T>(at: at, entries: entries, colors: colors, header: header, footer: footer)),
     transitionBuilder: (ctx, anim, _, child) => FadeTransition(opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut), child: child),
   );
 }
@@ -63,7 +64,6 @@ class _MenuLayer<T> extends StatelessWidget {
         child: IntrinsicWidth(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
             const SizedBox(height: 4),
-            ?header?.call(context, choose),
             for (final e in entries) _Line<T>(entry: e, colors: colors, onChoose: choose),
             ?footer,
             const SizedBox(height: 4),
@@ -71,13 +71,28 @@ class _MenuLayer<T> extends StatelessWidget {
         ),
       ),
     );
+    // the pill of reactions floats above the menu, apart from it (Telegram's)
+    final pill = header == null
+        ? null
+        : Material(
+            color: colors.surface2,
+            elevation: 8,
+            shadowColor: const Color(0x66000000),
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: header!(context, choose)),
+          );
+    final whole = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      ?pill,
+      if (pill != null) const SizedBox(height: 6),
+      menu,
+    ]);
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(
         autofocus: true,
         child: Stack(children: <Widget>[
           // the menu opens at the mouse; when it would leave the window it is pushed back in
-          CustomSingleChildLayout(delegate: _At(at, size), child: menu),
+          CustomSingleChildLayout(delegate: _At(at, size), child: whole),
         ]),
       ),
     );
@@ -137,7 +152,7 @@ class _LineState<T> extends State<_Line<T>> {
             SizedBox(width: 24, child: e.icon == null ? null : Icon(e.icon, size: 18, color: fg)),
             const SizedBox(width: 10),
             Expanded(child: Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: fg))),
-            if (e.submenu) Icon(Icons.chevron_left_rounded, size: 18, color: c.fgMuted),
+            if (e.submenu) Icon(Icons.chevron_right_rounded, size: 18, color: c.fgMuted),
           ]),
         ),
       ),

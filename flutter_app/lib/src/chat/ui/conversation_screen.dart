@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,11 +21,16 @@ import '../../work/ui/work_widgets.dart' show toast;
 import '../../auth/session.dart' show sessionProvider;
 import '../../calls/call_engine.dart' show callRepositoryProvider;
 import '../../desktop/layout/message_menu.dart';
-import '../../desktop/layout/pane.dart' show desktopFrameProvider;
+import '../../desktop/layout/conv_intent.dart';
+import '../../desktop/layout/info_state.dart' show infoOpenProvider;
+import '../../desktop/layout/pane.dart' show desktopFrameProvider, inPaneProvider, paneSingleProvider;
+import '../../desktop/tray_unread.dart';
+import '../../theme/sheets.dart';
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
 import 'conversation_header.dart';
+import 'emoji_panel.dart';
 import 'forward_sheet.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
@@ -118,6 +124,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final row = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.id == widget.id).firstOrNull));
     final title = header?.title ?? row?.title ?? tr('chatc.title_fallback');
     final group = (header?.kind ?? row?.kind) != 'DM';
+    // what the Windows program's info panel (or a shortcut) asks of this conversation
+    ref.listen<ConvIntent?>(convIntentProvider, (previous, intent) {
+      if (intent == null || intent.id != widget.id) return;
+      switch (intent.kind) {
+        case ConvIntentKind.search:
+          setState(() => _searching = true);
+        case ConvIntentKind.call:
+          if (!_calling) unawaited(_startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title));
+      }
+    });
     final items = buildItems(messages: state.window.messages, pending: pending, firstUnreadId: state.window.firstUnreadId, group: group);
     final reversed = items.reversed.toList(growable: false);
     _shown = reversed;
@@ -181,6 +197,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     emoji: header?.emoji ?? row?.emoji,
                                     subtitle: _subtitle(header, row),
                                     onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                                    inPane: ref.watch(inPaneProvider),
+                                    backCount: ref.watch(paneSingleProvider) ? ref.watch(trayUnreadProvider) : 0,
+                                    infoOpen: ref.watch(infoOpenProvider),
+                                    onInfo: ref.watch(inPaneProvider) ? () => ref.read(infoOpenProvider.notifier).toggle() : null,
                                     onSearch: () => setState(() => _searching = true),
                                     showCalls: header?.callable ?? false,
                                     onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),
@@ -296,7 +316,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (key != null) {
       return WriteBar(text: me.canJoin ? tr('chatc.join_hint') : tr(key), onJoin: me.canJoin ? _join : null, joining: _joining);
     }
-    return Composer(
+    return Focus(
+      canRequestFocus: false,
+      onKeyEvent: _composerKeys,
+      child: Composer(
+      key: _composerKey,
       voiceNotes: header.voiceNotes != false,
       onSend: _send,
       onVoice: (voice) => _send('', <LocalFile>[voice]),
@@ -311,7 +335,44 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _editing = null;
         _replyTo = null;
       }),
-    );
+    ));
+  }
+
+  final GlobalKey<ComposerState> _composerKey = GlobalKey<ComposerState>();
+
+  /// Telegram Desktop's keys in the box: ↑ with nothing typed edits my last message, Ctrl+↑ replies to the newest one, Esc drops a reply or an edit
+  /// (and leaves the key to the window when there is none). Only in the Windows program's pane.
+  KeyEventResult _composerKeys(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent || !ref.read(inPaneProvider)) return KeyEventResult.ignored;
+    final key = e.logicalKey;
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    final messages = ref.read(conversationProvider(widget.id)).window.messages;
+    if (key == LogicalKeyboardKey.escape && (_editing != null || _replyTo != null)) {
+      setState(() {
+        _editing = null;
+        _replyTo = null;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp && !ctrl && _editing == null && (_composerKey.currentState?.isEmpty ?? false)) {
+      final mine = messages.where((m) => m.mine && !m.deleted && m.kind == 'TEXT' && (m.body ?? '').isNotEmpty).lastOrNull;
+      if (mine == null) return KeyEventResult.ignored;
+      setState(() {
+        _editing = mine;
+        _replyTo = null;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp && ctrl) {
+      final last = messages.where((m) => !m.deleted && !m.isSystem).lastOrNull;
+      if (last == null) return KeyEventResult.ignored;
+      setState(() {
+        _replyTo = last;
+        _editing = null;
+      });
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<void> _join() async {
@@ -423,6 +484,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ..clear()
             ..add(m.id);
         });
+      case MessageAction.reactMore:
+        // «⌄» on the reactions pill (the Windows program): every emoji, in the phone's own panel until the program's column of emoji is built
+        final more = await showZkSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => SizedBox(height: EmojiPanel.height + 8, child: EmojiPanel(onEmoji: (e) => Navigator.of(ctx).pop(e), onGif: (_) {}, emojiOnly: true)),
+        );
+        if (more != null && mounted) await _react(m, more);
       case MessageAction.saveGif:
         final gif = m.attachments.where((a) => a.isGif).firstOrNull;
         if (gif == null) return;
