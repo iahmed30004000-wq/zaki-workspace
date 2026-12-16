@@ -9,7 +9,7 @@
 ## What this answers
 
 1. **Where does a job live?** — the folder map (§2).
-2. **Who may call this door, and what does it call?** — all 479 routes, one row each (§4).
+2. **Who may call this door, and what does it call?** — all 482 routes, one row each (§4).
 3. **If I change a service, what breaks?** — every service and its callers (§6).
 4. **If I change a table, who writes it?** — every model and the code that writes it (§7).
 5. **If I flip a switch, what disappears?** — the 232 feature switches and every place that reads them (§8).
@@ -45,13 +45,13 @@ Two rules the code keeps, and a reviewer can check by reading the map:
 | Where | Job |
 |---|---|
 | `src/app/(app)/` | the signed-in screens: one folder per place (today, boards, chat, crm, …) |
-| `src/app/api/` | 479 route handlers — the only mutating surface (§4) |
+| `src/app/api/` | 482 route handlers — the only mutating surface (§4) |
 | `src/app/login`, `register`, `onboarding`, `go` | the doors that work without a session |
 | `src/components/` | the interface, grouped by feature; `shell/` is the frame, `ui/` the primitives |
 | `src/lib/` | pure helpers that run on both sides: `i18n/`, `format.ts`, `features.ts`, `nav/`, `themes/` |
 | `src/server/` | everything that may only run on the server |
 | `src/server/policy/` | who may do what: ranks, capabilities, the section grid, conversation and call rules |
-| `src/server/services/` | 185 services — the business rules (§6) |
+| `src/server/services/` | 186 services — the business rules (§6) |
 | `src/server/chat/`, `calls/`, `files/`, `watch/`, `realtime/` | the larger features, split out of `services/` |
 | `prisma/` | the schema and the additive-only migrations |
 | `worker/` | a heartbeat placeholder: no scheduled job runs today |
@@ -87,7 +87,7 @@ writes to the database itself, instead of through a service, is marked with ‡ 
 **Service imports** are the functions the handler imports from `server/services/*` — the door itself
 is often one of them.
 
-Doors in use: `requireActor` 212 · `activeOrgCtx` 140 · `(none)` 55 · `requireUser` 16 · `requireTeamWork` 14 · `requireTaskAccess` 11 · `requireWorkspace` 9 · `requireAccountsActor` 7 · `crmContext` 4 · `directoryContext` 4 · `ideaAccessCtx` 4 · `currentUser` 1 · `ideasCtx` 1 · `requireOrgMember` 1.
+Doors in use: `requireActor` 212 · `activeOrgCtx` 140 · `(none)` 56 · `requireUser` 18 · `requireTeamWork` 14 · `requireTaskAccess` 11 · `requireWorkspace` 9 · `requireAccountsActor` 7 · `crmContext` 4 · `directoryContext` 4 · `ideaAccessCtx` 4 · `currentUser` 1 · `ideasCtx` 1 · `requireOrgMember` 1.
 
 | Method | Path | Door | Service imports |
 |---|---|---|---|
@@ -102,6 +102,9 @@ Doors in use: `requireActor` 212 · `activeOrgCtx` 140 · `(none)` 55 · `requir
 | POST | `/api/approvals/[id]/decide` | requireActor † | `approval-access`: approvalsGate<br>`approval-input`: decideBodySchema<br>`approvals`: decideApproval, getApproval |
 | POST | `/api/approvals/[id]/resubmit` | requireActor † | `approval-access`: approvalsGate<br>`approval-input`: amountOf, resubmitBodySchema<br>`approvals`: getApproval, resubmitApproval<br>`approval-forms`: resubmitForm |
 | GET | `/api/approvals/approvers` | requireActor † | `approval-access`: approvalsGate, eligibleApprovers, notFound, spaceViewer |
+| POST | `/api/auth/app-sign-in/approve` | requireUser | `app-sign-in`: approveAppSignIn |
+| POST | `/api/auth/app-sign-in/exchange` | **none** (public by design) ‡ | `app-sign-in`: exchangeAppSignIn |
+| POST | `/api/auth/app-sign-in/renew` | requireUser | — |
 | POST | `/api/auth/login` | **none** (public by design) ‡ | — |
 | POST | `/api/auth/logout` | currentUser | `sessions`: revokeOwnSession |
 | POST | `/api/auth/register` | **none** (public by design) | `registration`: RegistrationUnavailableError, requestRegistration |
@@ -573,7 +576,7 @@ Doors in use: `requireActor` 212 · `activeOrgCtx` 140 · `(none)` 55 · `requir
 
 ## 5. Routes with no guard — and why that is correct
 
-Six of 479. Each one is a door that cannot have a session, or one that is closed.
+Six of 482. Each one is a door that cannot have a session, or one that is closed.
 
 | Route | Why it has no guard |
 |---|---|
@@ -710,6 +713,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `today` | 339 | 3 | «اليوم» — everything the Today page shows, in one call (`getToday(actor)`), so the page decides nothing. |
 | `analytics` | 67 | 2 | Numbers behind the analytics page. |
 | `analytics-scope` | 39 | 2 | «التقارير» of the person (src/components/control-panel/sections/analytics-report.tsx and the phone's GET /api/analytics): the company's numbers over the spaces the person can op… |
+| `app-sign-in` | 55 | 2 | «ادخل من المتصفح»: the site's half of the desktop program's sign-in (src/lib/app-sign-in.ts says the whole story). |
 | `assistant-chat` | 73 | 2 | «المساعد» كجهة اتصال — the assistant as a name in the chat's people lists, with a private conversation of its own for each person. |
 | `bots` | 327 | 2 | «بوت فاذر» — the bots of a company (docs/contracts/bots.md). |
 | `card-links` | 106 | 2 | What the card was turned into: the tasks made from it («حوّلها لمهمة») and the topic it was sent to («أرسل»). |
@@ -788,7 +792,7 @@ to be added to, and the places a bug can leave the row half-written.
 
 | Model | Writes | Written by (file: calls) |
 |---|---|---|
-| `User` | 27 | `server/services/bots.ts`: 5<br>`server/services/accounts.ts`: 3<br>`server/chat/dm-merge.ts`: 2<br>`server/services/avatars.ts`: 2<br>+13 more |
+| `User` | 28 | `server/services/bots.ts`: 5<br>`server/services/accounts.ts`: 3<br>`server/chat/dm-merge.ts`: 2<br>`server/services/avatars.ts`: 2<br>+14 more |
 | `UserSession` | 7 | `server/services/sessions.ts`: 6<br>`app/api/me/logout-everywhere/route.ts`: 1 |
 | `Department` | 5 | `server/services/departments.ts`: 3<br>`server/services/accounts.ts`: 1<br>`server/services/space-delete.ts`: 1 |
 | `Ticket` | 7 | `server/services/tickets.ts`: 4<br>`server/chat/make-work.ts`: 1<br>`server/services/accounts.ts`: 1<br>`server/services/problem-tickets.ts`: 1 |
@@ -829,6 +833,7 @@ to be added to, and the places a bug can leave the row half-written.
 | `CallPerson` | 7 | `server/calls/calls.ts`: 5<br>`server/calls/ring-state.ts`: 2 |
 | `PushSubscription` | 6 | `server/calls/push.ts`: 5<br>`app/api/me/logout-everywhere/route.ts`: 1 |
 | `AppDevice` | 8 | `server/devices/devices.ts`: 4<br>`server/calls/phone-push.ts`: 3<br>`app/api/me/logout-everywhere/route.ts`: 1 |
+| `AppSignInCode` | 4 | `server/services/app-sign-in.ts`: 4 |
 | `WatchSession` | 4 | `server/services/watch.ts`: 4 |
 | `Organization` | 13 | `server/services/features.ts`: 2<br>`server/services/google.ts`: 2<br>`app/api/organizations/[id]/route.ts`: 1<br>`server/calls/ring-state.ts`: 1<br>+7 more |
 | `OrganizationMember` | 8 | `server/services/accounts.ts`: 4<br>`server/services/bots.ts`: 1<br>`server/services/last-seen.ts`: 1<br>`server/services/org-members.ts`: 1<br>+1 more |
@@ -1172,8 +1177,8 @@ before it. A switch is only honest if something reads it, so this is the list of
 
 Written down, not fixed: Phase E decides what becomes a PR. Every item was read in the code, not guessed.
 
-- **Every guarded route asks a guard — none compares a role name.** 473 of 479 routes open with a function from §3; the other 6 are the doors listed in §5.
+- **Every guarded route asks a guard — none compares a role name.** 476 of 482 routes open with a function from §3; the other 6 are the doors listed in §5.
 - **Two doors carry most of the traffic.** `activeOrgCtx()` and `requireActor()` are the first call of 352 routes; both re-read the membership and its status from the database on every request, so a suspension takes effect on the next call, not on the next sign-in.
-- **20 route handlers write to the database themselves instead of calling a service.** 11 of them write their own `audit()` row (`/api/auth/login`, `/api/boards`, `/api/boards/[id]`, `/api/boards/[id]/columns`, `/api/boards/[id]/columns/[columnId]`, `/api/labels`, `/api/me/logout-everywhere`, `/api/organizations/[id]`, `/api/projects`, `/api/projects/[id]`, `/api/workspaces/[id]`); 2 write a task-feed row instead (`/api/tasks/[id]/comments`, `/api/tasks/[id]/comments/[commentId]`); 7 write neither (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`, `/mcp`); 6 of those are one person's own preference (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`), which is right; the 1 left (`/mcp`) are the ones Phase E looks at. Nothing is silently lost today, but *who may, what is logged and what is notified* lives in the handler, not in one place. No screen file writes directly: every write comes through `/api`.
+- **21 route handlers write to the database themselves instead of calling a service.** 12 of them write their own `audit()` row (`/api/auth/app-sign-in/exchange`, `/api/auth/login`, `/api/boards`, `/api/boards/[id]`, `/api/boards/[id]/columns`, `/api/boards/[id]/columns/[columnId]`, `/api/labels`, `/api/me/logout-everywhere`, `/api/organizations/[id]`, `/api/projects`, `/api/projects/[id]`, `/api/workspaces/[id]`); 2 write a task-feed row instead (`/api/tasks/[id]/comments`, `/api/tasks/[id]/comments/[commentId]`); 7 write neither (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`, `/mcp`); 6 of those are one person's own preference (`/api/me/digits`, `/api/me/switch`, `/api/me/task-filters`, `/api/me/theme`, `/api/notifications/[id]`, `/api/notifications/read`), which is right; the 1 left (`/mcp`) are the ones Phase E looks at. Nothing is silently lost today, but *who may, what is logged and what is notified* lives in the handler, not in one place. No screen file writes directly: every write comes through `/api`.
 - **26 models are written from more than three files** — see §7 for the list. Those are where a new invariant has to be added more than once, and where a half-written row is possible if one caller forgets a field.
 
