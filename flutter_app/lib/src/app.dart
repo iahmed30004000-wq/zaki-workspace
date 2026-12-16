@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -9,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth/session.dart';
 import 'desktop/desktop_shell.dart';
+import 'desktop/layout/columns.dart';
+import 'desktop/layout/pane.dart';
+
+export 'desktop/layout/pane.dart' show desktopFrameProvider;
 import 'desktop/title_bar.dart';
 import 'desktop/tray_unread.dart';
 import 'desktop/window_controls.dart';
@@ -30,7 +33,6 @@ class ZakiScrollBehavior extends MaterialScrollBehavior {
 
 /// The Windows app is the phone's app: on a wide window the screens stay the width of a phone, in the middle, on the theme's own ground, instead of
 /// stretching (every screen was drawn for a phone). The phone has no frame. Tests (the Linux host) see the phone unless they override this.
-final desktopFrameProvider = Provider<bool>((ref) => Platform.isWindows);
 
 /// How wide the phone's screens are allowed to be inside the Windows window.
 const double desktopFrameWidth = 520;
@@ -91,7 +93,8 @@ class ZakiApp extends ConsumerWidget {
           child: _withTitleBar(
             context,
             ref.watch(ownTitleBarProvider),
-            ref.watch(desktopFrameProvider)
+            // wide enough for the three columns, the shell lays them out itself (`DesktopLayout`); the frame is only for the windows between a phone and that
+            ref.watch(desktopFrameProvider) && MediaQuery.sizeOf(context).width < Cols.singleBelow
                 ? DesktopFrame(ground: zk.colors.surface1, child: LockGate(child: child ?? const SizedBox.shrink()))
                 : LockGate(child: child ?? const SizedBox.shrink()),
           ),

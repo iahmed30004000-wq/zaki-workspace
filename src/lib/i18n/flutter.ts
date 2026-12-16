@@ -1470,6 +1470,15 @@ export const FLUTTER_KEYS: readonly string[] = [
   "desktop.win.restore",
   "desktop.win.close",
   "desktop.tray.unread",
+  "desktop.rail.menu",
+  "desktop.rail.all",
+  "desktop.rail.edit",
+  "desktop.folder.edit",
+  "desktop.folder.read",
+  "desktop.folder.remove",
+  "desktop.archive.title",
+  "desktop.archive.back",
+  "desktop.pane.pick",
 ];
 
 /**

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../desktop/layout/chats_home.dart';
+import '../desktop/layout/desktop_layout.dart';
 
 import '../auth/onboarding_screen.dart';
 import '../auth/session.dart';
@@ -12,7 +14,6 @@ import '../calls/ui/call_screen.dart';
 import '../analytics/ui/analytics_screen.dart';
 import '../approvals/ui/approvals_screens.dart';
 import '../chat/chat_shell.dart';
-import '../chat/ui/chat_list_screen.dart';
 import '../chat/ui/conversation_screen.dart';
 import '../chat/ui/space_screen.dart';
 import '../files/ui/library_screen.dart';
@@ -93,14 +94,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       // everything a signed-in person sees runs under the live line and the outbox
       ShellRoute(
-        builder: (context, state, child) => UpdateLayer(child: DeviceLineLayer(child: ChatLifecycle(child: CallRingLayer(child: child)))),
+        builder: (context, state, child) => DesktopLayout(path: state.uri.path, child: UpdateLayer(child: DeviceLineLayer(child: ChatLifecycle(child: CallRingLayer(child: child))))),
         routes: <RouteBase>[
           // the six places of the bar at the bottom
           ShellRoute(
             observers: <NavigatorObserver>[popups],
             builder: (context, state, child) => NavShell(path: state.uri.path, popups: popups, child: child),
             routes: <RouteBase>[
-              GoRoute(path: '/', builder: (context, state) => const ChatListScreen()),
+              GoRoute(path: '/', builder: (context, state) => const ChatsHome()),
               GoRoute(path: '/today', builder: (context, state) => const TodayScreen()),
               GoRoute(path: '/tasks', builder: (context, state) => const MyWorkScreen()),
               GoRoute(path: '/files', builder: (context, state) => const LibraryScreen()),
