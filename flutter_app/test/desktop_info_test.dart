@@ -4,6 +4,7 @@ import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/desktop/layout/info_panel.dart';
 import 'package:zaki_workspace/src/desktop/layout/info_state.dart';
 import 'package:zaki_workspace/src/desktop/window_controls.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'golden/desktop_test.dart' show asDesktop;
@@ -37,9 +38,9 @@ void main() {
     expect(MediaCounts.of(<String, dynamic>{}), isNull);
   });
 
-  testWidgets('the conversation\'s bar in the pane: no way back, a search and the info button; the button opens the panel, the × closes it', (tester) async {
+  testWidgets('the conversation\'s bar in the pane: the arrow, a search and the info button; the button opens the panel, the × closes it', (tester) async {
     await openChat(tester);
-    expect(find.byKey(const Key('conv-back')), findsNothing);
+    expect(find.byKey(const Key('conv-back')), findsOneWidget);
     expect(find.byKey(const Key('conv-info-toggle')), findsOneWidget);
     expect(find.byKey(const Key('info-panel')), findsNothing);
     await tester.tap(find.byKey(const Key('conv-info-toggle')));
@@ -48,8 +49,8 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('info-panel'))).width, infoPanelWidth);
     expect(find.descendant(of: find.byKey(const Key('info-panel')), matching: find.text('سارة')), findsOneWidget);
     expect(find.byKey(const Key('info-status')), findsOneWidget, reason: 'last seen');
-    expect(find.descendant(of: find.byKey(const Key('info-photos')), matching: find.text('12')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('info-links')), matching: find.text('21')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('info-photos')), matching: find.text('12 ${tr('desktop.info.photos')}')), findsOneWidget, reason: '«34 photos»: the number first');
+    expect(find.descendant(of: find.byKey(const Key('info-links')), matching: find.text('21 ${tr('desktop.info.links')}')), findsOneWidget);
     await tester.tap(find.byKey(const Key('info-close')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('info-panel')), findsNothing);
@@ -60,6 +61,8 @@ void main() {
     await tester.tap(find.byKey(const Key('conv-info-toggle')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('info-mute')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dm-mute-for')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('dm-mute-hour')), findsOneWidget);
     await tester.tap(find.byKey(const Key('dm-mute-hour')));

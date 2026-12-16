@@ -22,11 +22,14 @@ import '../../calls/call_engine.dart' show callRepositoryProvider;
 import '../../desktop/layout/message_menu.dart';
 import '../../desktop/layout/conv_intent.dart';
 import '../../desktop/layout/info_state.dart' show infoOpenProvider;
-import '../../desktop/layout/pane.dart' show desktopFrameProvider, inPaneProvider;
+import '../../desktop/layout/pane.dart' show desktopFrameProvider, inPaneProvider, paneSingleProvider;
+import '../../desktop/tray_unread.dart';
+import '../../theme/sheets.dart';
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
 import 'conversation_header.dart';
+import 'emoji_panel.dart';
 import 'forward_sheet.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
@@ -194,6 +197,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     subtitle: _subtitle(header, row),
                                     onBack: () => context.canPop() ? context.pop() : context.go('/'),
                                     inPane: ref.watch(inPaneProvider),
+                                    backCount: ref.watch(paneSingleProvider) ? ref.watch(trayUnreadProvider) : 0,
                                     infoOpen: ref.watch(infoOpenProvider),
                                     onInfo: ref.watch(inPaneProvider) ? () => ref.read(infoOpenProvider.notifier).toggle() : null,
                                     onSearch: () => setState(() => _searching = true),
@@ -438,6 +442,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ..clear()
             ..add(m.id);
         });
+      case MessageAction.reactMore:
+        // «⌄» on the reactions pill (the Windows program): every emoji, in the phone's own panel until the program's column of emoji is built
+        final more = await showZkSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => SizedBox(height: EmojiPanel.height + 8, child: EmojiPanel(onEmoji: (e) => Navigator.of(ctx).pop(e), onGif: (_) {}, emojiOnly: true)),
+        );
+        if (more != null && mounted) await _react(m, more);
       case MessageAction.saveGif:
         final gif = m.attachments.where((a) => a.isGif).firstOrNull;
         if (gif == null) return;

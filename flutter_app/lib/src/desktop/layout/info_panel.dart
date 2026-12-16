@@ -39,42 +39,42 @@ class InfoPanel extends ConsumerWidget {
       key: const Key('info-panel'),
       color: c.surface1,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        // the × at the top right (picture 07); the panel has no title of its own
         SizedBox(
-          height: 52,
-          child: Row(children: <Widget>[
-            const SizedBox(width: 16),
-            Expanded(child: Text(tr('desktop.info.title'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.fg))),
-            GestureDetector(
+          height: 44,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
               key: const Key('info-close'),
               behavior: HitTestBehavior.opaque,
               onTap: onClose,
-              child: MouseRegion(cursor: SystemMouseCursors.click, child: SizedBox(width: 48, height: 52, child: Icon(Icons.close_rounded, size: 22, color: c.fgMuted, semanticLabel: tr('desktop.info.close')))),
+              child: MouseRegion(cursor: SystemMouseCursors.click, child: SizedBox(width: 48, height: 44, child: Icon(Icons.close_rounded, size: 22, color: c.fgMuted, semanticLabel: tr('desktop.info.close')))),
             ),
-          ]),
+          ),
         ),
         Expanded(
           child: ListView(padding: const EdgeInsets.only(bottom: 16), children: <Widget>[
-            const SizedBox(height: 12),
-            Center(child: ZkAvatar(name: title, url: header?.peerAvatarUrl ?? row?.avatarUrl, size: 120, emoji: header?.emoji ?? row?.emoji)),
-            const SizedBox(height: 12),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(title, key: const Key('info-title'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.fg))),
+            Center(child: ZkAvatar(name: title, url: header?.peerAvatarUrl ?? row?.avatarUrl, size: 96, emoji: header?.emoji ?? row?.emoji)),
+            const SizedBox(height: 10),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(title, key: const Key('info-title'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.fg))),
             if (status != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(status, key: const Key('info-status'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.fgMuted))),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-                _Action(key: const Key('info-search'), icon: Icons.search_rounded, label: tr('chatc.search.open'), onTap: onSearch == null ? null : (_) => onSearch!()),
-                if (header?.callable ?? false) _Action(key: const Key('info-call'), icon: Icons.call_outlined, label: tr('calls.audio'), onTap: onCall == null ? null : (_) => onCall!()),
-                _Action(key: const Key('info-mute'), icon: (row?.muted ?? false) ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, label: tr((row?.muted ?? false) ? 'chatps.unmute' : 'chatps.mute_label'), onTap: onMute == null ? null : (at) => onMute!(at)),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: <Widget>[
+                Expanded(child: _Action(key: const Key('info-search'), icon: Icons.search_rounded, label: tr('chatc.search.open'), onTap: onSearch == null ? null : (_) => onSearch!())),
+                if (header?.callable ?? false) ...<Widget>[const SizedBox(width: 8), Expanded(child: _Action(key: const Key('info-call'), icon: Icons.call_outlined, label: tr('calls.audio'), onTap: onCall == null ? null : (_) => onCall!()))],
+                const SizedBox(width: 8),
+                Expanded(child: _Action(key: const Key('info-mute'), icon: (row?.muted ?? false) ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, label: tr((row?.muted ?? false) ? 'chatps.unmute' : 'chatps.mute_label'), onTap: onMute == null ? null : (at) => onMute!(at))),
               ]),
             ),
             const SizedBox(height: 12),
-            Divider(height: 1, color: c.border),
+            Container(height: 8, color: c.surface),
             if (counts != null) ...<Widget>[
               _Count(key: const Key('info-photos'), icon: Icons.photo_outlined, label: tr('desktop.info.photos'), n: counts.photos),
               _Count(key: const Key('info-videos'), icon: Icons.videocam_outlined, label: tr('desktop.info.videos'), n: counts.videos),
               _Count(key: const Key('info-files'), icon: Icons.insert_drive_file_outlined, label: tr('desktop.info.files'), n: counts.files),
-              _Count(key: const Key('info-audio'), icon: Icons.music_note_outlined, label: tr('desktop.info.audio'), n: counts.audio),
+              _Count(key: const Key('info-audio'), icon: Icons.headphones_outlined, label: tr('desktop.info.audio'), n: counts.audio),
               _Count(key: const Key('info-links'), icon: Icons.link_rounded, label: tr('desktop.info.links'), n: counts.links),
               _Count(key: const Key('info-voice'), icon: Icons.mic_none_rounded, label: tr('desktop.info.voice'), n: counts.voice),
               _Count(key: const Key('info-gifs'), icon: Icons.gif_box_outlined, label: tr('desktop.info.gifs'), n: counts.gifs),
@@ -101,12 +101,15 @@ class _Action extends ConsumerWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: SizedBox(
-          width: 88,
-          child: Column(children: <Widget>[
-            Container(width: 48, height: 48, decoration: BoxDecoration(color: c.surface2, shape: BoxShape.circle), child: Icon(icon, size: 22, color: c.accent)),
-            const SizedBox(height: 6),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.fgMuted)),
-          ]),
+          height: 62,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(10)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+              Icon(icon, size: 22, color: c.fg),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.fgMuted)),
+            ]),
+          ),
         ),
       ),
     );
@@ -129,8 +132,8 @@ class _Count extends ConsumerWidget {
         child: Row(children: <Widget>[
           Icon(icon, size: 22, color: c.fgMuted),
           const SizedBox(width: 16),
-          Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: c.fg))),
-          Text('$n', key: const Key('count'), style: TextStyle(fontSize: 15, color: c.fgMuted)),
+          // «34 صور»: the number first, then what it counts (Telegram's line)
+          Expanded(child: Text('$n $label', key: const Key('count'), textDirection: TextDirection.ltr, style: TextStyle(fontSize: 15, color: c.fg))),
         ]),
       ),
     );

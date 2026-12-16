@@ -19,11 +19,14 @@
   "desktop.info.title": "معلومات",
   "desktop.info.close": "سكّر",
   "desktop.info.toggle": "لوحة المعلومات",
-  "desktop.info.photos": "الصور",
-  "desktop.info.videos": "الفيديوهات",
-  "desktop.info.files": "الملفات",
-  "desktop.info.audio": "الصوتيات",
-  "desktop.info.links": "الروابط",
-  "desktop.info.voice": "الرسائل الصوتية",
-  "desktop.info.gifs": "صور متحركة"
+  "desktop.info.photos": "صور",
+  "desktop.info.videos": "فيديوهات",
+  "desktop.info.files": "ملفات",
+  "desktop.info.audio": "ملفات صوتية",
+  "desktop.info.links": "روابط",
+  "desktop.info.voice": "رسائل صوتية",
+  "desktop.info.gifs": "صور متحركة",
+  "desktop.mute.for": "كتم لمدة…",
+  "desktop.chats.new": "محادثة جديدة",
+  "desktop.mute.forever": "كتم للأبد"
 }

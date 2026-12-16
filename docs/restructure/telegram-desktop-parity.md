@@ -83,7 +83,7 @@ Translate (text would leave to an outside service), Stories, Gifts, Emoji status
 ### Phases, re-planned against the pictures
 | # | Phase | Pictures |
 |---|---|---|
-| 3c | **Match 01–10 and 65–70:** LTR arrangement of the chrome and the chat pane (as photographed), the list row (picture at the left, tag of the folder, ⊕, search icon when pictures-only), the rail's look, message menu with the floating reactions pill, chat menu order + «Mute for…», the info panel's counts, the narrow window keeps the rail | 01, 03–10, 16, 07, 65–70 |
+| 3c (PR open) | **Match 01–10 and 65–70:** LTR arrangement of the chrome and the chat pane (as photographed), the list row (picture at the left, tag of the folder, ⊕, search icon when pictures-only), the rail's look, message menu with the floating reactions pill, chat menu order + «Mute for…», the info panel's counts, the narrow window keeps the rail | 01, 03–10, 16, 07, 65–70 |
 | 4 | Shortcuts (50–54) and the motion | 50–54 |
 | 5 | ☰ panel | 02 |
 | 6 | Emoji / stickers / GIFs column and the full reactions panel | 11–13, 19 |
