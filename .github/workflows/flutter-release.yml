@@ -1,7 +1,7 @@
 # THE SIGNED RELEASE OF THE FLUTTER APP (F7, docs/restructure/M3-flutter-app.md). Started BY HAND only (Actions → "Flutter release" → Run workflow):
 # it never runs on a pull request or a push, so nothing is published by a merge.
 #
-# It signs with the SAME key as the Kotlin app (repository secrets ANDROID_KEYSTORE_B64 · ANDROID_KEYSTORE_PASSWORD · ANDROID_KEY_PASSWORD, alias `zaki`),
+# It signs with the SAME key as the Kotlin app (secrets of the environment `release-signing` — never repository secrets: ANDROID_KEYSTORE_B64 · ANDROID_KEYSTORE_PASSWORD · ANDROID_KEY_PASSWORD, alias `zaki`),
 # so the new app installs OVER the old one. It stops, and builds nothing, when any of the three is missing: the real id is never debug-signed
 # (a debug-signed build on top of the real app would stop every phone from updating). The key never enters git and never reaches a log.
 #
@@ -149,7 +149,7 @@ jobs:
         env:
           NAME: ${{ needs.release.outputs.name }}
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --version 6.4.3 -y --no-progress }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:NAME" "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/DOutDir=$PWD\installer-out" windows\installer\zaki.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -171,10 +171,18 @@ jobs:
             $cert = Get-PfxCertificate -FilePath $pfx -Password (ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force)
             $r = Set-AuthenticodeSignature -FilePath installer-out\zaki-windows-setup.exe -Certificate $cert -HashAlgorithm SHA256 -TimestampServer "http://timestamp.digicert.com"
             if ($r.SignerCertificate -eq $null -or $r.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "the installer was not signed" }
+            # read the file again: what leaves this job is proven signed by exactly this certificate, and time-stamped
+            $v = Get-AuthenticodeSignature -FilePath installer-out\zaki-windows-setup.exe
+            if ($v.SignerCertificate -eq $null -or $v.SignerCertificate.Thumbprint -ne $cert.Thumbprint -or $v.TimeStamperCertificate -eq $null) { throw "the signed installer does not read back as signed and time-stamped" }
             "signed=true" >> $env:GITHUB_OUTPUT
           } finally {
             Remove-Item -Force $pfx -ErrorAction SilentlyContinue
           }
+
+      - name: Remove the certificate file
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Force "$env:RUNNER_TEMP\zaki-sign.pfx" -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@v4
         if: steps.sign.outputs.signed == 'true'
@@ -183,7 +191,7 @@ jobs:
           path: flutter_app/installer-out/zaki-windows-setup.exe
           retention-days: 30
 
-  # Publishes what `release` built. It is the only job that may write to the repository, and it never holds the signing key: it receives two finished files.
+  # Publishes what `release` built. It is the only job that may write to the repository, and it never holds the signing key: it receives the finished files.
   publish:
     # the phone's files go out even when the Windows job did not run to the end
     if: ${{ !cancelled() && needs.release.result == 'success' && github.ref == 'refs/heads/main' }}
@@ -208,6 +216,8 @@ jobs:
       # the signed Windows installer, when there is one (the job did not sign, or did not run: no entry, and the Windows app is simply not offered an update)
       - uses: actions/download-artifact@v4
         if: needs.windows.outputs.signed == 'true'
+        # the installer is a bonus of this run: a missing artifact never stops the phone files
+        continue-on-error: true
         with:
           name: zaki-workspace-windows-release
           path: files
@@ -216,10 +226,9 @@ jobs:
         env:
           BUILD: ${{ needs.release.outputs.build }}
           NAME: ${{ needs.release.outputs.name }}
-          WINDOWS_SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           extra=""
-          if [ "$WINDOWS_SIGNED" = "true" ]; then extra="--windows files/zaki-windows-setup.exe"; fi
+          if [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi
           node scripts/make-update-manifest.mjs --build "$BUILD" --name "$NAME" --tag flutter-latest \
             --android prod=files/zaki-prod.apk --android next=files/zaki-next.apk $extra > files/latest.json
           cat files/latest.json
@@ -237,6 +246,11 @@ jobs:
             --target "${GITHUB_SHA}"
           # the files first, the newest-version file last: it never names a file that is not there yet
           gh release upload flutter-latest files/zaki-prod.apk files/zaki-next.apk --clobber
-          if [ -f files/zaki-windows-setup.exe ]; then gh release upload flutter-latest files/zaki-windows-setup.exe --clobber; fi
+          if [ -f files/zaki-windows-setup.exe ]; then
+            gh release upload flutter-latest files/zaki-windows-setup.exe --clobber
+          else
+            # no signed installer in this run: an older one must not stay beside a manifest that no longer names it
+            gh release delete-asset flutter-latest zaki-windows-setup.exe -y || true
+          fi
           gh release upload flutter-latest files/latest.json --clobber
           gh release edit flutter-latest --title "Zaki Workspace — the Flutter app ${NAME} (${BUILD})"

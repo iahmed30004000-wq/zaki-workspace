@@ -39,7 +39,7 @@ Flutter stable + Dart · Riverpod · go_router · an HTTP client with an encrypt
 
 ## The signed release (F7 step 1, built 2026-12-15)
 
-`.github/workflows/flutter-release.yml` — Actions → «Flutter release» → Run workflow, on `main` only. It needs the same three repository secrets the Kotlin app uses (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; alias `zaki`) and stops before building when one is missing. The result is the artifact `zaki-workspace-flutter-release` (the real id `io.zakiai.workspace`, signed with the old key, so it installs over the Kotlin app). The job sits in the GitHub environment `release-signing` (created on the first run; the secrets belong to that environment, set to «main only»). Removing the Kotlin app is still the owner's word.
+`.github/workflows/flutter-release.yml` — Actions → «Flutter release» → Run workflow, on `main` only. It needs the same three secrets the Kotlin app uses (kept as secrets of the environment `release-signing`, never as repository secrets) (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; alias `zaki`) and stops before building when one is missing. The result is the artifact `zaki-workspace-flutter-release` (the real id `io.zakiai.workspace`, signed with the old key, so it installs over the Kotlin app). The job sits in the GitHub environment `release-signing` (created on the first run; the secrets belong to that environment, set to «main only»). Removing the Kotlin app is still the owner's word.
 
 ### Where the versions are published, and how the apps update themselves (Ahmad's order of 2026-12-16)
 

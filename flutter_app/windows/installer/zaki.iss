@@ -44,4 +44,4 @@ Name: "{group}\Zaki Workspace Next"; Filename: "{app}\zaki_workspace.exe"
 [Run]
 ; after a hand install: offer to open it; after a silent one (the updater): open it again
 Filename: "{app}\zaki_workspace.exe"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\zaki_workspace.exe"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\zaki_workspace.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent

@@ -93,7 +93,11 @@ describe("the Flutter release workflow", () => {
       // the file leaves the job as an artifact only when it was signed
       expect(win).toMatch(/upload-artifact@v4\n {8}if: steps\.sign\.outputs\.signed == 'true'/);
       // and the publishing job adds the Windows entry only for a signed one
-      expect(yml).toContain('if [ "$WINDOWS_SIGNED" = "true" ]; then extra="--windows files/zaki-windows-setup.exe"; fi');
+      expect(yml).toContain('if [ -f files/zaki-windows-setup.exe ]; then extra="--windows files/zaki-windows-setup.exe"; fi');
+      // the signed file is read back before it leaves the job; an old installer is removed when a run has none
+      expect(win).toContain("Get-AuthenticodeSignature");
+      expect(win).toContain("TimeStamperCertificate");
+      expect(yml).toContain("gh release delete-asset flutter-latest zaki-windows-setup.exe");
       expect(yml).toMatch(/download-artifact@v4\n {8}if: needs\.windows\.outputs\.signed == 'true'/);
     });
 
