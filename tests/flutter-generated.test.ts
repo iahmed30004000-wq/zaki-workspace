@@ -200,7 +200,8 @@ describe("the project's own rules", () => {
     expect(runs).toContain("flutter pub get --enforce-lockfile");
     expect(runs).toContain("flutter build windows --release -t lib/main_next.dart");
     const up = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
-    expect(up?.with?.path).toBe("flutter_app/zaki-next-windows.zip");
+    expect(up?.with?.path).toContain("flutter_app/zaki-next-windows.zip");
+    expect(up?.with?.path).toContain("flutter_app/installer-out/zaki-windows-setup.exe");
     expect(up?.with?.["retention-days"]).toBe(30);
   });
   it("the APK job keeps Gradle's downloads between runs, keyed on the Flutter app's own build files (the library site refused the build twice on 2026-12-14)", () => {
