@@ -57,6 +57,8 @@ dependencies:
   open_filex: ^5.0.0
   timezone: ^0.10.1
   livekit_client: ^2.15.0
+  window_manager: ^0.4.3
+  tray_manager: ^0.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -81,6 +83,9 @@ flutter:
   assets:
     - assets/brand/logo-192.png
     - assets/brand/dusk.png
+    # the tray icon of the Windows program (the app's own icon) and the ring of a call there (the site's `public/sounds/ring.mp3`, CC0, credited in public/brand/CREDITS.md)
+    - assets/tray/zaki.ico
+    - assets/sounds/ring.mp3
 
   # The same fonts as the website and the Kotlin app (credited in public/brand/CREDITS.md): IBM Plex Sans Arabic for the text, Reem Kufi for the
   # headings of the Islamic themes. Copied from android/app/src/main/res/font, never downloaded at run time.

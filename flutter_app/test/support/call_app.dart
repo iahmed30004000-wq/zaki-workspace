@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
@@ -40,7 +41,7 @@ class CallApp {
 }
 
 /// The whole app on a phone, signed in, with a private chat and a group; the site's call doors and the room scripted.
-Future<CallApp> boot(WidgetTester tester, {String theme = 'night', void Function(FakeCallServer s, FakeRooms rooms)? setUp}) async {
+Future<CallApp> boot(WidgetTester tester, {String theme = 'night', void Function(FakeCallServer s, FakeRooms rooms)? setUp, List<Override> extra = const <Override>[]}) async {
   final api = FakeApi(signedIn: true);
   api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme);
   final chat = FakeChatServer(api);
@@ -57,7 +58,7 @@ Future<CallApp> boot(WidgetTester tester, {String theme = 'night', void Function
   tester.view.padding = const FakeViewPadding(top: 28 * 2, bottom: 16 * 2);
   tester.view.viewPadding = const FakeViewPadding(top: 28 * 2, bottom: 16 * 2);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
+  await tester.pumpWidget(ProviderScope(overrides: <Override>[...r.overrides, ...extra], child: const ZakiApp()));
   await tester.pumpAndSettle();
   return CallApp(calls, chat, r, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))));
 }

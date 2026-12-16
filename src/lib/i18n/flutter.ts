@@ -1396,6 +1396,9 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.callperm.body",
   "appshell.callperm.ok",
   "appshell.callperm.later",
+  "desktop.tray.open",
+  "desktop.tray.quit",
+  "desktop.tray.tip",
 ];
 
 /**
