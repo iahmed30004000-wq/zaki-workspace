@@ -27,9 +27,13 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
-  });
+  // Started by Windows at sign-in (`--tray`): no window until a call rings or the icon is clicked (the Dart side shows it then)
+  const bool startHidden = ::wcsstr(::GetCommandLineW(), L"--tray") != nullptr;
+  if (!startHidden) {
+    flutter_controller_->engine()->SetNextFrameCallback([&]() {
+      this->Show();
+    });
+  }
 
   // Flutter can complete the first frame before the "show window" callback is
   // registered. The following call ensures a frame is pending to ensure the

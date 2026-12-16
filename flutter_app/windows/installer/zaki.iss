@@ -35,6 +35,13 @@ UninstallDisplayIcon={app}\zaki_workspace.exe
 CloseApplications=yes
 RestartApplications=no
 
+[Tasks]
+; the program stays by the clock and rings when a call comes, even with its window closed: for that it must be running, so it starts with Windows (no window, only the icon)
+Name: "startup"; Description: "Start with Windows, so calls ring even when the window is closed"; GroupDescription: "Calls:"; Flags: checkedonce
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ZakiWorkspaceNext"; ValueData: """{app}\zaki_workspace.exe"" --tray"; Flags: uninsdeletevalue; Tasks: startup
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -44,4 +51,15 @@ Name: "{group}\Zaki Workspace Next"; Filename: "{app}\zaki_workspace.exe"
 [Run]
 ; after a hand install: offer to open it; after a silent one (the updater): open it again
 Filename: "{app}\zaki_workspace.exe"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\zaki_workspace.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
+; --tray: an update the person did not watch must not throw the window open for somebody who keeps the program by the clock
+Filename: "{app}\zaki_workspace.exe"; Parameters: "--tray"; Flags: nowait runasoriginaluser; Check: WizardSilent
+
+[Code]
+// the program stays running after its window is closed, so the files are in use: it is ended before they are replaced (the update opens it again)
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM zaki_workspace.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := '';
+end;
