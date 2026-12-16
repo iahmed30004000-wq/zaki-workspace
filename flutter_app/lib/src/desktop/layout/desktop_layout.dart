@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shell/router.dart';
 import '../../theme/zk_theme.dart';
 import '../../chat/chat_state.dart';
 import 'chats_column.dart';
@@ -11,6 +10,7 @@ import 'info_state.dart';
 import 'columns.dart';
 import 'folders_rail.dart';
 import 'location.dart';
+import 'menu_drawer.dart';
 import 'pane.dart';
 import 'shortcuts.dart';
 
@@ -36,7 +36,7 @@ class DesktopLayout extends ConsumerWidget {
     final infoWanted = ref.watch(infoOpenProvider) && openId != null;
     final plan = planOf(mq.size.width, wanted: wanted, reserve: infoWanted ? infoPanelWidth : 0);
     final c = ref.zk;
-    final rail = Directionality(textDirection: TextDirection.ltr, child: FoldersRail(onMenu: () => ref.read(routerProvider).go('/me')));
+    final rail = Directionality(textDirection: TextDirection.ltr, child: FoldersRail(onMenu: () => ref.read(menuOpenProvider.notifier).open()));
     // a chat is read in Telegram's arrangement; the places (tasks, files…) keep the phone's own direction
     final paneDirection = openId != null ? TextDirection.ltr : TextDirection.rtl;
 
@@ -46,7 +46,8 @@ class DesktopLayout extends ConsumerWidget {
       return DesktopShortcuts(openId: openId, child: Scaffold(
         backgroundColor: const Color(0x00000000),
         resizeToAvoidBottomInset: false,
-        body: Row(textDirection: TextDirection.ltr, children: <Widget>[
+        body: Stack(children: <Widget>[
+          Positioned.fill(child: Row(textDirection: TextDirection.ltr, children: <Widget>[
           rail,
           Expanded(
             child: showList
@@ -59,6 +60,8 @@ class DesktopLayout extends ConsumerWidget {
                     ),
                   ),
           ),
+        ])),
+          const MenuDrawer(),
         ]),
       ));
     }
@@ -71,7 +74,8 @@ class DesktopLayout extends ConsumerWidget {
     return DesktopShortcuts(openId: openId, child: Scaffold(
       backgroundColor: const Color(0x00000000),
       resizeToAvoidBottomInset: false,
-      body: Row(
+      body: Stack(children: <Widget>[
+        Positioned.fill(child: Row(
         textDirection: TextDirection.ltr,
         children: <Widget>[
           rail,
@@ -131,7 +135,9 @@ class DesktopLayout extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+      )),
+        const MenuDrawer(),
+      ]),
     ));
   }
 }

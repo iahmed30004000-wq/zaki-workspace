@@ -1508,6 +1508,16 @@ export const FLUTTER_KEYS: readonly string[] = [
   "desktop.info.links",
   "desktop.info.voice",
   "desktop.info.gifs",
+  "desktop.menu.profile",
+  "desktop.menu.new_group",
+  "desktop.menu.contacts",
+  "desktop.menu.saved",
+  "desktop.menu.today",
+  "desktop.menu.work",
+  "desktop.menu.library",
+  "desktop.menu.settings",
+  "desktop.menu.night",
+  "desktop.menu.version",
 ];
 
 /**

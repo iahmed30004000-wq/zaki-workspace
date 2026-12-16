@@ -18,6 +18,7 @@ import '../window_controls.dart';
 import 'conv_intent.dart';
 import 'folders_rail.dart';
 import 'info_state.dart';
+import 'menu_drawer.dart';
 
 /// Ctrl+9: the archive is shown in the chats column (Telegram's «Archived chats»).
 class ArchiveOpen extends Notifier<bool> {
@@ -110,7 +111,9 @@ class DesktopShortcuts extends ConsumerWidget {
     }
 
     void escape() {
-      if (ref.read(infoOpenProvider)) {
+      if (ref.read(menuOpenProvider)) {
+        ref.read(menuOpenProvider.notifier).close();
+      } else if (ref.read(infoOpenProvider)) {
         ref.read(infoOpenProvider.notifier).close();
       } else if (ref.read(archiveOpenProvider)) {
         ref.read(archiveOpenProvider.notifier).set(false);
