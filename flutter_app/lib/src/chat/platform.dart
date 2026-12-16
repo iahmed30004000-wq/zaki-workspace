@@ -47,6 +47,10 @@ abstract class VoiceRecorder {
   /// The loudness of the last moments, 0..100, for the live wave while recording.
   Stream<int> get levels;
 
+  /// Pauses the take (nothing is captured, no time counts) and goes on with it: the locked recording's pause button, as the site's.
+  Future<void> pause();
+  Future<void> resume();
+
   /// Stops and returns the recording (null when there is none).
   Future<Recorded?> stop();
 
