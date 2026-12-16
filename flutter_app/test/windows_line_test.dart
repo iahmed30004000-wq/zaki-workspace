@@ -37,6 +37,10 @@ class _Shell implements DesktopShell {
   set onCheckUpdate(void Function()? f) {}
   @override
   Future<bool> inFront() async => front;
+  @override
+  void setUnread(int count) {}
+  @override
+  bool get ownsTitleBar => false;
 }
 
 String frame(String event, Map<String, Object?> data) => 'event: $event\ndata: ${jsonEncode(data)}\n\n';

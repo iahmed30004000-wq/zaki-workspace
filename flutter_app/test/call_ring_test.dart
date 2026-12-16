@@ -272,4 +272,8 @@ class _FrontShell implements DesktopShell {
   set onCheckUpdate(void Function()? f) {}
   @override
   Future<bool> inFront() async => true;
+  @override
+  void setUnread(int count) {}
+  @override
+  bool get ownsTitleBar => false;
 }

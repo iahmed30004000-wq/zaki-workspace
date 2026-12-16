@@ -1465,6 +1465,11 @@ export const FLUTTER_KEYS: readonly string[] = [
   "desktop.toast.app",
   "desktop.tray.quit",
   "desktop.tray.tip",
+  "desktop.win.minimize",
+  "desktop.win.maximize",
+  "desktop.win.restore",
+  "desktop.win.close",
+  "desktop.tray.unread",
 ];
 
 /**

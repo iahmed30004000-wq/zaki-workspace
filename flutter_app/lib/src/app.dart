@@ -8,6 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'auth/session.dart';
+import 'desktop/desktop_shell.dart';
+import 'desktop/title_bar.dart';
+import 'desktop/tray_unread.dart';
+import 'desktop/window_controls.dart';
 import 'i18n/i18n.dart';
 import 'lock/lock_gate.dart';
 import 'providers.dart';
@@ -61,6 +65,8 @@ class ZakiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // the person's own theme follows them to this phone
     ref.listen<SessionState>(sessionProvider, (previous, next) => ref.read(themeKeyProvider.notifier).follow(next.me?.theme));
+    // the icon by the clock says how many chats wait (only the Windows program has one)
+    ref.listen<int>(trayUnreadProvider, (previous, n) => ref.read(desktopShellProvider).setUnread(n));
     final config = ref.watch(appConfigProvider);
     final zk = themeOf(ref.watch(themeKeyProvider));
     final theme = materialThemeOf(zk);
@@ -82,11 +88,27 @@ class ZakiApp extends ConsumerWidget {
         value: statusBarOf(zk),
         child: Directionality(
           textDirection: TextDirection.rtl,
-          child: ref.watch(desktopFrameProvider)
-              ? DesktopFrame(ground: zk.colors.surface1, child: LockGate(child: child ?? const SizedBox.shrink()))
-              : LockGate(child: child ?? const SizedBox.shrink()),
+          child: _withTitleBar(
+            context,
+            ref.watch(ownTitleBarProvider),
+            ref.watch(desktopFrameProvider)
+                ? DesktopFrame(ground: zk.colors.surface1, child: LockGate(child: child ?? const SizedBox.shrink()))
+                : LockGate(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );
   }
+}
+
+/// The Windows program's own title bar on top, and everything under it told the height it really has.
+Widget _withTitleBar(BuildContext context, bool own, Widget body) {
+  if (!own) return body;
+  final mq = MediaQuery.of(context);
+  return Column(
+    children: <Widget>[
+      const DesktopTitleBar(),
+      Expanded(child: MediaQuery(data: mq.copyWith(size: Size(mq.size.width, mq.size.height - titleBarHeight)), child: body)),
+    ],
+  );
 }
