@@ -146,7 +146,7 @@ String sectionText(SheetSection s) {
   if (s.kind == 'text') return s.text.isNotEmpty ? '${s.title}\n${s.text}' : '';
   final items = s.items;
   if (items.isEmpty) return '';
-  if (s.kind == 'chips') return '${s.title}\n${items.join('، ')}';
+  if (s.kind == 'chips') return '${s.title}\n${items.join('\u060C ')}';
   return '${s.title}\n${<String>[for (var i = 0; i < items.length; i++) '${i + 1}. ${items[i]}'].join('\n')}';
 }
 
