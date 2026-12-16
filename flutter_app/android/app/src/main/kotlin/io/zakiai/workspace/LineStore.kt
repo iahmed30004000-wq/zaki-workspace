@@ -36,7 +36,19 @@ object LineStore {
         prefs(c).edit().putString("base", base).putString("words", JSONObject(words).toString()).apply()
     }
 
-    fun clear(c: Context) = prefs(c).edit().remove("token").remove("deviceId").remove("owner").apply()
+    fun clear(c: Context) = prefs(c).edit().remove("token").remove("deviceId").remove("owner").remove("ringTag").remove("pushSent").apply()
+
+    /** The call that is ringing now (its tag), "" when none: the live line and the push can both bring the same ring, and it is one call screen. */
+    fun ringTag(c: Context): String = prefs(c).getString("ringTag", "").orEmpty()
+    fun setRingTag(c: Context, tag: String) = prefs(c).edit().putString("ringTag", tag).apply()
+
+    /** The ring that was cancelled last and when: a ring of the same tag that arrives late (a push is not ordered) is not shown. */
+    fun cancelled(c: Context): Pair<String, Long> = prefs(c).getString("cancelTag", "").orEmpty() to prefs(c).getLong("cancelAt", 0)
+    fun setCancelled(c: Context, tag: String) = prefs(c).edit().putString("cancelTag", tag).putLong("cancelAt", System.currentTimeMillis()).apply()
+
+    /** The push address last given to the site, so an unchanged one is not sent again at every start. */
+    fun pushSent(c: Context): String = prefs(c).getString("pushSent", "").orEmpty()
+    fun setPushSent(c: Context, token: String) = prefs(c).edit().putString("pushSent", token).apply()
 
     /** A path of the site out of what the server sent; anything else opens the home page. Never another address. */
     fun siteUrl(c: Context, path: String?): String {

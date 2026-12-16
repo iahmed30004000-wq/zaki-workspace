@@ -123,19 +123,9 @@ class LineService : Service() {
             val path = o.optString("url")
             val tag = o.optString("tag")
             val at = o.optLong("at", 0)
-            // the app on screen has its own ring and its own live line: the service speaks only while the app is not in front
-            if (appInFront) return
-            when (event) {
-                "ring" -> LineNotes.ring(this, title, body, path)
-                "missed" -> {
-                    LineNotes.cancelRing(this)
-                    LineNotes.note(this, title, body, path, tag)
-                }
-                "note" -> {
-                    LineNotes.note(this, title, body, path, tag)
-                    if (at > LineStore.since(this)) LineStore.setSince(this, at)
-                }
-            }
+            // the same looks as the push (PushService.handle): one place says how a ring, a missed call, a note or a «cancel» show
+            PushService.handle(this, event, title, body, path, tag)
+            if (event == "note" && at > LineStore.since(this)) LineStore.setSince(this, at)
         } catch (_: Exception) {
             // a message the app cannot read is skipped; the line goes on
         }
