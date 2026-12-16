@@ -77,6 +77,9 @@ class ComposerState extends ConsumerState<Composer> {
   final FocusNode _focus = FocusNode();
   DateTime _lastTyping = DateTime.fromMillisecondsSinceEpoch(0);
   bool _hasText = false;
+
+  /// Nothing typed and nothing in the tray (the ↑ key edits the last message only then).
+  bool get isEmpty => !_hasText && _files.isEmpty;
   final List<LocalFile> _files = <LocalFile>[];
   bool _panel = false;
 
