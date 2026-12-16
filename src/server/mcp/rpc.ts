@@ -122,7 +122,7 @@ async function handleOne(message: unknown, host: McpHost): Promise<RpcResponse |
         protocolVersion: version,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "zaki-workspace", version: "1.0.0" },
-        instructions: "Zaki Workspace: tasks and chat, acting as the person this token belongs to. Every rule of the app applies.",
+        instructions: "Zaki Team: tasks and chat, acting as the person this token belongs to. Every rule of the app applies.",
       });
     }
     case "ping":

@@ -138,7 +138,7 @@ export function buildIcs(cal: IcsCalendar): string {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    line("PRODID", cal.prodId ?? "-//Zaki Workspace//Calendar Feed//AR"),
+    line("PRODID", cal.prodId ?? "-//Zaki Team//Calendar Feed//AR"),
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     line("X-WR-CALNAME", escapeText(cal.name)),

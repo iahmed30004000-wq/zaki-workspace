@@ -2,7 +2,7 @@ package io.zakiai.workspace.ui
 
 /** The words the screens use — Arabic, the house's Jordanian register (the site's own words where it has them). No English on screen. */
 object T {
-    const val appName = "ذكي"
+    const val appName = "ذكي تيم"
     const val appTagline = "مساحة العمل"
 
     // sign-in
