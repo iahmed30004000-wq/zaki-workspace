@@ -284,7 +284,7 @@ export async function dispatchEvent(orgId: string, event: N8nEvent, payload: unk
 export async function sendTestPayload(orgId: string): Promise<{ delivered: boolean; detail?: string }> {
   const row = await getIntegration(orgId, "N8N");
   if (!row?.connected) return { delivered: false, detail: "integration.not_connected" };
-  await emitOutbound(orgId, "n8n.test", { message: "Zaki Workspace test event" });
+  await emitOutbound(orgId, "n8n.test", { message: "Zaki Team test event" });
   const recent = await db.integrationEvent.findFirst({
     where: { orgId, direction: "OUT", type: "n8n.test" },
     orderBy: { createdAt: "desc" },
