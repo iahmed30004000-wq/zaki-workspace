@@ -51,6 +51,8 @@ export interface PushMessage {
   url: string;
   /** one notification per call: a second ring replaces the first */
   tag: string;
+  /** the company the message comes from: a phone is woken only with THAT company's push key (none given: no phone push) */
+  orgId?: string | null;
 }
 
 type Sender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, options: webpush.RequestOptions) => Promise<{ statusCode: number }>;
@@ -75,7 +77,7 @@ export async function pushTo(userIds: string[], message: PushMessage): Promise<v
   const onPhone = deliverToDevices(userIds, { kind: message.kind, title: message.title, body: message.body, url: message.url, tag: message.tag });
   // and the closed app: a high-priority push wakes it (the phone dedupes by tag, so the open live line and this push are one call screen). Best effort, never a reason to stop.
   const [woken, all] = await Promise.all([
-    pushToPhones(userIds, { kind: message.kind, title: message.title, body: message.body, url: message.url, tag: message.tag }).catch((err) => {
+    pushToPhones(userIds, { kind: message.kind, title: message.title, body: message.body, url: message.url, tag: message.tag }, message.orgId ?? null).catch((err) => {
       log.warn("push.phones_failed", { message: err instanceof Error ? err.message : String(err) });
       return new Set<string>();
     }),

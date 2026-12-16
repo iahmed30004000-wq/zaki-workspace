@@ -70,10 +70,25 @@ export function signedJwt(sa: ServiceAccount, nowMs: number): string {
 }
 
 const cache = new Map<string, { token: string; until: number }>();
+const inFlight = new Map<string, Promise<string | null>>();
 
-async function accessToken(sa: ServiceAccount, nowMs: number): Promise<string | null> {
-  const hit = cache.get(sa.clientEmail);
-  if (hit && hit.until > nowMs) return hit.token;
+/** Keyed by the whole key, never by the account's address alone (an address is not secret: another company could name it). */
+const cacheKey = (sa: ServiceAccount) => crypto.createHash("sha256").update(`${sa.projectId}\n${sa.clientEmail}\n${sa.privateKey}`).digest("hex");
+
+function accessToken(sa: ServiceAccount, nowMs: number): Promise<string | null> {
+  const key = cacheKey(sa);
+  const hit = cache.get(key);
+  if (hit && hit.until > nowMs) return Promise.resolve(hit.token);
+  // a group of phones asks once, not once each
+  let pending = inFlight.get(key);
+  if (!pending) {
+    pending = fetchAccessToken(sa, key, nowMs).finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
+  }
+  return pending;
+}
+
+async function fetchAccessToken(sa: ServiceAccount, key: string, nowMs: number): Promise<string | null> {
   const send = fetcher ?? realFetch;
   const body = new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: signedJwt(sa, nowMs) }).toString();
   const res = await send(TOKEN_URL, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
@@ -82,7 +97,7 @@ async function accessToken(sa: ServiceAccount, nowMs: number): Promise<string | 
     const json = JSON.parse(await res.text()) as { access_token?: unknown; expires_in?: unknown };
     if (typeof json.access_token !== "string") return null;
     const life = typeof json.expires_in === "number" ? json.expires_in : 3600;
-    cache.set(sa.clientEmail, { token: json.access_token, until: nowMs + Math.max(60, life - 60) * 1000 });
+    cache.set(key, { token: json.access_token, until: nowMs + Math.max(60, life - 60) * 1000 });
     return json.access_token;
   } catch {
     return null;
@@ -120,11 +135,12 @@ export async function sendToPhone(sa: ServiceAccount, phoneToken: string, messag
       }),
     });
     if (res.status === 200) return "sent";
-    if (res.status === 401) cache.delete(sa.clientEmail); // an access token Google no longer accepts: the next message asks for a new one
+    if (res.status === 401) cache.delete(cacheKey(sa)); // an access token Google no longer accepts: the next message asks for a new one
     if (res.status === 404) return "gone";
     if (res.status === 400) {
+      // only the push service's own «UNREGISTERED» forgets a phone: any other 400 (a wrong key, a malformed message) must not clear a valid address
       const text = await res.text().catch(() => "");
-      if (/UNREGISTERED|registration token is not a valid/i.test(text)) return "gone";
+      if (/UNREGISTERED/.test(text)) return "gone";
     }
     return "failed";
   } catch {

@@ -21,7 +21,7 @@ export async function flushPushesForTests(): Promise<void> {
   await Promise.all([...pending]);
 }
 
-function pushOut(userIds: readonly string[], note: { type: string; title: string; body?: string | null; linkUrl?: string | null; workspaceId?: string | null }): void {
+function pushOut(userIds: readonly string[], note: { type: string; title: string; body?: string | null; linkUrl?: string | null; workspaceId?: string | null; organizationId?: string | null }): void {
   const job = (async () => {
     if (userIds.length === 0) return;
     // the switch of each person's company (their ACTIVE membership)
@@ -34,7 +34,7 @@ function pushOut(userIds: readonly string[], note: { type: string; title: string
     const target = note.linkUrl ?? "/";
     // a notification of a space opens through /go: the right space first, then the page
     const url = note.workspaceId && !target.startsWith("/go?") ? goHref(note.workspaceId, target) : target;
-    await pushTo(on, { kind: "note", title: note.title, body: note.body ?? "", url, tag: `${note.type}:${target}` });
+    await pushTo(on, { kind: "note", title: note.title, body: note.body ?? "", url, tag: `${note.type}:${target}`, orgId: note.organizationId ?? (await orgOfSpace(note.workspaceId)) });
   })().catch((err) => log.warn("push.note_failed", { message: err instanceof Error ? err.message : String(err) }));
   pending.add(job);
   void job.finally(() => pending.delete(job));

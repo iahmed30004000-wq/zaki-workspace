@@ -21,10 +21,10 @@ export async function GET() {
 /** PUT: keeps the Firebase service-account key, encrypted and write-only (`integrations.manage`). */
 export async function PUT(req: Request) {
   return withApi(async () => {
-    const input = await parseJson(schema, req);
     const ctx = await activeOrgCtx();
     assertNotGuest(ctx);
     await assertOrgManager(ctx.orgId);
+    const input = await parseJson(schema, req);
     return NextResponse.json({ status: await saveMobilePushKey(ctx.orgId, input.serviceAccount) });
   });
 }

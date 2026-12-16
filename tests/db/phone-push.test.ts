@@ -6,7 +6,9 @@ import * as devicesRoute from "@/app/api/me/app-devices/route";
 import { setFcmFetchForTests, type FcmFetch } from "@/server/calls/fcm";
 import { cancelRingOnPhones } from "@/server/calls/phone-push";
 import { pushTo, setPushSenderForTests } from "@/server/calls/push";
-import { call, db, loginAs, makeTeam } from "./helpers";
+import * as featuresRoute from "@/app/api/settings/features/route";
+import { openLine, resetLinesForTests, type DeviceEvent } from "@/server/devices/hub";
+import { call, db, loginAs, makeTeam, makeUser } from "./helpers";
 
 /**
  * «المكالمة بتطلع حتى لو التطبيق مسكّر»: the company's Firebase key is kept encrypted and write-only; a paired phone gives its address under its own key;
@@ -110,31 +112,31 @@ describe("waking the phone", () => {
     await call(tokenRoute.PUT, { method: "PUT", headers: bearer(phone.token), body: { token: TOKEN } });
     return { t, phone };
   }
-  const ring = { kind: "ring" as const, title: "فلان عم يرنّ عليك", body: "مكالمة صوتية", url: "/calls/c1", tag: "call-c1" };
+  const ringFor = (orgId: string | null) => ({ kind: "ring" as const, title: "فلان عم يرنّ عليك", body: "مكالمة صوتية", url: "/calls/c1", tag: "call-c1", orgId });
 
   it("a ring reaches the closed app at high priority with its tag; the Android browser of the same person stays quiet, the laptop does not", async () => {
     const { t } = await setUp();
     await db.pushSubscription.create({ data: { userId: t.member.id, endpoint: `https://push.test.local/android-${t.member.id}`, p256dh: "k", auth: "a", userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/130" } });
     await db.pushSubscription.create({ data: { userId: t.member.id, endpoint: `https://push.test.local/laptop-${t.member.id}`, p256dh: "k", auth: "a", userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/130" } });
-    await pushTo([t.member.id], ring);
-    expect(sentToGoogle).toEqual([{ phone: TOKEN, data: { kind: "ring", title: ring.title, body: ring.body, url: ring.url, tag: ring.tag }, android: { priority: "HIGH", ttl: "45s" } }]);
+    await pushTo([t.member.id], ringFor(t.org.id));
+    expect(sentToGoogle).toEqual([{ phone: TOKEN, data: { kind: "ring", title: ringFor(null).title, body: ringFor(null).body, url: ringFor(null).url, tag: ringFor(null).tag }, android: { priority: "HIGH", ttl: "45s" } }]);
     expect(webPushed).toEqual([`https://push.test.local/laptop-${t.member.id}`]);
   });
 
   it("a person who switched calls off is not woken; a company with no key wakes nobody and nothing breaks", async () => {
     const { t } = await setUp();
     await db.user.update({ where: { id: t.member.id }, data: { chatPrefs: { notifications: { calls: { on: false } } } } });
-    await pushTo([t.member.id], ring);
+    await pushTo([t.member.id], ringFor(t.org.id));
     expect(sentToGoogle).toHaveLength(0);
     await db.user.update({ where: { id: t.member.id }, data: { chatPrefs: {} } });
     await db.integration.updateMany({ where: { orgId: t.org.id, type: "MOBILE_PUSH" }, data: { connected: false } });
-    await expect(pushTo([t.member.id], ring)).resolves.toBeUndefined();
+    await expect(pushTo([t.member.id], ringFor(t.org.id))).resolves.toBeUndefined();
     expect(sentToGoogle).toHaveLength(0);
   });
 
   it("a ring that is over is cancelled on the person's phones, by the same tag", async () => {
     const { t } = await setUp();
-    await cancelRingOnPhones([t.member.id], "c1");
+    await cancelRingOnPhones([t.member.id], "c1", t.org.id);
     expect(sentToGoogle).toHaveLength(1);
     expect(sentToGoogle[0]!.data).toMatchObject({ kind: "cancel", tag: "call-c1", url: "/calls/c1" });
   });
@@ -142,10 +144,10 @@ describe("waking the phone", () => {
   it("a phone the push service forgot is forgotten here too, so nothing is sent to it again", async () => {
     const { t, phone } = await setUp();
     sendStatus = 404;
-    await pushTo([t.member.id], ring);
+    await pushTo([t.member.id], ringFor(t.org.id));
     expect((await db.appDevice.findUniqueOrThrow({ where: { id: phone.id } })).pushToken).toBeNull();
     sentToGoogle.length = 0;
-    await pushTo([t.member.id], ring);
+    await pushTo([t.member.id], ringFor(t.org.id));
     expect(sentToGoogle).toHaveLength(0);
   });
 
@@ -153,7 +155,68 @@ describe("waking the phone", () => {
     const { t } = await setUp();
     await db.pushSubscription.create({ data: { userId: t.member.id, endpoint: `https://push.test.local/android-${t.member.id}`, p256dh: "k", auth: "a", userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/130" } });
     sendStatus = 500;
-    await pushTo([t.member.id], ring);
+    await pushTo([t.member.id], ringFor(t.org.id));
     expect(webPushed).toEqual([`https://push.test.local/android-${t.member.id}`]); // not reached by the phone push, so the browser is not silenced
+  });
+});
+
+describe("who may be woken, and with whose key", () => {
+  const ringFor = (orgId: string | null) => ({ kind: "ring" as const, title: "رنّة", body: "", url: "/calls/c9", tag: "call-c9", orgId });
+  async function setUp() {
+    const t = await makeTeam();
+    await loginAs(t.owner.id);
+    await call(keyRoute.PUT, { method: "PUT", body: { serviceAccount: keyFile } });
+    const phone = await pairedPhone(t.member.id);
+    await call(tokenRoute.PUT, { method: "PUT", headers: bearer(phone.token), body: { token: TOKEN + t.member.id } });
+    return { t, phone };
+  }
+
+  it("a message with no company, or from a company that is not the person's, wakes nobody (another company's key is never used)", async () => {
+    const { t } = await setUp();
+    await pushTo([t.member.id], ringFor(null));
+    expect(sentToGoogle).toHaveLength(0);
+    const other = await makeTeam(); // another company with its own key, whose message is about somebody who is not its member
+    await loginAs(other.owner.id);
+    await call(keyRoute.PUT, { method: "PUT", body: { serviceAccount: keyFile } });
+    await pushTo([t.member.id], ringFor(other.org.id));
+    expect(sentToGoogle).toHaveLength(0);
+  });
+
+  it("two accounts on one phone: the address belongs to the newest pairing only, so the old person's calls do not ring there", async () => {
+    const t = await makeTeam();
+    const second = await makeUser({ orgId: t.org.id, role: "MEMBER", name: "Second" });
+    const a = await pairedPhone(t.member.id);
+    const b = await pairedPhone(second.id);
+    await call(tokenRoute.PUT, { method: "PUT", headers: bearer(a.token), body: { token: TOKEN } });
+    await call(tokenRoute.PUT, { method: "PUT", headers: bearer(b.token), body: { token: TOKEN } });
+    expect((await db.appDevice.findUniqueOrThrow({ where: { id: a.id } })).pushToken).toBeNull();
+    expect((await db.appDevice.findUniqueOrThrow({ where: { id: b.id } })).pushToken).toBe(TOKEN);
+  });
+
+  it("the company's switch «اتصال تطبيق الأندرويد» governs the push: off, the phone is not woken and cannot give its address", async () => {
+    const { t, phone } = await setUp();
+    await loginAs(t.owner.id);
+    await call(featuresRoute.PATCH, { method: "PATCH", body: { key: "appConnection", on: false } });
+    await pushTo([t.member.id], ringFor(t.org.id));
+    expect(sentToGoogle).toHaveLength(0);
+    expect((await call(tokenRoute.PUT, { method: "PUT", headers: bearer(phone.token), body: { token: TOKEN + "x" } })).status).toBe(404);
+  });
+
+  it("a 400 that is not «UNREGISTERED» never clears a valid address", async () => {
+    const { t, phone } = await setUp();
+    sendStatus = 400;
+    await pushTo([t.member.id], ringFor(t.org.id));
+    expect((await db.appDevice.findUniqueOrThrow({ where: { id: phone.id } })).pushToken).not.toBeNull();
+  });
+
+  it("«cancel» reaches a phone on the live line too, so a ring that is over stops there at once", async () => {
+    const { t } = await setUp();
+    resetLinesForTests();
+    const got: DeviceEvent[] = [];
+    openLine(t.member.id, "d1", (e) => got.push(e));
+    await cancelRingOnPhones([t.member.id], "c9", t.org.id);
+    expect(got.map((e) => e.kind)).toEqual(["cancel"]);
+    expect(got[0]!.tag).toBe("call-c9");
+    resetLinesForTests();
   });
 });

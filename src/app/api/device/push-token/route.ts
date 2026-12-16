@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withApi } from "@/server/api";
 import { parseJson } from "@/server/validation";
-import { bearerOf, deviceByToken } from "@/server/devices/devices";
+import { bearerOf, deviceByToken, lineAllowed } from "@/server/devices/devices";
 import { setDevicePushToken } from "@/server/calls/phone-push";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,8 @@ export async function PUT(req: Request) {
   return withApi(async () => {
     const device = await deviceOf(req);
     if (!device) return NextResponse.json({ error: "auth.required" }, { status: 401 });
+    // the company's switch «الاتصال بتطبيق الأندرويد» governs the push as it governs the live line
+    if (!(await lineAllowed(device.userId))) return NextResponse.json({ error: "not_found", message: "features.off" }, { status: 404 });
     const { token } = await parseJson(schema, req);
     await setDevicePushToken(device.id, token);
     return NextResponse.json({ ok: true });

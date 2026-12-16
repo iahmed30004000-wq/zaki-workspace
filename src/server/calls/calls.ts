@@ -118,7 +118,7 @@ async function writeEndLine(
 }
 
 /** «مكالمة فايتة من فلان» on the phone of whoever missed it (opens the DM). */
-async function notifyMissed(callerId: string, missedBy: string | null, conversationId: string | null): Promise<void> {
+async function notifyMissed(orgId: string, callerId: string, missedBy: string | null, conversationId: string | null): Promise<void> {
   if (!missedBy || !conversationId) return;
   const caller = await db.user.findUnique({ where: { id: callerId }, select: { name: true } });
   await pushTo([missedBy], {
@@ -127,11 +127,12 @@ async function notifyMissed(callerId: string, missedBy: string | null, conversat
     body: ct("calls.push.missed_body"),
     url: `/chat/${conversationId}`,
     tag: `missed-${conversationId}`,
+    orgId,
   }).catch(() => undefined);
 }
 
 /** «فلان عم يرنّ عليك» on the phones of the people rung, for whom the site is closed (the open app rings by itself). */
-async function notifyRing(callId: string, callerId: string, userIds: string[], where: string | null, video: boolean): Promise<void> {
+async function notifyRing(orgId: string, callId: string, callerId: string, userIds: string[], where: string | null, video: boolean): Promise<void> {
   if (userIds.length === 0) return;
   const caller = await db.user.findUnique({ where: { id: callerId }, select: { name: true } });
   await pushTo(userIds, {
@@ -140,18 +141,25 @@ async function notifyRing(callId: string, callerId: string, userIds: string[], w
     body: [video ? ct("calls.video") : ct("calls.audio"), where ? ct("calls.ring.in", { title: where }) : ""].filter(Boolean).join(" "),
     url: `/calls/${callId}`,
     tag: `call-${callId}`,
+    orgId,
   }).catch(() => undefined);
 }
 
-/** «وقّفت» on the phones of everybody the call rang: it is over (the caller hung up, or it ended). Best effort. */
-async function stopRinging(callId: string, conversationId: string | null): Promise<void> {
-  try {
-    const ids = new Set<string>((await db.callPerson.findMany({ where: { callId }, select: { userId: true } })).map((p) => p.userId));
-    if (conversationId) for (const m of await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true } })) ids.add(m.userId);
-    await cancelRingOnPhones([...ids], callId);
-  } catch {
-    // a push that cannot be sent never stops a call from ending
-  }
+/**
+ * «وقّفت» on the phones of the people the call rang and who have not joined: it is over (the caller hung up, or it ended). Best effort and never awaited by
+ * the one who ends the call: a slow push service must not slow «إنهاء».
+ */
+function stopRinging(call: { id: string; orgId: string; conversationId: string | null }): void {
+  void (async () => {
+    const seats = await db.callPerson.findMany({ where: { callId: call.id, joinedAt: null }, select: { userId: true } });
+    const ids = new Set<string>(seats.map((p) => p.userId));
+    // a private call rings the other person even before they have a seat
+    if (call.conversationId) {
+      const conv = await db.conversation.findUnique({ where: { id: call.conversationId }, select: { kind: true, members: { select: { userId: true } } } });
+      if (conv?.kind === "DM") for (const m of conv.members) ids.add(m.userId);
+    }
+    await cancelRingOnPhones([...ids], call.id, call.orgId);
+  })().catch(() => undefined); // a push that cannot be sent never stops a call from ending
 }
 
 interface CallRow {
@@ -182,8 +190,8 @@ async function finishCall(call: CallRow, opts: { authorId: string; now?: Date; c
   });
   if (first) await queueMinutes(call.id); // S6.2: a call that had the text record on is queued for its minutes (never throws)
   if (first && opts.closeRoom) await closeRoom(call.id);
-  if (first) await stopRinging(call.id, call.conversationId);
-  if (first && !opts.quiet) await notifyMissed(call.startedById, missedBy, call.conversationId);
+  if (first) stopRinging(call);
+  if (first && !opts.quiet) await notifyMissed(call.orgId, call.startedById, missedBy, call.conversationId);
   return true;
 }
 
@@ -343,7 +351,7 @@ export async function startConversationCall(
     return row;
   });
   const where = facts.kind === "TOPIC" ? ((await db.conversation.findUnique({ where: { id: conversationId }, select: { title: true } }))?.title ?? null) : null;
-  void notifyRing(call.id, ctx.userId, audience, where, opts.video);
+  void notifyRing(ctx.orgId, call.id, ctx.userId, audience, where, opts.video);
   return { id: call.id, created: true };
 }
 
@@ -447,7 +455,7 @@ async function stampJoined(call: { orgId: string; conversationId: string | null 
   else await db.callPerson.create({ data: { callId, userId, joinedAt: now } }).catch(() => undefined); // two connects at once: the other one made the seat
   if (call.conversationId) await emitRealtime(db, call.orgId, "call.changed", { conversationId: call.conversationId, callId, userId });
   // answered: this person's other phones stop ringing (the others rung by a group call still ring)
-  await cancelRingOnPhones([userId], callId).catch(() => undefined);
+  void cancelRingOnPhones([userId], callId, call.orgId).catch(() => undefined);
 }
 
 /**
@@ -496,7 +504,7 @@ export async function inviteToCall(ctx: OrgAccessContext, callId: string, userId
   });
   const row = await db.call.findUnique({ where: { id: callId }, select: { title: true, video: true, conversation: { select: { title: true, kind: true } } } });
   const where = row?.title ?? (row?.conversation?.kind === "TOPIC" ? row.conversation.title : null);
-  void notifyRing(callId, ctx.userId, [userId], where, !!row?.video);
+  void notifyRing(ctx.orgId, callId, ctx.userId, [userId], where, !!row?.video);
 }
 
 /** Takes somebody out of the call: out of the room now, and no new pass for this call. */
@@ -594,8 +602,8 @@ export async function endCall(ctx: OrgAccessContext, callId: string): Promise<vo
   });
   await queueMinutes(callId); // S6.2: the host's «إنهاء للكل» is the other place a call ends: a call that had the text record on is queued for its minutes
   await closeRoom(callId);
-  await stopRinging(callId, call.conversationId);
-  await notifyMissed(call.startedById, missedBy, call.conversationId);
+  stopRinging(call);
+  await notifyMissed(call.orgId, call.startedById, missedBy, call.conversationId);
 }
 
 /** «اكتم»: a host mutes one person's microphone (they unmute themselves when they want to speak). */

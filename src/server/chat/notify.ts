@@ -100,7 +100,7 @@ export async function notifyMessageToAudience(opts: {
       });
       if (unread) {
         // M1a: the bell already has this chat's row, so no second one — but the phone is told of THIS message too
-        pushChatNote([userId], { title, body: chosen ? pushBodyFor(chosen, type, spoken) : spoken, linkUrl: messageLink(opts.conversationId, opts.messageId), conversationId: opts.conversationId, workspaceId });
+        pushChatNote([userId], { title, body: chosen ? pushBodyFor(chosen, type, spoken) : spoken, linkUrl: messageLink(opts.conversationId, opts.messageId), conversationId: opts.conversationId, workspaceId, orgId: conv?.orgId });
         continue;
       }
     }
