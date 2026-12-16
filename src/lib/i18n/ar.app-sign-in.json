@@ -1,6 +1,7 @@
 {
   "appsignin.title": "ادخل البرنامج بحسابك",
   "appsignin.intro": "برنامج زاكي على {client} بدّه يدخل بحساب «{name}». إذا إنت اللي فتحته هلق، اضغط «افتح البرنامج».",
+  "appsignin.port": "البرنامج على جهازك هاد (المنفذ {port}).",
   "appsignin.client.windows": "ويندوز",
   "appsignin.open": "افتح البرنامج",
   "appsignin.deny": "لا، مو أنا",

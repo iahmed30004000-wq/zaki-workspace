@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const ask = readAppSignInAsk(body);
     if (!ask) return apiError("validation.failed", "appsignin.bad_ask");
     if (!body.allow) return NextResponse.json({ redirectTo: deniedUrl(ask.redirect, ask.state) }, { headers: { "cache-control": "no-store" } });
-    const { redirectTo } = await approveAppSignIn(user.id, ask);
+    const { redirectTo } = await approveAppSignIn(user.id, user.tv, ask);
     await audit("auth.app_sign_in_approved", { actorId: user.id, target: user.id, meta: { client: ask.client } });
     return NextResponse.json({ redirectTo }, { headers: { "cache-control": "no-store" } });
   });

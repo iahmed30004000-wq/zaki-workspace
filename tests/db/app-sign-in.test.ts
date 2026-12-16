@@ -108,6 +108,16 @@ describe("«ادخل من المتصفح» — the site's half", () => {
     expect(sessionCookie()).toBeUndefined();
   });
 
+  it("a code approved before «اطلع من كل الأجهزة» or a password reset gives no session (the same session-version rule as a cookie)", async () => {
+    const { member } = await makeTeam();
+    const { p, res } = await approve(member.id);
+    const code = codeOf(String(res.json?.["redirectTo"]));
+    await db.user.update({ where: { id: member.id }, data: { tokenVersion: { increment: 1 } } });
+    logout();
+    expect((await call(exchangeRoute.POST, { headers: ip(), body: { code, verifier: p.verifier, redirect: p.redirect } })).status).toBe(401);
+    expect(sessionCookie()).toBeUndefined();
+  });
+
   it("a suspended person gets no session from a valid code", async () => {
     const { member } = await makeTeam();
     const { p, res } = await approve(member.id);

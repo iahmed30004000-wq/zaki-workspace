@@ -31,6 +31,8 @@ export async function POST(req: Request) {
       select: { id: true, tokenVersion: true, memberships: { where: { status: "ACTIVE" }, orderBy: { createdAt: "asc" }, take: 1, select: { organizationId: true } } },
     });
     const active = user?.memberships[0];
+    // the same rules as a cookie: the person's session version must still be the one the code was approved under, and the membership must be active
+    if (user && user.tokenVersion !== got.tokenVersion) return apiError("auth.required", "invalid_credentials");
     if (!user || !active) return apiError("forbidden", "auth.account_suspended");
     await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await startSession(user.id, { tv: user.tokenVersion, fresh: true, app: true, userAgent: req.headers.get("user-agent") });

@@ -1153,6 +1153,8 @@ model AppSignInCode {
   challenge   String
   redirectUri String
   client      String
+  // the person's `User.tokenVersion` when the code was approved: a reset, a password change or «اطلع من كل الأجهزة» in between kills the code
+  tokenVersion Int
   expiresAt   DateTime
   usedAt      DateTime?
   createdAt   DateTime  @default(now())

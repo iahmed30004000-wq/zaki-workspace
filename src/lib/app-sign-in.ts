@@ -20,7 +20,7 @@ export const VERIFIER_SHAPE = /^[A-Za-z0-9._~-]{43,128}$/;
 /** The program's own random text, echoed back untouched so it can tell its own round trip from somebody else's. */
 export const STATE_SHAPE = /^[A-Za-z0-9_-]{16,128}$/;
 
-const LOOPBACK = /^http:\/\/127\.0\.0\.1:(\d{1,5})\/callback$/;
+const LOOPBACK = /^http:\/\/127\.0\.0\.1:([1-9]\d{3,4})\/callback$/;
 
 /** Only the program's own machine: 127.0.0.1, a real port, the one path. Anything else could carry a code to a stranger. */
 export function isLoopbackRedirect(uri: unknown): uri is string {

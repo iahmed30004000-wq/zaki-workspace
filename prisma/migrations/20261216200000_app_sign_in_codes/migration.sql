@@ -7,6 +7,7 @@ CREATE TABLE "AppSignInCode" (
     "challenge" TEXT NOT NULL,
     "redirectUri" TEXT NOT NULL,
     "client" TEXT NOT NULL,
+    "tokenVersion" INTEGER NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "usedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

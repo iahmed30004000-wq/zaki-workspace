@@ -713,7 +713,7 @@ high count is a wide surface: changing its signature reaches all of them.
 | `today` | 339 | 3 | «اليوم» — everything the Today page shows, in one call (`getToday(actor)`), so the page decides nothing. |
 | `analytics` | 67 | 2 | Numbers behind the analytics page. |
 | `analytics-scope` | 39 | 2 | «التقارير» of the person (src/components/control-panel/sections/analytics-report.tsx and the phone's GET /api/analytics): the company's numbers over the spaces the person can op… |
-| `app-sign-in` | 52 | 2 | «ادخل من المتصفح»: the site's half of the desktop program's sign-in (src/lib/app-sign-in.ts says the whole story). |
+| `app-sign-in` | 55 | 2 | «ادخل من المتصفح»: the site's half of the desktop program's sign-in (src/lib/app-sign-in.ts says the whole story). |
 | `assistant-chat` | 73 | 2 | «المساعد» كجهة اتصال — the assistant as a name in the chat's people lists, with a private conversation of its own for each person. |
 | `bots` | 327 | 2 | «بوت فاذر» — the bots of a company (docs/contracts/bots.md). |
 | `card-links` | 106 | 2 | What the card was turned into: the tasks made from it («حوّلها لمهمة») and the topic it was sent to («أرسل»). |
