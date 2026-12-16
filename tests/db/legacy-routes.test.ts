@@ -96,6 +96,7 @@ import RegisterPage from "@/app/register/page";
 import RegisterCheckEmailPage from "@/app/register/check-email/page";
 import RegisterConfirmPage from "@/app/register/confirm/page";
 import OnboardingPage from "@/app/onboarding/page";
+import AppSignInPage from "@/app/app-sign-in/page";
 import SharePage from "@/app/share/page";
 import { ARTICLES } from "@/lib/guide/articles";
 import { SECTION_KEYS as SETTINGS_ME_SECTIONS } from "@/components/settings-me/sections";
@@ -140,10 +141,10 @@ const APP_DIR = path.resolve(__dirname, "../../src/app");
 const SHELL_PAGES_SINCE_PHASE_2 = ["/contacts", "/app-link", "/guide", "/guide/[slug]", "/chat/[id]", "/archive", "/spaces", "/spaces/current", "/spaces/[id]/settings", "/tickets", "/campaigns", "/calls/[id]", "/calls/[id]/minutes", "/chat/[id]/whiteboard", "/chat/[id]/info", "/chat/s/[spaceId]", "/watch", "/watch/[id]", "/cards", "/cards/[id]", "/time", "/owner", "/owner/people/[id]", "/owner/assistant", "/owner/assistant/settings", "/owner/dm-merge", "/approvals", "/approvals/[id]", "/approvals/forms", "/requests", "/my-work/stale", "/structure", "/development", "/development/skills", "/development/settings", "/development/people/[id]", "/checkins", "/knowledge", "/knowledge/[cardId]", "/theme-gallery", "/documents/[id]", "/manufacturing", "/manufacturing/materials/[id]", "/manufacturing/recipes", "/manufacturing/orders", "/manufacturing/reports", "/settings/me", "/settings/me/[section]", "/my-work/routines"] as const;
 /**
  * The pages outside the shell: sign-in, opening a new company (the form, «شوف بريدك» and the mailed
- * link's confirmation), the one-time onboarding and «ابعت لـ…» (`/share`, M1a: where the phone's share sheet lands;
+ * link's confirmation), the one-time onboarding, «ادخل من المتصفح» (`/app-sign-in`, the desktop program's approval page) and «ابعت لـ…» (`/share`, M1a: where the phone's share sheet lands;
  * signed-in people only, a signed-out visitor goes to the sign-in).
  */
-const DOOR_PAGES = ["/login", "/register", "/register/check-email", "/register/confirm", "/onboarding", "/share"] as const;
+const DOOR_PAGES = ["/login", "/register", "/register/check-email", "/register/confirm", "/onboarding", "/share", "/app-sign-in"] as const;
 
 interface PageOnDisk {
   route: string;
@@ -266,6 +267,7 @@ const PAGES: Record<string, PageCall> = {
   "/register/check-email": () => RegisterCheckEmailPage(),
   "/register/confirm": ({ searchParams }) => RegisterConfirmPage({ searchParams }),
   "/onboarding": ({ searchParams }) => OnboardingPage({ searchParams }),
+  "/app-sign-in": ({ searchParams }) => AppSignInPage({ searchParams }),
   // M1a: where the phone's share sheet lands (outside the shell, signed-in people only); called with some words, as the share sheet does
   "/share": () => SharePage({ searchParams: { text: "x" } }),
 };

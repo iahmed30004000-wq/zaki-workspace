@@ -1,4 +1,5 @@
 import '../chat/json.dart';
+import 'offer_text.dart';
 
 /// «المنتجات» (the product sheets) as the site's doors answer them (`GET /api/knowledge`, `GET /api/knowledge/<id>`). Staff only: an external partner is refused (404). Read-only on the phone.
 
@@ -74,6 +75,21 @@ class Sheet {
   String? get stockStatus => external == null ? null : strOf(external!, 'stockStatus');
   bool get stale => external != null && boolOf(external!, 'stale');
   bool get missing => external != null && strOf(external!, 'missingSince') != null;
+
+  /// The word of one piece the owner's template uses («عبوة» or «قطعة»).
+  String get unit => strOr(json, 'unit');
+
+  /// The sentence the owner set for delivery; the product's own flag decides whether it applies.
+  String get deliveryLine => strOr(json, 'deliveryLine');
+
+  /// This sheet's own offer message, if the owner wrote one (else the default one).
+  String? get offerTemplate => strOf(_data, 'offerMessageTemplate');
+
+  /// The live price and offers as the orders system gave them, or null when the sheet has none.
+  OfferSnap? get snapshot => external != null && external!['price'] is num ? OfferSnap(external!) : null;
+
+  /// Every section the sheet has (the copy-all text takes all of them, empty ones add nothing).
+  List<SheetSection> get allSections => listOfMaps(_data, 'sections').map(SheetSection.new).toList(growable: false);
 }
 
 

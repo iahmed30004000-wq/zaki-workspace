@@ -97,7 +97,9 @@ interface SessionRow {
 }
 
 /** The label of a session's device: the Android app (its HTTP client says so) or a browser the person will recognise. */
-export function sessionLabelOf(userAgent: string | null | undefined, words: { app: string; unknown: string; on: string }): string {
+export function sessionLabelOf(userAgent: string | null | undefined, words: { app: string; windows?: string; unknown: string; on: string }): string {
+  // the desktop program says so ("ZakiApp/<version> (Flutter; windows)", flutter_app/lib/src/net/http_workspace_api.dart)
+  if (words.windows && userAgent && /^ZakiApp\/\S+ \(Flutter; windows/i.test(userAgent)) return words.windows;
   // the app names itself "ZakiApp/<version> (Android ...)" (android/.../NetworkModule.kt); an older build's client said "okhttp"
   if (userAgent && /okhttp|^ZakiApp\//i.test(userAgent)) return words.app;
   return browserLabelOf(userAgent, { unknown: words.unknown, on: words.on });
@@ -139,7 +141,7 @@ function Sessions() {
 
   if (list === null) return <p className="text-sm text-fg-muted">{t("settingsMe.loading")}</p>;
   if (list.length === 0) return <p className="text-sm text-fg-muted">{t("settingsMe.v.sessions.none")}</p>;
-  const words = { app: t("settingsMe.v.sessions.app"), unknown: t("settingsMe.v.browsers.unknown"), on: t("settingsMe.v.sessions.on") };
+  const words = { app: t("settingsMe.v.sessions.app"), windows: t("settingsMe.v.sessions.windows"), unknown: t("settingsMe.v.browsers.unknown"), on: t("settingsMe.v.sessions.on") };
   return (
     <ul data-sessions className="space-y-2">
       {list.map((s) => (
