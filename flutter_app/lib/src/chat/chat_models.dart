@@ -63,6 +63,9 @@ class Message {
   bool get deleted => boolOf(json, 'deleted');
   bool get edited => boolOf(json, 'edited');
   bool get pinned => boolOf(json, 'pinned');
+
+  /// «لازم ينقرأ»: the message carries the mark (the site sends who has read it; a message with none has no such key).
+  bool get mustReadOn => json['mustRead'] is Map;
   bool get mine => boolOf(json, 'mine');
   String get authorId => strOr(json, 'authorId');
   String get authorName => strOr(json, 'authorName');
@@ -180,6 +183,10 @@ class ConversationMe {
   final Map<String, dynamic> json;
   bool get canPost => boolOf(json, 'canPost', true);
   bool get canModerate => boolOf(json, 'canModerate');
+
+  /// May set a reminder for myself on a message (the company's «ذكّرني» switch; never in silent oversight) / mark a message «لازم ينقرأ». Absent: no.
+  bool get canRemind => boolOf(json, 'canRemind');
+  bool get canMustRead => boolOf(json, 'canMustRead');
   bool get muted => boolOf(json, 'muted');
   bool get canJoin => boolOf(json, 'canJoin');
   bool get oversight => boolOf(json, 'oversight');

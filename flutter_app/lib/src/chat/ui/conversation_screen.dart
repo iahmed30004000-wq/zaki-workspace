@@ -12,6 +12,9 @@ import '../../net/api_result.dart';
 import '../../theme/zk_theme.dart';
 import '../chat_models.dart';
 import '../chat_state.dart';
+import '../../providers.dart' show appConfigProvider;
+import '../../work/work_state.dart' show workRepositoryProvider;
+import '../../work/ui/task_sheets.dart' show pickReminder;
 import '../local_file.dart';
 import '../items.dart';
 import '../outbox.dart';
@@ -447,6 +450,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             canPost: canPost,
             canModerate: canModerate,
             canForward: canForward,
+            canRemind: header?.me.canRemind ?? false,
+            canMustRead: header?.me.canMustRead ?? false,
           );
     if (!mounted || choice == null) return;
     final emoji = choice.emoji;
@@ -463,6 +468,25 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       case MessageAction.copy:
         await copyText(m.body ?? '');
         if (mounted) _toast(tr('chatc.menu.copied'));
+      case MessageAction.copyLink:
+        // the site's own address of this message: opening it lands on it (the server checks the reader)
+        await copyText('${ref.read(appConfigProvider).baseUrl}/chat/${widget.id}?m=${m.id}');
+        if (mounted) _toast(tr('chatc.menu.copied'));
+      case MessageAction.remind:
+        final at = await pickReminder(context);
+        if (at == null || !mounted) return;
+        final title = (m.body ?? '').trim().isEmpty ? tr('reminder.dialog_message') : m.body!.trim();
+        final r = await ref.read(workRepositoryProvider).addReminder(title: title, dueAt: at.toUtc().toIso8601String(), messageId: m.id);
+        if (mounted) _toast(switch (r) { Ok() => tr('reminder.saved'), Err(:final failure) => failure.message });
+      case MessageAction.mustRead:
+        final on = !m.mustReadOn;
+        final failure = await ref.read(conversationProvider(widget.id).notifier).setMustRead(m, on);
+        if (!mounted) return;
+        if (failure != null) {
+          _toast(failure.key != null && hasWord(failure.key!) ? tr(failure.key!) : failure.message);
+        } else if (on) {
+          _toast(tr('mustread.badge'));
+        }
       case MessageAction.edit:
         setState(() {
           _editing = m;

@@ -13,7 +13,7 @@ import '../../theme/sheets.dart';
 /// `tests/flutter-quick-reactions.test.ts` fails when they differ).
 const List<String> quickReactions = <String>['👍', '❤️', '😂', '🎉', '🔥', '👀'];
 
-enum MessageAction { reply, copy, edit, delete, pin, unpin, forward, select, saveGif, reactMore }
+enum MessageAction { reply, copy, copyLink, edit, delete, pin, unpin, forward, select, saveGif, remind, mustRead, reactMore }
 
 /// What the person chose in the message menu: a reaction, or one of the actions.
 class MessageChoice {
@@ -31,22 +31,26 @@ Future<MessageChoice?> showMessageSheet(
   required bool canPost,
   required bool canModerate,
   required bool canForward,
+  bool canRemind = false,
+  bool canMustRead = false,
 }) {
   final m = message;
   return showZkSheet<MessageChoice>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (ctx) => _MessageSheet(message: m, canPost: canPost, canModerate: canModerate, canForward: canForward),
+    builder: (ctx) => _MessageSheet(message: m, canPost: canPost, canModerate: canModerate, canForward: canForward, canRemind: canRemind, canMustRead: canMustRead),
   );
 }
 
 class _MessageSheet extends ConsumerStatefulWidget {
-  const _MessageSheet({required this.message, required this.canPost, required this.canModerate, required this.canForward});
+  const _MessageSheet({required this.message, required this.canPost, required this.canModerate, required this.canForward, required this.canRemind, required this.canMustRead});
   final Message message;
   final bool canPost;
   final bool canModerate;
   final bool canForward;
+  final bool canRemind;
+  final bool canMustRead;
 
   @override
   ConsumerState<_MessageSheet> createState() => _MessageSheetState();
@@ -108,11 +112,14 @@ class _MessageSheetState extends ConsumerState<_MessageSheet> {
                   ),
                 if (canPost) ListTile(key: const Key('menu-reply'), leading: const Icon(Icons.reply), title: Text(tr('chatc.menu.reply')), onTap: () => pop(MessageAction.reply)),
                 if (hasText) ListTile(key: const Key('menu-copy'), leading: const Icon(Icons.copy), title: Text(tr('chatc.menu.copy')), onTap: () => pop(MessageAction.copy)),
+                ListTile(key: const Key('menu-copy-link'), leading: const Icon(Icons.link_rounded), title: Text(tr('chatui.menu.copy_link')), onTap: () => pop(MessageAction.copyLink)),
                 if (m.mine && canPost && m.kind == 'TEXT' && hasText) ListTile(key: const Key('menu-edit'), leading: const Icon(Icons.edit), title: Text(tr('chatc.menu.edit')), onTap: () => pop(MessageAction.edit)),
                 if (canPost) ListTile(key: Key(m.pinned ? 'menu-unpin' : 'menu-pin'), leading: Icon(m.pinned ? Icons.push_pin_outlined : Icons.push_pin), title: Text(tr(m.pinned ? 'chatc.menu.unpin' : 'chatc.menu.pin')), onTap: () => pop(m.pinned ? MessageAction.unpin : MessageAction.pin)),
                 if (widget.canForward && m.kind != 'POLL') ListTile(key: const Key('menu-forward'), leading: const Icon(Icons.forward_rounded), title: Text(tr('chatc.menu.forward')), onTap: () => pop(MessageAction.forward)),
                 if (isGif && canPost) ListTile(key: const Key('menu-save-gif'), leading: const Icon(Icons.bookmark_add_outlined), title: Text(tr('gifs.menu_save')), onTap: () => pop(MessageAction.saveGif)),
                 if (widget.canForward) ListTile(key: const Key('menu-select'), leading: const Icon(Icons.check_circle_outline), title: Text(tr('chatsel.menu.select')), onTap: () => pop(MessageAction.select)),
+                if (widget.canRemind) ListTile(key: const Key('menu-remind'), leading: const Icon(Icons.alarm_rounded), title: Text(tr('chatc.menu.remind')), onTap: () => pop(MessageAction.remind)),
+                if (widget.canMustRead && hasText && m.kind == 'TEXT') ListTile(key: const Key('menu-must-read'), leading: const Icon(Icons.mark_chat_read_outlined), title: Text(tr(m.mustReadOn ? 'mustread.menu.off' : 'mustread.menu.on')), onTap: () => pop(MessageAction.mustRead)),
                 if (m.mine || widget.canModerate) ListTile(key: const Key('menu-delete'), leading: Icon(Icons.delete, color: c.danger), title: Text(tr('chatc.menu.delete'), style: TextStyle(color: c.danger)), onTap: () => pop(MessageAction.delete)),
               ]),
             ),
