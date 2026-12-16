@@ -74,6 +74,12 @@ class ComposerState extends ConsumerState<Composer> {
   _Rec _rec = _Rec.idle;
   bool _releasedEarly = false;
   bool _willCancel = false;
+
+  /// The take goes on without the finger (the site's mobile composer: a tap on the mic starts it locked; sliding up while holding locks it) and has its own
+  /// buttons — bin, pause, send. [_paused]: nothing is captured and no time counts until «متابعة».
+  bool _locked = false;
+  bool _paused = false;
+  bool _forceEnd = false;
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
   late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider);
@@ -202,18 +208,23 @@ class ComposerState extends ConsumerState<Composer> {
 
   // ── the voice ──────────────────────────────────────────────────────────────────────────────────────────────
 
-  Future<void> _recStart() async {
+  Future<void> _recStart({bool locked = false}) async {
     if (_rec != _Rec.idle) return;
     setState(() {
       _rec = _Rec.starting;
       _releasedEarly = false;
       _willCancel = false;
+      _locked = locked;
+      _paused = false;
       _panel = false;
     });
     final r = await _recorder.start();
     if (!mounted) return;
     if (r != RecordStart.started) {
-      setState(() => _rec = _Rec.idle);
+      setState(() {
+        _rec = _Rec.idle;
+        _locked = false;
+      });
       _toast(tr(switch (r) { RecordStart.denied => 'appshell.chat.mic.denied', RecordStart.busy => 'chat.f.mic.busy', _ => 'chat.f.mic.unavailable' }));
       return;
     }
@@ -223,7 +234,7 @@ class ComposerState extends ConsumerState<Composer> {
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted) return;
       if (_clock.elapsed >= maxVoice) {
-        unawaited(_recFinish(send: true));
+        unawaited(_lockedEnd(send: true));
         return;
       }
       setState(() {});
@@ -231,6 +242,41 @@ class ComposerState extends ConsumerState<Composer> {
     setState(() => _rec = _Rec.recording);
     // let go before the microphone was ready
     if (_releasedEarly) unawaited(_recFinish(send: !_willCancel));
+  }
+
+  /// Slid up while holding: the take is locked, the finger may let go.
+  void _lock() {
+    if (_rec == _Rec.recording && !_locked) setState(() => _locked = true);
+  }
+
+  Future<void> _pause() async {
+    if (_rec != _Rec.recording || _paused) return;
+    _clock.stop();
+    setState(() => _paused = true);
+    await _recorder.pause();
+  }
+
+  Future<void> _resume() async {
+    if (_rec != _Rec.recording || !_paused) return;
+    await _recorder.resume();
+    if (!mounted) return;
+    _clock.start();
+    setState(() => _paused = false);
+  }
+
+  Future<void> _lockedEnd({required bool send}) async {
+    _forceEnd = true;
+    try {
+      await _recFinish(send: send);
+    } finally {
+      _forceEnd = false;
+      if (mounted) {
+        setState(() {
+          _locked = false;
+          _paused = false;
+        });
+      }
+    }
   }
 
   void _recMove(double dx) {
@@ -242,6 +288,8 @@ class ComposerState extends ConsumerState<Composer> {
   }
 
   Future<void> _recFinish({required bool send}) async {
+    // a locked take is ended by its own buttons, never by a finger lifting
+    if (_locked && _rec == _Rec.recording && !_forceEnd) return;
     if (_rec == _Rec.starting) {
       _releasedEarly = true;
       _willCancel = !send;
@@ -254,7 +302,7 @@ class ComposerState extends ConsumerState<Composer> {
     setState(() => _rec = _Rec.idle);
     if (!send || ms < 800) {
       await _recorder.cancel();
-      _toast(tr(send ? 'chat.f.hold_to_record' : 'tgvoice.cancelling'));
+      _toast(tr(send ? 'appshell.chat.rec.short' : 'tgvoice.cancelling'));
       return;
     }
     final recorded = await _recorder.stop();
@@ -387,7 +435,7 @@ class ComposerState extends ConsumerState<Composer> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  _canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c)),
+                  _locked && _rec != _Rec.idle ? _lockedSendButton() : (_canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c))),
                 ]),
                 if (_panel && !recording)
                   Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(16), child: EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)))),
@@ -419,11 +467,15 @@ class ComposerState extends ConsumerState<Composer> {
         onPressed: _canSend ? _send : null,
       );
 
-  /// The mic: a tap says how it works, a long press records, sliding away cancels (the button turns the danger colour), letting go sends.
+  /// The mic, as the site's mobile composer has it: a TAP starts a locked take with its own bin, pause and send; HOLDING records too — slide toward the text to
+  /// throw it away (the button turns the danger colour), slide up to lock, let go to send.
   Widget _micButton(ZkColors c) => GestureDetector(
         key: const Key('composer-mic'),
         onLongPressStart: (_) => unawaited(_recStart()),
-        onLongPressMoveUpdate: (d) => _recMove(d.offsetFromOrigin.dx),
+        onLongPressMoveUpdate: (d) {
+          _recMove(d.offsetFromOrigin.dx);
+          if (d.offsetFromOrigin.dy < -70) _lock();
+        },
         onLongPressEnd: (_) => unawaited(_recFinish(send: !_willCancel)),
         onLongPressCancel: () => unawaited(_recFinish(send: false)),
         child: RoundAccent(
@@ -432,12 +484,48 @@ class ComposerState extends ConsumerState<Composer> {
           size: _rec == _Rec.idle ? _round : 64,
           iconSize: _rec == _Rec.idle ? 24 : 30,
           danger: _willCancel,
-          onPressed: () => _toast(tr('chat.f.hold_to_record')),
+          onPressed: () => unawaited(_recStart(locked: true)),
         ),
+      );
+
+  /// A locked take's round button at the end: it sends.
+  Widget _lockedSendButton() => RoundAccent(
+        key: const Key('rec-send'),
+        icon: Icons.send_rounded,
+        label: tr('chat.f.send_recording'),
+        size: _round,
+        iconSize: 22,
+        onPressed: () => unawaited(_lockedEnd(send: true)),
       );
 
   Widget _recordingBar(ZkColors c) {
     final secs = _clock.elapsed.inSeconds;
+    final time = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+    if (_locked) {
+      return Container(
+        key: const Key('recording-bar'),
+        height: _round - 2,
+        padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
+        child: Row(children: <Widget>[
+          PillIcon(key: const Key('rec-cancel'), icon: Icons.delete_outline_rounded, label: tr('tgvoice.trash'), color: c.danger, size: _round - 4, iconSize: 22, onPressed: () => unawaited(_lockedEnd(send: false))),
+          const SizedBox(width: 4),
+          Icon(Icons.fiber_manual_record_rounded, size: 14, color: _paused ? c.fgMuted : c.danger),
+          const SizedBox(width: 8),
+          Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_paused ? tr('appshell.chat.rec.paused') : tr('chat.f.recording'), key: const Key('recording-state'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted))),
+          PillIcon(
+            key: const Key('rec-pause'),
+            icon: _paused ? Icons.mic_rounded : Icons.pause_rounded,
+            label: tr(_paused ? 'tgvoice.resume' : 'tgvoice.pause'),
+            color: c.accent,
+            size: _round - 4,
+            iconSize: 24,
+            onPressed: () => unawaited(_paused ? _resume() : _pause()),
+          ),
+        ]),
+      );
+    }
     return Container(
       key: const Key('recording-bar'),
       height: _round - 2,
@@ -445,9 +533,9 @@ class ComposerState extends ConsumerState<Composer> {
       child: Row(children: <Widget>[
         Icon(Icons.fiber_manual_record_rounded, size: 14, color: c.danger),
         const SizedBox(width: 8),
-        Text('${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}', key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
+        Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
         const SizedBox(width: 12),
-        Expanded(child: Text(_willCancel ? tr('tgvoice.cancelling') : tr('tgvoice.slide_cancel'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: _willCancel ? c.danger : c.fgMuted))),
+        Expanded(child: Text(_willCancel ? tr('tgvoice.cancelling') : '${tr('tgvoice.slide_cancel')}  ·  ${tr('tgvoice.slide_lock')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: _willCancel ? c.danger : c.fgMuted))),
       ]),
     );
   }

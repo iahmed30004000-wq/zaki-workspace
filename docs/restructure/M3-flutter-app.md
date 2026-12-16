@@ -149,4 +149,7 @@ The program no longer needs the e-mail and the password typed into it (they stay
 ### The Windows program like Telegram Desktop — phase 5: the ☰ panel (picture 02)
 
 `lib/src/desktop/layout/menu_drawer.dart`: the rail's ☰ opens a 300-wide panel from the left (180 ms, `AnimatedPositioned`) over a dimmed window; a click on the dim and Esc close it. «Night Mode» is the same toggle the bar's switch makes (`toggleNight`: `themeToggleTarget`, `POST /api/me/theme`, the program follows). New Group opens the phone's new-chat sheet (it has «مجموعة جديدة»).
+### Voice recording, as the site's mobile composer has it (Ahmad's order of 2026-12-16 22:15: «buttons that do not work»)
+
+The mic used to answer a tap with a hint («اضغط مطوّلًا»); the site's mobile composer starts a take on a tap. Now (`composer.dart`): a **tap** starts a **locked** take — the field becomes a bar with the bin (`rec-cancel`), the red dot with the time and its state, the pause/resume button (`rec-pause`: the recorder is told, the clock stops) and, at the end, the send button (`rec-send`); **holding** records too (let go to send, slide toward the text to throw it away, **slide up to lock**). A take under a second says it was too short. `VoiceRecorder` got `pause()` / `resume()`. Not built yet: the preview with a play button while paused, and the live words (the site's `voiceLiveText`, the company's speech service). The audit of every button is `docs/parity/PHONE-BUTTONS.md`.
 

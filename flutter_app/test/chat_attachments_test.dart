@@ -524,17 +524,62 @@ void main() {
       expect(find.byKey(const Key('recording-bar')), findsNothing);
     });
 
-    testWidgets('a short press only says how: nothing is recorded or sent', (tester) async {
+    testWidgets('a TAP on the mic starts a locked take (the site\'s mobile composer): its own bin, pause and send; the bin throws it away, nothing is sent', (tester) async {
       final s = await openChat(tester);
       await tester.tap(find.byKey(const Key('composer-mic')));
       await tester.pump();
-      expect(find.text(tr('chat.f.hold_to_record')), findsOneWidget);
-      expect(s.r.recorder.log, isEmpty);
+      expect(s.r.recorder.log, <String>['start']);
+      expect(find.byKey(const Key('recording-bar')), findsOneWidget);
+      expect(find.byKey(const Key('rec-cancel')), findsOneWidget);
+      expect(find.byKey(const Key('rec-pause')), findsOneWidget);
+      expect(find.byKey(const Key('rec-send')), findsOneWidget);
+      expect(find.byKey(const Key('composer-mic')), findsNothing, reason: 'the send button took the mic\'s place');
+      await tester.tap(find.byKey(const Key('rec-cancel')));
+      await idle(tester);
+      expect(s.r.recorder.log, <String>['start', 'cancel']);
+      expect(s.api.uploads, isEmpty);
+      expect(find.byKey(const Key('composer-mic')), findsOneWidget);
+    });
+
+    testWidgets('a locked take can be paused and resumed (the clock stops and the recorder is told), and its send button sends it as a voice message', (tester) async {
+      final s = await openChat(tester);
+      await tester.tap(find.byKey(const Key('composer-mic')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
+      expect(find.text(tr('appshell.chat.rec.paused')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
+      expect(find.text(tr('appshell.chat.rec.paused')), findsNothing);
+      expect(s.r.recorder.log, <String>['start', 'pause', 'resume']);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1000)));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.byKey(const Key('rec-send')));
+      await idle(tester);
+      expect(s.r.recorder.log, <String>['start', 'pause', 'resume', 'stop']);
+      expect(s.api.uploads.single.fields['kind'], 'VOICE');
+    });
+
+    testWidgets('sliding up while holding locks the take: the finger may let go and it goes on', (tester) async {
+      final s = await openChat(tester);
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await g.moveBy(const Offset(0, -120));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      expect(find.byKey(const Key('rec-send')), findsOneWidget, reason: 'locked: its own buttons stand there');
+      expect(s.r.recorder.log, <String>['start']);
+    });
+
+    testWidgets('a hold under a second says it was too short: nothing is recorded or sent', (tester) async {
+      final s = await openChat(tester);
       final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       await g.up(); // let go straight away: under a second
       await idle(tester);
       expect(s.r.recorder.log, <String>['start', 'cancel']);
+      expect(find.text(tr('appshell.chat.rec.short')), findsOneWidget);
       expect(s.api.uploads, isEmpty);
     });
 
