@@ -8,8 +8,13 @@ export type { SessionClaims };
 /** What a valid cookie proves on its own (the database decides whether it is still honoured). */
 export type SessionUser = SessionClaims;
 
+/** How long this session's cookie lives: the desktop program's (`app`) is longer than a browser's. */
+export function sessionHours(claims: { app?: boolean }): number {
+  return claims.app ? env().APP_SESSION_TTL_HOURS : env().SESSION_TTL_HOURS;
+}
+
 export async function createSessionToken(claims: SessionClaims): Promise<string> {
-  return signSessionToken(claims, env().AUTH_SECRET, env().SESSION_TTL_HOURS * 3600);
+  return signSessionToken(claims, env().AUTH_SECRET, sessionHours(claims) * 3600);
 }
 
 export async function verifySessionToken(token: string): Promise<SessionUser | null> {
@@ -24,7 +29,7 @@ export async function setSessionCookie(claims: SessionClaims): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: env().SESSION_TTL_HOURS * 3600,
+    maxAge: sessionHours(claims) * 3600,
   });
 }
 

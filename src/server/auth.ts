@@ -149,7 +149,7 @@ export async function requireUser(opts: { allowPending?: boolean } = {}): Promis
  * session was revoked in the meantime that cookie is simply already stale, instead of the
  * revocation being undone by a fresh read.
  */
-export async function startSession(userId: string, opts: { tv?: number; fresh?: boolean; adopt?: boolean; userAgent?: string | null } = {}): Promise<{ sid: string | null }> {
+export async function startSession(userId: string, opts: { tv?: number; fresh?: boolean; adopt?: boolean; app?: boolean; userAgent?: string | null } = {}): Promise<{ sid: string | null }> {
   const user = await db.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -167,21 +167,24 @@ export async function startSession(userId: string, opts: { tv?: number; fresh?: 
   const onboarding = onboardingStateOf(user, user.memberships[0]?.organization.settings ?? {});
   const tv = opts.tv ?? user.tokenVersion;
   const held = await getSessionUser();
+  // the desktop program's session stays the desktop program's through every re-issue of its own cookie (a renewal, a password change)
+  const app = opts.fresh ? opts.app === true : (opts.app ?? held?.app === true);
   let sid: string | null = null;
   if (opts.fresh) {
     if (held?.sid) await revokeReplacedSession(held.sid);
-    sid = await createSession({ userId, tokenVersion: tv, userAgent: opts.userAgent !== undefined ? opts.userAgent : await requestUserAgent() });
+    sid = await createSession({ userId, tokenVersion: tv, app, userAgent: opts.userAgent !== undefined ? opts.userAgent : await requestUserAgent() });
   } else if (held?.sid && held.userId === userId) {
     // the request's own session: NEVER re-read or revived here (a revocation that landed in flight leaves this cookie dead)
     sid = held.sid;
-    await renewSession(sid, userId, tv);
+    await renewSession(sid, userId, tv, new Date(), app);
   } else if (opts.adopt) {
-    sid = await createSession({ userId, tokenVersion: tv, userAgent: opts.userAgent !== undefined ? opts.userAgent : await requestUserAgent() });
+    sid = await createSession({ userId, tokenVersion: tv, app, userAgent: opts.userAgent !== undefined ? opts.userAgent : await requestUserAgent() });
   }
   await setSessionCookie({
     userId,
     tv,
     ...(sid ? { sid } : {}),
+    ...(app && sid ? { app: true } : {}),
     ...(onboarding.mustChangePassword ? { mcp: true } : {}),
     ...(onboarding.transparencyPending ? { tp: true } : {}),
   });
