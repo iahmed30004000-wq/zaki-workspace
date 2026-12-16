@@ -62,10 +62,12 @@ class HomeScreen extends ConsumerWidget {
                   _MeCard(me: me, onTap: () => context.push('/account')),
                   if (config.isNext) const _NextNote(),
                   const UpdateCard(),
-                  const AboutAppCard(),
                   const SizedBox(height: 6),
                   for (final p in morePages) place(p.key, p.icon, tr(p.label), p.path, count: p.path == '/notifications' ? unread : 0),
                   const SizedBox(height: 6),
+                  line(),
+                  // «عن التطبيق»: the version and «شيّك على تحديث», after the places and before the lock (a found update shows in the card at the top)
+                  const AboutAppCard(),
                   line(),
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(MoreLook.inset, 12, 16, 12),
