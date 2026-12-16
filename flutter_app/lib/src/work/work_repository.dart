@@ -65,8 +65,8 @@ class WorkRepository {
       _map(await api.getJson('/api/reminders'), (json) => listOfMaps(json, 'reminders').map(Reminder.new).where((r) => r.status != 'DISMISSED').toList(growable: false));
 
   /// A reminder for me: [dueAt] is a full instant (the person's chosen moment, ISO); the site refuses one in the past.
-  Future<ApiResult<void>> addReminder({required String title, required String dueAt, String? taskId}) async =>
-      _void(await api.sendJson('POST', '/api/reminders', body: <String, Object?>{'title': title.length > 200 ? title.substring(0, 200) : title, 'dueAt': dueAt, 'taskId': ?taskId}));
+  Future<ApiResult<void>> addReminder({required String title, required String dueAt, String? taskId, String? messageId}) async =>
+      _void(await api.sendJson('POST', '/api/reminders', body: <String, Object?>{'title': title.length > 200 ? title.substring(0, 200) : title, 'dueAt': dueAt, 'taskId': ?taskId, 'messageId': ?messageId}));
 
   Future<ApiResult<void>> dismissReminder(String id) async => _void(await api.sendJson('DELETE', '/api/reminders/$id'));
 

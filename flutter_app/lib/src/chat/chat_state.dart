@@ -405,6 +405,19 @@ class ConversationController extends Notifier<ConvState> {
     return null;
   }
 
+  /// «لازم ينقرأ»: marks the message (or takes the mark off) and shows it at once; the site's own answer follows with the next sync. Null on success.
+  Future<ApiFailure?> setMustRead(Message m, bool on) async {
+    final r = await ref.read(chatRepositoryProvider).setMustRead(m.id, on);
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    final now = state.window.messages.where((x) => x.id == m.id);
+    if (now.isNotEmpty) put(now.first.copyWith(<String, dynamic>{'mustRead': on ? <String, dynamic>{'mine': false, 'acked': false} : null}));
+    return null;
+  }
+
   Future<void> unpinAll() async {
     final r = await ref.read(chatRepositoryProvider).unpinAll(id);
     if (!ref.mounted) return;

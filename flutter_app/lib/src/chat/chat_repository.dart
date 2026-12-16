@@ -125,6 +125,9 @@ class ChatRepository {
   }
 
   /// «احفظ بالصور المتحركة»: keeps the GIF of a message I can read.
+  /// `POST /api/chat/messages/[id]/must-read` `{ on }`: the message is marked «لازم ينقرأ» (or the mark is taken off). Topic moderators only: the site decides.
+  Future<ApiResult<void>> setMustRead(String messageId, bool on) async => _void(await api.sendJson('POST', '/api/chat/messages/$messageId/must-read', body: <String, Object?>{'on': on}));
+
   Future<ApiResult<void>> saveGif(String attachmentId) async => _void(await api.sendJson('POST', '/api/chat/gifs', body: <String, Object?>{'attachmentId': attachmentId}));
 
   /// «صور متحركة»: MY kept GIFs and the ones I sent lately (`GET /api/chat/gifs`).
