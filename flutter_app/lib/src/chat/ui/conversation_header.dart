@@ -37,6 +37,8 @@ class ConversationHeaderBar extends ConsumerWidget {
     this.onCall,
     this.onVideo,
     this.onInfo,
+    this.inPane = false,
+    this.infoOpen = false,
   });
 
   final String title;
@@ -51,6 +53,10 @@ class ConversationHeaderBar extends ConsumerWidget {
   final VoidCallback? onVideo;
   final VoidCallback? onInfo;
 
+  /// Inside the Windows program's pane: no way back (the list is beside it) and the button that opens and closes the info panel.
+  final bool inPane;
+  final bool infoOpen;
+
   /// The height of the header's row (a 44 target).
   static const double height = 44;
 
@@ -60,7 +66,7 @@ class ConversationHeaderBar extends ConsumerWidget {
     final sub = subtitle;
     final mark = emoji != null && emoji!.isNotEmpty ? '${emoji!} ' : '';
     return Row(children: <Widget>[
-      PillIcon(key: const Key('conv-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), size: height, iconSize: 22, onPressed: onBack),
+      if (!inPane) PillIcon(key: const Key('conv-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), size: height, iconSize: 22, onPressed: onBack) else const SizedBox(width: 8),
       Expanded(
         key: const Key('conv-identity'),
         // heard as the page's name and a heading, as the title of every other page (`namesPage`) — the name and the line under it, read as one
@@ -92,6 +98,8 @@ class ConversationHeaderBar extends ConsumerWidget {
       ),
       if (showCalls) PillIcon(key: const Key('conv-video'), icon: Icons.videocam_outlined, label: tr('calls.video'), size: height, onPressed: onVideo),
       if (showCalls) PillIcon(key: const Key('conv-call'), icon: Icons.call_outlined, label: tr('calls.audio'), size: height, onPressed: onCall),
+      if (inPane) PillIcon(key: const Key('conv-search-btn'), icon: Icons.search_rounded, label: tr('chatc.search.open'), size: height, onPressed: onSearch),
+      if (inPane) PillIcon(key: const Key('conv-info-toggle'), icon: infoOpen ? Icons.view_sidebar : Icons.view_sidebar_outlined, label: tr('desktop.info.toggle'), size: height, onPressed: onInfo),
       _MoreMenu(onSearch: onSearch),
     ]);
   }

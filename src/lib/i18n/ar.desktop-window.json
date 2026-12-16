@@ -15,5 +15,15 @@
   "desktop.pane.pick": "اختار محادثة لتبدأ",
   "desktop.menu.leave": "غادر المحادثة",
   "desktop.menu.leave_ask": "بدك تغادر «{name}»؟ بتقدر ترجع إذا حدا ضافك.",
-  "desktop.menu.cancel": "إلغاء"
+  "desktop.menu.cancel": "إلغاء",
+  "desktop.info.title": "معلومات",
+  "desktop.info.close": "سكّر",
+  "desktop.info.toggle": "لوحة المعلومات",
+  "desktop.info.photos": "الصور",
+  "desktop.info.videos": "الفيديوهات",
+  "desktop.info.files": "الملفات",
+  "desktop.info.audio": "الصوتيات",
+  "desktop.info.links": "الروابط",
+  "desktop.info.voice": "الرسائل الصوتية",
+  "desktop.info.gifs": "صور متحركة"
 }

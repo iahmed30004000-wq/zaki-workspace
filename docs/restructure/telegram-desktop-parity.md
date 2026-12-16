@@ -26,7 +26,8 @@
 | 1 | The window: own title bar, remembered place, unread by the clock | 11 (×) | PR open |
 | 2 | The columns: folders rail (1), chats column (2) with a draggable divider, pictures-only, one column | 1, 2, 11 | PR open — **not yet**: right-click menus (phase 3), the topics column (needs the group-with-topics model; after phase 3), «Open in new window», the folder tag under a row, topic capsules |
 | 3a | Right-click menus on chats (pin · archive · mute › · mark as unread · leave) and on messages (reactions strip · reply · edit · pin · copy · forward · delete · select · sent at) | 2, 4 | PR open — **not on the site, so not here**: «Open in new window» (one window), «Add to folder», «Clear history»; the reactions strip is the site's six, «⌄» (all emoji) comes with phase 6 |
-| 3b | The conversation: bar (3), bubbles (4), the info panel (6), message search in the column | 3, 4, 6 | — |
+| 3b | The conversation's bar in the pane (no way back, search · info button · ⋮) and the info panel on the right (picture, name, status, search · call · mute, the counts of pictures / videos / files / sounds / links / voice / GIFs); it opens and closes, and hides by itself when the window narrows (the list gives way to it first) | 3, 6 | PR open — **not yet**: phone/username/QR (the site's profile door), «Share / Edit contact», «groups in common», the media lists behind the counts (phase 8), the pattern wallpaper and message search inside the chats column, the topics column |
+| 3c | Bubbles like Telegram's (green mine, white others with the sender's picture, the date capsule, the full date on the time, file / video look, ⬇) | 4 | — |
 | 4 | Shortcuts (13) and the motion (14) | 13, 14 | — |
 | 5 | The ☰ panel (5) | 5 | — |
 | 6 | Emoji, stickers, GIFs panel (7) | 7 | — |

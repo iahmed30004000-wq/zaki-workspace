@@ -20,7 +20,9 @@ import '../../work/ui/work_widgets.dart' show toast;
 import '../../auth/session.dart' show sessionProvider;
 import '../../calls/call_engine.dart' show callRepositoryProvider;
 import '../../desktop/layout/message_menu.dart';
-import '../../desktop/layout/pane.dart' show desktopFrameProvider;
+import '../../desktop/layout/conv_intent.dart';
+import '../../desktop/layout/info_state.dart' show infoOpenProvider;
+import '../../desktop/layout/pane.dart' show desktopFrameProvider, inPaneProvider;
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
@@ -118,6 +120,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final row = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.id == widget.id).firstOrNull));
     final title = header?.title ?? row?.title ?? tr('chatc.title_fallback');
     final group = (header?.kind ?? row?.kind) != 'DM';
+    // what the Windows program's info panel (or a shortcut) asks of this conversation
+    ref.listen<ConvIntent?>(convIntentProvider, (previous, intent) {
+      if (intent == null || intent.id != widget.id) return;
+      switch (intent.kind) {
+        case ConvIntentKind.search:
+          setState(() => _searching = true);
+        case ConvIntentKind.call:
+          if (!_calling) unawaited(_startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title));
+      }
+    });
     final items = buildItems(messages: state.window.messages, pending: pending, firstUnreadId: state.window.firstUnreadId, group: group);
     final reversed = items.reversed.toList(growable: false);
     _shown = reversed;
@@ -181,6 +193,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     emoji: header?.emoji ?? row?.emoji,
                                     subtitle: _subtitle(header, row),
                                     onBack: () => context.canPop() ? context.pop() : context.go('/'),
+                                    inPane: ref.watch(inPaneProvider),
+                                    infoOpen: ref.watch(infoOpenProvider),
+                                    onInfo: ref.watch(inPaneProvider) ? () => ref.read(infoOpenProvider.notifier).toggle() : null,
                                     onSearch: () => setState(() => _searching = true),
                                     showCalls: header?.callable ?? false,
                                     onCall: _calling ? null : () => _startCall(video: false, dm: (header?.kind ?? row?.kind) == 'DM', name: title),

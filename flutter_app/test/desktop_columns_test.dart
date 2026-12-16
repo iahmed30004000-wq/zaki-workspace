@@ -42,6 +42,12 @@ void main() {
       expect(planOf(1100, wanted: 480).picturesOnly, isFalse);
     });
 
+    test('the info panel\'s room: the list gives way to it before the pane does', () {
+      expect(planOf(1100).picturesOnly, isFalse);
+      expect(planOf(1100, reserve: 340).picturesOnly, isTrue);
+      expect(planOf(1500, reserve: 340).picturesOnly, isFalse);
+    });
+
     test('the chat a path opens', () {
       expect(chatIdOfPath('/chat/abc123'), 'abc123');
       expect(chatIdOfPath('/chat/abc123/info'), 'abc123');

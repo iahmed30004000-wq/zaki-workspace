@@ -83,14 +83,8 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
       case 'unmute':
         failure = await list.mine(row, unmute: true);
       case 'mute':
-        final preset = await showDeskMenu<MutePreset>(
-          context,
-          at: at,
-          colors: c,
-          entries: <DeskEntry<MutePreset>>[for (final p in mutePresets) DeskEntry<MutePreset>(key: 'dm-mute-${p.key}', label: tr(p.labelKey), value: p)],
-        );
-        if (!mounted || preset == null) return;
-        failure = await list.mine(row, mutedUntil: mutedUntilOf(preset, DateTime.now()));
+        failure = await muteWithMenu(context, ref, row, at);
+        if (!mounted) return;
       case 'leave':
         final sure = await showDialog<bool>(
           context: context,
@@ -242,4 +236,16 @@ class _ArchiveRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// «mute ›»: the five presets in a menu at [at], then the site is asked. Null when it went through (or nothing was chosen); otherwise why it did not.
+Future<ApiFailure?> muteWithMenu(BuildContext context, WidgetRef ref, ChatRow row, Offset at) async {
+  final preset = await showDeskMenu<MutePreset>(
+    context,
+    at: at,
+    colors: ref.zk,
+    entries: <DeskEntry<MutePreset>>[for (final p in mutePresets) DeskEntry<MutePreset>(key: 'dm-mute-${p.key}', label: tr(p.labelKey), value: p)],
+  );
+  if (preset == null) return null;
+  return ref.read(chatListProvider.notifier).mine(row, mutedUntil: mutedUntilOf(preset, DateTime.now()));
 }

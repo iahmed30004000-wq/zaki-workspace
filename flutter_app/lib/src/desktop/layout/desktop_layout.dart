@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shell/router.dart';
 import '../../theme/zk_theme.dart';
+import '../../chat/chat_state.dart';
 import 'chats_column.dart';
+import 'conv_intent.dart';
+import 'info_panel.dart';
+import 'info_state.dart';
 import 'columns.dart';
 import 'folders_rail.dart';
 import 'location.dart';
@@ -23,11 +27,16 @@ class DesktopLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mq = MediaQuery.of(context);
     final wanted = ref.watch(columnsWantedProvider);
-    final plan = planOf(mq.size.width, wanted: wanted);
+    final openId = chatIdOfPath(path);
+    final infoWanted = ref.watch(infoOpenProvider) && openId != null;
+    final plan = planOf(mq.size.width, wanted: wanted, reserve: infoWanted ? infoPanelWidth : 0);
     // not the Windows program (a phone lying down is wide too), or one column: the phone's own screens (the door and the splash are outside this shell: they are never in columns)
     if (!ref.watch(desktopFrameProvider) || !plan.three) return child;
     final c = ref.zk;
-    final paneWidth = plan.paneOf(mq.size.width);
+    // the info panel: the person opened it, a chat is open, and the pane would still keep its room beside it (the window hides it by itself when it narrows)
+    final infoShown = infoWanted && plan.paneOf(mq.size.width) - infoPanelWidth >= Cols.paneMin;
+    final infoId = infoShown ? openId : null;
+    final paneWidth = plan.paneOf(mq.size.width) - (infoShown ? infoPanelWidth : 0);
     // the Scaffold (its Material and its messenger) the rail's and the column's fields, menus and toasts stand on; the pane's own pages bring theirs
     return Scaffold(
       backgroundColor: const Color(0x00000000),
@@ -41,7 +50,7 @@ class DesktopLayout extends ConsumerWidget {
           width: plan.chats,
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: ChatsColumn(picturesOnly: plan.picturesOnly, openId: chatIdOfPath(path)),
+            child: ChatsColumn(picturesOnly: plan.picturesOnly, openId: openId),
           ),
         ),
         _Divider(
@@ -55,6 +64,43 @@ class DesktopLayout extends ConsumerWidget {
             child: MediaQuery(
               data: mq.copyWith(size: Size(paneWidth, mq.size.height)),
               child: ProviderScope(overrides: [inPaneProvider.overrideWithValue(true)], child: ClipRect(child: child)),
+            ),
+          ),
+        ),
+        // slides in and out in 180 ms (the width is what moves)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          width: infoShown ? infoPanelWidth : 0,
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: infoShown ? c.border : const Color(0x00000000)))),
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              minWidth: infoPanelWidth,
+              maxWidth: infoPanelWidth,
+              child: infoId != null
+                  ? Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Consumer(builder: (context, ref, _) {
+                        final row = ref.watch(chatListProvider.select((s) => s.rows.where((r) => r.id == infoId).firstOrNull));
+                        return InfoPanel(
+                          conversationId: infoId,
+                          onClose: () => ref.read(infoOpenProvider.notifier).close(),
+                          onSearch: () => ref.read(convIntentProvider.notifier).send(infoId, ConvIntentKind.search),
+                          onCall: () => ref.read(convIntentProvider.notifier).send(infoId, ConvIntentKind.call),
+                          onMute: row == null
+                              ? null
+                              : (at) async {
+                                  if (row.muted) {
+                                    await ref.read(chatListProvider.notifier).mine(row, unmute: true);
+                                  } else {
+                                    await muteWithMenu(context, ref, row, at);
+                                  }
+                                },
+                        );
+                      }),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
         ),

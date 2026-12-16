@@ -1449,6 +1449,16 @@ export const FLUTTER_KEYS: readonly string[] = [
   "desktop.menu.leave",
   "desktop.menu.leave_ask",
   "desktop.menu.cancel",
+  "desktop.info.title",
+  "desktop.info.close",
+  "desktop.info.toggle",
+  "desktop.info.photos",
+  "desktop.info.videos",
+  "desktop.info.files",
+  "desktop.info.audio",
+  "desktop.info.links",
+  "desktop.info.voice",
+  "desktop.info.gifs",
 ];
 
 /**
