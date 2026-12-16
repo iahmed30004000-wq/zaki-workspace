@@ -14,6 +14,8 @@ import 'chat/platform.dart';
 import 'chat/platform_real.dart';
 import 'crash/crash_store.dart';
 import 'desktop/desktop_shell.dart';
+import 'desktop/window_controls.dart';
+import 'desktop/window_state.dart';
 import 'lock/app_lock.dart';
 import 'net/http_workspace_api.dart';
 import 'net/secure_cookie_storage.dart';
@@ -38,7 +40,7 @@ Future<void> bootstrap(Flavor flavor, {List<String> args = const <String>[]}) as
   final reporter = CrashReporter(store: store, info: appInfo, send: api.sendClientErrors)..install();
 
   // Windows: the program stays after its window is closed (a call still rings); started by Windows at sign-in it opens with no window
-  final shell = WindowsShell();
+  final shell = WindowsShell(store: WindowStateStore(Directory('${support.path}/window')));
   if (Platform.isWindows) await shell.start(hidden: startedHidden(args));
 
   await runZonedGuarded<Future<void>>(
@@ -59,6 +61,8 @@ Future<void> bootstrap(Flavor flavor, {List<String> args = const <String>[]}) as
           lockStoreProvider.overrideWithValue(SecureLockStore()),
           authenticatorProvider.overrideWithValue(LocalAuthenticator()),
           if (Platform.isWindows) desktopShellProvider.overrideWithValue(shell),
+          if (Platform.isWindows) windowControlsProvider.overrideWithValue(WindowManagerControls()),
+          if (Platform.isWindows) ownTitleBarProvider.overrideWithValue(shell.ownsTitleBar),
         ],
         child: const ZakiApp(),
       ));
