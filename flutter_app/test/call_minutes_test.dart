@@ -5,7 +5,6 @@ import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'support/call_app.dart';
-import 'support/call_fakes.dart';
 
 void main() {
   group('the call\'s text record (the site\'s «عم يتسجّل النص») and its minutes', () {
