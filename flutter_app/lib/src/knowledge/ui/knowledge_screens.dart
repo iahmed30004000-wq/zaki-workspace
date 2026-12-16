@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../files/ui/library_tabs.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,7 +64,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     final list = state.data;
     final shown = list == null ? const <SheetRow>[] : applyFilter(list.sheets, ref.watch(filterProvider(sheetsSpec.key)), sheetsSpec);
     return Scaffold(
-      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('knowledge-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('knowledge.title'))),
+      appBar: GlassHeadBar(head: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[GlassListHead(backKey: const Key('knowledge-back'), onBack: context.canPop() ? () => context.pop() : null, title: tr('knowledge.title')), const SizedBox(height: 6), const LibraryTabs(current: LibraryTab.knowledge)])),
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : Column(children: <Widget>[

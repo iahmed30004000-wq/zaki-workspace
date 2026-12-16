@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../files/ui/library_tabs.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,10 +54,13 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final list = state.list;
     final shown = list == null ? const <DocListItem>[] : applyFilter(list.items, ref.watch(filterProvider(documentsSpec.key)), documentsSpec);
     return Scaffold(
-      appBar: GlassHeadBar(head: GlassListHead(backKey: const Key('documents-back'), onBack: () => context.canPop() ? context.pop() : context.go('/me'), title: tr('docs.title'))),
+      appBar: GlassHeadBar(head: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[GlassListHead(backKey: const Key('documents-back'), onBack: context.canPop() ? () => context.pop() : null, title: tr('docs.title')), const SizedBox(height: 6), const LibraryTabs(current: LibraryTab.documents)])),
       // the round «new» button comes in still when the phone asks for less motion (D1 §5)
       floatingActionButtonAnimator: floatingMotion(context),
-      floatingActionButton: list != null && list.canCreate ? GlassButton(key: const Key('document-new'), icon: Icons.add_rounded, label: tr('docs.new'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add) : null,
+      // the bar of the places stands at the foot (this is a tab of the library): the button rises above it
+      floatingActionButton: list != null && list.canCreate
+          ? Padding(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom), child: GlassButton(key: const Key('document-new'), icon: Icons.add_rounded, label: tr('docs.new'), size: GlassSpec.fab, iconSize: 28, tone: GlassTone.accent, onPressed: _add))
+          : null,
       body: state.closed
           ? CenterNote(tr('section.view_denied'))
           : state.noSpace

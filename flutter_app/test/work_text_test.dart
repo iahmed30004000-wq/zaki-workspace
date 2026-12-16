@@ -93,6 +93,8 @@ void main() {
     expect(navIndexOf('/tasks'), 2);
     expect(navIndexOf('/today'), 0);
     expect(navIndexOf('/files'), 3);
+    expect(navIndexOf('/documents'), 3, reason: 'the library\'s other tabs are the library');
+    expect(navIndexOf('/knowledge'), 3);
     expect(navIndexOf('/watch'), 4);
     expect(navIndexOf('/me'), 5);
     expect(navIndexOf('/anything'), 0);
