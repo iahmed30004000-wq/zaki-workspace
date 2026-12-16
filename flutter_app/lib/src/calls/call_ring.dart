@@ -144,7 +144,9 @@ class CallRinger extends Notifier<CallDetail?> {
     final call = r.value;
     if (call.ended || call.answered) return;
     _timeout?.cancel();
-    _timeout = Timer(ringFor, _stop);
+    // it rings as long as the company says (a private call's `ringSeconds`), and tells the caller it is RINGING (their «عم يتصل…» becomes «عم يرن…»)
+    _timeout = Timer(Duration(seconds: call.ringSeconds), _stop);
+    unawaited(ref.read(callRepositoryProvider).ringing(callId));
     state = call;
     _toning = true;
     // the program may be sitting by the clock with no window: a ring brings it up in front (nothing happens off Windows)

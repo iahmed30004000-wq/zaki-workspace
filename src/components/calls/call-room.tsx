@@ -177,9 +177,11 @@ function CallScreen({ callId, call }: { callId: string; call: CallApi }) {
   const ringKind = view?.kind ?? null;
   const ringRang = view?.rangCount ?? 0;
   const startedAt = view?.startedAt ?? null;
+  // how long it rings: the company's own number (the old 30 s when the server does not say)
+  const ringMs = view?.ringSeconds ? view.ringSeconds * 1000 : RING_FOR_MS;
   React.useEffect(() => {
     if (!aloneInCall || !startedAt || !ringKind) return;
-    const left = ringbackFor({ view: { kind: ringKind, rangCount: ringRang, startedAt }, alone: true, now: Date.now(), forMs: RING_FOR_MS });
+    const left = ringbackFor({ view: { kind: ringKind, rangCount: ringRang, startedAt }, alone: true, now: Date.now(), forMs: ringMs });
     if (left <= 0) return;
     const stop = startRingback();
     const timer = setTimeout(stop, left);
@@ -187,17 +189,17 @@ function CallScreen({ callId, call }: { callId: string; call: CallApi }) {
       clearTimeout(timer);
       stop();
     };
-  }, [aloneInCall, startedAt, ringKind, ringRang]);
+  }, [aloneInCall, startedAt, ringKind, ringRang, ringMs]);
 
   // nobody answered a private call: the server ends it as a missed call a few seconds after the ring time; the caller's page asks then,
   // so it closes by itself with «ما حدا ردّ» instead of waiting in an empty room
   const waitingForAnswer = aloneInCall && ringKind === "DM" && ringRang > 0 && !view?.endedAt;
   React.useEffect(() => {
     if (!waitingForAnswer || !startedAt) return;
-    const wait = Math.max(0, Date.parse(startedAt) + NO_ANSWER_ASK_MS - Date.now());
+    const wait = Math.max(0, Date.parse(startedAt) + ringMs + (NO_ANSWER_ASK_MS - RING_FOR_MS) - Date.now());
     const t = setTimeout(() => void load(), wait);
     return () => clearTimeout(t);
-  }, [waitingForAnswer, startedAt, load]);
+  }, [waitingForAnswer, startedAt, load, ringMs]);
 
   function copyLink() {
     if (!view) return;

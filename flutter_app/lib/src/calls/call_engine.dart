@@ -7,6 +7,7 @@ import '../i18n/i18n.dart';
 import '../net/api_result.dart';
 import '../providers.dart';
 import 'call_keeper.dart';
+import 'call_tones.dart';
 import 'call_media.dart';
 import 'call_models.dart';
 import 'call_repository.dart';
@@ -35,6 +36,7 @@ class CallUi {
     this.camOn = false,
     this.screenOn = false,
     this.canShareScreen = false,
+    this.answeredAt,
     this.frontCamera = true,
     this.speaker = false,
     this.peers = const <MediaPeer>[],
@@ -54,6 +56,9 @@ class CallUi {
   /// My screen is shared in this call, and whether this device can share it at all (Android, Windows).
   final bool screenOn;
   final bool canShareScreen;
+
+  /// When the other person answered (the timer under the name counts from here); null while it goes out or rings.
+  final DateTime? answeredAt;
   final bool frontCamera;
   final bool speaker;
   final List<MediaPeer> peers;
@@ -68,7 +73,7 @@ class CallUi {
 
   String get title => callTitle(detail, name);
 
-  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? screenOn, bool? canShareScreen, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
+  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? screenOn, bool? canShareScreen, DateTime? answeredAt, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
         callId: callId,
         name: name,
         detail: detail ?? this.detail,
@@ -77,6 +82,7 @@ class CallUi {
         camOn: camOn ?? this.camOn,
         screenOn: screenOn ?? this.screenOn,
         canShareScreen: canShareScreen ?? this.canShareScreen,
+        answeredAt: answeredAt ?? this.answeredAt,
         frontCamera: frontCamera ?? this.frontCamera,
         speaker: speaker ?? this.speaker,
         peers: peers ?? this.peers,
@@ -93,10 +99,14 @@ class CallUi {
 /// Every connect is one ATTEMPT: after each wait it checks it is still the current one, so «اطلع» while connecting, or another call, never brings an old
 /// attempt back to life; what a room that is no longer the current one says is ignored; what the person chose (the microphone, the camera, the loudspeaker)
 /// is kept apart from what a room reports, so a rejoin gives it back.
+/// The clock the call's timer reads (a test sets its own).
+final callNowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 class CallEngine extends Notifier<CallUi> {
   late CallRepository _repo;
   late CallMediaFactory _newMedia;
   late CallKeeper _keeper;
+  late CallTones _tones;
 
   CallMedia? _media;
   StreamSubscription<MediaEvent>? _events;
@@ -121,11 +131,21 @@ class CallEngine extends Notifier<CallUi> {
   /// How often the site is asked again while the call runs (who is in it, whether it ended meanwhile).
   static const Duration recheckEvery = Duration(seconds: 15);
 
+  /// While a private call this person started is still going out, the site is asked this often (the word under the name must move by itself).
+  static const Duration ringCheckEvery = Duration(seconds: 2);
+
+  /// After the busy tone the call is hung up by itself.
+  static const Duration busyFor = Duration(seconds: 4);
+  Timer? _busyHangup;
+  Timer? _goingOut;
+  String? _toneOf;
+
   @override
   CallUi build() {
     _repo = ref.watch(callRepositoryProvider);
     _newMedia = ref.watch(callMediaFactoryProvider);
     final keeper = _keeper = ref.watch(callKeeperProvider);
+    final tones = _tones = ref.watch(callTonesProvider);
     keeper.onLeave = leave;
     ref.onDispose(() {
       _disposed = true;
@@ -136,6 +156,9 @@ class CallEngine extends Notifier<CallUi> {
       unawaited(_media?.close());
       _media = null;
       keeper.onLeave = null;
+      _busyHangup?.cancel();
+      _goingOut?.cancel();
+      unawaited(tones.stop());
       if (_keeping) unawaited(keeper.stop());
     });
     return const CallUi();
@@ -155,6 +178,11 @@ class CallEngine extends Notifier<CallUi> {
     _wantMic = false;
     _wantCam = false;
     _wantSpeaker = null;
+    if (_toneOf != null) unawaited(_tones.stop());
+    _toneOf = null;
+    _busyHangup?.cancel();
+    _goingOut?.cancel();
+    _goingOut = null;
     state = CallUi(callId: callId, name: name, phase: CallPhase.connecting);
     unawaited(_connect(callId, _attempt, first: true));
   }
@@ -184,6 +212,7 @@ class CallEngine extends Notifier<CallUi> {
       return;
     }
     state = state.copyWith(detail: detail);
+    _applyRing(detail);
     // a pass that does not stamp «joined» yet: «/joined» is said once the room is really entered (a missed call stays missed)
     final passAnswer = await _repo.pass(callId);
     if (!_alive(my, callId)) return;
@@ -258,6 +287,8 @@ class CallEngine extends Notifier<CallUi> {
       }
       unawaited(_recheck(callId));
     });
+    // the callee's timer counts from when they got in; the caller's from when the site says they answered
+    if (state.detail?.startedByMe != true) state = state.copyWith(answeredAt: ref.read(callNowProvider)());
   }
 
   /// Turns the microphone or the camera; false (and the notice said) when the phone refused.
@@ -312,12 +343,56 @@ class CallEngine extends Notifier<CallUi> {
     });
   }
 
+  /// What the caller hears and reads while the call goes out: the ringback while it goes out and rings, the busy tone (and then the hang-up) when they are busy,
+  /// nothing once they answer; the timer starts at their answer. Only for the starter of a private call (the site tells nobody else).
+  void _applyRing(CallDetail d) {
+    final ring = d.startedByMe ? d.ring : null;
+    if (ring == null || state.phase == CallPhase.ended) return;
+    if (ring == 'answered' && state.answeredAt == null) state = state.copyWith(answeredAt: ref.read(callNowProvider)());
+    // while it goes out the site is asked every couple of seconds, so the word under the name moves by itself
+    if (CallRules.ringGoesOut(ring)) {
+      final callId = d.id;
+      final my = _attempt;
+      _goingOut ??= Timer.periodic(ringCheckEvery, (t) {
+        if (!_alive(my, callId)) {
+          t.cancel();
+          _goingOut = null;
+          return;
+        }
+        unawaited(_recheck(callId));
+      });
+    } else {
+      _goingOut?.cancel();
+      _goingOut = null;
+    }
+    final tone = CallRules.ringGoesOut(ring) ? 'ringback' : (ring == 'busy' ? 'busy' : null);
+    if (tone == _toneOf) return;
+    _toneOf = tone;
+    final speaker = state.speaker;
+    if (tone == 'ringback') {
+      unawaited(_tones.ringback(speaker: speaker));
+    } else if (tone == 'busy') {
+      unawaited(_tones.busy(speaker: speaker));
+      // after the busy tone the call is hung up by itself (the other person is not there to take it)
+      _busyHangup?.cancel();
+      _busyHangup = Timer(busyFor, () {
+        if (!_disposed && state.running) leave(text: tr('appshell.call.st_busy'));
+      });
+    } else {
+      unawaited(_tones.stop());
+    }
+  }
+
   /// The site's detail again: the people and what the person may do, and whether the call ended meanwhile.
   Future<void> _recheck(String callId) async {
     final r = await _repo.detail(callId);
     if (_disposed || state.callId != callId || state.phase == CallPhase.ended || r is! Ok<CallDetail>) return;
     state = state.copyWith(detail: r.value);
-    if (r.value.ended) _finish(callId, tr(CallRules.endKey(r.value, removed: false)));
+    if (r.value.ended) {
+      _finish(callId, tr(CallRules.endKey(r.value, removed: false)));
+    } else {
+      _applyRing(r.value);
+    }
   }
 
   /// Who is in the room now, with their camera (or screen), whether they speak, and my own microphone and camera.
@@ -419,15 +494,16 @@ class CallEngine extends Notifier<CallUi> {
     final m = _media;
     if (m == null) return;
     await m.setSpeaker(on);
+    if (_toneOf != null) unawaited(_tones.speaker(on));
     if (identical(_media, m) && state.running) state = state.copyWith(speaker: on);
   }
 
   /// «اطلع»: out of the room, and the site told (`/leave`: a private call ends for both, a group's when the room empties).
-  void leave() {
+  void leave({String? text}) {
     final callId = state.callId;
     if (callId == null || !state.running) return;
     unawaited(_repo.leave(callId));
-    _finish(callId, tr('calls.ended'));
+    _finish(callId, text ?? tr('calls.ended'));
   }
 
   /// «إنهاء للكل» (the host): the site ends it for everybody; a refusal is said and the call goes on.
@@ -492,6 +568,16 @@ class CallEngine extends Notifier<CallUi> {
       _keeping = false;
       unawaited(_keeper.stop());
     }
+    _busyHangup?.cancel();
+    _goingOut?.cancel();
+    _goingOut = null;
+    // they were busy (or declined): the busy tone is heard as the call closes; any other end is silent
+    if (state.detail?.startedByMe == true && state.detail?.ring == 'busy' && _toneOf != 'busy') {
+      unawaited(_tones.busy(speaker: state.speaker));
+    } else if (_toneOf != null) {
+      unawaited(_tones.stop());
+    }
+    _toneOf = null;
     state = state.copyWith(phase: CallPhase.ended, endText: text, peers: const <MediaPeer>[], micOn: false, camOn: false);
   }
 }
