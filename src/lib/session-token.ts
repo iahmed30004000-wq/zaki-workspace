@@ -14,6 +14,8 @@ import { SignJWT, jwtVerify } from "jose";
  *  - `mcp` / `tp`: the person must still change a temporary password / accept the transparency
  *    notice. The Edge middleware uses them to send the browser to /onboarding without a database
  *    call; the server re-checks the real state on every API request.
+ *  - `app`: the session was opened by the desktop program through «ادخل من المتصفح» (src/server/services/app-sign-in.ts). It lives for `APP_SESSION_TTL_HOURS`
+ *    instead of `SESSION_TTL_HOURS` and renews itself while the program is used; the database row still decides, so one «سحب» ends it at once.
  *
  * The key is SHA-256(AUTH_SECRET), the same derivation the app has always used.
  */
@@ -23,6 +25,7 @@ export interface SessionClaims {
   sid?: string;
   mcp?: boolean;
   tp?: boolean;
+  app?: boolean;
 }
 
 /** A session id is a short token of letters, digits, "-" and "_" (a cuid). A token whose `sid` is any other shape is refused: it must never be read as an old token (which no revocation can reach). */
@@ -38,6 +41,7 @@ export async function signSessionToken(claims: SessionClaims, secret: string, tt
   if (claims.sid) payload["sid"] = claims.sid;
   if (claims.mcp) payload["mcp"] = true;
   if (claims.tp) payload["tp"] = true;
+  if (claims.app) payload["app"] = true;
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -59,6 +63,7 @@ export async function verifySessionTokenWith(token: string, secret: string): Pro
       ...(typeof sid === "string" ? { sid } : {}),
       ...(payload["mcp"] === true ? { mcp: true } : {}),
       ...(payload["tp"] === true ? { tp: true } : {}),
+      ...(payload["app"] === true ? { app: true } : {}),
     };
   } catch {
     return null;

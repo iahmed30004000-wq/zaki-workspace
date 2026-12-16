@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
@@ -7,6 +8,7 @@ import 'package:zaki_workspace/src/filters/filter_state.dart';
 import 'package:zaki_workspace/src/filters/list_filter.dart';
 import 'package:zaki_workspace/src/filters/list_specs.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/knowledge/offer_text.dart';
 import 'package:zaki_workspace/src/knowledge/ui/knowledge_screens.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/store/kv_store.dart';
@@ -28,7 +30,7 @@ class RecordingKv extends MemoryKvStore {
   }
 }
 
-Future<FakeKnowledgeServer> openApp(WidgetTester tester, {void Function(FakeKnowledgeServer s)? setUp, KvStore? kv}) async {
+Future<FakeKnowledgeServer> openApp(WidgetTester tester, {void Function(FakeKnowledgeServer s)? setUp, KvStore? kv, List<Override> extra = const <Override>[]}) async {
   final api = FakeApi(signedIn: true);
   final chat = FakeChatServer(api);
   chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
@@ -41,7 +43,7 @@ Future<FakeKnowledgeServer> openApp(WidgetTester tester, {void Function(FakeKnow
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(overrides: r.overrides, child: const ZakiApp()));
+  await tester.pumpWidget(ProviderScope(overrides: <Override>[...r.overrides, ...extra], child: const ZakiApp()));
   await tester.pumpAndSettle();
   return server;
 }
@@ -130,6 +132,86 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sheet-k1')), findsOneWidget);
       expect(find.byKey(const Key('sheet-k3')), findsNothing);
+    });
+
+    group('the copy buttons', () {
+      String? copied;
+      void listenClipboard(WidgetTester tester) {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+          return null;
+        });
+        addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      }
+
+      Map<String, dynamic> sheetWith({Object? offers, bool delivery = false, String? link}) {
+        final j = productSheetJson('k1', 'حراك');
+        final ext = Map<String, dynamic>.of(j['external'] as Map<String, dynamic>);
+        ext['price'] = 20;
+        ext['currency'] = 'USD';
+        ext['offers'] = offers ?? <Object>[<String, dynamic>{'title': 'عبوتين + هدية', 'quantity': 2, 'freeQuantity': 1, 'price': 40}];
+        ext['deliveryIncluded'] = delivery;
+        if (link != null) ext['link'] = link;
+        j['external'] = ext;
+        j['unit'] = 'عبوة';
+        j['deliveryLine'] = 'توصيل مجاني';
+        return j;
+      }
+
+      final fresh = DateTime.utc(2026, 12, 13, 8, 5);
+
+      Future<FakeKnowledgeServer> open(WidgetTester tester, Map<String, dynamic> sheet, {DateTime? at}) async {
+        listenClipboard(tester);
+        final s = await openApp(tester, setUp: (s) {
+          s.rows = <Map<String, dynamic>>[sheetRowJson('k1', 'حراك')];
+          s.sheets['k1'] = sheet;
+        }, extra: <Override>[knowledgeNowProvider.overrideWithValue(() => at ?? fresh)]);
+        await openTile(tester, 'home-knowledge');
+        await tapKey(tester, 'sheet-k1');
+        return s;
+      }
+
+      testWidgets('«انسخي رسالة العرض» copies the site\'s message from the live price, and counts the copy', (tester) async {
+        final s = await open(tester, sheetWith(delivery: true));
+        expect(find.byKey(const Key('sheet-offer-0')), findsOneWidget);
+        expect(find.byKey(const Key('sheet-delivery')), findsOneWidget);
+        expect(find.text(tr('appshell.offer.age_minutes', <String, Object?>{'n': 5})), findsOneWidget);
+        await tapKey(tester, 'copy-offer');
+        expect(copied, 'حراك\nكريم مرطب\n\nالعبوة 20\$\nعبوتين + هدية — 40\$ · العبوة 13.3\$\nتوصيل مجاني');
+        expect(s.calls.where((c) => c.method == 'POST' && c.path == '/api/knowledge/k1/copy'), hasLength(1));
+      });
+
+      testWidgets('a stale price gives no offer message: the warning and its fix stand in its place', (tester) async {
+        await open(tester, sheetWith(), at: DateTime.utc(2026, 12, 13, 9));
+        expect(find.byKey(const Key('copy-offer')), findsNothing);
+        expect(find.byKey(const Key('copy-offer-stale')), findsOneWidget);
+      });
+
+      testWidgets('«انسخي الكل» copies the ticked parts in the site\'s order, remembers the choice, and never carries the caution', (tester) async {
+        final kv = RecordingKv();
+        listenClipboard(tester);
+        await openApp(tester, kv: kv, setUp: (s) {
+          s.rows = <Map<String, dynamic>>[sheetRowJson('k1', 'حراك')];
+          s.sheets['k1'] = {...sheetWith(link: 'https://shop.example.test/p'), 'data': {...(productSheetJson('k1', 'x')['data'] as Map<String, dynamic>), 'caution': {'text': 'لا تعدي بشفاء'}}};
+        }, extra: <Override>[knowledgeNowProvider.overrideWithValue(() => fresh)]);
+        await openTile(tester, 'home-knowledge');
+        await tapKey(tester, 'sheet-k1');
+        await tapKey(tester, 'copy-all-toggle');
+        await tapKey(tester, 'copy-part-price');
+        await tapKey(tester, 'copy-all-go');
+        expect(copied, isNot(contains('لا تعدي بشفاء')));
+        expect(copied, startsWith('حراك\nكريم مرطب'));
+        expect(copied, contains('1. افركي\n2. اتركيه'));
+        expect(copied, endsWith('https://shop.example.test/p'));
+        expect(copied, isNot(contains('العبوة 20')), reason: 'the price part was unticked');
+        expect(kv.written, contains('knowledge.copyparts'));
+      });
+
+      testWidgets('«انسخي رابط المنتج» only when the product has a link', (tester) async {
+        await open(tester, sheetWith(link: 'https://shop.example.test/p'));
+        await tapKey(tester, 'copy-link');
+        expect(copied, 'https://shop.example.test/p');
+      });
     });
 
     testWidgets('the sheet shows its sections, questions, the team note, and copies a text', (tester) async {

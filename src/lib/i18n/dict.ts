@@ -95,6 +95,7 @@ import appUpdate from "./ar.app-update.json";
 import mobilePush from "./ar.mobile-push.json";
 import callTimings from "./ar.call-timings.json";
 import desktopWindow from "./ar.desktop-window.json";
+import appSignIn from "./ar.app-sign-in.json";
 import themeSwitch from "./ar.theme-switch.json";
 import themeGallery from "./ar.theme-gallery.json";
 import navV2 from "./ar.nav-v2.json";
@@ -175,6 +176,7 @@ export const AR: Record<string, string> = {
   ...appUpdate,
   ...mobilePush,
   ...callTimings,
+  ...appSignIn,
   ...libraryDrive,
   ...desktopWindow,
   ...instant,

@@ -121,6 +121,7 @@ model User {
   callWords       CallTranscriptLine[]
   pushDevices     PushSubscription[]
   appDevices      AppDevice[]
+  appSignInCodes  AppSignInCode[]
   sessions        UserSession[]
   issuedApiTokens ApiToken[]           @relation("ApiTokenIssuer")
   actingTokens    ApiToken[]           @relation("ApiTokenActsAs")
@@ -1140,6 +1141,28 @@ model AppDevice {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// «ادخل من المتصفح» (the owner's ask, 2026-12-16): the one-time code the site hands to the desktop program after the person pressed «افتح البرنامج» on the
+// site's approval page. Only the HASH of the code is stored; the program must show the PKCE verifier whose S256 is `challenge`, from the same loopback address
+// (`redirectUri`), within minutes and once (`usedAt` is written by one conditional update). A used or expired row holds nothing usable and is swept.
+model AppSignInCode {
+  id          String    @id @default(cuid())
+  codeHash    String    @unique
+  userId      String
+  challenge   String
+  redirectUri String
+  client      String
+  // the person's `User.tokenVersion` when the code was approved: a reset, a password change or «اطلع من كل الأجهزة» in between kills the code
+  tokenVersion Int
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // «نتفرّج سوا» (the owner's ask, 2026-10-26): people of a space watch ONE link together. Its talk is a restricted
