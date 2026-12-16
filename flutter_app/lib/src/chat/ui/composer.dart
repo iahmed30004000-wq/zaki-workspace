@@ -82,6 +82,10 @@ class ComposerState extends ConsumerState<Composer> {
   bool _forceEnd = false;
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
+
+  /// The loudness of the last moments (0..100), drawn as the take's live wave; and where it is listened to.
+  final List<int> _wave = <int>[];
+  StreamSubscription<int>? _levelSub;
   late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider);
 
   @override
@@ -221,16 +225,34 @@ class ComposerState extends ConsumerState<Composer> {
     final r = await _recorder.start();
     if (!mounted) return;
     if (r != RecordStart.started) {
+      final tapped = _locked;
       setState(() {
         _rec = _Rec.idle;
         _locked = false;
       });
+      if (r == RecordStart.granted) {
+        // the system's window just took the finger away: a tap goes straight on, a hold asks to be pressed again
+        if (tapped) {
+          unawaited(_recStart(locked: true));
+        } else {
+          _toast(tr('appshell.chat.mic.granted'));
+        }
+        return;
+      }
       _toast(tr(switch (r) { RecordStart.denied => 'appshell.chat.mic.denied', RecordStart.busy => 'chat.f.mic.busy', _ => 'chat.f.mic.unavailable' }));
       return;
     }
     _clock
       ..reset()
       ..start();
+    _wave.clear();
+    unawaited(_levelSub?.cancel());
+    _levelSub = _recorder.levels.listen((level) {
+      if (!mounted || _paused || _rec != _Rec.recording) return;
+      _wave.add(level);
+      if (_wave.length > _waveBars) _wave.removeAt(0);
+      setState(() {});
+    });
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted) return;
       if (_clock.elapsed >= maxVoice) {
@@ -297,6 +319,8 @@ class ComposerState extends ConsumerState<Composer> {
     }
     if (_rec != _Rec.recording) return;
     _tick?.cancel();
+    unawaited(_levelSub?.cancel());
+    _levelSub = null;
     _clock.stop();
     final ms = _clock.elapsedMilliseconds;
     setState(() => _rec = _Rec.idle);
@@ -319,6 +343,7 @@ class ComposerState extends ConsumerState<Composer> {
   @override
   void dispose() {
     _tick?.cancel();
+    unawaited(_levelSub?.cancel());
     if (_rec != _Rec.idle) unawaited(_recorder.cancel());
     _controller.dispose();
     _focus.dispose();
@@ -469,7 +494,27 @@ class ComposerState extends ConsumerState<Composer> {
 
   /// The mic, as the site's mobile composer has it: a TAP starts a locked take with its own bin, pause and send; HOLDING records too — slide toward the text to
   /// throw it away (the button turns the danger colour), slide up to lock, let go to send.
-  Widget _micButton(ZkColors c) => GestureDetector(
+  Widget _micButton(ZkColors c) => Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
+        _micGesture(c),
+        // while the finger holds: the lock above it, and what it is to slide up to
+        if (_rec == _Rec.recording && !_locked)
+          PositionedDirectional(
+            key: const Key('rec-lock-hint'),
+            bottom: 76,
+            child: Container(
+              width: 40,
+              height: 84,
+              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(20), border: Border.all(color: c.border)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                Icon(Icons.lock_outline_rounded, size: 20, color: c.fg),
+                const SizedBox(height: 6),
+                Icon(Icons.keyboard_arrow_up_rounded, size: 22, color: c.fgMuted),
+              ]),
+            ),
+          ),
+      ]);
+
+  Widget _micGesture(ZkColors c) => GestureDetector(
         key: const Key('composer-mic'),
         onLongPressStart: (_) => unawaited(_recStart()),
         onLongPressMoveUpdate: (d) {
@@ -513,7 +558,9 @@ class ComposerState extends ConsumerState<Composer> {
           const SizedBox(width: 8),
           Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
           const SizedBox(width: 10),
-          Expanded(child: Text(_paused ? tr('appshell.chat.rec.paused') : tr('chat.f.recording'), key: const Key('recording-state'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted))),
+          Expanded(child: _liveWave(c)),
+          const SizedBox(width: 6),
+          Flexible(child: Text(_paused ? tr('appshell.chat.rec.paused') : tr('chat.f.recording'), key: const Key('recording-state'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted))),
           PillIcon(
             key: const Key('rec-pause'),
             icon: _paused ? Icons.mic_rounded : Icons.pause_rounded,
@@ -535,10 +582,19 @@ class ComposerState extends ConsumerState<Composer> {
         const SizedBox(width: 8),
         Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
         const SizedBox(width: 12),
-        Expanded(child: Text(_willCancel ? tr('tgvoice.cancelling') : '${tr('tgvoice.slide_cancel')}  ·  ${tr('tgvoice.slide_lock')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: _willCancel ? c.danger : c.fgMuted))),
+        Expanded(flex: 3, child: _liveWave(c)),
+        const SizedBox(width: 8),
+        Flexible(flex: 2, child: Text(_willCancel ? tr('tgvoice.cancelling') : '${tr('tgvoice.slide_cancel')}  ·  ${tr('tgvoice.slide_lock')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: _willCancel ? c.danger : c.fgMuted))),
       ]),
     );
   }
+
+  /// The take's live wave: one bar per moment of the microphone's loudness, the newest at the end; flat while nothing is heard or the take is paused.
+  Widget _liveWave(ZkColors c) => SizedBox(
+        key: const Key('rec-wave'),
+        height: 28,
+        child: CustomPaint(painter: _WavePainter(List<int>.of(_wave), _paused ? c.fgMuted : c.accent), size: Size.infinite),
+      );
 
   Widget _tray(ZkColors c) => Container(
         key: const Key('composer-tray'),
@@ -578,6 +634,36 @@ class ComposerState extends ConsumerState<Composer> {
           },
         ),
       );
+}
+
+/// How many bars the live wave keeps (the last six seconds at ten a second, thinned by the width it is drawn in).
+const int _waveBars = 40;
+
+class _WavePainter extends CustomPainter {
+  const _WavePainter(this.levels, this.color);
+  final List<int> levels;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gap = 3.0;
+    const w = 3.0;
+    final fit = (size.width / (w + gap)).floor().clamp(1, _waveBars);
+    final shown = levels.length > fit ? levels.sublist(levels.length - fit) : levels;
+    final paint = Paint()..color = color..strokeCap = StrokeCap.round..strokeWidth = w;
+    final mid = size.height / 2;
+    // the newest at the START of the line in Arabic (the side the text begins), so the wave runs toward the time
+    for (var i = 0; i < fit; i++) {
+      final have = i < shown.length;
+      final level = have ? shown[shown.length - 1 - i].clamp(0, 100) : 0;
+      final h = 3.0 + (size.height - 3) * level / 100;
+      final x = size.width - i * (w + gap) - w / 2;
+      canvas.drawLine(Offset(x, mid - h / 2), Offset(x, mid + h / 2), paint..color = have ? color : color.withValues(alpha: 0.25));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.levels.length != levels.length || old.color != color || (levels.isNotEmpty && old.levels.isNotEmpty && old.levels.last != levels.last);
 }
 
 /// The strip that replaces the composer when the person cannot write: the reason in the site's words, and the button to join when the owner may.

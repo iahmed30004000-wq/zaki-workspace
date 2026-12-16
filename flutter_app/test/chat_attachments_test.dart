@@ -609,6 +609,60 @@ void main() {
       expect(find.byKey(const Key('recording-bar')), findsNothing);
     });
 
+    testWidgets('the first press asks for the microphone at the moment of use: a hold says «press again» once it is granted; a tap goes straight on to a locked take', (tester) async {
+      final recorder = FakeRecorder()..startAnswers.addAll(<RecordStart>[RecordStart.granted]);
+      final s = await openChat(tester, recorder: recorder);
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await g.up();
+      await idle(tester);
+      expect(find.text(tr('appshell.chat.mic.granted')), findsOneWidget);
+      expect(find.byKey(const Key('recording-bar')), findsNothing, reason: 'nothing records until they press again');
+      expect(s.r.recorder.log, <String>['start']);
+      // a tap: granted → started again at once, locked
+      recorder.startAnswers.add(RecordStart.granted);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byKey(const Key('composer-mic')));
+      await idle(tester);
+      expect(s.r.recorder.log, <String>['start', 'start', 'start']);
+      expect(find.byKey(const Key('rec-send')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('rec-cancel')));
+      await idle(tester);
+    });
+
+    testWidgets('while recording the take draws its live wave and its time; a held mic shows the lock above it; paused, the wave stops', (tester) async {
+      final recorder = FakeRecorder();
+      await openChat(tester, recorder: recorder);
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('rec-wave')), findsOneWidget);
+      expect(find.byKey(const Key('recording-time')), findsOneWidget);
+      expect(find.byKey(const Key('rec-lock-hint')), findsOneWidget, reason: 'the lock to slide up to');
+      CustomPainter painter() => tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('rec-wave')), matching: find.byType(CustomPaint))).painter!;
+      final before = painter();
+      recorder.hear(40);
+      recorder.hear(90);
+      await tester.pump();
+      expect(painter().shouldRepaint(before), isTrue, reason: 'the bars follow the microphone');
+      // slide up: locked, the hint goes and the bin, pause and send stand there
+      await g.moveBy(const Offset(0, -120));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      expect(find.byKey(const Key('rec-lock-hint')), findsNothing);
+      expect(find.byKey(const Key('rec-wave')), findsOneWidget, reason: 'the locked bar has the wave too');
+      // ignore: avoid_dynamic_calls
+      int bars() => ((painter() as dynamic).levels as List).length;
+      final locked = bars();
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
+      recorder.hear(70);
+      await tester.pump();
+      expect(bars(), locked, reason: 'paused: nothing is added');
+      await tester.tap(find.byKey(const Key('rec-cancel')));
+      await idle(tester);
+    });
+
     testWidgets('the emoji panel: an emoji and a Zaki sticker go into the text', (tester) async {
       await openChat(tester);
       await tester.tap(find.byKey(const Key('composer-emoji')));

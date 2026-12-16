@@ -53,9 +53,16 @@ class FakeRecorder implements VoiceRecorder {
   @override
   Stream<int> get levels => _levels.stream;
 
+  /// The microphone hears something at this loudness (0..100).
+  void hear(int level) => _levels.add(level);
+
+  /// Answers for the next starts, one by one (then [startAnswer]): the first press may only ask for the permission.
+  final List<RecordStart> startAnswers = <RecordStart>[];
+
   @override
   Future<RecordStart> start() async {
     log.add('start');
+    if (startAnswers.isNotEmpty) return startAnswers.removeAt(0);
     return startAnswer;
   }
 
