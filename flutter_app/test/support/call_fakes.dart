@@ -73,6 +73,9 @@ class FakeMedia implements CallMedia {
     _cam = on;
   }
 
+  /// The capture ended under the call (the system's own «stop sharing»).
+  void endScreenByItself() => _screen = false;
+
   @override
   bool get canShareScreen => canShare;
 

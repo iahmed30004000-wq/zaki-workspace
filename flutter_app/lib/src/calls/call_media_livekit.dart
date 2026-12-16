@@ -122,10 +122,34 @@ class LiveKitMedia implements CallMedia {
       final sources = await rtc.desktopCapturer.getSources(types: <rtc.SourceType>[rtc.SourceType.Screen]);
       if (sources.isEmpty) throw StateError('no screen');
       final track = await LocalVideoTrack.createScreenShareTrack(ScreenShareCaptureOptions(sourceId: sources.first.id, maxFrameRate: 15));
-      await me.publishVideoTrack(track);
+      try {
+        await me.publishVideoTrack(track);
+      } catch (_) {
+        // not published: the capture must not keep running with nobody to show it to
+        await track.stop();
+        rethrow;
+      }
+      _watchEnd(track);
       return;
     }
-    await me.setScreenShareEnabled(true);
+    final pub = await me.setScreenShareEnabled(true);
+    final track = pub?.track;
+    if (track is LocalVideoTrack) _watchEnd(track);
+  }
+
+  /// The capture ended under us (Android's own «stop sharing» chip, a screen that went away): the share is taken down and the engine hears of it.
+  void _watchEnd(LocalVideoTrack track) {
+    track.mediaStreamTrack.onEnded = () {
+      if (_closed) return;
+      unawaited(() async {
+        try {
+          await _room.localParticipant?.setScreenShareEnabled(false);
+        } catch (_) {
+          // the room is going away anyway
+        }
+        _emit(const MediaChanged());
+      }());
+    };
   }
 
   @override

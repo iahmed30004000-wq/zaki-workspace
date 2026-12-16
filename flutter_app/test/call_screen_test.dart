@@ -127,7 +127,7 @@ void main() {
       await tester.tap(find.byKey(const Key('call-screen')));
       await tester.pumpAndSettle();
       expect(refused.ui.screenOn, isFalse);
-      expect(refused.ui.notice, tr('appshell.call.no_media'));
+      expect(refused.ui.notice, tr('appshell.call.no_screen'));
       expect(refused.r.keeper.log, isNot(contains('screen:true')));
       refused.rooms.last.screenAllowed = true;
       refused.rooms.last.screenFails = true;
@@ -137,6 +137,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(refused.ui.screenOn, isFalse);
       expect(refused.r.keeper.log, containsAllInOrder(<String>['screen:true', 'screen:false']), reason: 'the service gives the capture\'s kind back');
+    });
+
+    testWidgets('no service to hold the capture (nothing allowed to keep): nothing is shared and the screen\'s own line says so', (tester) async {
+      final a = await boot(tester, setUp: (s, _) => s.detail = callJson(video: true));
+      await a.push(tester, '/call/k1?n=سارة');
+      a.r.keeper.answer = false;
+      await tester.tap(find.byKey(const Key('call-screen')));
+      await tester.pumpAndSettle();
+      expect(a.ui.screenOn, isFalse);
+      expect(a.ui.notice, tr('appshell.call.no_screen'));
+    });
+
+    testWidgets('a share that ends by itself (the system\'s own «stop» chip) gives the service its kind back and the button follows', (tester) async {
+      final a = await boot(tester, setUp: (s, _) => s.detail = callJson(video: true));
+      await a.push(tester, '/call/k1?n=سارة');
+      await tester.tap(find.byKey(const Key('call-screen')));
+      await tester.pumpAndSettle();
+      expect(a.ui.screenOn, isTrue);
+      a.rooms.last.endScreenByItself();
+      await a.changed(tester, <MediaPeer>[]);
+      expect(a.ui.screenOn, isFalse);
+      expect(a.r.keeper.log.where((l) => l == 'screen:false'), hasLength(1));
     });
 
     testWidgets('a shared screen is drawn whole and never mirrored, mine included', (tester) async {

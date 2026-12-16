@@ -40,6 +40,7 @@ class CallService : Service() {
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     private fun quit() {
+        sharing = false
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE)
         foreground = false
         stopSelf()
@@ -54,8 +55,12 @@ class CallService : Service() {
             ACTION_STOP -> quit()
             // the screen is shared (or not any more): the service announces the kind again. Only after the person agreed to the capture (the app asks first).
             ACTION_SCREEN_ON, ACTION_SCREEN_OFF -> {
-                sharing = intent.action == ACTION_SCREEN_ON
-                if (foreground) {
+                sharing = intent?.action == ACTION_SCREEN_ON
+                if (!foreground) {
+                    // no call to share in (the service was just made for this command): nothing to hold, nothing to keep
+                    sharing = false
+                    stopSelf()
+                } else {
                     runCatching {
                         val n = notification(null)
                         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, types()) else startForeground(ID, n)

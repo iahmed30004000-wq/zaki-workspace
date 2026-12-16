@@ -114,6 +114,7 @@ const Map<String, String> zkStrings = <String, String>{
   'appshell.call.elsewhere': 'كمّلت المكالمة على جهازك التاني.',
   'appshell.call.flip': 'اقلب الكاميرا',
   'appshell.call.no_media': 'ما قدرنا نوصل للمايك أو الكاميرا. اسمحلهم من إعدادات التلفون وجرّب مرة تانية.',
+  'appshell.call.no_screen': 'ما قدرنا نشارك الشاشة. اسمح بمشاركة الشاشة لما يطلع الطلب، وجرّب مرة تانية.',
   'appshell.call.screen_off': 'وقّف مشاركة الشاشة',
   'appshell.call.screen_on': 'شارك شاشتك',
   'appshell.call.speaker': 'مكبّر الصوت',
