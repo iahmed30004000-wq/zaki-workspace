@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.app.Person
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
@@ -58,27 +60,65 @@ object LineNotes {
         manager(c).notify(id, n)
     }
 
+    /** The ring lasts a minute: after that it is a missed call (the person who rang may hang up sooner, and the site then says so). */
+    const val RING_MS = 60_000L
+
     /**
-     * A call is ringing: a heads-up with «answer / decline», ringing until it is answered, declined or 45 seconds pass. «Decline» silences it on THIS
-     * phone; the caller's own ring runs out (the site's decline door needs the session, which only the app holds). ⚠️ No full-screen screen over a
-     * locked phone: that would put the app itself over the lock. 🔧 A locked phone rings and shows the heads-up; opening it answers.
+     * A call is ringing — the way Android shows a real call: a call-category notification with a FULL-SCREEN screen (`IncomingCallActivity`: over the lock
+     * screen, the screen turned on) and «answer / decline», the channel's ringtone and vibration looping until it is answered, declined, cancelled or the
+     * minute is over. Where the phone is in use the system shows the same notification as a heads-up instead. The live line and the push can both bring the
+     * same ring: one tag is one call screen, and a ring that was cancelled a moment ago is not shown again. «Decline» silences it on THIS phone; the caller's
+     * own ring runs out (the site's decline door needs the session, which only the app holds).
      */
-    fun ring(c: Context, title: String, body: String, path: String?) {
+    fun ring(c: Context, title: String, body: String, path: String?, tag: String = "") {
+        val (gone, goneAt) = LineStore.cancelled(c)
+        if (tag.isNotEmpty() && tag == gone && System.currentTimeMillis() - goneAt < 90_000) return
+        if (tag.isNotEmpty() && tag == LineStore.ringTag(c)) return
+        channels(c)
+        LineStore.setRingTag(c, tag.ifEmpty { "ring" })
         val url = LineStore.siteUrl(c, path)
         val answer = open(c, url, RING_ID + 1)
         val decline = PendingIntent.getBroadcast(c, RING_ID + 2, Intent(c, LineDeclineReceiver::class.java).setPackage(c.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, CH_CALLS)
+        val screen = PendingIntent.getActivity(
+            c, RING_ID + 3,
+            Intent(c, IncomingCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION).putExtra("title", title).putExtra("body", body).putExtra("url", url),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = Notification.Builder(c, CH_CALLS)
             .setSmallIcon(ICON).setContentTitle(title).setContentText(body)
-            .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setAutoCancel(true).setTimeoutAfter(45_000)
+            .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setAutoCancel(true).setTimeoutAfter(RING_MS)
             .setContentIntent(answer)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(c, ICON), LineStore.word(c, "answer"), answer).build())
-            .addAction(Notification.Action.Builder(Icon.createWithResource(c, ICON), LineStore.word(c, "decline"), decline).build())
-            .build()
+            .setFullScreenIntent(screen, true)
+        if (Build.VERSION.SDK_INT >= 31) {
+            val person = Person.Builder().setName(title).setImportant(true).build()
+            b.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
+        } else {
+            b.addAction(Notification.Action.Builder(Icon.createWithResource(c, ICON), LineStore.word(c, "answer"), answer).build())
+            b.addAction(Notification.Action.Builder(Icon.createWithResource(c, ICON), LineStore.word(c, "decline"), decline).build())
+        }
+        val n = b.build()
         n.flags = n.flags or Notification.FLAG_INSISTENT
         manager(c).notify(RING_ID, n)
+        RingTimeout.arm(c, tag, title, path)
     }
 
-    fun cancelRing(c: Context) = manager(c).cancel(RING_ID)
+    /** The ring is over (answered, declined, cancelled by the site, or timed out): the notification and the call screen go, and a late copy of it is not shown. */
+    fun cancelRing(c: Context, only: String = "") {
+        val tag = LineStore.ringTag(c)
+        // a cancel that comes before its ring is remembered, so the ring that arrives late is not shown; one for another call leaves this ring alone
+        if (only.isNotEmpty() && only != tag) {
+            LineStore.setCancelled(c, only)
+            return
+        }
+        if (tag.isNotEmpty()) LineStore.setCancelled(c, tag)
+        LineStore.setRingTag(c, "")
+        manager(c).cancel(RING_ID)
+        RingTimeout.disarm(c)
+        c.sendBroadcast(Intent(IncomingCallActivity.OVER).setPackage(c.packageName))
+    }
+
+    /** «مكالمة فائتة»: the title is the missed-call word, the body says who. */
+    fun missed(c: Context, who: String, path: String?) = note(c, LineStore.word(c, "missed").ifEmpty { who }, who, path, "missed-${path.orEmpty()}")
 
     /** Everything this line posted, gone (the person signed out or the phone was unpaired): nothing of them stays in the shade. */
     fun cancelAll(c: Context) = manager(c).cancelAll()

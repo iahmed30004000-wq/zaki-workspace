@@ -8,6 +8,7 @@ import 'package:zaki_workspace/src/device/device_line.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
 import 'package:zaki_workspace/src/providers.dart';
+import 'package:zaki_workspace/src/store/kv_store.dart';
 
 import 'support/fakes.dart';
 import 'support/line_fakes.dart';
@@ -40,7 +41,7 @@ void main() {
       expect(line.deviceId, 'dev1');
       expect(line.lastBase, 'https://workspace.zakiai.io');
       expect(line.lastWords!['title'], tr('appshell.line.title'));
-      expect(line.lastWords!.keys, containsAll(<String>['status', 'notes', 'calls', 'title', 'answer', 'decline']));
+      expect(line.lastWords!.keys, containsAll(<String>['status', 'notes', 'calls', 'title', 'answer', 'decline', 'incoming', 'missed']));
       expect(line.lastWords!.values.every((w) => w.isNotEmpty), isTrue, reason: 'the Android side writes no sentence of its own: every word is sent');
     });
 
@@ -70,6 +71,19 @@ void main() {
       expect(pairingCalls(api), <String>['DELETE /api/me/app-devices/dev1']);
       expect(line.log, <String>['stop']);
       expect(line.paired, isFalse);
+    });
+
+    test('the phone\'s push address is released (line stop) BEFORE the device key is taken off the site, which would end the key', () async {
+      late FakeDeviceLine line;
+      final seenAtDelete = <List<String>>[];
+      final api = FakeApi()
+        ..server = (m, p, q, b) async {
+          if (m == 'DELETE') seenAtDelete.add(List<String>.of(line.log));
+          return const Ok<Map<String, dynamic>>(<String, dynamic>{});
+        };
+      line = FakeDeviceLine(paired: true, deviceId: 'dev1');
+      await boxed(api, line).read(deviceLineControllerProvider).unpair();
+      expect(seenAtDelete, <List<String>>[<String>['stop']]);
     });
 
     test('an offline site cannot be told, but the key is still forgotten on the phone', () async {
@@ -156,6 +170,66 @@ void main() {
       line.opener!('/somewhere-the-app-does-not-have');
       await tester.pumpAndSettle();
       expect(find.text('people'), findsOneWidget, reason: 'a page the app has no screen for leaves the person where they are');
+    });
+
+    testWidgets('what the ring of a call needs is explained once, then asked; a person who said «not now» is not asked again', (tester) async {
+      final api = FakeApi()..server = (m, p, q, b) async => const Err<Map<String, dynamic>>(ApiFailure('off'));
+      final kv = MemoryKvStore();
+      Future<FakeDeviceLine> open(bool answerYes) async {
+        final line = FakeDeviceLine(paired: true, notificationsAllowed: false, fullScreenAllowed: false);
+        final router = GoRouter(routes: <RouteBase>[GoRoute(path: '/', builder: (c, s) => const DeviceLineLayer(child: Text('home')))]);
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            workspaceApiProvider.overrideWithValue(api),
+            deviceLineProvider.overrideWithValue(line),
+            kvStoreProvider.overrideWithValue(kv),
+            appConfigProvider.overrideWithValue(AppConfig.forFlavor(Flavor.prod)),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ));
+        await tester.pumpAndSettle();
+        if (find.byKey(const Key('callperm-ok')).evaluate().isNotEmpty) {
+          expect(find.text(tr('appshell.callperm.body')), findsOneWidget, reason: 'the explanation is the generated Arabic sentence');
+          await tester.tap(find.byKey(Key(answerYes ? 'callperm-ok' : 'callperm-later')));
+          await tester.pumpAndSettle();
+        }
+        return line;
+      }
+
+      final first = await open(false);
+      expect(first.permissionAsks, 0, reason: '«not now» asks the system for nothing');
+      final second = await open(true);
+      expect(find.byKey(const Key('callperm-ok')), findsNothing, reason: 'asked once per install');
+      expect(second.permissionAsks, 0);
+    });
+
+    testWidgets('a person who agrees is sent to the system\'s own screens; a phone that already has both is never asked', (tester) async {
+      final api = FakeApi()..server = (m, p, q, b) async => const Err<Map<String, dynamic>>(ApiFailure('off'));
+      Future<FakeDeviceLine> open(FakeDeviceLine line) async {
+        final router = GoRouter(routes: <RouteBase>[GoRoute(path: '/', builder: (c, s) => const DeviceLineLayer(child: Text('home')))]);
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            workspaceApiProvider.overrideWithValue(api),
+            deviceLineProvider.overrideWithValue(line),
+            kvStoreProvider.overrideWithValue(MemoryKvStore()),
+            appConfigProvider.overrideWithValue(AppConfig.forFlavor(Flavor.prod)),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ));
+        await tester.pumpAndSettle();
+        if (find.byKey(const Key('callperm-ok')).evaluate().isNotEmpty) {
+          await tester.tap(find.byKey(const Key('callperm-ok')));
+          await tester.pumpAndSettle();
+        }
+        return line;
+      }
+
+      final missing = await open(FakeDeviceLine(paired: true, notificationsAllowed: true, fullScreenAllowed: false));
+      expect(missing.permissionAsks, 1);
+      final has = await open(FakeDeviceLine(paired: true));
+      expect(has.permissionAsks, 0);
     });
   });
 }

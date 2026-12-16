@@ -60,6 +60,25 @@ jobs:
           # a wrong secret stops here with a clear word, not later inside gradle
           keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/zaki.p12" -storepass "$KEYSTORE_PASSWORD" -alias zaki > /dev/null
 
+      # The push that wakes a closed app needs the Firebase project's values inside the app. The owner puts his google-services.json in the environment as the secret
+      # FIREBASE_GOOGLE_SERVICES_JSON; without it the app is built as before (the live line only, no wake-up) and the log says so. The values are written as
+      # resources of each flavour (scripts/firebase-resources.mjs) and the file is removed at once; nothing of it enters git.
+      - name: The push project's values (only when the owner gave the project's file)
+        env:
+          FIREBASE_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FIREBASE_JSON" ]; then
+            echo "::warning::No FIREBASE_GOOGLE_SERVICES_JSON in the environment: the app is built without the push that wakes a closed app."
+            exit 0
+          fi
+          umask 077
+          # removed whatever happens below (a failing step must not leave the file on the runner)
+          trap 'rm -f "$RUNNER_TEMP/google-services.json"' EXIT
+          printf '%s' "$FIREBASE_JSON" > "$RUNNER_TEMP/google-services.json"
+          mkdir -p android/app/src/prod/res/values android/app/src/next/res/values
+          node ../scripts/firebase-resources.mjs "$RUNNER_TEMP/google-services.json" io.zakiai.workspace > android/app/src/prod/res/values/firebase.xml
+          node ../scripts/firebase-resources.mjs "$RUNNER_TEMP/google-services.json" io.zakiai.workspace.next > android/app/src/next/res/values/firebase.xml
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

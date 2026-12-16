@@ -83,6 +83,14 @@ kotlin {
     }
 }
 
+dependencies {
+    // THE PUSH THAT WAKES A CLOSED APP (PushService.kt). The project's values (app id, sender id, key) are written into `src/<flavor>/res/values/firebase.xml` by the
+    // release workflow from the owner's google-services.json (`scripts/firebase-resources.mjs`); without them (every test build) Firebase stays off and the app
+    // works as before, with the live line only.
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-messaging")
+}
+
 flutter {
     source = "../.."
 }

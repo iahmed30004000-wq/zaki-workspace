@@ -26,6 +26,8 @@
     <!-- the app updates itself (UpdateInstaller.kt): the phone's own install box is opened for a file this app downloaded and checked; the person must also
          allow this app to install, once, in the phone's settings -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- an incoming call opens its own screen over the lock screen, the way the phone's own calls do (Android 14 lets the person switch this off per app) -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <!-- the ring of an incoming call while the app is open (Ring.kt) shakes the phone as a call does -->
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- HTTPS only: the local copy of the site (a debug build) has its own switch in src/debug -->
@@ -77,6 +79,24 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".LineDeclineReceiver" android:exported="false"/>
+        <!-- a ring nobody answered becomes a missed call after its minute (RingTimeout.kt) -->
+        <receiver android:name=".RingTimeoutReceiver" android:exported="false"/>
+        <!-- the incoming call screen: opened by the ring's full-screen intent, over the lock screen (IncomingCallActivity.kt) -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"/>
+        <!-- the push that wakes a closed app (PushService.kt): a high-priority data message of the site's -->
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
         <!-- hands the downloaded update (cache/updates only) to the system installer -->
         <provider
             android:name="androidx.core.content.FileProvider"

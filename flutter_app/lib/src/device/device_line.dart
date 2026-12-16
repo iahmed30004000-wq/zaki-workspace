@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,6 +32,12 @@ abstract class DeviceLine {
   /// The page of the site a tapped notification asked for before the app was open, once.
   Future<String?> initialPath();
 
+  /// What the incoming-call screen needs from the person (Android 13+: the notifications; Android 14+: opening over the lock screen). Both true where nothing is asked.
+  Future<({bool notifications, bool fullScreen})> callPermissions();
+
+  /// Asks for what is missing, through the system's own screens.
+  Future<void> requestCallPermissions();
+
   /// A notification was tapped while the app runs.
   set onOpen(void Function(String path)? f);
   void Function(String path)? get onOpenHandler;
@@ -45,6 +51,8 @@ Map<String, String> lineWords() => <String, String>{
       'title': tr('appshell.line.title'),
       'answer': tr('appshell.line.answer'),
       'decline': tr('appshell.line.decline'),
+      'incoming': tr('appshell.line.incoming'),
+      'missed': tr('appshell.line.missed'),
     };
 
 class AndroidDeviceLine implements DeviceLine {
@@ -96,6 +104,25 @@ class AndroidDeviceLine implements DeviceLine {
   }
 
   @override
+  Future<({bool notifications, bool fullScreen})> callPermissions() async {
+    try {
+      final m = await _channel.invokeMapMethod<String, Object?>('callPermissions');
+      return (notifications: m?['notifications'] != false, fullScreen: m?['fullScreen'] != false);
+    } catch (_) {
+      return (notifications: true, fullScreen: true); // nothing to ask where the host cannot tell
+    }
+  }
+
+  @override
+  Future<void> requestCallPermissions() async {
+    try {
+      await _channel.invokeMethod<void>('requestCallPermissions');
+    } catch (_) {
+      // the person can allow it from the phone's settings
+    }
+  }
+
+  @override
   Future<String?> initialPath() async {
     try {
       return await _channel.invokeMethod<String>('initialPath');
@@ -119,6 +146,10 @@ class _NoLine implements DeviceLine {
   Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words}) async => false;
   @override
   Future<void> stop() async {}
+  @override
+  Future<({bool notifications, bool fullScreen})> callPermissions() async => (notifications: true, fullScreen: true);
+  @override
+  Future<void> requestCallPermissions() async {}
   @override
   Future<String?> initialPath() async => null;
 }
@@ -172,13 +203,21 @@ class DeviceLineController {
   Future<void> unpair() async {
     final line = _ref.read(deviceLineProvider);
     if (!line.available) return;
+    var deviceId = '';
     try {
       final st = await line.status();
-      if (st.paired && st.deviceId.isNotEmpty) await _ref.read(workspaceApiProvider).sendJson('DELETE', '/api/me/app-devices/${st.deviceId}');
+      if (st.paired) deviceId = st.deviceId;
+    } catch (_) {
+      // no word on the pairing: the line is still stopped below
+    }
+    // the phone's push address goes first, under the pairing's own key (the site drops that key with the device just below)
+    await line.stop();
+    if (deviceId.isEmpty) return;
+    try {
+      await _ref.read(workspaceApiProvider).sendJson('DELETE', '/api/me/app-devices/$deviceId');
     } catch (_) {
       // the site could not be told: the key is still forgotten here, and the person can remove the phone from the site's list
     }
-    await line.stop();
   }
 }
 
@@ -195,6 +234,7 @@ class DeviceLineLayer extends ConsumerStatefulWidget {
 }
 
 class _DeviceLineLayerState extends ConsumerState<DeviceLineLayer> {
+  static const String _askedKey = 'callPermissionsAsked';
   late final DeviceLine _line = ref.read(deviceLineProvider);
 
   void _open(String path) {
@@ -220,7 +260,36 @@ class _DeviceLineLayerState extends ConsumerState<DeviceLineLayer> {
       } catch (_) {
         // the app works as it did; only a closed app gets nothing
       }
+      try {
+        await _askCallPermissions();
+      } catch (_) {
+        // the person can allow it from the phone's settings
+      }
     }());
+  }
+
+  /// Once per install: what the ring of a call needs is explained in the person's words, then the system asks. A refusal is not asked again.
+  Future<void> _askCallPermissions() async {
+    if (!mounted || !_line.available) return;
+    final kv = ref.read(kvStoreProvider);
+    if (await kv.read(_askedKey) != null) return;
+    final have = await _line.callPermissions();
+    if (have.notifications && have.fullScreen) return;
+    if (!mounted) return;
+    await kv.write(_askedKey, '1');
+    if (!mounted) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('appshell.callperm.title')),
+        content: Text(tr('appshell.callperm.body')),
+        actions: <Widget>[
+          TextButton(key: const Key('callperm-later'), onPressed: () => Navigator.of(context).pop(false), child: Text(tr('appshell.callperm.later'))),
+          FilledButton(key: const Key('callperm-ok'), onPressed: () => Navigator.of(context).pop(true), child: Text(tr('appshell.callperm.ok'))),
+        ],
+      ),
+    );
+    if (yes == true) await _line.requestCallPermissions();
   }
 
   @override

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# the push project's values, written by the release workflow from the owner's google-services.json (scripts/firebase-resources.mjs)
+/android/app/src/prod/res/values/firebase.xml
+/android/app/src/next/res/values/firebase.xml
