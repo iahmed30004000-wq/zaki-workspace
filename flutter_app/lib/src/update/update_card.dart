@@ -5,7 +5,7 @@ import '../i18n/i18n.dart';
 import '../theme/zk_theme.dart';
 import 'app_updater.dart';
 
-/// «في نسخة جديدة»: on «المزيد», only while a newer version is known. It downloads by itself; the person only presses «ثبّت» (the phone's own box asks the
+/// «في نسخة جديدة»: on «المزيد», only while a newer version is known. It asks first (the window of `UpdateLayer`), then downloads; the person presses «نزّل وثبّت» here or in the window (the phone's own box asks the
 /// last yes). Nothing is drawn when the app is up to date, when the updater has nothing to do on this computer, or before the first look.
 class UpdateCard extends ConsumerWidget {
   const UpdateCard({super.key});
@@ -19,6 +19,13 @@ class UpdateCard extends ConsumerWidget {
     final ctl = ref.read(updateProvider.notifier);
     final pct = (s.progress * 100).round();
     final Widget action = switch (s.phase) {
+      UpdatePhase.offered => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: <Widget>[
+            Expanded(child: Text(tr('appupdate.offered'), key: const Key('update-hint'), style: TextStyle(fontSize: 13, color: c.fgMuted))),
+            FilledButton(key: const Key('update-accept'), onPressed: ctl.accept, child: Text(tr('appupdate.dialog.now'))),
+          ]),
+        ),
       UpdatePhase.downloading => Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[

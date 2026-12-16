@@ -23,6 +23,11 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appupdate.allow",
   "appupdate.failed",
   "appupdate.retry",
+  "appupdate.dialog.title",
+  "appupdate.dialog.body",
+  "appupdate.dialog.now",
+  "appupdate.dialog.later",
+  "appupdate.offered",
   // the shell
   "appshell.name",
   "appshell.tagline",

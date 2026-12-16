@@ -150,6 +150,7 @@ void main() {
       final t = make(kind: 'exe');
       t.source.answer = withWindows;
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       final s = t.c.read(updateProvider);
       expect(s.phase, UpdatePhase.ready);
       expect(s.path, endsWith('.exe'));
@@ -235,10 +236,13 @@ void main() {
   });
 
   group('the updater', () {
-    test('a newer build is downloaded, checked, and kept ready; one press hands it to the installer', () async {
+    test('a newer build is only OFFERED at first; the yes downloads it, checks it, and keeps it ready; one press hands it to the installer', () async {
       final t = make();
       t.source.answer = manifestOf();
       await t.c.read(updateProvider.notifier).check();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.offered);
+      expect(t.source.downloads, isEmpty, reason: 'nothing is downloaded before the person says yes');
+      await t.c.read(updateProvider.notifier).download();
       final s = t.c.read(updateProvider);
       expect(s.phase, UpdatePhase.ready);
       expect(s.offer!.name, '5.0.0');
@@ -255,6 +259,7 @@ void main() {
       final t = make(flavor: Flavor.next);
       t.source.answer = manifestOf();
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       expect(t.source.downloads.single.toString(), '$feed/zaki-next.apk');
     });
 
@@ -270,6 +275,7 @@ void main() {
       final t = make();
       t.source.answer = manifestOf(hash: 'f' * 64);
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       expect(t.c.read(updateProvider).phase, UpdatePhase.failed);
       expect(Directory('${t.dir.path}/updates').listSync(), isEmpty);
       await t.c.read(updateProvider.notifier).install();
@@ -281,6 +287,7 @@ void main() {
       t.source.answer = manifestOf();
       t.source.finishes = false;
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       expect(t.c.read(updateProvider).phase, UpdatePhase.failed);
       t.source.finishes = true;
       await t.c.read(updateProvider.notifier).retry();
@@ -291,6 +298,7 @@ void main() {
       final t = make();
       t.source.answer = manifestOf();
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       t.installer.answer = InstallStart.noPermission;
       await t.c.read(updateProvider.notifier).install();
       expect(t.c.read(updateProvider).phase, UpdatePhase.needsPermission);
@@ -301,7 +309,7 @@ void main() {
       expect(t.c.read(updateProvider).phase, UpdatePhase.ready);
     });
 
-    test('it looks once in six hours, not at every opening; an unreachable feed is not counted as a look', () async {
+    test('it looks once an hour when the app only comes back to the front; opening the app and the hourly look always look; an unreachable feed is not counted as a look', () async {
       final t = make();
       t.source.answer = null;
       await t.c.read(updateProvider.notifier).check();
@@ -311,9 +319,12 @@ void main() {
       t.source.answer = manifestOf(build: 100);
       await t.c.read(updateProvider.notifier).check();
       await t.c.read(updateProvider.notifier).check();
-      expect(t.source.manifestCalls, 3, reason: 'seen once: the next opening within six hours does not ask again');
+      expect(t.source.manifestCalls, 3, reason: 'seen once: coming back to the front within the hour does not ask again');
+      await t.c.read(updateProvider.notifier).check(onOpen: true);
+      expect(t.source.manifestCalls, 4, reason: 'opening the app always looks');
       await t.c.read(updateProvider.notifier).check(force: true);
-      expect(t.source.manifestCalls, 4);
+      expect(t.source.manifestCalls, 5);
+      expect(updateLookEvery, const Duration(hours: 1));
     });
 
     test('where an app cannot install itself (not Android) it does nothing at all', () async {
@@ -330,16 +341,21 @@ void main() {
       File('${t.dir.path}/updates/zaki-90.apk').writeAsBytesSync(<int>[1, 2, 3]);
       t.source.answer = manifestOf();
       await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).download();
       expect(Directory('${t.dir.path}/updates').listSync().map((e) => e.path.split('/').last), <String>['zaki-130.apk']);
     });
   });
 
   group('the card on «المزيد»', () {
-    Future<({FakeSource source, FakeInstaller installer})> pumpCard(WidgetTester tester, void Function(FakeSource s) setUp, {int installedBuild = 100}) async {
+    Future<({FakeSource source, FakeInstaller installer})> pumpCard(WidgetTester tester, void Function(FakeSource s) setUp, {int installedBuild = 100, bool yes = true}) async {
       final t = make(installedBuild: installedBuild);
       setUp(t.source);
       await tester.pumpWidget(UncontrolledProviderScope(container: t.c, child: const MaterialApp(home: Scaffold(body: UpdateCard()))));
-      await tester.runAsync(() => t.c.read(updateProvider.notifier).check());
+      await tester.runAsync(() async {
+        await t.c.read(updateProvider.notifier).check();
+        // the person said yes in the window: it is downloaded
+        if (yes && t.c.read(updateProvider).phase == UpdatePhase.offered) await t.c.read(updateProvider.notifier).download();
+      });
       await tester.pump();
       return (source: t.source, installer: t.installer);
     }
@@ -347,6 +363,18 @@ void main() {
     testWidgets('nothing is drawn while the app is up to date', (tester) async {
       await pumpCard(tester, (s) => s.answer = manifestOf(build: 100));
       expect(find.byKey(const Key('update-card')), findsNothing);
+    });
+
+    testWidgets('an offered update says so and has «نزّل وثبّت», which downloads it and hands it to the installer', (tester) async {
+      final r = await pumpCard(tester, (s) => s.answer = manifestOf(), yes: false);
+      expect(find.byKey(const Key('update-accept')), findsOneWidget);
+      expect(r.source.downloads, isEmpty);
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('update-accept')));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      expect(r.source.downloads, hasLength(1));
+      expect(r.installer.installed, hasLength(1), reason: 'one yes downloads and installs');
     });
 
     testWidgets('a ready update says the version and has one «ثبّت» button that installs', (tester) async {
@@ -399,12 +427,12 @@ void main() {
       expect(r.source.downloads, isEmpty);
     });
 
-    testWidgets('a newer one is downloaded and shown in the update card right under it, ready to install', (tester) async {
+    testWidgets('a newer one is offered in the update card right under it (nothing is downloaded before the yes)', (tester) async {
       final r = await pumpAbout(tester, answer: manifestOf());
       await press(tester);
       expect(find.byKey(const Key('update-card')), findsOneWidget);
       expect(find.text(tr('appshell.about.found', <String, Object?>{'name': '5.0.0'})), findsOneWidget);
-      expect(r.source.downloads, hasLength(1));
+      expect(r.source.downloads, isEmpty);
     });
 
     testWidgets('the person\'s own look ignores the six-hour rest', (tester) async {
@@ -428,6 +456,68 @@ void main() {
       expect(find.byKey(const Key('about-check')), findsNothing);
       expect(find.byKey(const Key('about-manual')), findsOneWidget);
       expect(find.text(tr('appshell.about.version', <String, Object?>{'version': '5.0.0', 'build': 100})), findsOneWidget);
+    });
+  });
+
+  group('the window that asks by itself', () {
+    Future<({ProviderContainer c, FakeSource source, FakeInstaller installer})> open(WidgetTester tester, {ProviderContainer? same, Object? answer}) async {
+      final t = make();
+      t.source.answer = answer ?? manifestOf();
+      await tester.pumpWidget(UncontrolledProviderScope(container: t.c, child: const MaterialApp(home: UpdateLayer(child: Scaffold(body: Text('home'))))));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      return (c: t.c, source: t.source, installer: t.installer);
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    testWidgets('a new version opens a window by itself: «في تحديث جديد (النسخة …) — نزّله؟» with «نزّل وثبّت» and «مش هلق»; nothing is downloaded yet', (tester) async {
+      final r = await open(tester);
+      expect(find.byKey(const Key('update-dialog')), findsOneWidget);
+      expect(find.text(tr('appupdate.dialog.body', <String, Object?>{'name': '5.0.0'})), findsOneWidget);
+      expect(find.text(tr('appupdate.dialog.now')), findsOneWidget);
+      expect(find.text(tr('appupdate.dialog.later')), findsOneWidget);
+      expect(r.source.downloads, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('«نزّل وثبّت»: it downloads, checks and hands the file to the installer, with no other press', (tester) async {
+      final r = await open(tester);
+      await tester.tap(find.byKey(const Key('update-now')));
+      await tester.pumpAndSettle();
+      // the file work is real, its continuations are the test clock's: take turns
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump();
+      }
+      expect(r.source.downloads, hasLength(1));
+      expect(r.installer.installed, hasLength(1));
+      await close(tester);
+    });
+
+    testWidgets('«مش هلق»: it is not asked again in this run (a look, an hour later, says nothing), and asked again when the app is opened again', (tester) async {
+      final r = await open(tester);
+      await tester.tap(find.byKey(const Key('update-later')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update-dialog')), findsNothing);
+      expect(r.source.downloads, isEmpty);
+      expect(r.c.read(updateProvider.notifier).declinedBuild, 130);
+      await r.c.read(updateProvider.notifier).check();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update-dialog')), findsNothing);
+      await close(tester);
+      // the next opening of the app (a new run): it asks again
+      await open(tester);
+      expect(find.byKey(const Key('update-dialog')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an app that is up to date says nothing', (tester) async {
+      await open(tester, answer: manifestOf(build: 100));
+      expect(find.byKey(const Key('update-dialog')), findsNothing);
+      await close(tester);
     });
   });
 }

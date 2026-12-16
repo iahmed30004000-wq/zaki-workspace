@@ -6,5 +6,10 @@
   "appupdate.install": "ثبّت",
   "appupdate.allow": "اسمح للتطبيق بالتثبيت من الإعدادات، وارجع واضغط «ثبّت».",
   "appupdate.failed": "ما زبط التنزيل. جرّب مرة تانية.",
-  "appupdate.retry": "جرّب"
+  "appupdate.retry": "جرّب",
+  "appupdate.dialog.title": "في تحديث جديد",
+  "appupdate.dialog.body": "في تحديث جديد (النسخة {name}) — نزّله؟",
+  "appupdate.dialog.now": "نزّل وثبّت",
+  "appupdate.dialog.later": "مش هلق",
+  "appupdate.offered": "في نسخة أحدث جاهزة للتنزيل."
 }
