@@ -1156,7 +1156,7 @@ const Map<String, String> zkStrings = <String, String>{
   'settingsMe.v.everywhere.warn': 'هالجهاز كمان رح يطلع من حسابك، وبتحتاج تدخل كلمة السر من جديد. والمتصفحات والتلفونات المربوطة بتنفصل وبتوقف عنها الإشعارات.',
   'settingsMe.v.everywhere.yes': 'أيوا، اطلع',
   'settingsMe.v.sessions': 'الجلسات المفتوحة',
-  'settingsMe.v.sessions.app': 'تطبيق ذكي على أندرويد',
+  'settingsMe.v.sessions.app': 'تطبيق ذكي تيم على أندرويد',
   'settingsMe.v.sessions.confirm': 'هاد الجهاز اللي عم تستعمله هلأ. رح تطلع منه وتحتاج تدخل من جديد. تكمل؟',
   'settingsMe.v.sessions.current': 'هالجهاز',
   'settingsMe.v.sessions.end': 'اطلع من هالجهاز',
