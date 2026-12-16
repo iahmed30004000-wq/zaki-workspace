@@ -35,6 +35,13 @@ UninstallDisplayIcon={app}\zaki_workspace.exe
 CloseApplications=yes
 RestartApplications=no
 
+[Tasks]
+; the program stays by the clock and rings when a call comes, even with its window closed: for that it must be running, so it starts with Windows (no window, only the icon)
+Name: "startup"; Description: "Start with Windows, so calls ring even when the window is closed"; GroupDescription: "Calls:"; Flags: checkedonce
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ZakiWorkspaceNext"; ValueData: """{app}\zaki_workspace.exe"" --tray"; Flags: uninsdeletevalue; Tasks: startup
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

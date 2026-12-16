@@ -13,6 +13,7 @@ import 'crash/crash_reporter.dart';
 import 'chat/platform.dart';
 import 'chat/platform_real.dart';
 import 'crash/crash_store.dart';
+import 'desktop/desktop_shell.dart';
 import 'lock/app_lock.dart';
 import 'net/http_workspace_api.dart';
 import 'net/secure_cookie_storage.dart';
@@ -24,7 +25,7 @@ import 'update/app_updater.dart';
 const String _baseFromDefine = String.fromEnvironment('BASE_URL');
 
 /// Starts the app for one flavour: builds the real pieces, installs the crash catcher, and runs. An error nobody caught is written to the crash store.
-Future<void> bootstrap(Flavor flavor) async {
+Future<void> bootstrap(Flavor flavor, {List<String> args = const <String>[]}) async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.forFlavor(flavor, baseUrl: _baseFromDefine.isEmpty ? null : _baseFromDefine);
   final info = await PackageInfo.fromPlatform();
@@ -35,6 +36,10 @@ Future<void> bootstrap(Flavor flavor) async {
   final jar = PersistCookieJar(storage: SecureCookieStorage());
   final api = HttpWorkspaceApi(config: config, jar: jar, userAgent: userAgentOf(info.version, Platform.operatingSystem), resume: FileKvStore(Directory('${support.path}/uploads')));
   final reporter = CrashReporter(store: store, info: appInfo, send: api.sendClientErrors)..install();
+
+  // Windows: the program stays after its window is closed (a call still rings); started by Windows at sign-in it opens with no window
+  final shell = WindowsShell();
+  if (Platform.isWindows) await shell.start(hidden: startedHidden(args));
 
   await runZonedGuarded<Future<void>>(
     () async {
@@ -53,6 +58,7 @@ Future<void> bootstrap(Flavor flavor) async {
           updateDirProvider.overrideWithValue(Directory('${temp.path}/updates')),
           lockStoreProvider.overrideWithValue(SecureLockStore()),
           authenticatorProvider.overrideWithValue(LocalAuthenticator()),
+          if (Platform.isWindows) desktopShellProvider.overrideWithValue(shell),
         ],
         child: const ZakiApp(),
       ));

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/auth/session.dart';
@@ -5,6 +6,7 @@ import 'package:zaki_workspace/src/calls/call_engine.dart';
 import 'package:zaki_workspace/src/calls/call_ring.dart';
 import 'package:zaki_workspace/src/calls/ui/call_ring_view.dart';
 import 'package:zaki_workspace/src/calls/ui/call_screen.dart';
+import 'package:zaki_workspace/src/desktop/desktop_shell.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/theme/glass.dart';
 import 'package:zaki_workspace/src/theme/palettes.g.dart';
@@ -48,6 +50,15 @@ void main() {
       expect(find.text(tr('calls.ring.answer')), findsOneWidget, reason: 'the word under the button');
       expect(find.text(tr('calls.ring.decline')), findsOneWidget);
       expect(a.r.tone.log, <String>['ring']);
+    });
+
+    testWidgets('a ring brings the Windows program\'s window up in front (it may be sitting by the clock with no window); a call already ringing does not ask twice', (tester) async {
+      final shell = _FrontShell();
+      final a = await boot(tester, setUp: theirs(), extra: <Override>[desktopShellProvider.overrideWithValue(shell)]);
+      await rang(tester, a, 'k9');
+      expect(shell.asked, 1);
+      await rang(tester, a, 'k9');
+      expect(shell.asked, 1, reason: 'the same call is one ring');
     });
 
     testWidgets('«ردّ» opens the call screen on that call and joins it; the ring goes quiet', (tester) async {
@@ -238,4 +249,13 @@ void main() {
       }
     });
   });
+}
+
+/// The Windows program's window, scripted: how many times a ring asked for it.
+class _FrontShell implements DesktopShell {
+  int asked = 0;
+  @override
+  Future<void> start({required bool hidden}) async {}
+  @override
+  Future<void> bringToFront() async => asked++;
 }

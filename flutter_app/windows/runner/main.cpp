@@ -13,6 +13,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // ONE COPY PER PERSON: the program stays by the clock after its window is closed (and starts with Windows), so a second start must not open a second
+  // program that rings twice: it brings the first one's window up and ends.
+  HANDLE single = ::CreateMutexW(nullptr, TRUE, L"Local\\ZakiWorkspaceNextSingleInstance");
+  if (single != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND other = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", nullptr);
+    if (other != nullptr) {
+      ::ShowWindow(other, ::IsIconic(other) ? SW_RESTORE : SW_SHOW);
+      ::SetForegroundWindow(other);
+    }
+    ::CloseHandle(single);
+    return EXIT_SUCCESS;
+  }
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

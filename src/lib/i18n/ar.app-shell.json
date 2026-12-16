@@ -88,5 +88,8 @@
   "appshell.callperm.title": "عشان تسمع المكالمات",
   "appshell.callperm.body": "لما حدا يتصل فيك والتطبيق مسكّر أو الجوال مقفول، لازم يطلع رنين وشاشة المكالمة كاملة. عشان هيك بنحتاج إذنين: إظهار الإشعارات، وفتح شاشة المكالمة فوق القفل. رح يطلع لك طلب الإذن مرة وحدة بس.",
   "appshell.callperm.ok": "تمام، اسمح",
-  "appshell.callperm.later": "مش هلق"
+  "appshell.callperm.later": "مش هلق",
+  "desktop.tray.open": "فتح زاكي",
+  "desktop.tray.quit": "إغلاق البرنامج",
+  "desktop.tray.tip": "زاكي شغّال بالخلفية، وبيرنّ لما حدا يتصل"
 }

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:audioplayers/audioplayers.dart' as ap;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../desktop/desktop_shell.dart';
 import '../net/api_result.dart';
 import 'call_engine.dart';
 import 'call_models.dart';
@@ -42,6 +44,33 @@ class AndroidRingTone implements RingTone {
   }
 }
 
+/// The ring of a call on the Windows program: the site's own ringtone (a short chirp with a pause, `assets/sounds/ring.mp3`) over and over until the ring ends.
+/// A call that is already on only shows the ring, it does not sound over the person who is talking.
+class WindowsRingTone implements RingTone {
+  ap.AudioPlayer? _player;
+
+  @override
+  Future<void> start({required bool sound}) async {
+    if (!sound) return;
+    try {
+      final p = _player ??= ap.AudioPlayer();
+      await p.setReleaseMode(ap.ReleaseMode.loop);
+      await p.play(ap.AssetSource('sounds/ring.mp3'));
+    } catch (_) {
+      // no sound is no reason to miss the call: the window still shows it
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    try {
+      await _player?.stop();
+    } catch (_) {
+      // nothing was ringing
+    }
+  }
+}
+
 class _NoTone implements RingTone {
   @override
   Future<void> start({required bool sound}) async {}
@@ -49,7 +78,7 @@ class _NoTone implements RingTone {
   Future<void> stop() async {}
 }
 
-final ringToneProvider = Provider<RingTone>((ref) => Platform.isAndroid ? AndroidRingTone() : _NoTone());
+final ringToneProvider = Provider<RingTone>((ref) => Platform.isAndroid ? AndroidRingTone() : Platform.isWindows ? WindowsRingTone() : _NoTone());
 
 /// THE INCOMING CALL while the app is open — the site's `CallRing`: somebody rang this person (a private call, a topic's call that «رنّ على الكل», or
 /// «ضيف حدا»). The live line's frame carries ids only; the site's detail of the call decides, and it answers only somebody who may join: a call that
@@ -93,6 +122,8 @@ class CallRinger extends Notifier<CallDetail?> {
     _timeout = Timer(ringFor, _stop);
     state = call;
     _toning = true;
+    // the program may be sitting by the clock with no window: a ring brings it up in front (nothing happens off Windows)
+    unawaited(ref.read(desktopShellProvider).bringToFront());
     await _tone.start(sound: !ref.read(callEngineProvider).running);
   }
 
