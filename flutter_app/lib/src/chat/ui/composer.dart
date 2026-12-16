@@ -12,6 +12,11 @@ import '../local_file.dart';
 import '../platform.dart';
 import 'attachments.dart' show LocalThumb;
 import 'emoji_panel.dart';
+import 'voice_bar.dart';
+import '../voice/dictation.dart';
+import '../voice/speech_langs.dart';
+import '../voice/speech_state.dart';
+import '../voice/voice_words.dart';
 import '../../work/ui/work_widgets.dart' show toast, toastTo;
 import '../../theme/sheets.dart';
 
@@ -39,7 +44,7 @@ String? writeBarKey({required bool canPost, required bool closed, required bool 
 /// With nothing written the button is the microphone: HOLD to record, let go to send, slide toward the text to throw it away (a short tap only says how). With text or files
 /// it is the send button. Every file is checked against the site's limits when it is picked, so the person is told at once, not after an upload.
 class Composer extends ConsumerStatefulWidget {
-  const Composer({super.key, required this.onSend, required this.onTyping, this.onVoice, this.onGif, this.context, this.onCancelContext, this.initialText = '', this.voiceNotes = true});
+  const Composer({super.key, required this.onSend, required this.onTyping, this.onVoice, this.onGif, this.context, this.onCancelContext, this.initialText = '', this.voiceNotes = true, this.conversationId = '', this.liveText = false, this.transcribe = false});
 
   /// Called with the trimmed text and the files in the tray. In edit mode it is the new text of the message and no files.
   final void Function(String text, List<LocalFile> files) onSend;
@@ -47,6 +52,12 @@ class Composer extends ConsumerStatefulWidget {
 
   /// The company's voice notes are on (the header's `voiceNotes`): the mic stands beside the field while it is empty.
   final bool voiceNotes;
+
+  /// The conversation (the words of a paused take are asked of the site through its door), the company's switch `voiceLiveText` (the live words above the
+  /// composer while a take is recorded) and the company's transcription service for this person (`voiceTranscript`: the words of a take before it is sent).
+  final String conversationId;
+  final bool liveText;
+  final bool transcribe;
   final void Function(Gif gif)? onGif;
   final VoidCallback onTyping;
   final ComposerContext? context;
@@ -57,7 +68,9 @@ class Composer extends ConsumerStatefulWidget {
   ConsumerState<Composer> createState() => ComposerState();
 }
 
-enum _Rec { idle, starting, recording }
+/// idle · starting (the microphone is being opened) · hold (a finger holds the mic) · locked (the take goes on without a finger: its own cancel, pause and send) ·
+/// paused (what was said so far, to listen to, with its words) · cancelling (thrown away: the bin's lid is open, then the composer comes back).
+enum _Voice { idle, starting, hold, locked, paused, cancelling }
 
 class ComposerState extends ConsumerState<Composer> {
   late final TextEditingController _controller = TextEditingController(text: widget.initialText);
@@ -68,21 +81,27 @@ class ComposerState extends ConsumerState<Composer> {
   bool _panel = false;
 
   // recording
-  _Rec _rec = _Rec.idle;
+  _Voice _voice = _Voice.idle;
   bool _releasedEarly = false;
   bool _willCancel = false;
 
-  /// The take goes on without the finger (the site's mobile composer: a tap on the mic starts it locked; sliding up while holding locks it) and has its own
-  /// buttons — bin, pause, send. [_paused]: nothing is captured and no time counts until «متابعة».
-  bool _locked = false;
-  bool _paused = false;
-  bool _forceEnd = false;
+  /// Where the holding finger is, from where it pressed (the circle and the hint follow it without a rebuild of the composer).
+  final ValueNotifier<Offset> _drag = ValueNotifier<Offset>(Offset.zero);
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
+  Timer? _cancelTimer;
 
-  /// The loudness of the last moments (0..100), drawn as the take's live wave; and where it is listened to.
-  final List<int> _wave = <int>[];
+  /// The last loudness of the microphone (0..100): the halo around the circle pulses with it.
+  int _level = 0;
   StreamSubscription<int>? _levelSub;
+
+  /// The take so far, while paused: to listen to and to write the words of.
+  Recorded? _paused;
+
+  /// The phone's live words (`voiceLiveText`), made when the first take needs them.
+  Dictation? _dict;
+  Dictation get _dictation => _dict ??= Dictation(ref.read(speechEngineProvider));
+  bool get _liveHere => widget.liveText && ref.read(speechProvider).prefs.live;
   late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider);
 
   @override
@@ -209,28 +228,26 @@ class ComposerState extends ConsumerState<Composer> {
 
   // ── the voice ──────────────────────────────────────────────────────────────────────────────────────────────
 
-  Future<void> _recStart({bool locked = false}) async {
-    if (_rec != _Rec.idle) return;
+  bool get _recording => _voice == _Voice.hold || _voice == _Voice.locked;
+
+  Future<void> _recStart({required bool hold}) async {
+    if (_voice != _Voice.idle) return;
     setState(() {
-      _rec = _Rec.starting;
+      _voice = _Voice.starting;
       _releasedEarly = false;
       _willCancel = false;
-      _locked = locked;
-      _paused = false;
+      _paused = null;
       _panel = false;
     });
+    _drag.value = Offset.zero;
     final r = await _recorder.start();
     if (!mounted) return;
     if (r != RecordStart.started) {
-      final tapped = _locked;
-      setState(() {
-        _rec = _Rec.idle;
-        _locked = false;
-      });
+      setState(() => _voice = _Voice.idle);
       if (r == RecordStart.granted) {
         // the system's window just took the finger away: a tap goes straight on, a hold asks to be pressed again
-        if (tapped) {
-          unawaited(_recStart(locked: true));
+        if (!hold) {
+          unawaited(_recStart(hold: false));
         } else {
           _toast(tr('appshell.chat.mic.granted'));
         }
@@ -242,88 +259,116 @@ class ComposerState extends ConsumerState<Composer> {
     _clock
       ..reset()
       ..start();
-    _wave.clear();
-    unawaited(_levelSub?.cancel());
-    _levelSub = _recorder.levels.listen((level) {
-      if (!mounted || _paused || _rec != _Rec.recording) return;
-      _wave.add(level);
-      if (_wave.length > _waveBars) _wave.removeAt(0);
-      setState(() {});
-    });
-    _tick = Timer.periodic(const Duration(milliseconds: 200), (_) {
+    _tick = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (!mounted) return;
       if (_clock.elapsed >= maxVoice) {
-        unawaited(_lockedEnd(send: true));
+        unawaited(_sendTake());
         return;
       }
       setState(() {});
     });
-    setState(() => _rec = _Rec.recording);
+    unawaited(_levelSub?.cancel());
+    _levelSub = _recorder.levels.listen((level) {
+      if (!mounted || !_recording) return;
+      setState(() => _level = level);
+    });
+    setState(() => _voice = hold ? _Voice.hold : _Voice.locked);
+    // the live words, where the company allows them and the person left them on
+    if (_liveHere) {
+      final lang = liveLangOf(ref.read(speechProvider).prefs.language);
+      unawaited(_dictation.setLang(lang).then((_) => _dictation.start()));
+    }
     // let go before the microphone was ready
-    if (_releasedEarly) unawaited(_recFinish(send: !_willCancel));
+    if (_releasedEarly && hold) unawaited(_holdEnd());
   }
 
   /// Slid up while holding: the take is locked, the finger may let go.
   void _lock() {
-    if (_rec == _Rec.recording && !_locked) setState(() => _locked = true);
+    if (_voice == _Voice.hold) setState(() => _voice = _Voice.locked);
+  }
+
+  void _holdMove(Offset from, double width) {
+    _drag.value = from;
+    // toward the text is to the left (the box is at the start, the circle at the end of the row)
+    final toward = -from.dx;
+    final will = toward > width * 0.4;
+    if (will != _willCancel) setState(() => _willCancel = will);
+    if (from.dy < -70) _lock();
+  }
+
+  /// The finger lifted: a take still held is sent, or thrown away when it was slid to the cancel; a take that was locked goes on by its own buttons.
+  Future<void> _holdEnd() async {
+    if (_voice == _Voice.starting) {
+      _releasedEarly = true;
+      return;
+    }
+    if (_voice != _Voice.hold) return;
+    if (_willCancel) {
+      await _discard();
+    } else {
+      await _sendTake();
+    }
   }
 
   Future<void> _pause() async {
-    if (_rec != _Rec.recording || _paused) return;
+    if (_voice != _Voice.locked) return;
     _clock.stop();
-    setState(() => _paused = true);
-    await _recorder.pause();
+    unawaited(_dict?.hold());
+    final take = await _recorder.pause();
+    if (!mounted) return;
+    if (take == null) {
+      // it could not be kept: the take goes on
+      _clock.start();
+      unawaited(_dict?.resume());
+      _toast(tr('chat.f.mic.unavailable'));
+      return;
+    }
+    setState(() {
+      _paused = take;
+      _voice = _Voice.paused;
+    });
   }
 
   Future<void> _resume() async {
-    if (_rec != _Rec.recording || !_paused) return;
-    await _recorder.resume();
+    if (_voice != _Voice.paused) return;
+    unawaited(ref.read(audioPlaybackProvider).stop());
+    final ok = await _recorder.resume();
     if (!mounted) return;
-    _clock.start();
-    setState(() => _paused = false);
-  }
-
-  Future<void> _lockedEnd({required bool send}) async {
-    _forceEnd = true;
-    try {
-      await _recFinish(send: send);
-    } finally {
-      _forceEnd = false;
-      if (mounted) {
-        setState(() {
-          _locked = false;
-          _paused = false;
-        });
-      }
-    }
-  }
-
-  void _recMove(double dx) {
-    // toward the text is toward the start of the line; away from it is the button's own side
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final toward = rtl ? dx : -dx;
-    final will = toward > 90;
-    if (will != _willCancel) setState(() => _willCancel = will);
-  }
-
-  Future<void> _recFinish({required bool send}) async {
-    // a locked take is ended by its own buttons, never by a finger lifting
-    if (_locked && _rec == _Rec.recording && !_forceEnd) return;
-    if (_rec == _Rec.starting) {
-      _releasedEarly = true;
-      _willCancel = !send;
+    if (!ok) {
+      _toast(tr('chat.f.mic.unavailable'));
       return;
     }
-    if (_rec != _Rec.recording) return;
+    _clock.start();
+    setState(() {
+      _paused = null;
+      _voice = _Voice.locked;
+    });
+    unawaited(_dict?.resume());
+  }
+
+  void _endTimers() {
     _tick?.cancel();
+    _tick = null;
     unawaited(_levelSub?.cancel());
     _levelSub = null;
+    _level = 0;
+  }
+
+  /// Sends the take: what was recorded goes up as one voice message (a take under 0.8 s is a slip of the finger).
+  Future<void> _sendTake() async {
+    if (_voice != _Voice.hold && _voice != _Voice.locked && _voice != _Voice.paused) return;
     _clock.stop();
+    _endTimers();
     final ms = _clock.elapsedMilliseconds;
-    setState(() => _rec = _Rec.idle);
-    if (!send || ms < 800) {
+    setState(() {
+      _voice = _Voice.idle;
+      _paused = null;
+    });
+    unawaited(ref.read(audioPlaybackProvider).stop());
+    unawaited(_dict?.cancel());
+    if (ms < 800) {
       await _recorder.cancel();
-      _toast(tr(send ? 'appshell.chat.rec.short' : 'tgvoice.cancelling'));
+      _toast(tr('appshell.chat.rec.short'));
       return;
     }
     final recorded = await _recorder.stop();
@@ -337,11 +382,57 @@ class ComposerState extends ConsumerState<Composer> {
     widget.onVoice?.call(file);
   }
 
+  /// Throws the take away: the microphone closes AT ONCE; the bin's lid stays open a moment, then the composer comes back.
+  Future<void> _discard() async {
+    if (_voice == _Voice.idle || _voice == _Voice.cancelling) return;
+    _clock.stop();
+    _endTimers();
+    unawaited(ref.read(audioPlaybackProvider).stop());
+    unawaited(_dict?.cancel());
+    setState(() {
+      _voice = _Voice.cancelling;
+      _paused = null;
+    });
+    await _recorder.cancel();
+    _cancelTimer?.cancel();
+    _cancelTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted && _voice == _Voice.cancelling) setState(() => _voice = _Voice.idle);
+    });
+  }
+
+  /// «ابعت كنص»: the words heard so far go as a text message; the recording is thrown away.
+  Future<void> _sendAsText() async {
+    if (_voice != _Voice.locked) return;
+    final text = (await _dictation.finish()).trim();
+    _clock.stop();
+    _endTimers();
+    await _recorder.cancel();
+    if (!mounted) return;
+    setState(() => _voice = _Voice.idle);
+    if (text.isEmpty) {
+      _toast(tr('chatlive.empty'));
+      return;
+    }
+    widget.onSend(text, const <LocalFile>[]);
+  }
+
+  /// The language picked on the recording bar: used at once and remembered on the account.
+  void _setLang(String code) {
+    unawaited(_dictation.setLang(code));
+    final prefs = ref.read(speechProvider).prefs;
+    unawaited(ref.read(speechProvider.notifier).change(prefs.copyWith(language: code)));
+  }
+
+  /// The speech settings open OVER the recording (leaving for the settings page would close the conversation and lose the take).
+  Future<void> _speechSettings() => showZkSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => SpeechSheet(serviceReady: widget.transcribe, liveAllowed: widget.liveText));
+
   @override
   void dispose() {
-    _tick?.cancel();
-    unawaited(_levelSub?.cancel());
-    if (_rec != _Rec.idle) unawaited(_recorder.cancel());
+    _endTimers();
+    _cancelTimer?.cancel();
+    _drag.dispose();
+    _dict?.dispose();
+    if (_voice != _Voice.idle) unawaited(_recorder.cancel());
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -361,7 +452,9 @@ class ComposerState extends ConsumerState<Composer> {
   Widget build(BuildContext context) {
     final c = ref.zk;
     final ctx = widget.context;
-    final recording = _rec != _Rec.idle;
+    final recording = _voice != _Voice.idle;
+    // the person's own «تحويل الكلام لنص» choices are read when the conversation opens, so the first take already knows its language
+    if (widget.liveText || widget.transcribe) ref.watch(speechProvider);
     // the composer is the site's: a strip on the page's surface under a hairline — the context and the tray above, then «+» at the start, the field
     // (☺ at its end) and the round mic — or send, or ✓ while editing — at the end
     return ColoredBox(
@@ -371,7 +464,8 @@ class ComposerState extends ConsumerState<Composer> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            // while a take is recorded the big circle overflows its slot: the row keeps clear of the screen's edge
+            padding: EdgeInsets.fromLTRB(recording ? 20 : 8, 8, recording ? 20 : 8, 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -399,65 +493,32 @@ class ComposerState extends ConsumerState<Composer> {
                     ),
                   ),
                 if (_files.isNotEmpty && !recording) Padding(padding: const EdgeInsets.only(bottom: 6), child: _Plate(radius: 16, child: _tray(c))),
+                // the live words above the recording (locked), or the words of a paused take
+                if (_voice == _Voice.locked && _liveHere)
+                  ValueListenableBuilder<DictationView>(
+                    valueListenable: _dictation,
+                    builder: (context, view, _) => view.supported
+                        ? Padding(padding: const EdgeInsets.only(bottom: 6), child: LivePanel(view: view, onLang: _setLang, onSendText: _sendAsText, onSettings: _speechSettings))
+                        : const SizedBox.shrink(),
+                  ),
+                if (_voice == _Voice.paused && _paused != null)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 6, right: _recorder.canContinue ? 56 : 0),
+                    child: TakeWordsBox(conversationId: widget.conversationId, take: _paused!, transcribe: widget.transcribe),
+                  ),
                 // as the site's: «+» at the start in a bordered circle, the field, and the accent circle at the end (the mic, or send)
-                Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-                  if (!_editing && !recording) ...<Widget>[
-                    _attachButton(c),
-                    const SizedBox(width: 6),
-                  ],
+                // the site's phone composer is laid out left to right whatever the language of the words: the box at the start, the round button at the end
+                Row(crossAxisAlignment: CrossAxisAlignment.end, textDirection: TextDirection.ltr, children: <Widget>[
                   Expanded(
                     child: Container(
                       key: const Key('composer-pill'),
                       constraints: const BoxConstraints(minHeight: _round),
                       decoration: BoxDecoration(color: c.surface, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(16)),
-                      child: recording
-                          ? _recordingBar(c)
-                          : Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-                              Expanded(
-                                child: TextField(
-                                  key: const Key('composer-field'),
-                                  controller: _controller,
-                                  focusNode: _focus,
-                                  minLines: 1,
-                                  maxLines: 5,
-                                  textInputAction: TextInputAction.newline,
-                                  keyboardType: TextInputType.multiline,
-                                  textCapitalization: TextCapitalization.sentences,
-                                  style: TextStyle(fontSize: 16, color: c.fg),
-                                  decoration: InputDecoration(
-                                    hintText: tr('chatc.message'),
-                                    hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
-                                    isDense: true,
-                                    filled: false,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
-                                  ),
-                                ),
-                              ),
-                              // the emoji panel the site's field has not: kept, at the field's end
-                              PillIcon(
-                                key: const Key('composer-emoji'),
-                                icon: _panel ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
-                                label: tr('appshell.chat.emoji_button'),
-                                color: _panel ? c.accent : c.fgMuted,
-                                size: _round - 2,
-                                iconSize: 22,
-                                onPressed: () {
-                                  setState(() => _panel = !_panel);
-                                  if (_panel) {
-                                    _focus.unfocus();
-                                  } else {
-                                    _focus.requestFocus();
-                                  }
-                                },
-                              ),
-                            ]),
+                      child: recording ? _voicePill(c) : _textRow(c),
                     ),
                   ),
                   const SizedBox(width: 6),
-                  _locked && _rec != _Rec.idle ? _lockedSendButton() : (_canSend && !recording ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c))),
+                  _slot(c, ctx),
                 ]),
                 if (_panel && !recording)
                   Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(16), child: EmojiPanel(onEmoji: _insert, onGif: (g) => widget.onGif?.call(g)))),
@@ -472,14 +533,6 @@ class ComposerState extends ConsumerState<Composer> {
   /// The round size of the site's composer buttons (`h-11 w-11`).
   static const double _round = 44;
 
-  /// «+» : the site's bordered circle at the start (it opens the menu of what can be added — here the attach sheet).
-  Widget _attachButton(ZkColors c) => DecoratedBox(
-        // the ring is drawn over the whole 44 target, so all of it taps
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border)),
-        child: PillIcon(key: const Key('composer-attach'), icon: Icons.add_rounded, label: tr('chatc.attach'), color: c.fg, size: _round, iconSize: 24, onPressed: _attach),
-      );
-
   Widget _sendButton(ComposerContext? ctx) => RoundAccent(
         key: const Key('composer-send'),
         icon: ctx?.editing == true ? Icons.check_rounded : Icons.send_rounded,
@@ -489,109 +542,219 @@ class ComposerState extends ConsumerState<Composer> {
         onPressed: _canSend ? _send : null,
       );
 
-  /// The mic, as the site's mobile composer has it: a TAP starts a locked take with its own bin, pause and send; HOLDING records too — slide toward the text to
-  /// throw it away (the button turns the danger colour), slide up to lock, let go to send.
-  Widget _micButton(ZkColors c) => Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
-        _micGesture(c),
-        // while the finger holds: the lock above it, and what it is to slide up to
-        if (_rec == _Rec.recording && !_locked)
-          PositionedDirectional(
-            key: const Key('rec-lock-hint'),
-            bottom: 76,
-            child: Container(
-              width: 40,
-              height: 84,
-              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(20), border: Border.all(color: c.border)),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-                Icon(Icons.lock_outline_rounded, size: 20, color: c.fg),
-                const SizedBox(height: 6),
-                Icon(Icons.keyboard_arrow_up_rounded, size: 22, color: c.fgMuted),
+  Widget _textRow(ZkColors c) => Row(crossAxisAlignment: CrossAxisAlignment.end, textDirection: TextDirection.ltr, children: <Widget>[
+        // as the site's phone composer: the emoji at the start of the box, the paperclip at its end (nothing to attach while a message is edited)
+        PillIcon(
+          key: const Key('composer-emoji'),
+          icon: _panel ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
+          label: tr('appshell.chat.emoji_button'),
+          color: _panel ? c.accent : c.fgMuted,
+          size: _round,
+          iconSize: 24,
+          onPressed: () {
+            setState(() => _panel = !_panel);
+            if (_panel) {
+              _focus.unfocus();
+            } else {
+              _focus.requestFocus();
+            }
+          },
+        ),
+        Expanded(
+          child: TextField(
+            key: const Key('composer-field'),
+            controller: _controller,
+            focusNode: _focus,
+            minLines: 1,
+            maxLines: 5,
+            textInputAction: TextInputAction.newline,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            style: TextStyle(fontSize: 16, color: c.fg),
+            decoration: InputDecoration(
+              hintText: tr('chatc.message'),
+              hintStyle: TextStyle(fontSize: 16, color: c.fgMuted),
+              isDense: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            ),
+          ),
+        ),
+        if (!_editing) PillIcon(key: const Key('composer-attach'), icon: Icons.attach_file_rounded, label: tr('chatc.attach'), color: c.fgMuted, size: _round, iconSize: 24, onPressed: _attach),
+      ]);
+
+  /// What stands at the end of the row: send (text or files, or ✓ while editing), the mic, or — while a take is recorded — the big circle with its buttons.
+  Widget _slot(ZkColors c, ComposerContext? ctx) {
+    switch (_voice) {
+      case _Voice.starting || _Voice.hold:
+        return _micButton(c);
+      case _Voice.locked:
+        return _circleSlot(c, above: _roundButton(key: 'rec-pause', icon: Icons.pause_rounded, label: tr('tgvoice.pause'), onTap: _pause, c: c), onSend: _sendTake);
+      case _Voice.paused:
+        return _circleSlot(c, above: _recorder.canContinue ? _roundButton(key: 'take-resume', icon: Icons.mic_rounded, label: tr('tgvoice.resume'), onTap: _resume, c: c, color: c.accent) : null, onSend: _sendTake, big: false);
+      case _Voice.cancelling:
+        return const SizedBox(width: 46);
+      case _Voice.idle:
+        return _canSend ? _sendButton(ctx) : (_editing || !widget.voiceNotes ? _sendButton(ctx) : _micButton(c));
+    }
+  }
+
+  /// The circle that sends, with a small round button above it (pause while recording, «go on» while paused).
+  Widget _circleSlot(ZkColors c, {Widget? above, required VoidCallback onSend, bool big = true}) => SizedBox(
+        width: 46,
+        height: above == null ? 46 : 46 + 52,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: <Widget>[
+          if (above != null) Positioned(top: 0, left: 3, child: above),
+          Positioned(
+            bottom: big ? -15 : 0,
+            child: SizedBox(
+              width: big ? 76 : 46,
+              height: big ? 76 : 46,
+              child: Stack(alignment: Alignment.center, children: <Widget>[
+                if (big) Transform.scale(scale: levelScale(_level), child: Container(width: 76, height: 76, decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent.withValues(alpha: 0.25)))),
+                RoundAccent(key: const Key('rec-send'), icon: Icons.send_rounded, label: tr('chat.f.send_recording'), size: big ? 64 : 46, iconSize: big ? 30 : 22, onPressed: onSend),
               ]),
             ),
           ),
-      ]);
-
-  Widget _micGesture(ZkColors c) => GestureDetector(
-        key: const Key('composer-mic'),
-        onLongPressStart: (_) => unawaited(_recStart()),
-        onLongPressMoveUpdate: (d) {
-          _recMove(d.offsetFromOrigin.dx);
-          if (d.offsetFromOrigin.dy < -70) _lock();
-        },
-        onLongPressEnd: (_) => unawaited(_recFinish(send: !_willCancel)),
-        onLongPressCancel: () => unawaited(_recFinish(send: false)),
-        child: RoundAccent(
-          icon: Icons.mic_rounded,
-          label: tr('chat.f.record'),
-          size: _rec == _Rec.idle ? _round : 64,
-          iconSize: _rec == _Rec.idle ? 24 : 30,
-          danger: _willCancel,
-          onPressed: () => unawaited(_recStart(locked: true)),
-        ),
-      );
-
-  /// A locked take's round button at the end: it sends.
-  Widget _lockedSendButton() => RoundAccent(
-        key: const Key('rec-send'),
-        icon: Icons.send_rounded,
-        label: tr('chat.f.send_recording'),
-        size: _round,
-        iconSize: 22,
-        onPressed: () => unawaited(_lockedEnd(send: true)),
-      );
-
-  Widget _recordingBar(ZkColors c) {
-    final secs = _clock.elapsed.inSeconds;
-    final time = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
-    if (_locked) {
-      return Container(
-        key: const Key('recording-bar'),
-        height: _round - 2,
-        padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
-        child: Row(children: <Widget>[
-          PillIcon(key: const Key('rec-cancel'), icon: Icons.delete_outline_rounded, label: tr('tgvoice.trash'), color: c.danger, size: _round - 4, iconSize: 22, onPressed: () => unawaited(_lockedEnd(send: false))),
-          const SizedBox(width: 4),
-          Icon(Icons.fiber_manual_record_rounded, size: 14, color: _paused ? c.fgMuted : c.danger),
-          const SizedBox(width: 8),
-          Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
-          const SizedBox(width: 10),
-          Expanded(child: _liveWave(c)),
-          const SizedBox(width: 6),
-          Flexible(child: Text(_paused ? tr('appshell.chat.rec.paused') : tr('chat.f.recording'), key: const Key('recording-state'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.fgMuted))),
-          PillIcon(
-            key: const Key('rec-pause'),
-            icon: _paused ? Icons.mic_rounded : Icons.pause_rounded,
-            label: tr(_paused ? 'tgvoice.resume' : 'tgvoice.pause'),
-            color: c.accent,
-            size: _round - 4,
-            iconSize: 24,
-            onPressed: () => unawaited(_paused ? _resume() : _pause()),
-          ),
         ]),
       );
-    }
-    return Container(
-      key: const Key('recording-bar'),
-      height: _round - 2,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(children: <Widget>[
-        Icon(Icons.fiber_manual_record_rounded, size: 14, color: c.danger),
-        const SizedBox(width: 8),
-        Text(time, key: const Key('recording-time'), style: TextStyle(fontSize: 16, color: c.fg, fontWeight: FontWeight.w600)),
-        const SizedBox(width: 12),
-        Expanded(flex: 3, child: _liveWave(c)),
-        const SizedBox(width: 8),
-        Flexible(flex: 2, child: Text(_willCancel ? tr('tgvoice.cancelling') : '${tr('tgvoice.slide_cancel')}  ·  ${tr('tgvoice.slide_lock')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: _willCancel ? c.danger : c.fgMuted))),
+
+  Widget _roundButton({required String key, required IconData icon, required String label, required VoidCallback onTap, required ZkColors c, Color? color}) => Material(
+        color: c.surface1,
+        elevation: 2,
+        shape: const CircleBorder(),
+        child: PillIcon(key: Key(key), icon: icon, label: label, color: color ?? c.fgMuted, size: 40, iconSize: 22, onPressed: onTap),
+      );
+
+  /// The mic, as the site's phone composer has it: a TAP starts a locked take with its own pause and send; HOLDING records too — the mic grows into a big circle
+  /// that pulses with the voice and follows the finger, the lock rises above it, slide up to lock, toward the text (40% of the width) to throw it away, let go to send.
+  Widget _micButton(ZkColors c) {
+    final holding = _voice == _Voice.hold || _voice == _Voice.starting;
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
+        if (_voice == _Voice.hold) _lockPill(c),
+        GestureDetector(
+          key: const Key('composer-mic'),
+          onLongPressStart: (_) => unawaited(_recStart(hold: true)),
+          onLongPressMoveUpdate: (d) => _holdMove(d.offsetFromOrigin, MediaQuery.sizeOf(context).width),
+          onLongPressEnd: (_) => unawaited(_holdEnd()),
+          onLongPressCancel: () {
+            if (_voice == _Voice.hold) unawaited(_holdEnd());
+          },
+          child: ValueListenableBuilder<Offset>(
+            valueListenable: _drag,
+            builder: (context, at, child) {
+              if (!holding) return child!;
+              final cancel = _voice == _Voice.hold ? ((-at.dx / (MediaQuery.sizeOf(context).width * 0.4)).clamp(0.0, 1.0)) : 0.0;
+              final up = at.dy < 0 ? at.dy : 0.0;
+              return Transform.translate(offset: Offset(at.dx, up * 0.3), child: Transform.scale(scale: 1 - cancel * 0.35, child: child));
+            },
+            child: OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: 80,
+              maxHeight: 80,
+              child: Stack(alignment: Alignment.center, children: <Widget>[
+                if (_voice == _Voice.hold) Transform.scale(scale: levelScale(_level), child: Container(width: 76, height: 76, decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent.withValues(alpha: 0.25)))),
+                RoundAccent(
+                  icon: Icons.mic_rounded,
+                  label: tr('chat.f.record'),
+                  size: holding ? 64 : _round,
+                  iconSize: holding ? 30 : 24,
+                  danger: _willCancel,
+                  onPressed: () => unawaited(_recStart(hold: false)),
+                ),
+              ]),
+            ),
+          ),
+        ),
       ]),
     );
   }
 
-  /// The take's live wave: one bar per moment of the microphone's loudness, the newest at the end; flat while nothing is heard or the take is paused.
-  Widget _liveWave(ZkColors c) => SizedBox(
-        key: const Key('rec-wave'),
-        height: 28,
-        child: CustomPaint(painter: _WavePainter(List<int>.of(_wave), _paused ? c.fgMuted : c.accent), size: Size.infinite),
+  /// The lock that rises above the circle while the finger holds, and what it is for («اسحب لتثبيت التسجيل», beside it toward the middle of the screen).
+  Widget _lockPill(ZkColors c) => Positioned(
+        key: const Key('rec-lock-hint'),
+        bottom: 78,
+        right: 3,
+        child: IgnorePointer(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, textDirection: TextDirection.ltr, children: <Widget>[
+            Container(
+              margin: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(color: c.surface1, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.border)),
+              child: Text(tr('tgvoice.slide_lock'), softWrap: false, style: TextStyle(fontSize: 12, color: c.fgMuted)),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 40,
+              height: 68,
+              decoration: BoxDecoration(color: c.surface1, borderRadius: BorderRadius.circular(20), border: Border.all(color: c.border)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+                Icon(Icons.lock_outline_rounded, size: 20, color: c.fgMuted),
+                const SizedBox(height: 4),
+                Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: c.fgMuted),
+              ]),
+            ),
+          ]),
+        ),
       );
+
+  /// What replaces the text row while a take is recorded, paused or thrown away.
+  Widget _voicePill(ZkColors c) {
+    switch (_voice) {
+      case _Voice.paused:
+        return Container(
+          key: const Key('recording-bar'),
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.only(left: 4, right: 6),
+          child: Row(textDirection: TextDirection.ltr, children: <Widget>[
+            PillIcon(key: const Key('take-trash'), icon: Icons.delete_outline_rounded, label: tr('tgvoice.trash'), color: c.fgMuted, size: 44, iconSize: 24, onPressed: _discard),
+            Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: PreviewPlayer(take: _paused!))),
+          ]),
+        );
+      case _Voice.cancelling:
+        return Container(
+          key: const Key('recording-bar'),
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.only(left: 4, right: 12),
+          child: Row(textDirection: TextDirection.ltr, children: <Widget>[
+            SizedBox(width: 44, height: 44, child: Icon(Icons.delete_sweep_rounded, key: const Key('bin-open'), size: 24, color: c.accent)),
+            Expanded(child: Text(tr('tgvoice.cancelling'), style: TextStyle(fontSize: 14, color: c.fgMuted))),
+          ]),
+        );
+      default:
+        final hold = _voice != _Voice.locked;
+        return Container(
+          key: const Key('recording-bar'),
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.only(left: 16),
+          child: Row(textDirection: TextDirection.ltr, children: <Widget>[
+            Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: (_clock.elapsedMilliseconds ~/ 500).isEven ? c.danger : c.danger.withValues(alpha: 0.35))),
+            const SizedBox(width: 8),
+            SizedBox(width: 64, child: Text(formatRecordTime(_clock.elapsedMilliseconds), key: const Key('recording-time'), textDirection: TextDirection.ltr, style: TextStyle(fontSize: 14, color: c.fg, fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]))),
+            Expanded(
+              child: Center(
+                child: hold
+                    ? ValueListenableBuilder<Offset>(
+                        valueListenable: _drag,
+                        builder: (context, at, _) {
+                          final cancel = (-at.dx / (MediaQuery.sizeOf(context).width * 0.4)).clamp(0.0, 1.0);
+                          return Opacity(opacity: 1 - cancel, child: Transform.translate(offset: Offset(at.dx * 0.6, 0), child: Text(tr('tgvoice.slide_cancel'), key: const Key('slide-cancel'), softWrap: false, style: TextStyle(fontSize: 14, color: c.fgMuted))));
+                        },
+                      )
+                    : TextButton(key: const Key('rec-cancel'), onPressed: _discard, child: Text(tr('tgvoice.cancel'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent))),
+              ),
+            ),
+          ]),
+        );
+    }
+  }
 
   Widget _tray(ZkColors c) => Container(
         key: const Key('composer-tray'),
@@ -631,36 +794,6 @@ class ComposerState extends ConsumerState<Composer> {
           },
         ),
       );
-}
-
-/// How many bars the live wave keeps (the last six seconds at ten a second, thinned by the width it is drawn in).
-const int _waveBars = 40;
-
-class _WavePainter extends CustomPainter {
-  const _WavePainter(this.levels, this.color);
-  final List<int> levels;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const gap = 3.0;
-    const w = 3.0;
-    final fit = (size.width / (w + gap)).floor().clamp(1, _waveBars);
-    final shown = levels.length > fit ? levels.sublist(levels.length - fit) : levels;
-    final paint = Paint()..color = color..strokeCap = StrokeCap.round..strokeWidth = w;
-    final mid = size.height / 2;
-    // the newest at the START of the line in Arabic (the side the text begins), so the wave runs toward the time
-    for (var i = 0; i < fit; i++) {
-      final have = i < shown.length;
-      final level = have ? shown[shown.length - 1 - i].clamp(0, 100) : 0;
-      final h = 3.0 + (size.height - 3) * level / 100;
-      final x = size.width - i * (w + gap) - w / 2;
-      canvas.drawLine(Offset(x, mid - h / 2), Offset(x, mid + h / 2), paint..color = have ? color : color.withValues(alpha: 0.25));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) => old.levels.length != levels.length || old.color != color || (levels.isNotEmpty && old.levels.isNotEmpty && old.levels.last != levels.last);
 }
 
 /// The strip that replaces the composer when the person cannot write: the reason in the site's words, and the button to join when the owner may.

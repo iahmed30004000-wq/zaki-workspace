@@ -298,6 +298,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     return Composer(
       voiceNotes: header.voiceNotes != false,
+      conversationId: widget.id,
+      liveText: header.voiceLiveText,
+      transcribe: header.voiceTranscript,
       onSend: _send,
       onVoice: (voice) => _send('', <LocalFile>[voice]),
       onGif: _sendGif,

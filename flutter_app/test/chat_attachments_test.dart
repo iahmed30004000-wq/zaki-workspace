@@ -524,40 +524,74 @@ void main() {
       expect(find.byKey(const Key('recording-bar')), findsNothing);
     });
 
-    testWidgets('a TAP on the mic starts a locked take (the site\'s mobile composer): its own bin, pause and send; the bin throws it away, nothing is sent', (tester) async {
+    testWidgets('a TAP on the mic starts a locked take (the site\'s mobile composer): «إلغاء», the pause above the circle that sends; «إلغاء» throws it away, nothing is sent', (tester) async {
       final s = await openChat(tester);
       await tester.tap(find.byKey(const Key('composer-mic')));
       await tester.pump();
       expect(s.r.recorder.log, <String>['start']);
       expect(find.byKey(const Key('recording-bar')), findsOneWidget);
-      expect(find.byKey(const Key('rec-cancel')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('rec-cancel')), matching: find.text(tr('tgvoice.cancel'))), findsOneWidget);
       expect(find.byKey(const Key('rec-pause')), findsOneWidget);
       expect(find.byKey(const Key('rec-send')), findsOneWidget);
-      expect(find.byKey(const Key('composer-mic')), findsNothing, reason: 'the send button took the mic\'s place');
+      expect(find.byKey(const Key('composer-mic')), findsNothing, reason: 'the send circle took the mic\'s place');
       await tester.tap(find.byKey(const Key('rec-cancel')));
+      await tester.pump();
+      expect(find.text(tr('tgvoice.cancelling')), findsOneWidget, reason: 'the bin\'s lid is open for a moment');
+      await tester.pump(const Duration(seconds: 1));
       await idle(tester);
       expect(s.r.recorder.log, <String>['start', 'cancel']);
       expect(s.api.uploads, isEmpty);
       expect(find.byKey(const Key('composer-mic')), findsOneWidget);
     });
 
-    testWidgets('a locked take can be paused and resumed (the clock stops and the recorder is told), and its send button sends it as a voice message', (tester) async {
+    testWidgets('pausing shows what was said so far to listen to (bin · player · «go on» above the send circle); going on records more; send sends the take', (tester) async {
       final s = await openChat(tester);
       await tester.tap(find.byKey(const Key('composer-mic')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('rec-pause')));
       await tester.pump();
-      expect(find.text(tr('appshell.chat.rec.paused')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('rec-pause')));
+      expect(s.r.recorder.log, <String>['start', 'pause']);
+      expect(find.byKey(const Key('take-player')), findsOneWidget);
+      expect(find.byKey(const Key('take-trash')), findsOneWidget);
+      expect(find.byKey(const Key('take-resume')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('take-resume')));
       await tester.pump();
-      expect(find.text(tr('appshell.chat.rec.paused')), findsNothing);
+      expect(find.byKey(const Key('take-player')), findsNothing);
+      expect(find.byKey(const Key('rec-pause')), findsOneWidget);
       expect(s.r.recorder.log, <String>['start', 'pause', 'resume']);
+      // a real second passes (the stopwatch is the clock of the take), then it is paused again and sent from the preview
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1000)));
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('rec-send')));
       await idle(tester);
-      expect(s.r.recorder.log, <String>['start', 'pause', 'resume', 'stop']);
+      expect(s.r.recorder.log, <String>['start', 'pause', 'resume', 'pause', 'stop']);
       expect(s.api.uploads.single.fields['kind'], 'VOICE');
+    });
+
+    testWidgets('the bin of a paused take throws it away', (tester) async {
+      final s = await openChat(tester);
+      await tester.tap(find.byKey(const Key('composer-mic')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('take-trash')));
+      await tester.pump(const Duration(seconds: 1));
+      await idle(tester);
+      expect(s.r.recorder.log.last, 'cancel');
+      expect(s.api.uploads, isEmpty);
+    });
+
+    testWidgets('a phone that cannot join the pieces has no «go on»: a pause is the end of the take, and it can only be sent or thrown away', (tester) async {
+      final recorder = FakeRecorder()..canContinue = false;
+      await openChat(tester, recorder: recorder);
+      await tester.tap(find.byKey(const Key('composer-mic')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rec-pause')));
+      await tester.pump();
+      expect(find.byKey(const Key('take-player')), findsOneWidget);
+      expect(find.byKey(const Key('take-resume')), findsNothing);
     });
 
     testWidgets('sliding up while holding locks the take: the finger may let go and it goes on', (tester) async {
@@ -588,11 +622,11 @@ void main() {
       final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1000)));
-      // the page is right-to-left, the microphone sits at the left end: toward the text is to the RIGHT
-      await g.moveBy(const Offset(200, 0));
+      // the row is the site's phone composer, left to right: the text box is at the start (left), the microphone at the end: toward the text is to the LEFT
+      await g.moveBy(const Offset(-200, 0));
       await tester.pump();
-      expect(find.text(tr('tgvoice.cancelling')), findsOneWidget);
       await g.up();
+      await tester.pump(const Duration(seconds: 1));
       await idle(tester);
       expect(s.r.recorder.log, <String>['start', 'cancel']);
       expect(s.api.uploads, isEmpty);
@@ -630,36 +664,25 @@ void main() {
       await idle(tester);
     });
 
-    testWidgets('while recording the take draws its live wave and its time; a held mic shows the lock above it; paused, the wave stops', (tester) async {
+    testWidgets('holding: the red dot, the time «0:05,4», «السحب للإلغاء ‹» and the lock above the big circle; sliding up locks it', (tester) async {
       final recorder = FakeRecorder();
       await openChat(tester, recorder: recorder);
       final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-      expect(find.byKey(const Key('rec-wave')), findsOneWidget);
       expect(find.byKey(const Key('recording-time')), findsOneWidget);
+      expect(find.text(tr('tgvoice.slide_cancel')), findsOneWidget);
       expect(find.byKey(const Key('rec-lock-hint')), findsOneWidget, reason: 'the lock to slide up to');
-      CustomPainter painter() => tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('rec-wave')), matching: find.byType(CustomPaint))).painter!;
-      final before = painter();
-      recorder.hear(40);
+      expect(find.text(tr('tgvoice.slide_lock')), findsOneWidget);
       recorder.hear(90);
       await tester.pump();
-      expect(painter().shouldRepaint(before), isTrue, reason: 'the bars follow the microphone');
-      // slide up: locked, the hint goes and the bin, pause and send stand there
       await g.moveBy(const Offset(0, -120));
       await tester.pump();
       await g.up();
       await tester.pump();
       expect(find.byKey(const Key('rec-lock-hint')), findsNothing);
-      expect(find.byKey(const Key('rec-wave')), findsOneWidget, reason: 'the locked bar has the wave too');
-      // ignore: avoid_dynamic_calls
-      int bars() => ((painter() as dynamic).levels as List).length;
-      final locked = bars();
-      await tester.tap(find.byKey(const Key('rec-pause')));
-      await tester.pump();
-      recorder.hear(70);
-      await tester.pump();
-      expect(bars(), locked, reason: 'paused: nothing is added');
+      expect(find.byKey(const Key('rec-cancel')), findsOneWidget, reason: 'locked: «إلغاء» stands where the hint was');
       await tester.tap(find.byKey(const Key('rec-cancel')));
+      await tester.pump(const Duration(seconds: 1));
       await idle(tester);
     });
 

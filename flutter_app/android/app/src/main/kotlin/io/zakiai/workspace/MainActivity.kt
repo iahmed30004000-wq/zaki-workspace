@@ -96,6 +96,22 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
+        // the voice take's pieces joined into one file (lib/src/chat/platform_real.dart › SystemAudioJoiner)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VoiceJoiner.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "join" -> {
+                    val paths = call.argument<List<String>>("paths").orEmpty()
+                    val out = call.argument<String>("out").orEmpty()
+                    // off the main thread: copying a few minutes of audio
+                    Thread {
+                        val done = VoiceJoiner.join(paths, out)
+                        runOnUiThread { result.success(done) }
+                    }.start()
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         line = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINE_CHANNEL).also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {

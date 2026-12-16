@@ -4,6 +4,7 @@ import '../net/workspace_api.dart';
 import 'json.dart';
 import 'chat_models.dart';
 import 'local_file.dart';
+import 'voice/speech_langs.dart';
 
 /// The chat's calls to the site, typed. Plain Dart over [WorkspaceApi]: a test feeds it canned answers; nothing here throws.
 class ChatRepository {
@@ -125,6 +126,22 @@ class ChatRepository {
   }
 
   /// «احفظ بالصور المتحركة»: keeps the GIF of a message I can read.
+  /// `GET /api/me/chat-prefs` → the person's own «تحويل الكلام لنص» choices (`prefs.speech`: the language, the live words, the preview's text).
+  Future<ApiResult<SpeechPrefs>> speechPrefs() async => _map(await api.getJson('/api/me/chat-prefs'), (json) => SpeechPrefs.of(mapOf(mapOf(json, 'prefs') ?? const <String, dynamic>{}, 'speech')));
+
+  /// `PUT /api/me/chat-prefs { speech }`: saves the choices (the whole section: the site merges it into the person's prefs).
+  Future<ApiResult<void>> saveSpeechPrefs(SpeechPrefs prefs) async => _void(await api.sendJson('PUT', '/api/me/chat-prefs', body: <String, Object?>{'speech': prefs.toJson()}));
+
+  /// `POST /api/chat/conversations/[id]/transcribe` (multipart `language` + `file`): the words of a recording that was NOT sent yet, from the company's own
+  /// transcription service. Nothing of it is stored. The answer is the text, or the failure whose `message` says why.
+  Future<ApiResult<String>> transcribeTake(String conversationId, {required String path, required String language}) async {
+    final r = await api.uploadFile('/api/chat/conversations/$conversationId/transcribe', filePath: path, fileName: 'voice.m4a', fields: <String, String>{'language': language});
+    return switch (r) {
+      Ok(:final value) => Ok<String>(value['text'] is String ? value['text'] as String : ''),
+      Err(:final failure) => Err<String>(failure),
+    };
+  }
+
   Future<ApiResult<void>> saveGif(String attachmentId) async => _void(await api.sendJson('POST', '/api/chat/gifs', body: <String, Object?>{'attachmentId': attachmentId}));
 
   /// «صور متحركة»: MY kept GIFs and the ones I sent lately (`GET /api/chat/gifs`).

@@ -102,6 +102,14 @@ class FakeChatServer {
   bool reactRefused = false;
   bool pinRefused = false;
 
+  /// `prefs.speech` of `GET /api/me/chat-prefs` (the person's «تحويل الكلام لنص» choices; empty = the defaults) and the languages the transcription door was asked in.
+  Map<String, dynamic> speechPrefs = <String, dynamic>{};
+  bool speechSaveRefused = false;
+  final List<String> transcribeAsked = <String>[];
+
+  /// The answer of `POST …/transcribe` (null: the service is not set up, 404).
+  ApiResult<Map<String, dynamic>>? transcribeAnswer;
+
   Map<String, dynamic>? _find(String id) {
     for (final list in messages.values) {
       for (final m in list) {
@@ -131,7 +139,17 @@ class FakeChatServer {
     if (offline) return Err<Map<String, dynamic>>(offlineFailure('appshell.net.offline'));
     final p = path.split('/');
     if (method == 'GET' && path == '/api/chat/list') return Ok(<String, dynamic>{'scope': 'all', 'rows': rows, 'personal': true});
-    if (method == 'GET' && path == '/api/me/chat-prefs') return const Ok(<String, dynamic>{'foldersOn': false});
+    if (method == 'GET' && path == '/api/me/chat-prefs') return Ok(<String, dynamic>{'foldersOn': false, 'prefs': <String, dynamic>{'speech': speechPrefs}});
+    if (method == 'PUT' && path == '/api/me/chat-prefs') {
+      final saved = (body is Map ? body['speech'] : null);
+      if (speechSaveRefused) return Err<Map<String, dynamic>>(failureOf(500, '{"error":"internal"}'));
+      if (saved is Map) speechPrefs = Map<String, dynamic>.from(saved);
+      return Ok(<String, dynamic>{'foldersOn': false, 'prefs': <String, dynamic>{'speech': speechPrefs}});
+    }
+    if (method == 'UPLOAD' && RegExp(r'^/api/chat/conversations/[^/]+/transcribe$').hasMatch(path)) {
+      transcribeAsked.add(query['language'] ?? '');
+      return transcribeAnswer ?? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"voiceTranscript.err_not_configured"}'));
+    }
     if (method == 'GET' && path == '/api/chat/sync') {
       final answer = nextSync ?? <String, dynamic>{'cursor': '$syncCursor', 'messages': <Object>[], 'reads': <Object>[], 'delivered': <Object>[], 'rows': <Object>[], 'removed': <Object>[]};
       nextSync = null;

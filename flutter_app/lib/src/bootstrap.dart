@@ -12,6 +12,8 @@ import 'config/app_config.dart';
 import 'crash/crash_reporter.dart';
 import 'chat/platform.dart';
 import 'chat/platform_real.dart';
+import 'chat/voice/speech_engine_real.dart';
+import 'chat/voice/speech_state.dart';
 import 'crash/crash_store.dart';
 import 'desktop/desktop_shell.dart';
 import 'desktop/window_controls.dart';
@@ -54,8 +56,9 @@ Future<void> bootstrap(Flavor flavor, {List<String> args = const <String>[]}) as
           kvStoreProvider.overrideWithValue(FileKvStore(Directory('${support.path}/cache'))),
           mediaDirProvider.overrideWithValue(Directory('${temp.path}/media')),
           mediaPickerProvider.overrideWithValue(SystemMediaPicker()),
-          voiceRecorderProvider.overrideWithValue(SystemVoiceRecorder(dir: Directory('${temp.path}/voice'))),
+          voiceRecorderProvider.overrideWithValue(SystemVoiceRecorder(dir: Directory('${temp.path}/voice'), joiner: Platform.isAndroid ? SystemAudioJoiner() : null)),
           audioPlaybackProvider.overrideWithValue(SystemAudioPlayback()),
+          speechEngineProvider.overrideWithValue(SystemSpeechEngine()),
           fileOpenerProvider.overrideWithValue(SystemFileOpener()),
           updateDirProvider.overrideWithValue(Directory('${temp.path}/updates')),
           lockStoreProvider.overrideWithValue(SecureLockStore()),
