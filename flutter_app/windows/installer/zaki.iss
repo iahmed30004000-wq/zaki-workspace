@@ -20,12 +20,12 @@
 [Setup]
 ; the same id in every version: a new one installs OVER the old one instead of beside it
 AppId={{E09B9EEA-56A6-4465-9907-E4EB6D9FC64F}
-AppName=Zaki Workspace Next
+AppName=Zaki Team Next
 AppVersion={#AppVersion}
 VersionInfoVersion={#AppVersion}.{#AppBuild}
 AppPublisher=Zaki
-DefaultDirName={autopf}\Zaki Workspace Next
-DefaultGroupName=Zaki Workspace Next
+DefaultDirName={autopf}\Zaki Team Next
+DefaultGroupName=Zaki Team Next
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -51,7 +51,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Zaki Workspace Next"; Filename: "{app}\zaki_workspace.exe"
+Name: "{group}\Zaki Team Next"; Filename: "{app}\zaki_workspace.exe"
 
 [Run]
 ; after a hand install: offer to open it; after a silent one (the updater): open it again

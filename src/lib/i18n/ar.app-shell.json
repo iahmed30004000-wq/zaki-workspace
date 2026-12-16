@@ -4,7 +4,7 @@
   "rail.collapse": "ضيّق الشريط الجانبي",
   "rail.resize": "اسحب حافة الشريط الجانبي لتوسيعه أو تضييقه",
   "appshell.tagline": "مساحة العمل",
-  "appshell.next_label": "زاكي — تجريبي",
+  "appshell.next_label": "ذكي تيم — تجريبي",
   "appshell.next_banner": "هاي النسخة التجريبية من التطبيق الجديد. تطبيقك المعتاد ما تغيّر.",
   "appshell.home_title": "الرئيسية",
   "appshell.home_soon": "التطبيق الجديد عم يتبني خطوة خطوة. الدردشة أول شي ينضاف.",
@@ -27,7 +27,7 @@
   "applock.failed": "ما انفتح القفل. جرّب كمان مرة.",
   "applock.unavailable": "جهازك ما فيه بصمة ولا قفل شاشة، فما بقدر أشغّل القفل.",
   "applock.switch": "قفل التطبيق",
-  "applock.windows.reason": "افتح زاكي بويندوز هيلو أو برمز الدخول",
+  "applock.windows.reason": "افتح ذكي تيم بويندوز هيلو أو برمز الدخول",
   "applock.windows.unlock": "افتح بويندوز هيلو",
   "applock.windows.unavailable": "جهازك ما فيه ويندوز هيلو ولا رمز دخول، فما بقدر أشغّل القفل.",
   "applock.windows.switch_hint": "بيفتح بويندوز هيلو أو برمز الدخول، بعد التشغيل من جديد وبعد خمس دقايق برّا البرنامج.",
@@ -92,7 +92,7 @@
   "appshell.line.status": "الاتصال",
   "appshell.line.notes": "الإشعارات",
   "appshell.line.calls": "المكالمات",
-  "appshell.line.title": "ذكي متصل",
+  "appshell.line.title": "ذكي تيم متصل",
   "appshell.line.answer": "رد",
   "appshell.line.decline": "رفض",
   "appshell.line.incoming": "مكالمة واردة",
@@ -113,8 +113,8 @@
   "appshell.about.found": "في نسخة جديدة: {name}",
   "appshell.about.manual": "التحديث مش تلقائي بهالنسخة: النسخة الجديدة بتوصلك من المسؤول.",
   "desktop.tray.update": "شيّك على تحديث",
-  "desktop.tray.open": "فتح زاكي",
-  "desktop.toast.app": "زاكي",
+  "desktop.tray.open": "فتح ذكي تيم",
+  "desktop.toast.app": "ذكي تيم",
   "desktop.tray.quit": "إغلاق البرنامج",
-  "desktop.tray.tip": "زاكي شغّال بالخلفية، وبيرنّ لما حدا يتصل"
+  "desktop.tray.tip": "ذكي تيم شغّال بالخلفية، وبيرنّ لما حدا يتصل"
 }

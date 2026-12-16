@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * يفك تشفير نسخة احتياطية من «Zaki Workspace» (ملف .zbk اللي بينزل من Google Drive).
- * Decrypts a Zaki Workspace database backup (the `.zbk` file downloaded from Google Drive).
+ * يفك تشفير نسخة احتياطية من «Zaki Team» (ملف .zbk اللي بينزل من Google Drive).
+ * Decrypts a Zaki Team database backup (the `.zbk` file downloaded from Google Drive).
  *
  *   ENCRYPTION_KEY=<the server's key> node scripts/decrypt-backup.mjs backup.zbk
  *       writes backup.zbk.sql.gz  (gzip of the SQL script)
@@ -90,7 +90,7 @@ export async function* decryptBackup(source, masterKey) {
 }
 
 const MESSAGES = {
-  bad_magic: "هاد الملف مش نسخة احتياطية من Zaki Workspace.",
+  bad_magic: "هاد الملف مش نسخة احتياطية من Zaki Team.",
   bad_version: "نسخة الملف مش مدعومة بهالسكربت.",
   truncated: "الملف ناقص (انقطع قبل ما يخلص). نزّله من جديد.",
   auth: "ما انفتح: المفتاح غلط أو الملف تالف.",
