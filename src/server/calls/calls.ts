@@ -22,6 +22,7 @@ import {
 } from "@/server/policy/call";
 import { closeRoom, dropFromRoom, muteInRoom, passFor, peopleInRoom, requireCallsServer, roomOf } from "./livekit";
 import { pushTo } from "./push";
+import { cancelRingOnPhones } from "./phone-push";
 import { assistantState } from "./assistant-agent";
 import { queueMinutes } from "./transcripts";
 import { ct } from "@/lib/chat/text";
@@ -142,6 +143,17 @@ async function notifyRing(callId: string, callerId: string, userIds: string[], w
   }).catch(() => undefined);
 }
 
+/** «وقّفت» on the phones of everybody the call rang: it is over (the caller hung up, or it ended). Best effort. */
+async function stopRinging(callId: string, conversationId: string | null): Promise<void> {
+  try {
+    const ids = new Set<string>((await db.callPerson.findMany({ where: { callId }, select: { userId: true } })).map((p) => p.userId));
+    if (conversationId) for (const m of await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true } })) ids.add(m.userId);
+    await cancelRingOnPhones([...ids], callId);
+  } catch {
+    // a push that cannot be sent never stops a call from ending
+  }
+}
+
 interface CallRow {
   id: string;
   orgId: string;
@@ -170,6 +182,7 @@ async function finishCall(call: CallRow, opts: { authorId: string; now?: Date; c
   });
   if (first) await queueMinutes(call.id); // S6.2: a call that had the text record on is queued for its minutes (never throws)
   if (first && opts.closeRoom) await closeRoom(call.id);
+  if (first) await stopRinging(call.id, call.conversationId);
   if (first && !opts.quiet) await notifyMissed(call.startedById, missedBy, call.conversationId);
   return true;
 }
@@ -433,6 +446,8 @@ async function stampJoined(call: { orgId: string; conversationId: string | null 
   if (seat) await db.callPerson.updateMany({ where: { callId, userId, joinedAt: null }, data: { joinedAt: now } });
   else await db.callPerson.create({ data: { callId, userId, joinedAt: now } }).catch(() => undefined); // two connects at once: the other one made the seat
   if (call.conversationId) await emitRealtime(db, call.orgId, "call.changed", { conversationId: call.conversationId, callId, userId });
+  // answered: this person's other phones stop ringing (the others rung by a group call still ring)
+  await cancelRingOnPhones([userId], callId).catch(() => undefined);
 }
 
 /**
@@ -579,6 +594,7 @@ export async function endCall(ctx: OrgAccessContext, callId: string): Promise<vo
   });
   await queueMinutes(callId); // S6.2: the host's «إنهاء للكل» is the other place a call ends: a call that had the text record on is queued for its minutes
   await closeRoom(callId);
+  await stopRinging(callId, call.conversationId);
   await notifyMissed(call.startedById, missedBy, call.conversationId);
 }
 

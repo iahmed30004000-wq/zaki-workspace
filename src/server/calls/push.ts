@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { appUrl } from "@/server/env";
 import { log } from "@/server/log";
 import { deliverToDevices } from "@/server/devices/hub";
+import { pushToPhones } from "./phone-push";
 import { notifyOn, readChatPrefs } from "@/lib/chat/prefs";
 
 /**
@@ -72,7 +73,16 @@ export async function pushTo(userIds: string[], message: PushMessage): Promise<v
   if (userIds.length === 0) return;
   // the Android app's live line first (src/server/devices/hub.ts): a ring or a note reaches the phone as its own full-screen call or notification
   const onPhone = deliverToDevices(userIds, { kind: message.kind, title: message.title, body: message.body, url: message.url, tag: message.tag });
-  const all = await db.pushSubscription.findMany({ where: { userId: { in: userIds } }, select: { id: true, userId: true, endpoint: true, p256dh: true, auth: true, userAgent: true } });
+  // and the closed app: a high-priority push wakes it (the phone dedupes by tag, so the open live line and this push are one call screen). Best effort, never a reason to stop.
+  const [woken, all] = await Promise.all([
+    pushToPhones(userIds, { kind: message.kind, title: message.title, body: message.body, url: message.url, tag: message.tag }).catch((err) => {
+      log.warn("push.phones_failed", { message: err instanceof Error ? err.message : String(err) });
+      return new Set<string>();
+    }),
+    db.pushSubscription.findMany({ where: { userId: { in: userIds } }, select: { id: true, userId: true, endpoint: true, p256dh: true, auth: true, userAgent: true } }),
+  ]);
+  // the phones reached by a push show it themselves, like those on a live line: the Android browser of the same person stays quiet
+  for (const id of woken) onPhone.add(id);
   // while the app is connected it shows the message itself: the browser of the same phone (an Android one) stays quiet, so nothing shows twice.
   // Laptops, other browsers and a phone whose app is not connected are reached by Web Push as before.
   const subs = all.filter((s) => !(onPhone.has(s.userId) && /android/i.test(s.userAgent ?? "")));
