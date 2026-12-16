@@ -128,6 +128,12 @@ class ChatRepository {
   /// `POST /api/chat/messages/[id]/must-read` `{ on }`: the message is marked «لازم ينقرأ» (or the mark is taken off). Topic moderators only: the site decides.
   Future<ApiResult<void>> setMustRead(String messageId, bool on) async => _void(await api.sendJson('POST', '/api/chat/messages/$messageId/must-read', body: <String, Object?>{'on': on}));
 
+  /// `POST /api/chat/messages/[id]/notes` `{ body }`: «ملاحظة للمشرفين» — a line only the space's moderators and the owner read.
+  Future<ApiResult<void>> addNote(String messageId, String body) async => _void(await api.sendJson('POST', '/api/chat/messages/$messageId/notes', body: <String, Object?>{'body': body.trim()}));
+
+  /// `DELETE /api/chat/messages/[id]/preview`: «شيل المعاينة» — the author takes the link card off their own message.
+  Future<ApiResult<void>> removePreview(String messageId) async => _void(await api.sendJson('DELETE', '/api/chat/messages/$messageId/preview'));
+
   Future<ApiResult<void>> saveGif(String attachmentId) async => _void(await api.sendJson('POST', '/api/chat/gifs', body: <String, Object?>{'attachmentId': attachmentId}));
 
   /// «صور متحركة»: MY kept GIFs and the ones I sent lately (`GET /api/chat/gifs`).

@@ -271,6 +271,13 @@ class FakeChatServer {
       _replace(p[4], <String, dynamic>{...m, 'reactions': list});
       return Ok(<String, dynamic>{'mine': mine});
     }
+    if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'notes') return const Ok(<String, dynamic>{'ok': true});
+    if (p.length == 6 && p[3] == 'messages' && method == 'DELETE' && p[5] == 'preview') {
+      final m = _find(p[4]);
+      if (m == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
+      _replace(p[4], <String, dynamic>{...m, 'preview': null});
+      return const Ok(<String, dynamic>{'ok': true});
+    }
     if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'must-read') {
       final m = _find(p[4]);
       if (m == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));
