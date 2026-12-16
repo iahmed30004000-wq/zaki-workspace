@@ -8,6 +8,10 @@ class AppConfig {
 
   static const String defaultBaseUrl = 'https://workspace.zakiai.io';
 
+  /// Where the signed releases are published (the release `flutter-latest` of the repository, which the apps read `latest.json` and their file from).
+  /// `--dart-define=UPDATE_FEED=…` points a build elsewhere (a test copy).
+  static const String updateFeed = String.fromEnvironment('UPDATE_FEED', defaultValue: 'https://github.com/iahmed30004000-wq/zaki-workspace/releases/download/flutter-latest');
+
   final Flavor flavor;
   final String baseUrl;
 

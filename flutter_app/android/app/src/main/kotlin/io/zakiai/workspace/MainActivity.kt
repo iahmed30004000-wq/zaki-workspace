@@ -82,6 +82,18 @@ class MainActivity : FlutterFragmentActivity() {
         }
         CallService.channel = channel
 
+        // the app's own update (lib/src/update/app_updater.dart): the system's install box for a file the app downloaded and checked
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UpdateInstaller.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "install" -> result.success(UpdateInstaller.install(this, call.argument<String>("path").orEmpty()))
+                "openSettings" -> {
+                    UpdateInstaller.openSettings(this)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         line = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINE_CHANNEL).also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {

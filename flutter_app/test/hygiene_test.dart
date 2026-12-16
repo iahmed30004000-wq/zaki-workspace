@@ -133,12 +133,28 @@ void main() {
         'android.permission.POST_NOTIFICATIONS',
         'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
         'android.permission.RECEIVE_BOOT_COMPLETED',
+        // the app updates itself: the system's install box for a signed file it downloaded and checked
+        'android.permission.REQUEST_INSTALL_PACKAGES',
       ]));
       expect(manifest, contains('android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"'), reason: 'the old Bluetooth permission only where BLUETOOTH_CONNECT does not exist');
       expect(manifest, contains('android:name="android.hardware.camera" android:required="false"'), reason: 'a phone without a camera still installs the app');
       expect(manifest, contains('android:allowBackup="false"'));
       expect(manifest, contains('android:usesCleartextTraffic="false"'));
       expect(manifest, contains('@string/app_name'));
+    });
+
+    test('the update installer hands out only an .apk inside cache/updates, through a provider that is not exported, and writes no sentence', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest, contains('androidx.core.content.FileProvider'));
+      expect(manifest, contains('android:authorities="\${applicationId}.updates"'));
+      expect(manifest, contains('@xml/update_paths'));
+      final provider = manifest.substring(manifest.indexOf('<provider'), manifest.indexOf('</provider>'));
+      expect(provider, contains('android:exported="false"'));
+      expect(File('android/app/src/main/res/xml/update_paths.xml').readAsStringSync(), contains('<cache-path name="updates" path="updates/"/>'));
+      final kt = File('android/app/src/main/kotlin/io/zakiai/workspace/UpdateInstaller.kt').readAsStringSync();
+      expect(kt, contains('file.parentFile != dir'));
+      expect(kt, contains('endsWith(".apk")'));
+      expect(RegExp(r'[\u0600-\u06FF]').hasMatch(kt), isFalse, reason: 'no Arabic in the Android side');
     });
 
     test('the call\'s service is the app\'s own, of the microphone and the camera, and writes no sentence: its words come from the app', () {

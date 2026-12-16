@@ -18,6 +18,7 @@ import 'net/http_workspace_api.dart';
 import 'net/secure_cookie_storage.dart';
 import 'providers.dart';
 import 'store/kv_store.dart';
+import 'update/app_updater.dart';
 
 /// `--dart-define=BASE_URL=…` points a build at a local copy of the site (development only); without it the app talks to the real site.
 const String _baseFromDefine = String.fromEnvironment('BASE_URL');
@@ -49,6 +50,7 @@ Future<void> bootstrap(Flavor flavor) async {
           voiceRecorderProvider.overrideWithValue(SystemVoiceRecorder(dir: Directory('${temp.path}/voice'))),
           audioPlaybackProvider.overrideWithValue(SystemAudioPlayback()),
           fileOpenerProvider.overrideWithValue(SystemFileOpener()),
+          updateDirProvider.overrideWithValue(Directory('${temp.path}/updates')),
           lockStoreProvider.overrideWithValue(SecureLockStore()),
           authenticatorProvider.overrideWithValue(LocalAuthenticator()),
         ],
