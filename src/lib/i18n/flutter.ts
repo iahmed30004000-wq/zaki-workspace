@@ -1390,6 +1390,12 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.line.title",
   "appshell.line.answer",
   "appshell.line.decline",
+  "appshell.line.incoming",
+  "appshell.line.missed",
+  "appshell.callperm.title",
+  "appshell.callperm.body",
+  "appshell.callperm.ok",
+  "appshell.callperm.later",
 ];
 
 /**

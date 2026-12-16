@@ -135,6 +135,8 @@ void main() {
         'android.permission.RECEIVE_BOOT_COMPLETED',
         // the app updates itself: the system's install box for a signed file it downloaded and checked
         'android.permission.REQUEST_INSTALL_PACKAGES',
+        // a call opens its own screen over the lock screen, like the phone's own calls
+        'android.permission.USE_FULL_SCREEN_INTENT',
       ]));
       expect(manifest, contains('android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"'), reason: 'the old Bluetooth permission only where BLUETOOTH_CONNECT does not exist');
       expect(manifest, contains('android:name="android.hardware.camera" android:required="false"'), reason: 'a phone without a camera still installs the app');

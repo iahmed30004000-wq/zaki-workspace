@@ -2,7 +2,11 @@ import 'package:zaki_workspace/src/device/device_line.dart';
 
 /// The Android live line, scripted: what the app asks of it is recorded.
 class FakeDeviceLine implements DeviceLine {
-  FakeDeviceLine({this.paired = false, this.deviceId = '', this.owner = '', this.pending, this.startWorks = true});
+  FakeDeviceLine({this.paired = false, this.deviceId = '', this.owner = '', this.pending, this.startWorks = true, this.notificationsAllowed = true, this.fullScreenAllowed = true});
+
+  bool notificationsAllowed;
+  bool fullScreenAllowed;
+  int permissionAsks = 0;
 
   bool paired;
   String deviceId;
@@ -46,6 +50,16 @@ class FakeDeviceLine implements DeviceLine {
   Future<void> stop() async {
     log.add('stop');
     paired = false;
+  }
+
+  @override
+  Future<({bool notifications, bool fullScreen})> callPermissions() async => (notifications: notificationsAllowed, fullScreen: fullScreenAllowed);
+
+  @override
+  Future<void> requestCallPermissions() async {
+    permissionAsks++;
+    notificationsAllowed = true;
+    fullScreenAllowed = true;
   }
 
   @override

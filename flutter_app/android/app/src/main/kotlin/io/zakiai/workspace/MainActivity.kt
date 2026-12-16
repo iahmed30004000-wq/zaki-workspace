@@ -108,11 +108,28 @@ class MainActivity : FlutterFragmentActivity() {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
                         }
                         LineService.start(this)
+                        // the push address of this phone goes to the site under the pairing's key (nothing happens in a build without a push project)
+                        PushRegistrar.register(this)
                         result.success(LineStore.token(this).isNotEmpty())
                     }
                     "stop" -> {
+                        // the site forgets this phone's push address BEFORE the key is forgotten here: a call for the person who leaves must not ring on this phone
+                        PushRegistrar.release(this, LineStore.base(this), LineStore.token(this))
                         LineStore.clear(this)
                         LineService.stop(this)
+                        result.success(null)
+                    }
+                    // what the incoming-call screen needs: the notifications, and (Android 14) the permission to open over the lock screen
+                    "callPermissions" -> result.success(callPermissions())
+                    "requestCallPermissions" -> {
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7302)
+                        }
+                        if (Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) {
+                            runCatching {
+                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:$packageName")))
+                            }
+                        }
                         result.success(null)
                     }
                     "initialPath" -> {
@@ -123,6 +140,12 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+    }
+
+    private fun callPermissions(): Map<String, Boolean> {
+        val notifications = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val fullScreen = Build.VERSION.SDK_INT < 34 || getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+        return mapOf("notifications" to notifications, "fullScreen" to fullScreen)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
