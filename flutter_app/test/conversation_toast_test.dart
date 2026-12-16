@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -129,10 +130,12 @@ void main() {
   testWidgets('what the composer says (the mic held for too short) floats above the composer too, in one toast at a time', (tester) async {
     await openDm(tester);
     final before = composer(tester);
-    await tester.tap(find.byKey(const Key('composer-mic')));
+    final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-mic'))));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    await g.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(tr('chat.f.hold_to_record')), findsOneWidget);
+    expect(find.text(tr('appshell.chat.rec.short')), findsOneWidget);
     say(tester, 'second');
     await tester.pumpAndSettle();
     expect(toastWords(tester), <String>['second'], reason: 'the composer\'s word was replaced, not queued behind');

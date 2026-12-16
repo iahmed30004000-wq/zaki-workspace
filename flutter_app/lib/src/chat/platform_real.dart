@@ -131,6 +131,22 @@ class SystemVoiceRecorder implements VoiceRecorder {
   }
 
   @override
+  Future<void> pause() async {
+    try {
+      await _rec?.pause();
+    } catch (_) {
+      // a recorder that cannot pause goes on: the person's next press stops it
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    try {
+      await _rec?.resume();
+    } catch (_) {}
+  }
+
+  @override
   Future<Recorded?> stop() async {
     final r = _rec;
     final started = _startedAt;
