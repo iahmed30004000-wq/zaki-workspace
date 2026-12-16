@@ -4,6 +4,11 @@
 # It signs with the SAME key as the Kotlin app (repository secrets ANDROID_KEYSTORE_B64 · ANDROID_KEYSTORE_PASSWORD · ANDROID_KEY_PASSWORD, alias `zaki`),
 # so the new app installs OVER the old one. It stops, and builds nothing, when any of the three is missing: the real id is never debug-signed
 # (a debug-signed build on top of the real app would stop every phone from updating). The key never enters git and never reaches a log.
+#
+# WHERE THE VERSIONS ARE PUBLISHED (Ahmad's order of 2026-12-16: the apps update themselves): the GitHub release `flutter-latest` of this repository (public,
+# like the Kotlin app's `android-latest`) — no server door of the Workspace is involved. It holds the signed APKs and `latest.json` (the build number, and each
+# file's SHA-256 and size; `scripts/make-update-manifest.mjs`). The apps read `latest.json` from the stable link, compare the build number with their own and
+# check the SHA-256 before they offer to install. The job that publishes never sees the key: it only receives the finished files.
 name: Flutter release
 
 on:
@@ -21,6 +26,9 @@ env:
 
 jobs:
   release:
+    outputs:
+      build: ${{ steps.number.outputs.build }}
+      name: ${{ steps.number.outputs.name }}
     # a signed build of the real id comes from `main` only (a branch that edits this file cannot reach the key), and from the environment that holds it
     if: github.ref == 'refs/heads/main'
     environment: release-signing
@@ -68,23 +76,86 @@ jobs:
           flutter analyze --fatal-infos
           flutter test
 
-      - name: Build the signed release of the real id
+      # The Android versionCode is the number the phones compare: it grows with every run of this workflow (never down), from the pubspec's own as the floor.
+      - name: The version of this release
+        id: number
+        run: |
+          floor=$(sed -n 's/^version: [0-9.]*+\([0-9]*\).*/\1/p' pubspec.yaml)
+          name=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)
+          build=$((floor + GITHUB_RUN_NUMBER))
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Build the signed release of the real id and of the experimental one
         env:
           ZAKI_KEYSTORE_FILE: ${{ runner.temp }}/zaki.p12
           ZAKI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ZAKI_KEY_ALIAS: zaki
           ZAKI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --flavor prod -t lib/main_prod.dart
+          BUILD: ${{ steps.number.outputs.build }}
+        run: |
+          flutter build apk --release --flavor prod -t lib/main_prod.dart --build-number "$BUILD"
+          flutter build apk --release --flavor next -t lib/main_next.dart --build-number "$BUILD"
 
       - name: Remove the key file
         if: always()
         run: rm -f "$RUNNER_TEMP/zaki.p12"
 
-      - name: Name the file
-        run: cp build/app/outputs/flutter-apk/app-prod-release.apk zaki-workspace-flutter.apk
+      - name: Name the files
+        run: |
+          cp build/app/outputs/flutter-apk/app-prod-release.apk zaki-prod.apk
+          cp build/app/outputs/flutter-apk/app-next-release.apk zaki-next.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: zaki-workspace-flutter-release
-          path: flutter_app/zaki-workspace-flutter.apk
+          path: |
+            flutter_app/zaki-prod.apk
+            flutter_app/zaki-next.apk
           retention-days: 30
+
+  # Publishes what `release` built. It is the only job that may write to the repository, and it never holds the signing key: it receives two finished files.
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: release
+    # the same environment as the build: set its «deployment branches» to `main` only (GitHub → Settings → Environments → release-signing), so a branch that
+    # edits this file can neither reach the key nor publish
+    environment: release-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: zaki-workspace-flutter-release
+          path: files
+
+      - name: The newest-version file
+        env:
+          BUILD: ${{ needs.release.outputs.build }}
+          NAME: ${{ needs.release.outputs.name }}
+        run: |
+          node scripts/make-update-manifest.mjs --build "$BUILD" --name "$NAME" --tag flutter-latest \
+            --android prod=files/zaki-prod.apk --android next=files/zaki-next.apk > files/latest.json
+          cat files/latest.json
+
+      # one release with a fixed tag, its files replaced in place (the tag stays on the commit of the first publish; the title says the version): the apps' link never changes and there is no moment with no release
+      - name: Publish to the release `flutter-latest`
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.release.outputs.build }}
+          NAME: ${{ needs.release.outputs.name }}
+        run: |
+          gh release view flutter-latest > /dev/null 2>&1 || gh release create flutter-latest \
+            --title "Zaki Workspace — the Flutter app" \
+            --notes "The signed Flutter app. The apps update themselves from this release; nobody needs to download a file by hand." \
+            --target "${GITHUB_SHA}"
+          # the files first, the newest-version file last: it never names a file that is not there yet
+          gh release upload flutter-latest files/zaki-prod.apk files/zaki-next.apk --clobber
+          gh release upload flutter-latest files/latest.json --clobber
+          gh release edit flutter-latest --title "Zaki Workspace — the Flutter app ${NAME} (${BUILD})"

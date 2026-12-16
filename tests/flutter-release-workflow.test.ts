@@ -49,8 +49,26 @@ describe("the Flutter release workflow", () => {
     expect(readFileSync("android/app/build.gradle.kts", "utf8")).toContain('keyAlias = "zaki"');
   });
 
-  it("builds the real id, not the experimental one", () => {
-    expect(yml).toContain("--flavor prod -t lib/main_prod.dart");
-    expect(yml).not.toContain("--flavor next");
+  it("builds the real id and the experimental one (the phone Ahmad tries on updates itself too), each with the run's build number", () => {
+    expect(yml).toContain("--flavor prod -t lib/main_prod.dart --build-number");
+    expect(yml).toContain("--flavor next -t lib/main_next.dart --build-number");
+  });
+
+  it("the build number only grows: the pubspec's own as the floor plus the run number", () => {
+    expect(yml).toContain("build=$((floor + GITHUB_RUN_NUMBER))");
+  });
+
+  it("publishes to one rolling release, from a job of its own that may write but never holds the key", () => {
+    const doc = yml.slice(yml.indexOf("\n  publish:"));
+    expect(doc).toContain("needs: release");
+    expect(doc).toContain("if: github.ref == 'refs/heads/main'");
+    expect(doc).toMatch(/permissions:\n {6}contents: write/);
+    expect(doc).not.toContain("secrets.");
+    expect(doc).not.toContain("zaki.p12");
+    // the only `contents: write` of the file is that job's
+    expect(yml.match(/contents: write/g)).toHaveLength(1);
+    expect(doc).toContain("gh release upload flutter-latest");
+    expect(doc).toContain("--clobber");
+    expect(doc).toContain("scripts/make-update-manifest.mjs");
   });
 });
