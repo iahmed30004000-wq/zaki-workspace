@@ -11,6 +11,7 @@ import 'package:zaki_workspace/src/crash/crash_reporter.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/providers.dart';
 import 'package:zaki_workspace/src/store/kv_store.dart';
+import 'package:zaki_workspace/src/update/about_app.dart';
 import 'package:zaki_workspace/src/update/app_updater.dart';
 import 'package:zaki_workspace/src/update/update_card.dart';
 import 'package:zaki_workspace/src/update/update_models.dart';
@@ -365,6 +366,68 @@ void main() {
       });
       expect(find.byKey(const Key('update-failed')), findsOneWidget);
       expect(find.byKey(const Key('update-retry')), findsOneWidget);
+    });
+  });
+
+  group('«عن التطبيق»: the version and «شيّك على تحديث»', () {
+    Future<({FakeSource source, FakeInstaller installer, ProviderContainer c})> pumpAbout(WidgetTester tester, {bool available = true, Object? answer, int installedBuild = 100}) async {
+      final t = make(installedBuild: installedBuild, available: available);
+      t.source.answer = answer;
+      await tester.pumpWidget(UncontrolledProviderScope(container: t.c, child: const MaterialApp(home: Scaffold(body: Column(children: <Widget>[AboutAppCard(), UpdateCard()])))));
+      return (source: t.source, installer: t.installer, c: t.c);
+    }
+
+    Future<void> press(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('about-check')));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+    }
+
+    testWidgets('it says the installed version with its build, and a button', (tester) async {
+      await pumpAbout(tester, answer: manifestOf(build: 100));
+      expect(find.text(tr('appshell.about.title')), findsOneWidget);
+      expect(find.text(tr('appshell.about.version', <String, Object?>{'version': '5.0.0', 'build': 100})), findsOneWidget);
+      expect(find.byKey(const Key('about-check')), findsOneWidget);
+    });
+
+    testWidgets('the newest version says «you have the newest»', (tester) async {
+      final r = await pumpAbout(tester, answer: manifestOf(build: 100));
+      await press(tester);
+      expect(find.text(tr('appshell.about.up_to_date')), findsOneWidget);
+      expect(r.source.downloads, isEmpty);
+    });
+
+    testWidgets('a newer one is downloaded and shown in the update card right under it, ready to install', (tester) async {
+      final r = await pumpAbout(tester, answer: manifestOf());
+      await press(tester);
+      expect(find.byKey(const Key('update-card')), findsOneWidget);
+      expect(find.text(tr('appshell.about.found', <String, Object?>{'name': '5.0.0'})), findsOneWidget);
+      expect(r.source.downloads, hasLength(1));
+    });
+
+    testWidgets('the person\'s own look ignores the six-hour rest', (tester) async {
+      final r = await pumpAbout(tester, answer: manifestOf(build: 100));
+      await press(tester);
+      await press(tester);
+      expect(r.source.manifestCalls, 2);
+    });
+
+    testWidgets('an unreachable place of updates is said, in the danger colour\'s line, and asked again on the next press', (tester) async {
+      final r = await pumpAbout(tester, answer: null);
+      await press(tester);
+      expect(find.text(tr('appshell.about.unreachable')), findsOneWidget);
+      r.source.answer = manifestOf(build: 100);
+      await press(tester);
+      expect(find.text(tr('appshell.about.up_to_date')), findsOneWidget);
+    });
+
+    testWidgets('where the app cannot update itself it says so and has no button', (tester) async {
+      await pumpAbout(tester, available: false, answer: manifestOf());
+      expect(find.byKey(const Key('about-check')), findsNothing);
+      expect(find.byKey(const Key('about-manual')), findsOneWidget);
+      expect(find.text(tr('appshell.about.version', <String, Object?>{'version': '5.0.0', 'build': 100})), findsOneWidget);
     });
   });
 }

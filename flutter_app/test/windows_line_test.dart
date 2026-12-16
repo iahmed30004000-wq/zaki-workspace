@@ -34,6 +34,8 @@ class _Shell implements DesktopShell {
   @override
   Future<void> bringToFront() async => brought++;
   @override
+  set onCheckUpdate(void Function()? f) {}
+  @override
   Future<bool> inFront() async => front;
 }
 
