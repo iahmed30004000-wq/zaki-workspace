@@ -23,6 +23,7 @@ import '../../theme/glass.dart';
 import '../../theme/glass_head.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
+import 'library_tabs.dart';
 import '../files_models.dart';
 import '../files_state.dart';
 import '../../theme/sheets.dart';
@@ -160,6 +161,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with GlassListSea
                 ],
               ),
             ),
+            const LibraryTabs(current: LibraryTab.files),
             if (filter.hidesMore) FilterOnNote(filterKey: filesSpec.key),
             if (state.failure != null && state.failure!.offline && a != null) QuietBar(state.failure!.message),
             if (a != null && a.serverReason != null)
