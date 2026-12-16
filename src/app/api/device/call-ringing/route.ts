@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withApi } from "@/server/api";
 import { parseJson } from "@/server/validation";
-import { bearerOf, deviceByToken, lineAllowed } from "@/server/devices/devices";
+import { bearerOf, deviceByToken, lineAllowed, touchDevice } from "@/server/devices/devices";
 import { markRinging } from "@/server/calls/ring-state";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,8 @@ export async function POST(req: Request) {
     if (!device) return NextResponse.json({ error: "auth.required" }, { status: 401 });
     if (!(await lineAllowed(device.userId))) return NextResponse.json({ error: "not_found", message: "features.off" }, { status: 404 });
     const { callId } = await parseJson(schema, req);
-    await markRinging(device.userId, callId);
+    await markRinging(device.userId, callId, { viaDevice: true });
+    void touchDevice(device.id).catch(() => undefined);
     return NextResponse.json({ ok: true });
   });
 }

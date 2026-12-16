@@ -164,6 +164,34 @@ describe("the doors", () => {
     expect((await call(ringingRoute.POST, { params: { id } })).status).toBe(404);
   });
 
+  it("the starter cannot say their own call rings, and an ended call takes nothing", async () => {
+    const t = await world();
+    await reachable(t.admin.id);
+    const { id } = await ring(t);
+    await loginAs(t.member.id);
+    expect((await call(ringingRoute.POST, { params: { id } })).status).toBe(200);
+    expect(await db.callPerson.count({ where: { callId: id, userId: t.member.id, ringingAt: { not: null } } })).toBe(0);
+    await db.call.update({ where: { id }, data: { endedAt: new Date() } });
+    await loginAs(t.admin.id);
+    expect((await call(ringingRoute.POST, { params: { id } })).status).toBe(200);
+    expect(await db.callPerson.count({ where: { callId: id, ringingAt: { not: null } } })).toBe(0);
+  });
+
+  it("a company with calls off, and a phone whose company has the app connection off, are refused", async () => {
+    const t = await world();
+    await reachable(t.admin.id);
+    const { id } = await ring(t);
+    await loginAs(t.admin.id);
+    const phone = (await call(devicesRoute.POST, { method: "POST", body: { name: "Pixel" } })).json as { id: string; token: string };
+    const off = (features: Record<string, boolean>) => db.organization.update({ where: { id: t.org.id }, data: { settings: { features } } });
+    await off({ appConnection: false });
+    const refused = await call(deviceRingingRoute.POST, { body: { callId: id }, headers: { authorization: `Bearer ${phone.token}` } });
+    expect(refused.status).toBe(404);
+    await off({ calls: false });
+    expect((await call(ringingRoute.POST, { params: { id } })).status).toBe(404);
+    expect(await db.callPerson.count({ where: { callId: id, ringingAt: { not: null } } })).toBe(0);
+  });
+
   it("the timings: read and saved by whoever manages integrations, kept within bounds, audited; a member cannot", async () => {
     const t = await world();
     await loginAs(t.owner.id);
@@ -173,7 +201,15 @@ describe("the doors", () => {
     expect((await call(timingsRoute.PUT, { method: "PUT", body: { ringSeconds: 45, reachSeconds: 10 } })).status).toBe(200);
     expect((await call(timingsRoute.GET)).json).toMatchObject({ timings: { ringSeconds: 45, reachSeconds: 10 } });
     expect(await db.auditLog.count({ where: { orgId: t.org.id, action: "calls.timings" } })).toBe(1);
+    const row = await db.auditLog.findFirstOrThrow({ where: { orgId: t.org.id, action: "calls.timings" } });
+    expect(row.meta).toEqual({ ringSeconds: 45, reachSeconds: 10 });
+    // saving the same numbers again writes no second line, and the company's other settings are kept
+    await db.organization.update({ where: { id: t.org.id }, data: { settings: { features: { calls: true }, calls: { ringSeconds: 45, reachSeconds: 10, other: 1 } } } });
+    expect((await call(timingsRoute.PUT, { method: "PUT", body: { ringSeconds: 45, reachSeconds: 10 } })).status).toBe(200);
+    expect(await db.auditLog.count({ where: { orgId: t.org.id, action: "calls.timings" } })).toBe(1);
+    const kept = await db.organization.findUniqueOrThrow({ where: { id: t.org.id }, select: { settings: true } });
+    expect(kept.settings).toMatchObject({ features: { calls: true }, calls: { ringSeconds: 45, reachSeconds: 10, other: 1 } });
     await loginAs(t.member.id);
-    expect([401, 403, 404]).toContain((await call(timingsRoute.PUT, { method: "PUT", body: { ringSeconds: 60, reachSeconds: 10 } })).status);
+    expect((await call(timingsRoute.PUT, { method: "PUT", body: { ringSeconds: 60, reachSeconds: 10 } })).status).toBe(403);
   });
 });

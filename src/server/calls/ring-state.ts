@@ -1,8 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
-import { NotFoundError } from "@/server/auth";
+import { ForbiddenError, NotFoundError } from "@/server/auth";
 import { CALL_TIMINGS_DEFAULT, ringStateOf, timingsOf, withTimings, type CallTimings, type RingState } from "@/lib/call-timings";
 import { loadCallFacts, canJoinCall } from "@/server/policy/call";
+import { memberCan } from "@/server/policy/actor";
+import { isFeatureOn } from "@/server/services/features";
+import { peopleInRoom } from "./livekit";
 import { emitRealtime } from "@/server/realtime/emit";
 import { hasLine } from "@/server/devices/hub";
 import { isOnline } from "@/server/realtime/presence";
@@ -23,7 +26,10 @@ export async function saveCallTimings(orgId: string, actorId: string, next: Call
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Organization" WHERE id = ${orgId} FOR UPDATE`;
     const org = await tx.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
-    await tx.organization.update({ where: { id: orgId }, data: { settings: withTimings(org?.settings ?? {}, next) as Prisma.InputJsonValue } });
+    if (!org) throw new NotFoundError("calls.e.not_found");
+    const before = timingsOf(org.settings);
+    await tx.organization.update({ where: { id: orgId }, data: { settings: withTimings(org.settings ?? {}, next) as Prisma.InputJsonValue } });
+    if (before.ringSeconds === next.ringSeconds && before.reachSeconds === next.reachSeconds) return;
     await tx.auditLog.create({ data: { action: "calls.timings", actorId, orgId, target: orgId, meta: { ringSeconds: next.ringSeconds, reachSeconds: next.reachSeconds } } });
   });
   return timingsOf({ calls: next });
@@ -31,12 +37,18 @@ export async function saveCallTimings(orgId: string, actorId: string, next: Call
 
 /**
  * One of this person's devices is ringing for this call: the first time, it is written on their seat and the call's screens hear it (`call.changed`), so the
- * caller's «عم يتصل…» becomes «عم يرن…». Quiet for a call that is over, one the person may not join, or one they started themselves.
+ * caller's «عم يتصل…» becomes «عم يرن…». Quiet for a call that is over or one they started themselves; refused (404/403) for a call of another company than the
+ * session's [orgId] (when the door has one), a company with calls off, a person without the calls «يشوف» box, or one who may not join it. [viaDevice]: the phone's own key
+ * said it, so the call's company must also have «الاتصال بتطبيق الأندرويد» on.
  */
-export async function markRinging(userId: string, callId: string): Promise<boolean> {
+export async function markRinging(userId: string, callId: string, opts: { orgId?: string; viaDevice?: boolean } = {}): Promise<boolean> {
   const loaded = await loadCallFacts(userId, callId);
   if (!loaded) throw new NotFoundError("calls.e.not_found");
   const { facts, org } = loaded;
+  if (opts.orgId && facts.orgId !== opts.orgId) throw new NotFoundError("calls.e.not_found");
+  if (!(await isFeatureOn(facts.orgId, "calls"))) throw new NotFoundError("calls.e.not_found");
+  if (opts.viaDevice && !(await isFeatureOn(facts.orgId, "appConnection"))) throw new NotFoundError("calls.e.not_found");
+  if ((await memberCan({ orgId: facts.orgId, userId }, "calls.view", { spaceGuestsPass: true })) !== true) throw new ForbiddenError("section.view_denied");
   if (facts.endedAt || facts.startedById === userId) return false;
   if (!canJoinCall(facts, org)) throw new NotFoundError("calls.e.not_found");
   const now = new Date();
@@ -63,9 +75,25 @@ export async function reachable(userId: string): Promise<boolean> {
   return phones + browsers > 0;
 }
 
-/** Whether this person is in another call right now (joined, not ended), other than [exceptCallId]. */
+/** How young a call may be and still make its people «busy»: a call nobody closed (a crashed phone, a closed tab) does not keep somebody busy for ever. */
+const BUSY_WINDOW_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Whether this person is in another call right now: a private call they joined and nobody left (it ends for both when either leaves), or a group / topic / meeting call
+ * whose room really holds them (their seat stays after they leave it). A call older than [BUSY_WINDOW_MS] counts for nothing.
+ */
 export async function busyElsewhere(userId: string, exceptCallId: string): Promise<boolean> {
-  return (await db.callPerson.count({ where: { userId, joinedAt: { not: null }, removedAt: null, callId: { not: exceptCallId }, call: { endedAt: null } } })) > 0;
+  const seats = await db.callPerson.findMany({
+    where: { userId, joinedAt: { not: null }, removedAt: null, callId: { not: exceptCallId }, call: { endedAt: null, startedAt: { gt: new Date(Date.now() - BUSY_WINDOW_MS) } } },
+    select: { callId: true, call: { select: { conversation: { select: { kind: true } } } } },
+    take: 5,
+  });
+  for (const seat of seats) {
+    if (seat.call.conversation?.kind === "DM") return true;
+    const room = await peopleInRoom(seat.callId);
+    if (room?.some((p) => p.identity === userId)) return true;
+  }
+  return false;
 }
 
 /** The starter's view of a private call: the other person's word. Null for a call that is not a private one, or for anybody but its starter. */

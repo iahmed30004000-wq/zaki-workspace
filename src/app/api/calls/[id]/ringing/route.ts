@@ -7,7 +7,7 @@ import { markRinging } from "@/server/calls/ring-state";
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   return withApi(async () => {
     const ctx = await activeOrgCtx();
-    await markRinging(ctx.userId, params.id);
+    await markRinging(ctx.userId, params.id, { orgId: ctx.orgId });
     return NextResponse.json({ ok: true });
   });
 }
