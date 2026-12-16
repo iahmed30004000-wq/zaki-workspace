@@ -24,6 +24,8 @@ import { closeRoom, dropFromRoom, muteInRoom, passFor, peopleInRoom, requireCall
 import { pushTo } from "./push";
 import { cancelRingOnPhones } from "./phone-push";
 import { assistantState } from "./assistant-agent";
+import { callTimings, ringStateFor } from "./ring-state";
+import { NO_ANSWER_SLACK_MS, type RingState } from "@/lib/call-timings";
 import { queueMinutes } from "./transcripts";
 import { ct } from "@/lib/chat/text";
 
@@ -45,7 +47,7 @@ export const STALE_EMPTY_MS = 8_000;
  * A PRIVATE call nobody answered ends by itself this long after it started (the other side rings 30 s; a few seconds more for an
  * answer that is on its way), as a missed call.
  */
-export const NO_ANSWER_MS = 35_000;
+export const NO_ANSWER_MS = 35_000; // the DEFAULT (30 s of ringing + a few seconds): the company's own number is `callTimings(orgId)`
 /** Ringing a whole topic stops at this many people (a company-wide topic rings no crowd). */
 export const RING_CAP = 200;
 /** The rings of a call are counted for its starter only while the call is this young (the ringback lasts 30 s). */
@@ -66,6 +68,13 @@ export interface CallDto {
    * somebody rung: never a topic call, a meeting, or a call the person merely joined.
    */
   rangCount: number;
+  /**
+   * THE CALLER'S WORD for a private call, told to its STARTER only (null for everybody else and for every other kind of call): «عم يتصل…» (calling) · «عم يرن…»
+   * (ringing) · «مشغول» (busy: in another call, or declined) · «ما رد» (noAnswer) · «مش متصل هلق» (offline) · answered: the timer starts.
+   */
+  ring: RingState | null;
+  /** how long a private call rings, in seconds: the company's own number */
+  ringSeconds: number;
   /** the viewer started this call (they enter it with the microphone on; a topic's other joiners enter muted) */
   startedByMe: boolean;
   /** the viewer really connected to this call (on any device): a ringing card on another device closes */
@@ -217,7 +226,7 @@ export async function settleCall(callId: string, now: Date = new Date(), opts: {
   });
   if (!call || call.endedAt) return !!call?.endedAt;
   const age = now.getTime() - call.startedAt.getTime();
-  if (call.conversation?.kind === "DM" && age >= NO_ANSWER_MS) {
+  if (call.conversation?.kind === "DM" && age >= (await callTimings(call.orgId)).ringSeconds * 1000 + NO_ANSWER_SLACK_MS) {
     const answered = await db.callPerson.count({ where: { callId: call.id, userId: { not: call.startedById }, joinedAt: { not: null } } });
     if (answered === 0) return finishCall(call, { authorId: call.startedById, now, closeRoom: true });
   }
@@ -419,6 +428,8 @@ export async function callDetail(ctx: OrgAccessContext, callId: string): Promise
       : 0;
   const mySeat = await db.callPerson.findUnique({ where: { callId_userId: { callId, userId: ctx.userId } }, select: { joinedAt: true } });
   const endedHow = call.endedAt && kind === "DM" ? await howPrivateCallEnded(callId, call.startedBy.id) : null;
+  const timings = await callTimings(ctx.orgId);
+  const ring = await ringStateFor({ id: call.id, startedAt: call.startedAt, endedAt: call.endedAt, startedById: call.startedBy.id, conversationId: call.conversationId, orgId: ctx.orgId }, kind, ctx.userId, endedHow, timings);
   const inRoom = facts.endedAt ? [] : ((await peopleInRoom(callId)) ?? []);
   const ranks = inRoom.length
     ? await db.organizationMember.findMany({ where: { organizationId: ctx.orgId, userId: { in: inRoom.map((p) => p.identity) } }, select: { userId: true, role: true, user: { select: { name: true, avatarUrl: true } } } }) // all-statuses: names of the people the calls server says are in the room
@@ -433,6 +444,8 @@ export async function callDetail(ctx: OrgAccessContext, callId: string): Promise
     video: call.video,
     kind,
     rangCount,
+    ring,
+    ringSeconds: timings.ringSeconds,
     startedByMe: call.startedBy.id === ctx.userId,
     answered: !!mySeat?.joinedAt,
     endedHow,

@@ -1094,6 +1094,8 @@ model CallPerson {
   removedById String?
   // the first time this person got a pass into the call (they answered / joined): a DM call nobody answered is missed
   joinedAt    DateTime?
+  // the first time one of this person's devices said it is RINGING (the caller's «عم يرن…»); null: no device said so (yet)
+  ringingAt   DateTime?
   createdAt   DateTime  @default(now())
 
   call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
