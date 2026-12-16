@@ -15,6 +15,7 @@ import '../../work/ui/work_widgets.dart' show toast;
 import '../../theme/zk_theme.dart';
 import 'desktop_row.dart';
 import 'folders_rail.dart';
+import 'shortcuts.dart';
 
 /// THE CHATS COLUMN: a search field on top, «الأرشيف» as the first row when there is one, then the rows of the folder the rail chose (pinned ones first — the list
 /// is already in that order). A click opens the chat in the pane; the open one stays marked. At [picturesOnly] width the search field and the words go and
@@ -34,7 +35,13 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
   final TextEditingController _search = TextEditingController();
   final FocusNode _focus = FocusNode();
   String _query = '';
-  bool _archive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ctrl+F with no chat open: the search field takes the keyboard
+    ref.listenManual<int>(searchFocusRequestProvider, (previous, n) => _focus.requestFocus());
+  }
 
   @override
   void dispose() {
@@ -123,7 +130,8 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
     final state = ref.watch(chatListProvider);
     final tabs = tabsOf(state.folders, state.rows);
     final chosen = ref.watch(folderChoiceProvider);
-    final tab = _archive ? ListTab.archive : (tabs.contains(chosen) ? chosen : ListTab.all);
+    final archiveOpen = ref.watch(archiveOpenProvider);
+    final tab = archiveOpen ? ListTab.archive : (tabs.contains(chosen) ? chosen : ListTab.all);
     final byTab = ChatFilter.of(state.rows, tab);
     final rows = searchRows(byTab, _query);
     final archived = state.rows.where((r) => r.archivedByMe).length;
@@ -161,10 +169,10 @@ class _ChatsColumnState extends ConsumerState<ChatsColumn> {
                     ])
                   : ListView.builder(
                       key: const Key('desk-rows'),
-                      itemCount: rows.length + ((archived > 0 && !_archive) || _archive ? 1 : 0),
+                      itemCount: rows.length + ((archived > 0 && !archiveOpen) || archiveOpen ? 1 : 0),
                       itemBuilder: (context, i) {
-                        final hasHead = (archived > 0 && !_archive) || _archive;
-                        if (hasHead && i == 0) return _ArchiveRow(count: archived, back: _archive, picturesOnly: pictures, onTap: () => setState(() => _archive = !_archive));
+                        final hasHead = (archived > 0 && !archiveOpen) || archiveOpen;
+                        if (hasHead && i == 0) return _ArchiveRow(count: archived, back: archiveOpen, picturesOnly: pictures, onTap: () => ref.read(archiveOpenProvider.notifier).toggle());
                         final row = rows[hasHead ? i - 1 : i];
                         return DesktopChatRow(key: ValueKey<String>(row.id), row: row, selected: row.id == widget.openId, picturesOnly: pictures, tag: _tagOf(row, state.folders, tab), onTap: () => _open(row), onMenu: (at) => _rowMenu(row, at));
                       },

@@ -12,6 +12,7 @@ import 'columns.dart';
 import 'folders_rail.dart';
 import 'location.dart';
 import 'pane.dart';
+import 'shortcuts.dart';
 
 /// THE WINDOW'S THREE COLUMNS, as Telegram Desktop lays them (the builder of the router's shell for everything a signed-in person sees): the folders rail, the
 /// chats column (its right edge dragged to change its width; dragged to the far side it becomes pictures only), and the pane with the router's page — a
@@ -42,7 +43,7 @@ class DesktopLayout extends ConsumerWidget {
     if (!plan.three) {
       // ONE column beside the rail: the list while no chat is open, the page while one is (its arrow goes back to the list)
       final showList = path == '/';
-      return Scaffold(
+      return DesktopShortcuts(openId: openId, child: Scaffold(
         backgroundColor: const Color(0x00000000),
         resizeToAvoidBottomInset: false,
         body: Row(textDirection: TextDirection.ltr, children: <Widget>[
@@ -54,12 +55,12 @@ class DesktopLayout extends ConsumerWidget {
                     textDirection: paneDirection,
                     child: MediaQuery(
                       data: mq.copyWith(size: Size(mq.size.width - Cols.rail, mq.size.height)),
-                      child: ProviderScope(overrides: [inPaneProvider.overrideWithValue(true), paneSingleProvider.overrideWithValue(true)], child: ClipRect(child: child)),
+                      child: ProviderScope(overrides: [inPaneProvider.overrideWithValue(true), paneSingleProvider.overrideWithValue(true)], child: _PaneFade(path: path, child: ClipRect(child: child))),
                     ),
                   ),
           ),
         ]),
-      );
+      ));
     }
 
     // the info panel: the person opened it, a chat is open, and the pane would still keep its room beside it (the window hides it by itself when it narrows)
@@ -67,7 +68,7 @@ class DesktopLayout extends ConsumerWidget {
     final infoId = infoShown ? openId : null;
     final paneWidth = plan.paneOf(mq.size.width) - (infoShown ? infoPanelWidth : 0);
     // the Scaffold (its Material and its messenger) the rail's and the column's fields, menus and toasts stand on; the pane's own pages bring theirs
-    return Scaffold(
+    return DesktopShortcuts(openId: openId, child: Scaffold(
       backgroundColor: const Color(0x00000000),
       resizeToAvoidBottomInset: false,
       body: Row(
@@ -88,7 +89,7 @@ class DesktopLayout extends ConsumerWidget {
               textDirection: paneDirection,
               child: MediaQuery(
                 data: mq.copyWith(size: Size(paneWidth, mq.size.height)),
-                child: ProviderScope(overrides: [inPaneProvider.overrideWithValue(true)], child: ClipRect(child: child)),
+                child: ProviderScope(overrides: [inPaneProvider.overrideWithValue(true)], child: _PaneFade(path: path, child: ClipRect(child: child))),
               ),
             ),
           ),
@@ -131,7 +132,7 @@ class DesktopLayout extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -152,4 +153,34 @@ class _Divider extends StatelessWidget {
           child: SizedBox(width: 5, child: Center(child: SizedBox(width: 1, child: ColoredBox(color: color, child: const SizedBox.expand())))),
         ),
       );
+}
+
+/// The pane fades in (160 ms) whenever the person opens something else in it — Telegram's quick, soft change of chat. It only changes the opacity: the page
+/// under it keeps its state.
+class _PaneFade extends StatefulWidget {
+  const _PaneFade({required this.path, required this.child});
+  final String path;
+  final Widget child;
+
+  @override
+  State<_PaneFade> createState() => _PaneFadeState();
+}
+
+class _PaneFadeState extends State<_PaneFade> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 160), value: 1);
+
+  @override
+  void didUpdateWidget(_PaneFade old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) _c.forward(from: 0.3);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(opacity: CurvedAnimation(parent: _c, curve: Curves.easeOut), child: widget.child);
 }

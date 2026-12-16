@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -315,7 +316,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (key != null) {
       return WriteBar(text: me.canJoin ? tr('chatc.join_hint') : tr(key), onJoin: me.canJoin ? _join : null, joining: _joining);
     }
-    return Composer(
+    return Focus(
+      canRequestFocus: false,
+      onKeyEvent: _composerKeys,
+      child: Composer(
+      key: _composerKey,
       voiceNotes: header.voiceNotes != false,
       onSend: _send,
       onVoice: (voice) => _send('', <LocalFile>[voice]),
@@ -330,7 +335,44 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _editing = null;
         _replyTo = null;
       }),
-    );
+    ));
+  }
+
+  final GlobalKey<ComposerState> _composerKey = GlobalKey<ComposerState>();
+
+  /// Telegram Desktop's keys in the box: ↑ with nothing typed edits my last message, Ctrl+↑ replies to the newest one, Esc drops a reply or an edit
+  /// (and leaves the key to the window when there is none). Only in the Windows program's pane.
+  KeyEventResult _composerKeys(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent || !ref.read(inPaneProvider)) return KeyEventResult.ignored;
+    final key = e.logicalKey;
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    final messages = ref.read(conversationProvider(widget.id)).window.messages;
+    if (key == LogicalKeyboardKey.escape && (_editing != null || _replyTo != null)) {
+      setState(() {
+        _editing = null;
+        _replyTo = null;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp && !ctrl && _editing == null && (_composerKey.currentState?.isEmpty ?? false)) {
+      final mine = messages.where((m) => m.mine && !m.deleted && m.kind == 'TEXT' && (m.body ?? '').isNotEmpty).lastOrNull;
+      if (mine == null) return KeyEventResult.ignored;
+      setState(() {
+        _editing = mine;
+        _replyTo = null;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp && ctrl) {
+      final last = messages.where((m) => !m.deleted && !m.isSystem).lastOrNull;
+      if (last == null) return KeyEventResult.ignored;
+      setState(() {
+        _replyTo = last;
+        _editing = null;
+      });
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<void> _join() async {
