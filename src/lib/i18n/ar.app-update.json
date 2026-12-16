@@ -1,0 +1,10 @@
+{
+  "appupdate.title": "في نسخة جديدة من التطبيق",
+  "appupdate.version": "النسخة {name}",
+  "appupdate.downloading": "عم ننزّلها… {pct}%",
+  "appupdate.ready": "جاهزة للتثبيت",
+  "appupdate.install": "ثبّت",
+  "appupdate.allow": "اسمح للتطبيق بالتثبيت من الإعدادات، وارجع واضغط «ثبّت».",
+  "appupdate.failed": "ما زبط التنزيل. جرّب مرة تانية.",
+  "appupdate.retry": "جرّب"
+}

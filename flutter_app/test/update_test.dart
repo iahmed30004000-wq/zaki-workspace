@@ -1,0 +1,257 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart' show sha256;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zaki_workspace/src/config/app_config.dart';
+import 'package:zaki_workspace/src/crash/crash_reporter.dart';
+import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/providers.dart';
+import 'package:zaki_workspace/src/store/kv_store.dart';
+import 'package:zaki_workspace/src/update/app_updater.dart';
+import 'package:zaki_workspace/src/update/update_card.dart';
+import 'package:zaki_workspace/src/update/update_models.dart';
+
+const String feed = AppConfig.updateFeed;
+final List<int> goodBytes = utf8.encode('the-new-apk-bytes' * 20);
+final String goodHash = sha256.convert(goodBytes).toString();
+
+Map<String, dynamic> manifestOf({int build = 130, String? hash, int? size, String name = '5.0.0', String file = 'zaki-prod.apk'}) => <String, dynamic>{
+      'schema': 1,
+      'build': build,
+      'name': name,
+      'tag': 'flutter-latest',
+      'publishedAt': '2026-12-16T00:00:00.000Z',
+      'android': <String, dynamic>{
+        'prod': <String, dynamic>{'file': file, 'sha256': hash ?? goodHash, 'size': size ?? goodBytes.length},
+        'next': <String, dynamic>{'file': 'zaki-next.apk', 'sha256': hash ?? goodHash, 'size': size ?? goodBytes.length},
+      },
+    };
+
+class FakeSource implements UpdateSource {
+  Object? answer;
+  List<int> body = goodBytes;
+  bool finishes = true;
+  int manifestCalls = 0;
+  final List<Uri> downloads = <Uri>[];
+
+  @override
+  Future<Object?> manifest(String f) async {
+    manifestCalls++;
+    expect(f, feed);
+    return answer;
+  }
+
+  @override
+  Future<bool> download(Uri url, File to, void Function(int bytes) onBytes) async {
+    downloads.add(url);
+    await to.parent.create(recursive: true);
+    await to.writeAsBytes(body);
+    onBytes(body.length);
+    return finishes;
+  }
+}
+
+class FakeInstaller implements ApkInstaller {
+  FakeInstaller({this.available = true});
+  @override
+  final bool available;
+  InstallStart answer = InstallStart.started;
+  final List<String> installed = <String>[];
+  int settingsOpened = 0;
+
+  @override
+  Future<InstallStart> install(String path) async {
+    installed.add(path);
+    return answer;
+  }
+
+  @override
+  Future<void> openPermissionSettings() async => settingsOpened++;
+}
+
+({ProviderContainer c, FakeSource source, FakeInstaller installer, Directory dir, MemoryKvStore kv}) make({int installedBuild = 100, bool available = true, Flavor flavor = Flavor.prod, MemoryKvStore? kv}) {
+  final source = FakeSource();
+  final installer = FakeInstaller(available: available);
+  final dir = Directory.systemTemp.createTempSync('zk-update-');
+  addTearDown(() => dir.existsSync() ? dir.deleteSync(recursive: true) : null);
+  final store = kv ?? MemoryKvStore();
+  final c = ProviderContainer(overrides: <Override>[
+    updateSourceProvider.overrideWithValue(source),
+    apkInstallerProvider.overrideWithValue(installer),
+    updateDirProvider.overrideWithValue(Directory('${dir.path}/updates')),
+    kvStoreProvider.overrideWithValue(store),
+    appConfigProvider.overrideWithValue(AppConfig.forFlavor(flavor)),
+    appInfoProvider.overrideWithValue(AppInfo(version: '5.0.0', versionCode: installedBuild, device: 'test', osVersion: 'test')),
+  ]);
+  addTearDown(c.dispose);
+  return (c: c, source: source, installer: installer, dir: dir, kv: store);
+}
+
+void main() {
+  group('the newest-version file (latest.json)', () {
+    test('an exact manifest gives the file beside it on the same release, for the flavour asked', () {
+      final o = offerOf(manifestOf(), flavor: 'prod', feed: feed)!;
+      expect(o.build, 130);
+      expect(o.name, '5.0.0');
+      expect(o.url.toString(), '$feed/zaki-prod.apk');
+      expect(offerOf(manifestOf(), flavor: 'next', feed: feed)!.url.toString(), '$feed/zaki-next.apk');
+    });
+
+    test('anything that does not look exactly right gives no offer: a path in the file name, a short hash, a huge or empty size, another schema, a plain-http feed', () {
+      for (final bad in <Map<String, dynamic>>[
+        manifestOf(file: '../evil.apk'),
+        manifestOf(file: 'a/b.apk'),
+        manifestOf(file: 'zaki.exe'),
+        manifestOf(hash: 'abc'),
+        manifestOf(size: 0),
+        manifestOf(size: maxUpdateBytes + 1),
+        manifestOf(build: 0),
+        manifestOf(name: 'five'),
+        <String, dynamic>{...manifestOf(), 'schema': 2},
+      ]) {
+        expect(offerOf(bad, flavor: 'prod', feed: feed), isNull, reason: '$bad');
+      }
+      expect(offerOf(manifestOf(), flavor: 'prod', feed: 'http://example.com/x'), isNull);
+      expect(offerOf('nope', flavor: 'prod', feed: feed), isNull);
+      expect(offerOf(<String, dynamic>{...manifestOf(), 'android': <String, dynamic>{}}, flavor: 'prod', feed: feed), isNull);
+    });
+  });
+
+  group('the updater', () {
+    test('a newer build is downloaded, checked, and kept ready; one press hands it to the installer', () async {
+      final t = make();
+      t.source.answer = manifestOf();
+      await t.c.read(updateProvider.notifier).check();
+      final s = t.c.read(updateProvider);
+      expect(s.phase, UpdatePhase.ready);
+      expect(s.offer!.name, '5.0.0');
+      expect(File(s.path!).readAsBytesSync(), goodBytes);
+      expect(t.source.downloads.single.toString(), '$feed/zaki-prod.apk');
+      expect(t.installer.installed, isEmpty, reason: 'it never installs by itself: the person presses');
+
+      await t.c.read(updateProvider.notifier).install();
+      expect(t.installer.installed.single, s.path);
+    });
+
+    test('the experimental app reads its own file', () async {
+      final t = make(flavor: Flavor.next);
+      t.source.answer = manifestOf();
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.source.downloads.single.toString(), '$feed/zaki-next.apk');
+    });
+
+    test('the same build or an older one: nothing is downloaded, nothing is shown', () async {
+      final t = make(installedBuild: 130);
+      t.source.answer = manifestOf(build: 130);
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.none);
+      expect(t.source.downloads, isEmpty);
+    });
+
+    test('a file whose hash is not the manifest\'s is thrown away and never handed to the installer', () async {
+      final t = make();
+      t.source.answer = manifestOf(hash: 'f' * 64);
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.failed);
+      expect(Directory('${t.dir.path}/updates').listSync(), isEmpty);
+      await t.c.read(updateProvider.notifier).install();
+      expect(t.installer.installed, isEmpty);
+    });
+
+    test('a download that does not finish fails, and «جرّب» starts it again', () async {
+      final t = make();
+      t.source.answer = manifestOf();
+      t.source.finishes = false;
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.failed);
+      t.source.finishes = true;
+      await t.c.read(updateProvider.notifier).retry();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.ready);
+    });
+
+    test('without the permission to install the phone\'s own settings page is opened, and a second press installs', () async {
+      final t = make();
+      t.source.answer = manifestOf();
+      await t.c.read(updateProvider.notifier).check();
+      t.installer.answer = InstallStart.noPermission;
+      await t.c.read(updateProvider.notifier).install();
+      expect(t.c.read(updateProvider).phase, UpdatePhase.needsPermission);
+      expect(t.installer.settingsOpened, 1);
+      t.installer.answer = InstallStart.started;
+      await t.c.read(updateProvider.notifier).install();
+      expect(t.installer.installed, hasLength(2));
+      expect(t.c.read(updateProvider).phase, UpdatePhase.ready);
+    });
+
+    test('it looks once in six hours, not at every opening; an unreachable feed is not counted as a look', () async {
+      final t = make();
+      t.source.answer = null;
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.source.manifestCalls, 1);
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.source.manifestCalls, 2, reason: 'nothing was seen, so the next opening looks again');
+      t.source.answer = manifestOf(build: 100);
+      await t.c.read(updateProvider.notifier).check();
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.source.manifestCalls, 3, reason: 'seen once: the next opening within six hours does not ask again');
+      await t.c.read(updateProvider.notifier).check(force: true);
+      expect(t.source.manifestCalls, 4);
+    });
+
+    test('where an app cannot install itself (not Android) it does nothing at all', () async {
+      final t = make(available: false);
+      t.source.answer = manifestOf();
+      await t.c.read(updateProvider.notifier).check();
+      expect(t.source.manifestCalls, 0);
+      expect(t.c.read(updateProvider).phase, UpdatePhase.none);
+    });
+
+    test('an older download left in the folder is removed when a newer one is fetched', () async {
+      final t = make();
+      Directory('${t.dir.path}/updates').createSync(recursive: true);
+      File('${t.dir.path}/updates/zaki-90.apk').writeAsBytesSync(<int>[1, 2, 3]);
+      t.source.answer = manifestOf();
+      await t.c.read(updateProvider.notifier).check();
+      expect(Directory('${t.dir.path}/updates').listSync().map((e) => e.path.split('/').last), <String>['zaki-130.apk']);
+    });
+  });
+
+  group('the card on «المزيد»', () {
+    Future<({FakeSource source, FakeInstaller installer})> pumpCard(WidgetTester tester, void Function(FakeSource s) setUp, {int installedBuild = 100}) async {
+      final t = make(installedBuild: installedBuild);
+      setUp(t.source);
+      await tester.pumpWidget(UncontrolledProviderScope(container: t.c, child: const MaterialApp(home: Scaffold(body: UpdateCard()))));
+      await tester.runAsync(() => t.c.read(updateProvider.notifier).check());
+      await tester.pump();
+      return (source: t.source, installer: t.installer);
+    }
+
+    testWidgets('nothing is drawn while the app is up to date', (tester) async {
+      await pumpCard(tester, (s) => s.answer = manifestOf(build: 100));
+      expect(find.byKey(const Key('update-card')), findsNothing);
+    });
+
+    testWidgets('a ready update says the version and has one «ثبّت» button that installs', (tester) async {
+      final r = await pumpCard(tester, (s) => s.answer = manifestOf());
+      expect(find.byKey(const Key('update-card')), findsOneWidget);
+      expect(find.text(tr('appupdate.version', <String, Object?>{'name': '5.0.0'})), findsOneWidget);
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('update-install')));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      expect(r.installer.installed, hasLength(1));
+    });
+
+    testWidgets('a failed download says so and offers «جرّب»', (tester) async {
+      await pumpCard(tester, (s) {
+        s.answer = manifestOf(hash: 'f' * 64);
+      });
+      expect(find.byKey(const Key('update-failed')), findsOneWidget);
+      expect(find.byKey(const Key('update-retry')), findsOneWidget);
+    });
+  });
+}

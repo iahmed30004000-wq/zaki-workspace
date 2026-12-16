@@ -14,6 +14,15 @@ export const FLUTTER_STRINGS_FILE = "flutter_app/lib/src/i18n/strings.g.dart";
 
 /** The keys of the app, by screen. Keep each group together; the generator sorts them. */
 export const FLUTTER_KEYS: readonly string[] = [
+  // the app updates itself
+  "appupdate.title",
+  "appupdate.version",
+  "appupdate.downloading",
+  "appupdate.ready",
+  "appupdate.install",
+  "appupdate.allow",
+  "appupdate.failed",
+  "appupdate.retry",
   // the shell
   "appshell.name",
   "appshell.tagline",
