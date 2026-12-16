@@ -19,6 +19,9 @@ abstract class DesktopShell {
   /// A call rings: the window comes up in front (from the tray, from the taskbar, from behind other windows).
   Future<void> bringToFront();
 
+  /// «شيّك على تحديث» in the icon's menu: set by the app, which opens the page that shows the answer and looks.
+  set onCheckUpdate(void Function()? f);
+
   /// The window is on screen and in use (visible, not minimised, in focus): what it shows itself needs no toast. False where there is no such window.
   Future<bool> inFront();
 }
@@ -28,6 +31,8 @@ class _NoShell implements DesktopShell {
   Future<void> start({required bool hidden}) async {}
   @override
   Future<void> bringToFront() async {}
+  @override
+  set onCheckUpdate(void Function()? f) {}
   @override
   Future<bool> inFront() async => true;
 }
@@ -45,7 +50,12 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
   Timer? _onTop;
 
   static const String _openKey = 'open';
+  static const String _updateKey = 'update';
   static const String _quitKey = 'quit';
+  void Function()? _onCheckUpdate;
+
+  @override
+  set onCheckUpdate(void Function()? f) => _onCheckUpdate = f;
   static const String _icon = 'assets/tray/zaki.ico';
 
   @override
@@ -61,6 +71,7 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       await trayManager.setToolTip(tr('desktop.tray.tip'));
       await trayManager.setContextMenu(Menu(items: <MenuItem>[
         MenuItem(key: _openKey, label: tr('desktop.tray.open')),
+        MenuItem(key: _updateKey, label: tr('desktop.tray.update')),
         MenuItem.separator(),
         MenuItem(key: _quitKey, label: tr('desktop.tray.quit')),
       ]));
@@ -134,6 +145,8 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
   void onTrayMenuItemClick(MenuItem menuItem) {
     if (menuItem.key == _openKey) {
       unawaited(_open());
+    } else if (menuItem.key == _updateKey) {
+      unawaited(_open().then((_) => _onCheckUpdate?.call()));
     } else if (menuItem.key == _quitKey) {
       unawaited(_quit());
     }

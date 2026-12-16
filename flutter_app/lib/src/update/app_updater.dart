@@ -8,7 +8,10 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../config/app_config.dart';
+import '../desktop/desktop_shell.dart';
 import '../crash/crash_reporter.dart' show appInfoProvider;
 import '../providers.dart';
 import 'update_models.dart';
@@ -278,17 +281,23 @@ final updateDirProvider = Provider<Directory>((ref) => Directory('${Directory.sy
 
 enum UpdatePhase { none, downloading, ready, needsPermission, failed }
 
+/// What the person's own «شيّك على تحديث» found: nothing asked yet, being looked at, this is the newest version, the place of updates could not be reached.
+enum UpdateLook { none, checking, upToDate, unreachable }
+
 class UpdateState {
-  const UpdateState({this.phase = UpdatePhase.none, this.offer, this.progress = 0, this.path});
+  const UpdateState({this.phase = UpdatePhase.none, this.offer, this.progress = 0, this.path, this.look = UpdateLook.none});
   final UpdatePhase phase;
+
+  /// The answer to the person's own look (a look the app makes by itself leaves this alone).
+  final UpdateLook look;
   final UpdateOffer? offer;
 
   /// 0..1 while downloading.
   final double progress;
   final String? path;
 
-  UpdateState copyWith({UpdatePhase? phase, UpdateOffer? offer, double? progress, String? path}) =>
-      UpdateState(phase: phase ?? this.phase, offer: offer ?? this.offer, progress: progress ?? this.progress, path: path ?? this.path);
+  UpdateState copyWith({UpdatePhase? phase, UpdateOffer? offer, double? progress, String? path, UpdateLook? look}) =>
+      UpdateState(phase: phase ?? this.phase, offer: offer ?? this.offer, progress: progress ?? this.progress, path: path ?? this.path, look: look ?? this.look);
 }
 
 /// How long after a look the next one waits (the app asks when it opens and when it comes back, not every minute).
@@ -307,22 +316,30 @@ class UpdateController extends Notifier<UpdateState> {
     if (!installer.available || _busy || state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.ready) return;
     _busy = true;
     try {
+      // the person's own look says it is looking (and what it found); a look the app makes by itself is silent
+      if (force) state = state.copyWith(look: UpdateLook.checking);
       final kv = ref.read(kvStoreProvider);
       final now = DateTime.now().millisecondsSinceEpoch;
       final last = await kv.read(_lookedKey);
       if (!force && last is int && now - last < updateLookEvery.inMilliseconds && now >= last) return;
       final config = ref.read(appConfigProvider);
       final offer = offerOf(await ref.read(updateSourceProvider).manifest(AppConfig.updateFeed), flavor: config.flavor.name, feed: AppConfig.updateFeed, windows: installer.fileKind == 'exe');
-      if (offer == null) return; // unreachable or not understood: the next look tries again (not remembered as a look)
+      if (offer == null) {
+        // unreachable or not understood: the next look tries again (not remembered as a look)
+        if (force) state = state.copyWith(look: UpdateLook.unreachable);
+        return;
+      }
       await kv.write(_lookedKey, now);
       if (offer.build <= ref.read(appInfoProvider).versionCode) {
-        state = const UpdateState();
+        state = UpdateState(look: force ? UpdateLook.upToDate : UpdateLook.none);
         await _clean(keep: null);
         return;
       }
       await _fetch(offer);
     } finally {
       _busy = false;
+      // a look that ended without an answer (too soon after the last) is not left «looking»
+      if (ref.mounted && state.look == UpdateLook.checking) state = state.copyWith(look: UpdateLook.none);
     }
   }
 
@@ -425,6 +442,13 @@ class _UpdateLayerState extends ConsumerState<UpdateLayer> with WidgetsBindingOb
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(Future<void>.microtask(() => ref.read(updateProvider.notifier).check()));
+    // the Windows program's icon by the clock has «شيّك على تحديث»: the page that shows the answer opens, and it looks
+    _shell = ref.read(desktopShellProvider);
+    _shell.onCheckUpdate = () {
+      if (!mounted) return;
+      GoRouter.of(context).go('/me');
+      unawaited(ref.read(updateProvider.notifier).check(force: true));
+    };
   }
 
   @override
@@ -432,9 +456,12 @@ class _UpdateLayerState extends ConsumerState<UpdateLayer> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) unawaited(ref.read(updateProvider.notifier).check());
   }
 
+  late final DesktopShell _shell;
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _shell.onCheckUpdate = null;
     super.dispose();
   }
 

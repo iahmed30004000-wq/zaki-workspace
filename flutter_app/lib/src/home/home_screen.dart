@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/session.dart';
 import '../chat/ui/avatar.dart';
 import '../i18n/i18n.dart';
+import '../update/about_app.dart';
 import '../update/update_card.dart';
 import '../lock/app_lock.dart';
 import '../net/models.dart';
@@ -61,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
                   _MeCard(me: me, onTap: () => context.push('/account')),
                   if (config.isNext) const _NextNote(),
                   const UpdateCard(),
+                  const AboutAppCard(),
                   const SizedBox(height: 6),
                   for (final p in morePages) place(p.key, p.icon, tr(p.label), p.path, count: p.path == '/notifications' ? unread : 0),
                   const SizedBox(height: 6),
