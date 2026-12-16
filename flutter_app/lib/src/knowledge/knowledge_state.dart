@@ -35,6 +35,13 @@ class SheetsController extends Notifier<Loaded<SheetList>> {
 
 final sheetsProvider = NotifierProvider<SheetsController, Loaded<SheetList>>(SheetsController.new);
 
+/// The pictures of a sheet; null when the site would not give them (the sheet still reads without them).
+final sheetMediaProvider = FutureProvider.family<SheetMedia?, String>((ref, id) async {
+  ref.watch(sessionProvider.select((s) => s.me?.id));
+  final r = await ref.read(knowledgeRepositoryProvider).media(id);
+  return r is Ok<SheetMedia> ? r.value : null;
+});
+
 final sheetProvider = NotifierProvider.family<SheetController, Loaded<Sheet>, String>(SheetController.new);
 
 class SheetController extends Notifier<Loaded<Sheet>> {
