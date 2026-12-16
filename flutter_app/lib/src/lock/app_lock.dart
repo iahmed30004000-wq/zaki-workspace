@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../i18n/i18n.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../providers.dart';
+
+/// A word of the lock: on Windows it speaks of Windows Hello (or the sign-in code) and the program, elsewhere of the fingerprint (or the screen lock) and the app.
+String lockWord(String key) => tr(defaultTargetPlatform == TargetPlatform.windows ? 'applock.windows.$key' : 'applock.$key');
 
 /// How long the app may stay in the background before the lock closes again (the Kotlin app's rule: five minutes).
 const Duration lockAfter = Duration(minutes: 5);
@@ -70,7 +76,7 @@ class AppLockState {
       AppLockState(loaded: loaded ?? this.loaded, enabled: enabled ?? this.enabled, locked: locked ?? this.locked, failed: failed ?? this.failed);
 }
 
-/// THE OPTIONAL LOCK («قفل التطبيق»). When on, the app opens to a lock that only the phone's fingerprint (or its screen lock) opens — after a cold start and
+/// THE OPTIONAL LOCK («قفل التطبيق»), OFF until the person turns it on («المزيد»). When on, the app opens to a lock that only the phone's fingerprint (or its screen lock, or on Windows Windows Hello or the sign-in code) opens — after a cold start and
 /// after [lockAfter] in the background. It is local. ⚠️ Not proven on an emulator: «مش مفحوص على جوال حقيقي» until it is tried on a real phone.
 class AppLockController extends Notifier<AppLockState> {
   DateTime? _wentAt;
@@ -105,7 +111,8 @@ class AppLockController extends Notifier<AppLockState> {
     return ok;
   }
 
-  void wentToBackground([DateTime? at]) => _wentAt = at ?? DateTime.now();
+  /// The first moment the app left the screen counts: a second «left» (Android says «hidden» and then «paused») does not push it later.
+  void wentToBackground([DateTime? at]) => _wentAt ??= at ?? DateTime.now();
 
   void cameBack([DateTime? at]) {
     final went = _wentAt;

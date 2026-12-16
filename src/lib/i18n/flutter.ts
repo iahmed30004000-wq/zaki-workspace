@@ -51,6 +51,10 @@ export const FLUTTER_KEYS: readonly string[] = [
   "applock.failed",
   "applock.unavailable",
   "applock.switch",
+  "applock.windows.reason",
+  "applock.windows.unlock",
+  "applock.windows.unavailable",
+  "applock.windows.switch_hint",
   "applock.switch_hint",
   // sign-in
   "login.identifier",

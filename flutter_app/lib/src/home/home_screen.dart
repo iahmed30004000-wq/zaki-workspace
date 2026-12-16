@@ -75,12 +75,12 @@ class HomeScreen extends ConsumerWidget {
                     contentPadding: const EdgeInsetsDirectional.fromSTEB(20, 4, 12, 4),
                     secondary: Icon(Icons.fingerprint_rounded, size: 22, color: c.fgMuted),
                     title: Text(tr('applock.switch'), style: TextStyle(fontSize: 15.5, color: c.fg)),
-                    subtitle: Text(tr('applock.switch_hint'), style: TextStyle(fontSize: 12.5, height: 1.4, color: c.fgMuted)),
+                    subtitle: Text(lockWord('switch_hint'), style: TextStyle(fontSize: 12.5, height: 1.4, color: c.fgMuted)),
                     value: lock.enabled,
                     onChanged: (on) async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final ok = await ref.read(appLockProvider.notifier).setEnabled(on, reason: tr('applock.reason'));
-                      if (!ok) toastTo(messenger, tr('applock.unavailable'));
+                      final ok = await ref.read(appLockProvider.notifier).setEnabled(on, reason: lockWord('reason'));
+                      if (!ok) toastTo(messenger, lockWord('unavailable'));
                     },
                   ),
                   line(),
