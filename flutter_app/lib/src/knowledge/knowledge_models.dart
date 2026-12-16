@@ -75,3 +75,22 @@ class Sheet {
   bool get stale => external != null && boolOf(external!, 'stale');
   bool get missing => external != null && strOf(external!, 'missingSince') != null;
 }
+
+
+/// One picture of a sheet (`GET /api/knowledge/<id>/media`): a product photo or a customer's opinion. Its bytes are the library file at [url].
+class SheetPicture {
+  SheetPicture(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get caption => strOr(json, 'caption');
+  String get url => strOr(json, 'url');
+  bool get isCover => boolOf(json, 'isCover');
+}
+
+/// The pictures of one sheet: the photos of the product (the gallery) and the customers' opinions (screenshots).
+class SheetMedia {
+  SheetMedia(this.json);
+  final Map<String, dynamic> json;
+  List<SheetPicture> get gallery => listOfMaps(json, 'gallery').map(SheetPicture.new).where((p) => p.url.isNotEmpty).toList(growable: false);
+  List<SheetPicture> get feedback => listOfMaps(json, 'feedback').map(SheetPicture.new).where((p) => p.url.isNotEmpty).toList(growable: false);
+}
