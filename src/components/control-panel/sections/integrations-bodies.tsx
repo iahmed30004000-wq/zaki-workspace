@@ -4,6 +4,7 @@ import { AutomationView } from "@/components/automation-view";
 import { ApiDoorCard } from "@/components/api-door-card";
 import { DbBackupCard } from "@/components/db-backup-card";
 import { MailToTaskCard } from "@/components/mail-to-task-card";
+import { MobilePushCard } from "@/components/mobile-push-card";
 import { OmsLinkCard } from "@/components/oms-link-card";
 import { TelegramView } from "@/components/telegram-view";
 import { actorCan, type Actor } from "@/server/policy/actor";
@@ -26,7 +27,14 @@ export function AutomationBody({ actor }: { actor: Actor }) {
   // «ربط نظام الطلبات»: the OWNER's card too (the system token is his alone to paste)
   return (
     <Suspense fallback={null}>
-      <AutomationView ctx={{ orgRole: presentedRole(actor, "integrations.manage") }} doorCard={showDoor ? <ApiDoorCard /> : null} backupCard={showBackup ? <DbBackupCard /> : null} mailCard={showBackup ? <MailToTaskCard /> : null} omsCard={showBackup ? <OmsLinkCard /> : null} />
+      <AutomationView
+        ctx={{ orgRole: presentedRole(actor, "integrations.manage") }}
+        doorCard={showDoor ? <ApiDoorCard /> : null}
+        backupCard={showBackup ? <DbBackupCard /> : null}
+        mailCard={showBackup ? <MailToTaskCard /> : null}
+        omsCard={showBackup ? <OmsLinkCard /> : null}
+        pushCard={showDoor ? <MobilePushCard /> : null}
+      />
     </Suspense>
   );
 }
@@ -36,14 +44,23 @@ export async function TelegramBody({ actor }: { actor: Actor }) {
   const initial = chats
     ? {
         chats: {
-          chats: chats.chats.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() })),
+          chats: chats.chats.map((c) => ({
+            ...c,
+            createdAt: c.createdAt.toISOString(),
+          })),
           lastSyncAt: chats.lastSyncAt?.toISOString() ?? null,
         },
-        botUsername: (chats.config as { botUsername?: string })?.botUsername ?? null,
+        botUsername:
+          (chats.config as { botUsername?: string })?.botUsername ?? null,
       }
     : { chats: null, botUsername: null };
 
   // The view shows its management controls to an OWNER or an ADMIN: here that is whoever holds the
   // `integrations.manage` switch (the server decides again on every request).
-  return <TelegramView ctx={{ orgRole: presentedRole(actor, "integrations.manage") }} initial={initial} />;
+  return (
+    <TelegramView
+      ctx={{ orgRole: presentedRole(actor, "integrations.manage") }}
+      initial={initial}
+    />
+  );
 }

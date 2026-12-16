@@ -7,7 +7,7 @@
 
 **Merged (15/12):** #510–#513 (the bar, the top bar, the conversation's bubbles, its head and composer) · #514 (the rank on «المزيد») · #515 (the bar's places by the person's permissions) · #518 (guide: «نتفرّج سوا») · #519 (the signed release workflow) · #520 (the round video from the camera) · #516 + #517 (resumable uploads: the server door and the app) · #521 (the live line: notifications and the ring of a call while the app is closed — Android host code, tested by CI's APK build only) · #524 («اليوم»: the owner's numbers and «واحد متصل») · #525 («مهامي»: the description line).
 **Merged since:** #523 (the task page: who sees it, and pin) · #526 (the Windows runner and build job) · #527 (Windows: phone width, mouse drag, no camera rows) · #528 (Windows: videos and files open in the computer's own apps) · #529 (this file) · #530 (the release feed: the signed apps are published on the release `flutter-latest`, no server door) · #531 (the phone app updates itself: finds, downloads, checks, installs on one press).
-**Open:** the Windows installer PR (Inno Setup, built and published by the release workflow; signed only when the certificate below is in place).
+**Merged since (16/12):** #532 (the Windows installer) · #534 (the push door on the site: the company's key, the phone's address, a high-priority ring and its cancel) · #535 (the phone rings like a real call with the app closed). **Open:** the settings card «تنبيهات الجوال» (the owner pastes the key; the steps are written on the card), then the site/Windows ring with the tab closed, then screen sharing.
 
 **The six that waited for Ahmad — now built (all «مش مفحوص على جوال حقيقي»):** notifications while the app is closed (#521) · calls (F5, built earlier) · the resumable upload (#516/#517) · the round video (#520, the phone's own camera screen, not a live round preview) · the rank on «المزيد» (#514) · F7: the signed release workflow `Flutter release` (#519, by hand, main only, the Kotlin app's key from the repository secrets, stops without them). The switch itself — removing the Kotlin app — is NOT done: it is marked, not removed, and stays Ahmad's «Run workflow» + his decision after a day of use beside the old app.
 
@@ -60,7 +60,7 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 2. جوا المشروع ← «Add app» ← أندرويد ← اسم الحزمة `io.zakiai.workspace`، وبعدين يضيف تطبيق تاني باسم `io.zakiai.workspace.next` ← ينزّل ملف `google-services.json` (بيحتوي الاتنين).
 3. GitHub ← المستودع ← Settings ← Environments ← `release-signing` ← «Add environment secret» باسم `FIREBASE_GOOGLE_SERVICES_JSON` والقيمة محتوى الملف كلو.
 4. Firebase ← ⚙ Project settings ← «Service accounts» ← «Generate new private key» ← بينزل ملف JSON.
-5. الموقع ← الإعدادات ← «تنبيهات الجوال» ← يلصق محتوى هالملف ويحفظ (بينكتب مرة وحدة وما بيرجع يظهر).
+5. الموقع ← الإعدادات ← «التكاملات» ← «تنبيهات الجوال» (الخطوات مكتوبة على البطاقة نفسها) ← يلصق محتوى هالملف ويحفظ (بينكتب مرة وحدة وما بيرجع يظهر).
 6. يشغّل «Flutter release» من Actions على `main`، وينزّل `zaki-next.apk` الجديد ويركّبو (أول مرة بإيدو)، ويوافق على الأذونات مرة وحدة.
 ⚠️ بلا الخطوة 3 التطبيق بيشتغل عادي بس بلا رنّة وهو مسكّر. بلا الخطوة 5 السيرفر ما بيبعت دفع.
 
