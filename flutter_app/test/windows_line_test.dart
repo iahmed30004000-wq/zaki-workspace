@@ -47,7 +47,9 @@ class _Site {
   final List<String> tokens = <String>[];
   final List<StreamController<List<int>>> open = <StreamController<List<int>>>[];
 
-  Future<({int status, Stream<List<int>> body})> connect(Uri url, String token) async {
+  int closed = 0;
+
+  Future<({int status, Stream<List<int>> body, void Function() close})> connect(Uri url, String token) async {
     asked.add(url);
     tokens.add(token);
     final a = answers.length > 1 ? answers.removeAt(0) : answers.first;
@@ -55,7 +57,7 @@ class _Site {
     open.add(c);
     if (a.body.isNotEmpty) c.add(utf8.encode(a.body));
     if (a.status != 200) unawaited(c.close());
-    return (status: a.status, body: c.stream);
+    return (status: a.status, body: c.stream, close: () => closed++);
   }
 }
 
@@ -66,7 +68,7 @@ void main() {
     late _Store store;
     late _Toaster toaster;
 
-    WindowsDeviceLine make(_Site site, _Shell shell) => WindowsDeviceLine(shell: shell, store: store, toaster: toaster, connect: site.connect, firstWait: const Duration(milliseconds: 5));
+    WindowsDeviceLine make(_Site site, _Shell shell) => WindowsDeviceLine(shell: shell, baseUrl: 'https://site.test', store: store, toaster: toaster, connect: site.connect, firstWait: const Duration(milliseconds: 5));
 
     setUp(() {
       store = _Store();
@@ -89,7 +91,7 @@ void main() {
       line.onOpen = (p) => opened = p;
       expect(await line.start(token: 'zk_abc', deviceId: 'd1', owner: 'u1', base: 'https://site.test', words: const <String, String>{}), isTrue);
       await settle();
-      expect(store.values, <String, String>{'token': 'zk_abc', 'deviceId': 'd1', 'owner': 'u1'});
+      expect(store.values, <String, String>{'token': 'zk_abc', 'deviceId': 'd1', 'owner': 'u1', 'base': 'https://site.test'});
       expect(site.tokens.first, 'zk_abc');
       expect(site.asked.first.path, '/api/device/stream');
       expect(site.asked.first.queryParameters['since'], isNotNull);
@@ -131,6 +133,49 @@ void main() {
       await settle();
       expect(site.tokens.toSet(), <String>{'zk_abc'});
       expect(toaster.shown.map((t) => t.title), contains('بعد القطع'));
+      await line.stop();
+    });
+
+    test('the key goes over https to this build\'s own site only; a pairing made for another site is no pairing', () async {
+      final site = _Site(<({int status, String body})>[(status: 200, body: '')]);
+      final line = make(site, _Shell());
+      expect(await line.start(token: 'zk_abc', deviceId: 'd1', owner: 'u1', base: 'http://site.test', words: const <String, String>{}), isFalse, reason: 'plain http never carries the key');
+      expect(await line.start(token: 'zk_abc', deviceId: 'd1', owner: 'u1', base: 'https://other.test', words: const <String, String>{}), isFalse, reason: 'not this build\'s site');
+      await settle();
+      expect(site.asked, isEmpty);
+      store.values = <String, String>{'token': 'zk_old', 'deviceId': 'd0', 'owner': 'u1', 'base': 'https://other.test'};
+      expect((await line.status()).paired, isFalse, reason: 'made for another site');
+    });
+
+    test('a flood of notes gives at most ten toasts a minute, and a toast clicked after sign-out opens nothing', () async {
+      final many = StringBuffer();
+      for (var i = 0; i < 14; i++) {
+        many.write(frame('note', <String, Object?>{'title': 'ملاحظة $i', 'body': '', 'url': '/x/$i', 'at': 10 + i}));
+      }
+      final site = _Site(<({int status, String body})>[(status: 200, body: many.toString())]);
+      final shell = _Shell();
+      final line = make(site, shell);
+      String? opened;
+      line.onOpen = (p) => opened = p;
+      await line.start(token: 'zk_abc', deviceId: 'd1', owner: 'u1', base: 'https://site.test', words: const <String, String>{});
+      await settle();
+      expect(toaster.shown, hasLength(maxToastsPerMinute));
+      await line.stop();
+      toaster.lastClick!();
+      await settle();
+      expect(opened, isNull);
+      expect(shell.brought, 0);
+      expect(site.closed, greaterThan(0), reason: 'stopping ends the open line at once');
+    });
+
+    test('a line with no end to it, or a frame that never closes, ends the connection', () async {
+      final long = 'data: ${'a' * (maxLineBytes + 10)}';
+      final site = _Site(<({int status, String body})>[(status: 200, body: long)]);
+      final line = make(site, _Shell());
+      await line.start(token: 'zk_abc', deviceId: 'd1', owner: 'u1', base: 'https://site.test', words: const <String, String>{});
+      await settle();
+      expect(site.asked.length, greaterThan(1), reason: 'it dropped the hostile line and came back');
+      expect(toaster.shown, isEmpty);
       await line.stop();
     });
 

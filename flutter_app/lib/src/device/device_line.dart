@@ -159,7 +159,7 @@ class _NoLine implements DeviceLine {
 final deviceLineProvider = Provider<DeviceLine>((ref) => Platform.isAndroid
     ? AndroidDeviceLine()
     : Platform.isWindows
-        ? WindowsDeviceLine(shell: ref.read(desktopShellProvider))
+        ? WindowsDeviceLine(shell: ref.read(desktopShellProvider), baseUrl: ref.read(appConfigProvider).baseUrl)
         : _NoLine());
 
 /// Pairs the phone to the signed-in person and keeps the line running; takes the phone off the person's devices when they sign out.
@@ -178,6 +178,8 @@ class DeviceLineController {
     final line = _ref.read(deviceLineProvider);
     if (!line.available) return;
     final me = _ref.read(sessionProvider).me?.id ?? '';
+    // no person yet (the session is not loaded): nothing is paired or reused for «nobody»
+    if (me.isEmpty) return;
     final base = _ref.read(appConfigProvider).baseUrl;
     final st = await line.status();
     if (st.paired && st.owner == me) {

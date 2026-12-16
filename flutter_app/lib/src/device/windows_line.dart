@@ -70,22 +70,55 @@ class LocalToaster implements Toaster {
   }
 }
 
-/// One open line: the answer's status and its bytes. A test scripts it.
-typedef LineConnect = Future<({int status, Stream<List<int>> body})> Function(Uri url, String token);
+/// One open line: the answer's status, its bytes, and how to end it at once. A test scripts it.
+typedef LineConnect = Future<({int status, Stream<List<int>> body, void Function() close})> Function(Uri url, String token);
 
-Future<({int status, Stream<List<int>> body})> _httpConnect(Uri url, String token) async {
+Future<({int status, Stream<List<int>> body, void Function() close})> _httpConnect(Uri url, String token) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-  final req = await client.getUrl(url);
-  req.followRedirects = false;
-  req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-  req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
-  final res = await req.close();
-  return (status: res.statusCode, body: res.cast<List<int>>());
+  void close() => client.close(force: true);
+  try {
+    final req = await client.getUrl(url);
+    req.followRedirects = false;
+    req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
+    final res = await req.close().timeout(const Duration(seconds: 30));
+    if (res.statusCode != 200) {
+      close();
+      return (status: res.statusCode, body: const Stream<List<int>>.empty(), close: close);
+    }
+    return (status: 200, body: res.cast<List<int>>(), close: close);
+  } catch (_) {
+    close();
+    rethrow;
+  }
 }
+
+/// A line of the stream is never longer than this, and a frame never has more lines than [maxFrameLines]: a hostile or broken answer ends the connection.
+const int maxLineBytes = 64 * 1024;
+const int maxFrameLines = 200;
+
+/// Passes the bytes through and fails when a line (up to the next line break) grows past [maxLineBytes].
+Stream<List<int>> _capLines(Stream<List<int>> input) async* {
+  var run = 0;
+  await for (final chunk in input) {
+    for (final b in chunk) {
+      if (b == 0x0A) {
+        run = 0;
+      } else if (++run > maxLineBytes) {
+        throw const FormatException('a line that is too long');
+      }
+    }
+    yield chunk;
+  }
+}
+
+/// The most toasts in a minute: a flood of notes is not a flood of toasts.
+const int maxToastsPerMinute = 10;
 
 class WindowsDeviceLine implements DeviceLine {
   WindowsDeviceLine({
     required this.shell,
+    required this.baseUrl,
     PairingStore? store,
     Toaster? toaster,
     LineConnect? connect,
@@ -96,6 +129,9 @@ class WindowsDeviceLine implements DeviceLine {
         _connect = connect ?? _httpConnect;
 
   final DesktopShell shell;
+
+  /// The site this program talks to (the build's): the key is only ever sent there, and a pairing made for another site is no pairing.
+  final String baseUrl;
   final PairingStore _store;
   final Toaster _toaster;
   final LineConnect _connect;
@@ -106,7 +142,16 @@ class WindowsDeviceLine implements DeviceLine {
 
   void Function(String path)? _onOpen;
   int _gen = 0;
-  String _base = '';
+  void Function()? _closeLine;
+  Future<void> _turn = Future<void>.value();
+  final List<DateTime> _toasts = <DateTime>[];
+
+  /// start, stop and a dead key's forgetting take turns: none sees the store half-changed by another.
+  Future<T> _exclusive<T>(Future<T> Function() f) {
+    final run = _turn.then((_) => f());
+    _turn = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
 
   @override
   bool get available => true;
@@ -120,27 +165,32 @@ class WindowsDeviceLine implements DeviceLine {
   @override
   Future<({bool paired, String deviceId, String owner})> status() async {
     final v = await _store.read();
-    return (paired: (v['token'] ?? '').isNotEmpty, deviceId: v['deviceId'] ?? '', owner: v['owner'] ?? '');
+    final here = (v['base'] ?? '') == baseUrl;
+    return (paired: here && (v['token'] ?? '').isNotEmpty, deviceId: v['deviceId'] ?? '', owner: v['owner'] ?? '');
   }
 
   @override
-  Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words}) async {
-    if (token.isNotEmpty) {
-      await _store.write(<String, String>{'token': token, 'deviceId': deviceId, 'owner': owner});
-    }
-    final v = await _store.read();
-    if ((v['token'] ?? '').isEmpty) return false;
-    _base = base;
-    final gen = ++_gen;
-    unawaited(_run(gen, v['token']!));
-    return true;
-  }
+  Future<bool> start({String token = '', String deviceId = '', String owner = '', required String base, required Map<String, String> words}) => _exclusive(() async {
+        // the key goes over https only, to the site this build talks to
+        if (Uri.tryParse(base)?.scheme != 'https' || base != baseUrl) return false;
+        if (token.isNotEmpty) {
+          await _store.write(<String, String>{'token': token, 'deviceId': deviceId, 'owner': owner, 'base': base});
+        }
+        final v = await _store.read();
+        if ((v['token'] ?? '').isEmpty || v['base'] != base) return false;
+        final gen = ++_gen;
+        _closeLine?.call();
+        unawaited(_run(gen, v['token']!));
+        return true;
+      });
 
   @override
-  Future<void> stop() async {
-    _gen++;
-    await _store.clear();
-  }
+  Future<void> stop() => _exclusive(() async {
+        _gen++;
+        _closeLine?.call();
+        _closeLine = null;
+        await _store.clear();
+      });
 
   @override
   Future<String?> initialPath() async => null;
@@ -159,31 +209,44 @@ class WindowsDeviceLine implements DeviceLine {
     while (_alive(gen)) {
       var status = 0;
       try {
-        final url = Uri.parse('$_base/api/device/stream').replace(queryParameters: <String, String>{'since': '$since'});
+        final url = Uri.parse('$baseUrl/api/device/stream').replace(queryParameters: <String, String>{'since': '$since'});
         final res = await _connect(url, token);
+        if (!_alive(gen)) {
+          res.close();
+          return;
+        }
+        _closeLine = res.close;
         status = res.status;
         if (status == 200) {
           wait = firstWait;
           final parser = SseParser();
-          final lines = res.body.transform(utf8.decoder).transform(const LineSplitter()).timeout(silence);
+          final lines = _capLines(res.body).transform(utf8.decoder).transform(const LineSplitter()).timeout(silence);
+          var inFrame = 0;
           await for (final line in lines) {
             if (!_alive(gen)) return;
             final frame = parser.line(line);
-            if (frame == null) continue;
-            final at = await _handle(frame);
-            if (at != null && at > since) since = at;
+            if (frame == null) {
+              if (++inFrame > maxFrameLines) throw const FormatException('a frame that never ends');
+              continue;
+            }
+            inFrame = 0;
+            final at = await _handle(frame, gen);
+            if (at != null && (frame.event == 'hello' || at > since)) since = at;
           }
         }
+        res.close();
       } catch (_) {
-        // a cut or silent line: it comes back below
+        // a cut, silent or hostile line: it comes back below
       }
       if (!_alive(gen)) return;
       if (status == 401) {
         // unpaired on the site: the key is forgotten and the line ends
-        if (_gen == gen) {
-          _gen++;
-          await _store.clear();
-        }
+        await _exclusive(() async {
+          if (_gen == gen) {
+            _gen++;
+            await _store.clear();
+          }
+        });
         return;
       }
       await Future<void>.delayed(status == 404 ? const Duration(minutes: 5) : wait);
@@ -191,24 +254,36 @@ class WindowsDeviceLine implements DeviceLine {
     }
   }
 
-  /// A frame of the line. Returns the time of a note (the next look asks only for what is newer).
-  Future<int?> _handle(SseFrame f) async {
+  /// A frame of the line. Returns the time it carries (the next look asks only for what is newer; «hello» gives the site's own clock).
+  Future<int?> _handle(SseFrame f, int gen) async {
     final event = f.event;
-    if (event != 'note' && event != 'missed') return null;
+    if (event != 'note' && event != 'missed' && event != 'hello') return null;
     try {
       final o = jsonDecode(f.data);
       if (o is! Map) return null;
-      final title = '${o['title'] ?? ''}';
-      final body = '${o['body'] ?? ''}';
-      final path = '${o['url'] ?? ''}';
       final at = o['at'] is int ? o['at'] as int : null;
+      if (event == 'hello') return at;
+      String cut(Object? v, int n) {
+        final t = '${v ?? ''}';
+        return t.length > n ? t.substring(0, n) : t;
+      }
+
+      final title = cut(o['title'], 200);
+      final body = cut(o['body'], 400);
+      final path = cut(o['url'], 300);
       if (title.isEmpty) return at;
       // a window that is in front shows what happened itself
-      if (await shell.inFront()) return at;
+      if (await shell.inFront() || !_alive(gen)) return at;
+      final now = DateTime.now();
+      _toasts.removeWhere((t) => now.difference(t) > const Duration(minutes: 1));
+      if (_toasts.length >= maxToastsPerMinute) return at;
+      _toasts.add(now);
       await _toaster.show(
         title: title,
         body: body,
         onClick: () {
+          // a toast of the person who has since signed out opens nothing
+          if (!_alive(gen)) return;
           unawaited(shell.bringToFront());
           if (path.isNotEmpty) _onOpen?.call(path);
         },
