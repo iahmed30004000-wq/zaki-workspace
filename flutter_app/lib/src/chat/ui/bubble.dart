@@ -97,10 +97,13 @@ class CenterPill extends ConsumerWidget {
 }
 
 class MessageBubble extends ConsumerWidget {
-  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
+  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onSecondary, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
 
   final MessageItem item;
   final void Function(Message m) onLongPress;
+
+  /// A right click (the Windows program): where the mouse is.
+  final void Function(Message m, Offset at)? onSecondary;
   final void Function(String id)? onReplyTap;
 
   /// A tap on a reaction chip: toggles my own reaction of that emoji.
@@ -132,6 +135,7 @@ class MessageBubble extends ConsumerWidget {
     final maxW = BubbleMetrics.maxWidth(width, groupAvatar: showAvatar);
     final bubble = GestureDetector(
       onLongPress: () => onLongPress(m),
+      onSecondaryTapDown: onSecondary == null ? null : (d) => onSecondary!(m, d.globalPosition),
       child: Container(
         key: Key('bubble-${m.id}'),
         constraints: BoxConstraints(maxWidth: maxW, minWidth: 56),
