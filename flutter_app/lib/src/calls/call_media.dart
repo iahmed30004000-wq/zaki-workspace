@@ -7,7 +7,7 @@ import 'call_media_livekit.dart';
 
 /// One person as the sound-and-picture layer sees them.
 class MediaPeer {
-  const MediaPeer({required this.id, required this.name, required this.isMe, this.speaking = false, this.micOn = false, this.video});
+  const MediaPeer({required this.id, required this.name, required this.isMe, this.speaking = false, this.micOn = false, this.video, this.screen = false});
 
   /// The person's user id (LiveKit's identity is the site's user id).
   final String id;
@@ -18,6 +18,9 @@ class MediaPeer {
 
   /// Their camera or screen, as a handle [CallMedia.videoView] draws; null: their picture is drawn instead.
   final Object? video;
+
+  /// [video] is a shared screen (drawn whole and never mirrored), not a camera.
+  final bool screen;
 }
 
 /// What the room says, as the call engine needs it.
@@ -57,6 +60,16 @@ abstract class CallMedia {
   bool get camOn;
   Future<void> setMicrophone(bool on);
   Future<void> setCamera(bool on);
+
+  /// This device can share its screen (Android and Windows).
+  bool get canShareScreen;
+  bool get screenOn;
+
+  /// Asks the person to allow the capture (Android's own box); true where nothing is asked. False: refused.
+  Future<bool> requestScreenCapture();
+
+  /// Starts or stops sharing the screen. Throws when the capture could not start.
+  Future<void> setScreenShare(bool on);
 
   /// The camera to the back ([toBack]) or the front. False when it could not.
   Future<bool> flipCamera({required bool toBack});

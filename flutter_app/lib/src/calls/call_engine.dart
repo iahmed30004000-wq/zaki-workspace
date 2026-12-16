@@ -33,6 +33,8 @@ class CallUi {
     this.phase = CallPhase.idle,
     this.micOn = false,
     this.camOn = false,
+    this.screenOn = false,
+    this.canShareScreen = false,
     this.frontCamera = true,
     this.speaker = false,
     this.peers = const <MediaPeer>[],
@@ -48,6 +50,10 @@ class CallUi {
   final CallPhase phase;
   final bool micOn;
   final bool camOn;
+
+  /// My screen is shared in this call, and whether this device can share it at all (Android, Windows).
+  final bool screenOn;
+  final bool canShareScreen;
   final bool frontCamera;
   final bool speaker;
   final List<MediaPeer> peers;
@@ -62,13 +68,15 @@ class CallUi {
 
   String get title => callTitle(detail, name);
 
-  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
+  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? screenOn, bool? canShareScreen, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
         callId: callId,
         name: name,
         detail: detail ?? this.detail,
         phase: phase ?? this.phase,
         micOn: micOn ?? this.micOn,
         camOn: camOn ?? this.camOn,
+        screenOn: screenOn ?? this.screenOn,
+        canShareScreen: canShareScreen ?? this.canShareScreen,
         frontCamera: frontCamera ?? this.frontCamera,
         speaker: speaker ?? this.speaker,
         peers: peers ?? this.peers,
@@ -316,7 +324,9 @@ class CallEngine extends Notifier<CallUi> {
   void _refresh() {
     final m = _media;
     if (m == null) return;
-    state = state.copyWith(peers: m.peers(), micOn: m.micOn, camOn: m.camOn);
+    // the share ended by itself (the system's own «stop» chip): the service gives the capture's kind back
+    if (state.screenOn && !m.screenOn) unawaited(_keeper.screen(false));
+    state = state.copyWith(peers: m.peers(), micOn: m.micOn, camOn: m.camOn, screenOn: m.screenOn, canShareScreen: m.canShareScreen);
   }
 
   Future<void> toggleMic() async {
@@ -339,6 +349,57 @@ class CallEngine extends Notifier<CallUi> {
       if (on) unawaited(_keep());
     }
     if (identical(_media, m)) _refresh();
+  }
+
+  bool _togglingScreen = false;
+
+  /// «شارك شاشتك»: the person agrees to the capture first (Android's own box), the service takes the capture's kind, then the screen goes into the room.
+  /// A refusal or a capture that could not start says its own line and leaves nothing half-open. One press at a time (the box may stay open a while), and
+  /// after every wait the call is checked to be still the same one.
+  Future<void> toggleScreen() async {
+    final m = _media;
+    if (m == null || !state.running || !m.canShareScreen || _togglingScreen) return;
+    _togglingScreen = true;
+    try {
+      bool same() => !_disposed && identical(_media, m) && state.running;
+      if (state.screenOn) {
+        await _set(() => m.setScreenShare(false));
+        unawaited(_keeper.screen(false));
+      } else {
+        if (!await _askScreen(() async {
+          if (!await m.requestScreenCapture()) throw StateError('the capture was refused');
+        })) {
+          return;
+        }
+        if (!same()) return;
+        await _keep();
+        if (!same()) return;
+        if (!await _keeper.screen(true)) {
+          // no service to hold the capture (nothing allowed to keep): Android would refuse it after the box
+          if (!_disposed && state.running) state = state.copyWith(notice: tr('appshell.call.no_screen'));
+          return;
+        }
+        if (!same()) {
+          unawaited(_keeper.screen(false));
+          return;
+        }
+        if (!await _askScreen(() => m.setScreenShare(true))) unawaited(_keeper.screen(false));
+      }
+      if (identical(_media, m)) _refresh();
+    } finally {
+      _togglingScreen = false;
+    }
+  }
+
+  /// Like [_set], with the screen's own line.
+  Future<bool> _askScreen(Future<void> Function() turn) async {
+    try {
+      await turn();
+      return true;
+    } catch (_) {
+      if (!_disposed && state.running) state = state.copyWith(notice: tr('appshell.call.no_screen'));
+      return false;
+    }
   }
 
   Future<void> flipCamera() async {
@@ -410,6 +471,11 @@ class CallEngine extends Notifier<CallUi> {
   }
 
   void _letGoOfMedia() {
+    // the room goes and the capture with it: the service gives the capture's kind back, and the button no longer says «sharing»
+    if (state.screenOn) {
+      unawaited(_keeper.screen(false));
+      state = state.copyWith(screenOn: false);
+    }
     unawaited(_events?.cancel());
     _events = null;
     unawaited(_media?.close());

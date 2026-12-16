@@ -14,6 +14,9 @@ abstract class CallKeeper {
   Future<bool> start({required String title, required String text, required String leave});
   Future<void> stop();
 
+  /// The service also holds the screen capture while the screen is shared (Android stops a capture without it). False when no service runs.
+  Future<bool> screen(bool on);
+
   /// «اطلع» was pressed on the notification.
   set onLeave(void Function()? f);
 }
@@ -43,6 +46,15 @@ class AndroidCallKeeper implements CallKeeper {
   }
 
   @override
+  Future<bool> screen(bool on) async {
+    try {
+      return await _channel.invokeMethod<bool>('screen', <String, bool>{'on': on}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<void> stop() async {
     try {
       await _channel.invokeMethod<void>('stop');
@@ -59,6 +71,8 @@ class _NoKeeper implements CallKeeper {
   Future<bool> start({required String title, required String text, required String leave}) async => false;
   @override
   Future<void> stop() async {}
+  @override
+  Future<bool> screen(bool on) async => false;
 }
 
 final callKeeperProvider = Provider<CallKeeper>((ref) => Platform.isAndroid ? AndroidCallKeeper() : _NoKeeper());

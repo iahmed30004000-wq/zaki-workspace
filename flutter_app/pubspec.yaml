@@ -57,6 +57,7 @@ dependencies:
   open_filex: ^5.0.0
   timezone: ^0.10.1
   livekit_client: ^2.15.0
+  flutter_webrtc: ^1.7.0
   window_manager: ^0.4.3
   tray_manager: ^0.2.4
 dev_dependencies:

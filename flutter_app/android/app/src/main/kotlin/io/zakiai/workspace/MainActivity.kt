@@ -68,6 +68,8 @@ class MainActivity : FlutterFragmentActivity() {
                     CallService.stop(this)
                     result.success(null)
                 }
+                // sharing the screen: the service holds the capture while it is shared (the person's consent comes first, from the capture permission box)
+                "screen" -> result.success(CallService.screen(this, call.argument<Boolean>("on") ?: false))
                 // the ring of an incoming call while the app is open (lib/src/calls/call_ring.dart): the phone's ringtone and vibration
                 "ring" -> {
                     Ring.start(this, sound = call.argument<Boolean>("sound") ?: true)

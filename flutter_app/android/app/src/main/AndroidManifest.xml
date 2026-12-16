@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+    <!-- sharing the screen in a call: the same service holds the capture while it is shared -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <!-- the live line (F0b): notifications and the ring of a call while the app is closed. Android 13 asks before showing one; the line is a foreground
          service of the remote-messaging kind (Android 14); and it comes back after the phone starts -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -66,7 +68,7 @@
         <service
             android:name=".CallService"
             android:exported="false"
-            android:foregroundServiceType="microphone|camera"/>
+            android:foregroundServiceType="microphone|camera|mediaProjection"/>
         <!-- the live line (LineService.kt): one request kept open to the site with the pairing's key; started only while the phone is paired -->
         <service
             android:name=".LineService"
