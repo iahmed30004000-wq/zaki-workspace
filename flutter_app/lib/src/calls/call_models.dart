@@ -60,3 +60,50 @@ class CallPass {
   String get token => strOr(json, 'token');
   bool get usable => url.isNotEmpty && token.isNotEmpty;
 }
+
+/// The text record of a call (`GET /api/calls/[id]/minutes` → `recording`): is the TEXT being written (never any sound), may I change it (the owner),
+/// and for how many days the lines are kept.
+class CallRecording {
+  const CallRecording({required this.on, required this.canSet, required this.days});
+  final bool on;
+  final bool canSet;
+  final int days;
+
+  /// Null when the site did not send one (a company with the switch off): nothing is drawn for it.
+  static CallRecording? of(Map<String, dynamic> json) {
+    final r = mapOf(json, 'recording');
+    if (r == null) return null;
+    final days = r['days'];
+    return CallRecording(on: boolOf(r, 'on'), canSet: boolOf(r, 'canSet'), days: days is int && days > 0 ? days : 30);
+  }
+}
+
+/// A task the minutes propose: it waits for the owner's approval; nothing was done.
+class MinutesTask {
+  const MinutesTask(this.title, this.who);
+  final String title;
+  final String? who;
+}
+
+/// The minutes of a call, written AFTER it from its written lines: the summary, the decisions and the proposed tasks.
+class CallMinutes {
+  const CallMinutes({required this.state, required this.summary, required this.decisions, required this.tasks});
+
+  /// pending · done · empty · failed · null (no minutes for this call, or I may not read them)
+  final String? state;
+  final String summary;
+  final List<String> decisions;
+  final List<MinutesTask> tasks;
+
+  bool get hasBody => summary.isNotEmpty || decisions.isNotEmpty || tasks.isNotEmpty;
+
+  static CallMinutes of(Map<String, dynamic> json) {
+    final m = mapOf(json, 'minutes');
+    return CallMinutes(
+      state: strOf(json, 'state'),
+      summary: m == null ? '' : strOr(m, 'summary'),
+      decisions: m == null ? const <String>[] : <String>[for (final d in (m['decisions'] is List ? m['decisions'] as List : const <Object?>[])) if (d is String && d.isNotEmpty) d],
+      tasks: m == null ? const <MinutesTask>[] : <MinutesTask>[for (final t in listOfMaps(m, 'tasks')) if (strOr(t, 'title').isNotEmpty) MinutesTask(strOr(t, 'title'), strOf(t, 'who'))],
+    );
+  }
+}

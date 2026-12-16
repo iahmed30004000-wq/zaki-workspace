@@ -106,9 +106,12 @@ class SystemVoiceRecorder implements VoiceRecorder {
     if (_rec != null) return RecordStart.busy;
     final r = rec.AudioRecorder();
     try {
-      if (!await r.hasPermission()) {
+      // the system's window for «RECORD_AUDIO» opens the first time, at the moment of use; the finger that pressed the button is gone by the time it
+      // closes, so a «yes» is answered with [RecordStart.granted] and the person presses again — as every messenger does
+      if (!await r.hasPermission(request: false)) {
+        final granted = await r.hasPermission();
         await r.dispose();
-        return RecordStart.denied;
+        return granted ? RecordStart.granted : RecordStart.denied;
       }
       if (!dir.existsSync()) dir.createSync(recursive: true);
       final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
