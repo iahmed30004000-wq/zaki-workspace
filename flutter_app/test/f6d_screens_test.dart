@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/filters/filter_state.dart';
+import 'package:zaki_workspace/src/filters/list_filter.dart';
+import 'package:zaki_workspace/src/filters/list_specs.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
+import 'package:zaki_workspace/src/knowledge/ui/knowledge_screens.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'package:zaki_workspace/src/work/work_text.dart';
@@ -106,6 +110,26 @@ void main() {
       await tapKey(tester, 'sheet-k2');
       expect(find.byKey(const Key('sheet-photos')), findsNothing);
       expect(find.byKey(const Key('sheet-feedback')), findsNothing);
+    });
+
+    testWidgets('a sheet\'s row carries the site\'s badges (تيست · جديد) and a picture box; «نفد» and «تيست» filter the list', (tester) async {
+      Map<String, dynamic> row(String id, String name, {List<String> badges = const <String>[], String stock = 'in', String? cover}) =>
+          <String, dynamic>{...sheetRowJson(id, name, stock: stock), 'badges': badges, 'coverFileId': cover};
+      await openApp(tester, setUp: (s) => s.rows = <Map<String, dynamic>>[row('k1', 'كريم الليل', badges: <String>['test', 'new']), row('k2', 'سيروم', stock: 'out'), row('k3', 'صابون')]);
+      await openTile(tester, 'home-knowledge');
+      expect(find.byKey(const Key('sheet-cover-k1')), findsOneWidget, reason: 'every row has its picture box');
+      expect(find.descendant(of: find.byKey(const Key('sheet-k1')), matching: find.textContaining(tr('knowledge.badge.test'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('sheet-k1')), matching: find.textContaining(tr('knowledge.badge.new'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('sheet-k3')), matching: find.textContaining(tr('knowledge.badge.test'))), findsNothing);
+      final container = ProviderScope.containerOf(tester.element(find.byType(KnowledgeScreen)));
+      container.read(filterProvider(sheetsSpec.key).notifier).set(const ListFilter(states: <String>{'out'}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet-k2')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-k1')), findsNothing);
+      container.read(filterProvider(sheetsSpec.key).notifier).set(const ListFilter(states: <String>{'test'}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet-k1')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-k3')), findsNothing);
     });
 
     testWidgets('the sheet shows its sections, questions, the team note, and copies a text', (tester) async {

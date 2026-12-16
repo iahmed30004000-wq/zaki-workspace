@@ -19,12 +19,23 @@ class SheetRow {
   bool get stale => boolOf(json, 'stale');
   bool get missing => boolOf(json, 'missing');
   List<String> get badges => listOfStrings(json, 'badges');
+  bool get isTest => badges.contains('test');
+  bool get isNew => badges.contains('new');
+
+  /// The picture that stands for the sheet in the list (its first photo unless the editor chose another), as the file's id: its bytes are `/api/files/<id>/raw`. Null: no picture.
+  String? get coverFileId => strOf(json, 'coverFileId');
+
+  /// What an editor still has to fill in (the site tells editors only); empty for a reader.
+  List<String> get gaps => listOfStrings(json, 'gaps');
 }
 
 class SheetList {
   SheetList(this.json);
   final Map<String, dynamic> json;
   bool get configured => boolOf(json, 'configured');
+
+  /// The person may edit the sheets (the site then also tells what is lacking in each).
+  bool get canEdit => boolOf(json, 'canEdit');
   List<SheetRow> get sheets => listOfMaps(json, 'sheets').map(SheetRow.new).toList(growable: false);
 }
 
