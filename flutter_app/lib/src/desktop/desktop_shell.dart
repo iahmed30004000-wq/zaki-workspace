@@ -35,6 +35,10 @@ bool startedHidden(List<String> args) => args.contains(trayArgument);
 const String trayArgument = '--tray';
 
 class WindowsShell with TrayListener, WindowListener implements DesktopShell {
+  /// The window may be hidden by a close only once the icon that brings it back exists: with no icon a hidden program could not be reached.
+  bool _ready = false;
+  Timer? _onTop;
+
   static const String _openKey = 'open';
   static const String _quitKey = 'quit';
   static const String _icon = 'assets/tray/zaki.ico';
@@ -46,11 +50,8 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       await windowManager.ensureInitialized();
       await windowManager.setPreventClose(true);
       windowManager.addListener(this);
-      if (hidden) {
-        await windowManager.hide();
-      } else {
-        await windowManager.show();
-      }
+      // the runner shows the window itself on its first frame, and not at all when started with `--tray`
+      if (hidden) await windowManager.hide();
       await trayManager.setIcon(_icon);
       await trayManager.setToolTip(tr('desktop.tray.tip'));
       await trayManager.setContextMenu(Menu(items: <MenuItem>[
@@ -59,10 +60,13 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
         MenuItem(key: _quitKey, label: tr('desktop.tray.quit')),
       ]));
       trayManager.addListener(this);
+      _ready = true;
     } catch (_) {
-      // no tray: the window then closes like any other window (the program is only a program)
+      // no tray: the window then closes like any other window (the program is only a program), and is shown if it was started without one
+      _ready = false;
       try {
         await windowManager.setPreventClose(false);
+        await windowManager.show();
       } catch (_) {
         // nothing more to undo
       }
@@ -73,12 +77,23 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
   Future<void> bringToFront() async {
     if (!Platform.isWindows) return;
     try {
-      if (!await windowManager.isVisible()) await windowManager.show();
-      if (await windowManager.isMinimized()) await windowManager.restore();
+      final visible = await windowManager.isVisible();
+      final minimized = await windowManager.isMinimized();
+      // a window the person is already looking at is left alone (no stolen focus, no flicker)
+      if (visible && !minimized && await windowManager.isFocused()) return;
+      if (!visible) await windowManager.show();
+      if (minimized) await windowManager.restore();
       // Windows does not let a background program take the front by asking: sitting on top for a moment does
       await windowManager.setAlwaysOnTop(true);
       await windowManager.focus();
-      unawaited(Future<void>.delayed(const Duration(seconds: 2), () => windowManager.setAlwaysOnTop(false)));
+      _onTop?.cancel();
+      _onTop = Timer(const Duration(seconds: 2), () async {
+        try {
+          await windowManager.setAlwaysOnTop(false);
+        } catch (_) {
+          // the window stays on top until the next ring: harmless
+        }
+      });
     } catch (_) {
       // the ring still shows and sounds wherever the window is
     }
@@ -87,7 +102,7 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
   /// The close button: the window goes, the program stays (and rings).
   @override
   void onWindowClose() {
-    unawaited(windowManager.hide());
+    if (_ready) unawaited(windowManager.hide());
   }
 
   @override

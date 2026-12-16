@@ -49,13 +49,19 @@ class AndroidRingTone implements RingTone {
 class WindowsRingTone implements RingTone {
   ap.AudioPlayer? _player;
 
+  /// Raised by every start and stop: a start that was overtaken by a stop (answered a moment after it rang) must not leave the ring looping.
+  int _turn = 0;
+
   @override
   Future<void> start({required bool sound}) async {
     if (!sound) return;
+    final turn = ++_turn;
     try {
       final p = _player ??= ap.AudioPlayer();
       await p.setReleaseMode(ap.ReleaseMode.loop);
+      if (turn != _turn) return;
       await p.play(ap.AssetSource('sounds/ring.mp3'));
+      if (turn != _turn) await p.stop();
     } catch (_) {
       // no sound is no reason to miss the call: the window still shows it
     }
@@ -63,11 +69,22 @@ class WindowsRingTone implements RingTone {
 
   @override
   Future<void> stop() async {
+    _turn++;
     try {
       await _player?.stop();
     } catch (_) {
       // nothing was ringing
     }
+  }
+
+  Future<void> dispose() async {
+    _turn++;
+    try {
+      await _player?.dispose();
+    } catch (_) {
+      // the player goes with the program
+    }
+    _player = null;
   }
 }
 
@@ -78,7 +95,15 @@ class _NoTone implements RingTone {
   Future<void> stop() async {}
 }
 
-final ringToneProvider = Provider<RingTone>((ref) => Platform.isAndroid ? AndroidRingTone() : Platform.isWindows ? WindowsRingTone() : _NoTone());
+final ringToneProvider = Provider<RingTone>((ref) {
+  if (Platform.isAndroid) return AndroidRingTone();
+  if (Platform.isWindows) {
+    final tone = WindowsRingTone();
+    ref.onDispose(() => unawaited(tone.dispose()));
+    return tone;
+  }
+  return _NoTone();
+});
 
 /// THE INCOMING CALL while the app is open — the site's `CallRing`: somebody rang this person (a private call, a topic's call that «رنّ على الكل», or
 /// «ضيف حدا»). The live line's frame carries ids only; the site's detail of the call decides, and it answers only somebody who may join: a call that

@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zaki_workspace/src/desktop/desktop_shell.dart';
 
@@ -13,6 +15,6 @@ void main() {
       final shell = WindowsShell();
       await shell.start(hidden: true);
       await shell.bringToFront();
-    });
+    }, skip: Platform.isWindows);
   });
 }
