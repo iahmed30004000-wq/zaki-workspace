@@ -15,6 +15,10 @@ export interface CallView {
   kind: "DM" | "GROUP" | "TOPIC" | "MEETING";
   /** how many people were really rung (told to the starter only; 0 otherwise): the caller's ringback needs somebody rung */
   rangCount: number;
+  /** the caller's word for a private call (told to its starter only): calling · ringing · busy · noAnswer · offline · answered */
+  ring?: "calling" | "ringing" | "busy" | "noAnswer" | "offline" | "answered" | null;
+  /** how long a private call rings, in seconds: the company's own number */
+  ringSeconds?: number;
   /** the viewer started this call */
   startedByMe: boolean;
   /** the viewer really connected to this call, on any device */

@@ -239,6 +239,17 @@ self.addEventListener("push", function (event) {
         lang: "ar",
         data: { url: data.url, lines: entries, kind: data.kind },
       });
+      // this browser is RINGING: the caller reads «عم يرن…» instead of «عم يتصل…» (best effort; the site's own cookie says who)
+      if (data.kind === "ring") {
+        var callId = callIdOf(data);
+        if (callId) {
+          try {
+            await fetch("/api/calls/" + encodeURIComponent(callId) + "/ringing", { method: "POST", credentials: "same-origin" });
+          } catch (e) {
+            // the caller stays on «عم يتصل…» until the reach time
+          }
+        }
+      }
       // a ring lasts a minute here too (the browser keeps a notification that asks for a tap until it is tapped): after that it is the «missed» note that stays
       if (data.kind === "ring") await closeRingAfter(tag, RING_MS);
     })(),
@@ -246,6 +257,20 @@ self.addEventListener("push", function (event) {
 });
 
 var RING_MS = 60000;
+
+/** The call a ring is about: its tag `call-<id>`, or its page `/calls/<id>` (also wrapped in `/go?...&next=`); null when it names none. */
+function callIdOf(data) {
+  var tag = typeof data.tag === "string" ? data.tag : "";
+  if (tag.indexOf("call-") === 0 && tag.length > 5 && tag.length <= 65) return tag.slice(5);
+  try {
+    var target = new URL(data.url, self.location.origin);
+    if (target.pathname === "/go") target = new URL(target.searchParams.get("next") || "/", self.location.origin);
+    var m = /^\/calls\/([^/]+)/.exec(target.pathname);
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 function wait(ms) {
   return new Promise(function (resolve) {
