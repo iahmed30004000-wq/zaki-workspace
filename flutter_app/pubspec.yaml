@@ -88,6 +88,9 @@ flutter:
     # the tray icon of the Windows program (the app's own icon) and the ring of a call there (the site's `public/sounds/ring.mp3`, CC0, credited in public/brand/CREDITS.md)
     - assets/tray/zaki.ico
     - assets/sounds/ring.mp3
+    # what the CALLER hears while a call goes out: made by scripts/make-call-tones.mjs (plain sine waves; nothing third-party)
+    - assets/sounds/ringback.wav
+    - assets/sounds/busy.wav
 
   # The same fonts as the website and the Kotlin app (credited in public/brand/CREDITS.md): IBM Plex Sans Arabic for the text, Reem Kufi for the
   # headings of the Islamic themes. Copied from android/app/src/main/res/font, never downloaded at run time.
