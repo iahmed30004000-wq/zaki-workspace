@@ -100,6 +100,18 @@ describe("the Flutter release workflow", () => {
       expect(yml).toMatch(/download-artifact@v4\n {8}if: needs\.windows\.result == 'success'/);
     });
 
+    it("the Windows build carries the thumbprint of the very certificate that signs the installer (and none without one), so the program can check its own updates", () => {
+      const thumb = yml.indexOf("id: thumb");
+      const build = yml.indexOf("flutter build windows");
+      const sign = yml.indexOf("id: sign");
+      expect(thumb).toBeGreaterThan(0);
+      expect(thumb).toBeLessThan(build);
+      expect(build).toBeLessThan(sign);
+      expect(yml).toContain('--dart-define=WINDOWS_SIGNER_THUMBPRINT="$env:THUMBPRINT"');
+      // the certificate file is removed whatever happens, in the step that reads the thumbprint too
+      expect(yml).toMatch(/zaki-thumb\.pfx[\s\S]*finally \{\s*Remove-Item -Force \$pfx/);
+    });
+
     it("a Windows failure does not stop the phone apps from being published", () => {
       expect(yml).toContain("!cancelled() && needs.release.result == 'success'");
     });

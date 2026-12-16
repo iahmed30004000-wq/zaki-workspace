@@ -10,6 +10,10 @@ class AppConfig {
 
   /// Where the signed releases are published (the release `flutter-latest` of the repository, which the apps read `latest.json` and their file from).
   /// `--dart-define=UPDATE_FEED=…` points a build elsewhere (a test copy).
+  /// The thumbprint of the certificate that signs the Windows installer, written into the Windows build by the release workflow from the very certificate it
+  /// signs with (`--dart-define=WINDOWS_SIGNER_THUMBPRINT=…`). Empty (a build with no certificate): the program never installs an update by itself.
+  static const String windowsSigner = String.fromEnvironment('WINDOWS_SIGNER_THUMBPRINT');
+
   static const String updateFeed = String.fromEnvironment('UPDATE_FEED', defaultValue: 'https://github.com/iahmed30004000-wq/zaki-workspace/releases/download/flutter-latest');
 
   final Flavor flavor;

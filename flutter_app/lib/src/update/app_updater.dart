@@ -115,8 +115,11 @@ final updateSourceProvider = Provider<UpdateSource>((ref) => HttpUpdateSource())
 enum InstallStart { started, noPermission, noFile }
 
 abstract class ApkInstaller {
-  /// False where an app cannot install itself (not Android): the updater does nothing there.
+  /// False where an app cannot install itself (not Android, and not Windows with a signing certificate): the updater does nothing there.
   bool get available;
+
+  /// What is downloaded: `apk` on the phone, `exe` (the signed installer) on Windows.
+  String get fileKind;
   Future<InstallStart> install(String path);
   Future<void> openPermissionSettings();
 }
@@ -126,6 +129,9 @@ class AndroidApkInstaller implements ApkInstaller {
 
   @override
   bool get available => true;
+
+  @override
+  String get fileKind => 'apk';
 
   @override
   Future<InstallStart> install(String path) async {
@@ -148,16 +154,76 @@ class AndroidApkInstaller implements ApkInstaller {
   }
 }
 
+/// THE WINDOWS PROGRAM UPDATES ITSELF (Ahmad's order of 2026-12-16). Windows has no lock like Android's that refuses a file signed by another key, so the program
+/// makes its own: the installer is run only when its SHA-256 and size match the manifest AND Windows reads its signature as made by exactly the certificate
+/// whose thumbprint was written into this build (`AppConfig.windowsSigner`, from the certificate the release workflow signs with). A build with no thumbprint
+/// never updates itself. The installer runs silently and closes the program (`/CLOSEAPPLICATIONS`, and its own `[Code]` ends a hidden one); the update opens it again.
+class WindowsInstaller implements ApkInstaller {
+  WindowsInstaller({required this.thumbprint, Future<ProcessResult> Function(String exe, List<String> args)? run, Future<void> Function(String exe, List<String> args)? launch, void Function(int code)? quit})
+      : _run = run ?? ((exe, args) => Process.run(exe, args)),
+        _launch = launch ?? ((exe, args) async => Process.start(exe, args, mode: ProcessStartMode.detached).then((_) {})),
+        _quit = quit ?? exit;
+
+  final String thumbprint;
+  final Future<ProcessResult> Function(String exe, List<String> args) _run;
+  final Future<void> Function(String exe, List<String> args) _launch;
+  final void Function(int code) _quit;
+
+  static final RegExp _thumb = RegExp(r'^[0-9A-Fa-f]{40,64}$');
+
+  @override
+  bool get available => _thumb.hasMatch(thumbprint);
+
+  @override
+  String get fileKind => 'exe';
+
+  /// True only for a file Windows reads as signed (and not changed since) by the pinned certificate. A certificate the person's own Windows does not trust
+  /// (the owner's own, not a bought one) reads as «not trusted»: that is accepted, because the thumbprint is what is pinned; a changed file or no signature is not.
+  Future<bool> signedByPinned(String path) async {
+    if (!available || path.contains("'") || path.contains('"')) return false;
+    final script = "\$s = Get-AuthenticodeSignature -LiteralPath '$path'; "
+        "if (\$s.SignerCertificate -ne \$null -and \$s.SignerCertificate.Thumbprint -eq '${thumbprint.toUpperCase()}' -and (\$s.Status -eq 'Valid' -or \$s.Status -eq 'UnknownError' -or \$s.Status -eq 'NotTrusted')) { exit 0 } else { exit 1 }";
+    try {
+      final r = await _run('powershell.exe', <String>['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]).timeout(const Duration(seconds: 60));
+      return r.exitCode == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<InstallStart> install(String path) async {
+    if (!await signedByPinned(path)) return InstallStart.noFile;
+    try {
+      await _launch(path, const <String>['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS']);
+    } catch (_) {
+      return InstallStart.noFile;
+    }
+    // the installer ends this program itself; leaving first keeps its files free
+    _quit(0);
+    return InstallStart.started;
+  }
+
+  @override
+  Future<void> openPermissionSettings() async {}
+}
+
 class _NoInstaller implements ApkInstaller {
   @override
   bool get available => false;
+  @override
+  String get fileKind => 'apk';
   @override
   Future<InstallStart> install(String path) async => InstallStart.noFile;
   @override
   Future<void> openPermissionSettings() async {}
 }
 
-final apkInstallerProvider = Provider<ApkInstaller>((ref) => Platform.isAndroid ? AndroidApkInstaller() : _NoInstaller());
+final apkInstallerProvider = Provider<ApkInstaller>((ref) => Platform.isAndroid
+    ? AndroidApkInstaller()
+    : Platform.isWindows
+        ? WindowsInstaller(thumbprint: AppConfig.windowsSigner)
+        : _NoInstaller());
 
 /// Where downloaded updates are kept: a folder of the app's cache (the Android side may hand only this folder to the installer). Replaced at start.
 final updateDirProvider = Provider<Directory>((ref) => Directory('${Directory.systemTemp.path}/zaki-updates'));
@@ -198,7 +264,7 @@ class UpdateController extends Notifier<UpdateState> {
       final last = await kv.read(_lookedKey);
       if (!force && last is int && now - last < updateLookEvery.inMilliseconds && now >= last) return;
       final config = ref.read(appConfigProvider);
-      final offer = offerOf(await ref.read(updateSourceProvider).manifest(AppConfig.updateFeed), flavor: config.flavor.name, feed: AppConfig.updateFeed);
+      final offer = offerOf(await ref.read(updateSourceProvider).manifest(AppConfig.updateFeed), flavor: config.flavor.name, feed: AppConfig.updateFeed, windows: installer.fileKind == 'exe');
       if (offer == null) return; // unreachable or not understood: the next look tries again (not remembered as a look)
       await kv.write(_lookedKey, now);
       if (offer.build <= ref.read(appInfoProvider).versionCode) {
@@ -212,7 +278,7 @@ class UpdateController extends Notifier<UpdateState> {
     }
   }
 
-  File _fileOf(UpdateOffer o) => File('${ref.read(updateDirProvider).path}/zaki-${o.build}.apk');
+  File _fileOf(UpdateOffer o) => File('${ref.read(updateDirProvider).path}/zaki-${o.build}.${ref.read(apkInstallerProvider).fileKind}');
 
   Future<void> _clean({required UpdateOffer? keep}) async {
     try {
