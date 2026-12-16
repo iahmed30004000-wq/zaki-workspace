@@ -25,6 +25,7 @@
 |---|---|---|---|
 | 1 | The window: own title bar, remembered place, unread by the clock | 11 (×) | PR open |
 | 2 | The columns: folders rail (1), chats column (2) with a draggable divider, pictures-only, one column | 1, 2, 11 | PR open — **not yet**: right-click menus (phase 3), the topics column (needs the group-with-topics model; after phase 3), «Open in new window», the folder tag under a row, topic capsules |
+| 2 | The columns: folders rail (1), chats column (2) with a draggable divider, pictures-only, one column; the topics column | 1, 2, 11 | — |
 | 3 | The conversation: bar (3), bubbles (4), the info panel (6), right-click menus on chats and messages (2, 4), message search in the column | 2–4, 6 | — |
 | 4 | Shortcuts (13) and the motion (14) | 13, 14 | — |
 | 5 | The ☰ panel (5) | 5 | — |
