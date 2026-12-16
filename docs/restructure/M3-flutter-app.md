@@ -143,3 +143,7 @@ The program no longer needs the e-mail and the password typed into it (they stay
 
 `lib/src/desktop/layout/shortcuts.dart` (wrapped around the layout; only for a signed-in person): the keys of Telegram's «Keyboard shortcuts» window that have a door here, listed in `telegram-desktop-parity.md`. The chat walk (`chatAround`) goes through the chats of the folder on screen (or the archive) and wraps round; Ctrl+1 is «all», Ctrl+2…7 the folders in order, Ctrl+8 the last; Esc closes the info panel, then the archive, then the chat. In the box (`ConversationScreen._composerKeys`): ↑ with nothing typed edits my last text message, Ctrl+↑ replies to the newest, Esc drops either. Ctrl+Q ends the program (`DesktopShell.quit`; closing the window only hides it); Ctrl+L locks only when the person turned the lock on (`AppLockController.lockNow`).
 
+### The Windows program like Telegram Desktop — phase 5: the ☰ panel (picture 02)
+
+`lib/src/desktop/layout/menu_drawer.dart`: the rail's ☰ opens a 300-wide panel from the left (180 ms, `AnimatedPositioned`) over a dimmed window; a click on the dim and Esc close it. «Night Mode» is the same toggle the bar's switch makes (`toggleNight`: `themeToggleTarget`, `POST /api/me/theme`, the program follows). New Group opens the phone's new-chat sheet (it has «مجموعة جديدة»).
+
