@@ -1131,6 +1131,9 @@ model AppDevice {
   name       String    @default("Android")
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime?
+  // the phone's address at the push service (Firebase), sent by the app with its own key; null: this phone cannot be woken by a push. Never returned by any route.
+  pushToken   String?
+  pushTokenAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -2113,6 +2116,7 @@ enum IntegrationType {
   GOOGLE_DRIVE
   OMS // the orders system (Q1.0): products, an order's state, a note on an order
   OMS_EVENTS // the orders system's own events received here (I1.1a): the receiver's opaque id, its encrypted secret, the rules
+  MOBILE_PUSH // the phones' push service (Firebase Cloud Messaging): the company's service-account key, encrypted and write-only, so a call rings a closed app
 }
 
 model Integration {

@@ -21,7 +21,7 @@ export async function flushChatPushesForTests(): Promise<void> {
   await Promise.all([...pending]);
 }
 
-export function pushChatNote(userIds: readonly string[], note: { title: string; body: string; linkUrl: string; conversationId: string; workspaceId?: string | null }): void {
+export function pushChatNote(userIds: readonly string[], note: { title: string; body: string; linkUrl: string; conversationId: string; workspaceId?: string | null; orgId?: string | null }): void {
   const job = (async () => {
     if (userIds.length === 0) return;
     const rows = await db.organizationMember.findMany({
@@ -31,7 +31,7 @@ export function pushChatNote(userIds: readonly string[], note: { title: string; 
     const on = [...new Set(rows.filter((r) => featureOn(r.organization.settings, "pushEverything")).map((r) => r.userId))];
     if (on.length === 0) return;
     const url = note.workspaceId && !note.linkUrl.startsWith("/go?") ? goHref(note.workspaceId, note.linkUrl) : note.linkUrl;
-    await pushTo(on, { kind: "note", title: note.title, body: note.body, url, tag: `chat_message:/chat/${note.conversationId}` });
+    await pushTo(on, { kind: "note", title: note.title, body: note.body, url, tag: `chat_message:/chat/${note.conversationId}`, orgId: note.orgId ?? null });
   })().catch((err) => log.warn("push.chat_note_failed", { message: err instanceof Error ? err.message : String(err) }));
   pending.add(job);
   void job.finally(() => pending.delete(job));

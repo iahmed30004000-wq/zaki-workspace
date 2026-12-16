@@ -5,8 +5,8 @@
  * Kept on globalThis because Next bundles routes separately: every bundle must see the same lines.
  */
 export interface DeviceEvent {
-  /** «ring»: somebody is ringing; «missed»: nobody answered; «note»: one of the bell's notifications */
-  kind: "ring" | "missed" | "note";
+  /** «ring»: somebody is ringing; «missed»: nobody answered; «note»: one of the bell's notifications; «cancel»: the ring is over */
+  kind: "ring" | "missed" | "note" | "cancel";
   title: string;
   body: string;
   /** the page a tap opens (a path of this site) */
