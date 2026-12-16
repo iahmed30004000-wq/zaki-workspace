@@ -93,6 +93,11 @@ const schema = z.object({
     blankToUndefined,
     z.coerce.number({ invalid_type_error: HOURS_MESSAGE }).int(HOURS_MESSAGE).positive(HOURS_MESSAGE).default(168),
   ),
+  // How long a desktop-program session (opened by «ادخل من المتصفح») lives, and the span it renews to while the program is used: 90 days by default.
+  APP_SESSION_TTL_HOURS: z.preprocess(
+    blankToUndefined,
+    z.coerce.number({ invalid_type_error: "APP_SESSION_TTL_HOURS must be a positive whole number of hours" }).int("APP_SESSION_TTL_HOURS must be a positive whole number of hours").positive("APP_SESSION_TTL_HOURS must be a positive whole number of hours").default(2160),
+  ),
   APP_URL: appUrlField,
   // Any case is accepted (LOG_LEVEL=INFO is a common way to write it).
   LOG_LEVEL: z.preprocess(
