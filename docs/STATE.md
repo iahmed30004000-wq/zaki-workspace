@@ -46,6 +46,26 @@ Written 2026-12-13 after F6s. The plan is `docs/restructure/M3-flutter-app.md`; 
 | F6 the rest | built: approvals, tickets, ideas, CRM, check-ins, campaigns, knowledge sheets, documents, calendar, time, people, departments, spaces, goals, team development, daily routine, reports, requests, watch (list; player not on the phone), guide, account (password, devices, last-seen, theme). In glass since 2026-12-14 (`docs/flutter/REVIEW.md`, step 7e): every list opened from «المزيد» with the chat list's head in the place of Material's bar, one thing opened from a list (an approval, a ticket, a customer, a product sheet, a campaign, an article of the guide, a document) with the task page's head, every «new» button the round accent glass button. Not built on purpose: the list at the end of this file |
 | F7 the switch and the signed release | **the signed release workflow is built (#519)**; removing the Kotlin app is Ahmad's decision after a day of use. The Kotlin app in `android/` is untouched. |
 
+## مكالمة واردة بتطلع كاملة حتى لو التطبيق مسكّر — أمر أحمد 16/12 04:24 (أولويتها قبل برنامج ويندوز)
+
+**الطلب:** بس حدا يرنّ على شخص، جوال الشخص التاني يرنّ متل مكالمة حقيقية (شاشة اتصال وارد كاملة، رنّة واهتزاز، «ردّ» و«رفض») حتى لو التطبيق مسكّر أو الجوال مقفول. هلق بيطلع إشعار بس إذا التطبيق شغّال. **الترحيل إضافة بس. كل جزء طلب لحاله، وبيندمج لما يخضر.**
+
+**الخطة (كل بند طلب):**
+1. **السيرفر:** رسالة دفع (Firebase Cloud Messaging) عالية الأولوية بتصحّي الجوال: تسجيل «توكن» كل جهاز (عمود جديد اختياري على `AppDevice`، إضافة بس)، ومفتاح الخدمة بينحط من **إعدادات الموقع** (مشفّر، كتابة فقط، مو من متغيرات السيرفر)، والإرسال بنفس `pushTo` اللي بيرنّ فيه الموقع اليوم، ورسالة «وقّفت» لما المتصل يسكّر أو حدا يردّ.
+2. **تطبيق الجوال (Zaki Team):** شاشة الاتصال الوارد الكاملة بطريقة أندرويد الرسمية للمكالمات (إشعار مكالمة بـ«شاشة كاملة» فوق القفل، رنّة واهتزاز، وبتوقف لحالها لما المتصل يسكّر أو بعد دقيقة وبتصير «مكالمة فائتة»). الأذونات (الإشعارات + «شاشة كاملة») بتنطلب مرة وحدة مع شرح بالعربي.
+3. **الموقع وبرنامج ويندوز:** إشعار ورنّة حتى لو التبويب مش مفتوح.
+
+⚠️ مش مفحوص على جوال حقيقي: الرنّة فوق القفل والأذونات ما بتنثبت إلا على جوال. 🔧 أحمد بيجرّب مكالمة وحدة قبل ما نعتبرها خلصت.
+
+**شو بدّو يعمل أحمد (مرة وحدة، لما أقلّو إنو جاهز):**
+1. يفتح console.firebase.google.com ← «Add project» ← اسم مثلاً «Zaki» (بلا Analytics).
+2. جوا المشروع ← «Add app» ← أندرويد ← اسم الحزمة `io.zakiai.workspace`، وبعدين يضيف تطبيق تاني باسم `io.zakiai.workspace.next` ← ينزّل ملف `google-services.json` (بيحتوي الاتنين).
+3. GitHub ← المستودع ← Settings ← Environments ← `release-signing` ← «Add environment secret» باسم `FIREBASE_GOOGLE_SERVICES_JSON` والقيمة محتوى الملف كلو.
+4. Firebase ← ⚙ Project settings ← «Service accounts» ← «Generate new private key» ← بينزل ملف JSON.
+5. الموقع ← الإعدادات ← «تنبيهات الجوال» ← يلصق محتوى هالملف ويحفظ (بينكتب مرة وحدة وما بيرجع يظهر).
+6. يشغّل «Flutter release» من Actions على `main`، وينزّل `zaki-next.apk` الجديد ويركّبو (أول مرة بإيدو)، ويوافق على الأذونات مرة وحدة.
+⚠️ بلا الخطوة 3 التطبيق بيشتغل عادي بس بلا رنّة وهو مسكّر. بلا الخطوة 5 السيرفر ما بيبعت دفع.
+
 ## بيستنى أحمد
 
 ### F1b + F4 — a file that resumes in the middle (chat and library) — BUILT
