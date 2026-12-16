@@ -119,6 +119,7 @@ void main() {
         'android.permission.RECORD_AUDIO',
         // a call (F5): the camera, the sound's route and headsets, the network's state, and the service that keeps a call while the screen is off
         'android.permission.CAMERA',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
         'android.permission.MODIFY_AUDIO_SETTINGS',
         'android.permission.ACCESS_NETWORK_STATE',
         'android.permission.CHANGE_NETWORK_STATE',
@@ -159,11 +160,11 @@ void main() {
       expect(RegExp(r'[\u0600-\u06FF]').hasMatch(kt), isFalse, reason: 'no Arabic in the Android side');
     });
 
-    test('the call\'s service is the app\'s own, of the microphone and the camera, and writes no sentence: its words come from the app', () {
+    test('the call\'s service is the app\'s own, of the microphone, the camera and (while the screen is shared) the capture, and writes no sentence: its words come from the app', () {
       final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
       expect(manifest, contains('android:name=".CallService"'));
       expect(manifest, contains('android:exported="false"'));
-      expect(manifest, contains('android:foregroundServiceType="microphone|camera"'));
+      expect(manifest, contains('android:foregroundServiceType="microphone|camera|mediaProjection"'));
       final service = File('android/app/src/main/kotlin/io/zakiai/workspace/CallService.kt').readAsStringSync();
       final activity = File('android/app/src/main/kotlin/io/zakiai/workspace/MainActivity.kt').readAsStringSync();
       String code(String s) => s.split('\n').where((l) => !l.trimLeft().startsWith('*') && !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('/**')).join('\n');

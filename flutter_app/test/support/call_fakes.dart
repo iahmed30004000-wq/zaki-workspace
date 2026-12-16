@@ -28,6 +28,10 @@ class FakeMedia implements CallMedia {
   bool _mic = false;
   bool _cam = false;
   bool? speaker;
+  bool canShare = true;
+  bool screenAllowed = true;
+  bool screenFails = false;
+  bool _screen = false;
   bool? flippedToBack;
   final StreamController<MediaEvent> _events = StreamController<MediaEvent>.broadcast(sync: true);
 
@@ -67,6 +71,21 @@ class FakeMedia implements CallMedia {
   Future<void> setCamera(bool on) async {
     if (on && camFails) throw StateError('the camera was refused');
     _cam = on;
+  }
+
+  @override
+  bool get canShareScreen => canShare;
+
+  @override
+  bool get screenOn => _screen;
+
+  @override
+  Future<bool> requestScreenCapture() async => screenAllowed;
+
+  @override
+  Future<void> setScreenShare(bool on) async {
+    if (on && screenFails) throw StateError('the capture would not start');
+    _screen = on;
   }
 
   @override
@@ -119,6 +138,12 @@ class FakeKeeper implements CallKeeper {
 
   @override
   Future<void> stop() async => log.add('stop');
+
+  @override
+  Future<bool> screen(bool on) async {
+    log.add('screen:$on');
+    return answer;
+  }
 }
 
 /// `GET /api/calls/[id]` as the site answers it.

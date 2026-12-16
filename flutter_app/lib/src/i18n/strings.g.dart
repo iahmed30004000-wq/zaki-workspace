@@ -114,6 +114,8 @@ const Map<String, String> zkStrings = <String, String>{
   'appshell.call.elsewhere': 'كمّلت المكالمة على جهازك التاني.',
   'appshell.call.flip': 'اقلب الكاميرا',
   'appshell.call.no_media': 'ما قدرنا نوصل للمايك أو الكاميرا. اسمحلهم من إعدادات التلفون وجرّب مرة تانية.',
+  'appshell.call.screen_off': 'وقّف مشاركة الشاشة',
+  'appshell.call.screen_on': 'شارك شاشتك',
   'appshell.call.speaker': 'مكبّر الصوت',
   'appshell.callperm.body': 'لما حدا يتصل فيك والتطبيق مسكّر أو الجوال مقفول، لازم يطلع رنين وشاشة المكالمة كاملة. عشان هيك بنحتاج إذنين: إظهار الإشعارات، وفتح شاشة المكالمة فوق القفل. رح يطلع لك طلب الإذن مرة وحدة بس.',
   'appshell.callperm.later': 'مش هلق',

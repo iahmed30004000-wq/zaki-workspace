@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,7 +78,7 @@ class LiveKitMedia implements CallMedia {
         camera = track;
       }
     }
-    return MediaPeer(id: p.identity, name: p.name, isMe: isMe, speaking: p.isSpeaking, micOn: p.isMicrophoneEnabled(), video: screen ?? camera);
+    return MediaPeer(id: p.identity, name: p.name, isMe: isMe, speaking: p.isSpeaking, micOn: p.isMicrophoneEnabled(), video: screen ?? camera, screen: screen != null);
   }
 
   @override
@@ -90,6 +92,41 @@ class LiveKitMedia implements CallMedia {
 
   @override
   Future<void> setCamera(bool on) async => _room.localParticipant?.setCameraEnabled(on);
+
+  @override
+  bool get canShareScreen => Platform.isAndroid || Platform.isWindows;
+
+  @override
+  bool get screenOn => _room.localParticipant?.isScreenShareEnabled() ?? false;
+
+  @override
+  Future<bool> requestScreenCapture() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      return await rtc.Helper.requestCapturePermission();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> setScreenShare(bool on) async {
+    final me = _room.localParticipant;
+    if (me == null) throw StateError('not in the room');
+    if (!on) {
+      await me.setScreenShareEnabled(false);
+      return;
+    }
+    if (Platform.isWindows) {
+      // the main screen, with no list to choose from (the program has no words of its own for one)
+      final sources = await rtc.desktopCapturer.getSources(types: <rtc.SourceType>[rtc.SourceType.Screen]);
+      if (sources.isEmpty) throw StateError('no screen');
+      final track = await LocalVideoTrack.createScreenShareTrack(ScreenShareCaptureOptions(sourceId: sources.first.id, maxFrameRate: 15));
+      await me.publishVideoTrack(track);
+      return;
+    }
+    await me.setScreenShareEnabled(true);
+  }
 
   @override
   Future<bool> flipCamera({required bool toBack}) async {
@@ -121,5 +158,5 @@ class LiveKitMedia implements CallMedia {
 
   @override
   Widget videoView(Object video, {required bool mirror}) =>
-      video is VideoTrack ? VideoTrackRenderer(video, fit: VideoViewFit.cover, mirrorMode: mirror ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off) : const SizedBox.shrink();
+      video is VideoTrack ? VideoTrackRenderer(video, fit: video.source == TrackSource.screenShareVideo ? VideoViewFit.contain : VideoViewFit.cover, mirrorMode: mirror ? VideoViewMirrorMode.mirror : VideoViewMirrorMode.off) : const SizedBox.shrink();
 }

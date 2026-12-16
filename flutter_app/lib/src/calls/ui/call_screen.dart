@@ -258,7 +258,7 @@ class _Stage extends ConsumerWidget {
       return null;
     }
 
-    Widget tile(MediaPeer p) => _Tile(key: Key('call-tile-${p.isMe ? 'me' : p.id}'), peer: p, avatarUrl: avatarOf(p), mirror: p.isMe && ui.frontCamera, media: media);
+    Widget tile(MediaPeer p) => _Tile(key: Key('call-tile-${p.isMe ? 'me' : p.id}'), peer: p, avatarUrl: avatarOf(p), mirror: p.isMe && ui.frontCamera && !p.screen, media: media);
 
     if (peers.isEmpty) {
       // being connected: whom the call is with, quietly, until the room answers
@@ -369,6 +369,7 @@ class _Controls extends StatelessWidget {
     return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: <Widget>[
       control('call-mic', ui.micOn ? Icons.mic_rounded : Icons.mic_off_rounded, tr(ui.micOn ? 'calls.mic_off' : 'calls.mic_on'), ui.micOn, engine.toggleMic),
       control('call-cam', ui.camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, tr(ui.camOn ? 'calls.cam_off' : 'calls.cam_on'), ui.camOn, engine.toggleCamera),
+      if (ui.canShareScreen) control('call-screen', ui.screenOn ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded, tr(ui.screenOn ? 'appshell.call.screen_off' : 'appshell.call.screen_on'), ui.screenOn, engine.toggleScreen),
       if (ui.camOn) control('call-flip', Icons.cameraswitch_rounded, tr('appshell.call.flip'), false, engine.flipCamera),
       control('call-speaker', Icons.volume_up_rounded, tr('appshell.call.speaker'), ui.speaker, engine.toggleSpeaker),
       GlassButton(

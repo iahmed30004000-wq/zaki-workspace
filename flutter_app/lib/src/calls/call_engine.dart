@@ -33,6 +33,8 @@ class CallUi {
     this.phase = CallPhase.idle,
     this.micOn = false,
     this.camOn = false,
+    this.screenOn = false,
+    this.canShareScreen = false,
     this.frontCamera = true,
     this.speaker = false,
     this.peers = const <MediaPeer>[],
@@ -48,6 +50,10 @@ class CallUi {
   final CallPhase phase;
   final bool micOn;
   final bool camOn;
+
+  /// My screen is shared in this call, and whether this device can share it at all (Android, Windows).
+  final bool screenOn;
+  final bool canShareScreen;
   final bool frontCamera;
   final bool speaker;
   final List<MediaPeer> peers;
@@ -62,13 +68,15 @@ class CallUi {
 
   String get title => callTitle(detail, name);
 
-  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
+  CallUi copyWith({CallDetail? detail, CallPhase? phase, bool? micOn, bool? camOn, bool? screenOn, bool? canShareScreen, bool? frontCamera, bool? speaker, List<MediaPeer>? peers, String? endText, String? notice, bool clearNotice = false}) => CallUi(
         callId: callId,
         name: name,
         detail: detail ?? this.detail,
         phase: phase ?? this.phase,
         micOn: micOn ?? this.micOn,
         camOn: camOn ?? this.camOn,
+        screenOn: screenOn ?? this.screenOn,
+        canShareScreen: canShareScreen ?? this.canShareScreen,
         frontCamera: frontCamera ?? this.frontCamera,
         speaker: speaker ?? this.speaker,
         peers: peers ?? this.peers,
@@ -316,7 +324,7 @@ class CallEngine extends Notifier<CallUi> {
   void _refresh() {
     final m = _media;
     if (m == null) return;
-    state = state.copyWith(peers: m.peers(), micOn: m.micOn, camOn: m.camOn);
+    state = state.copyWith(peers: m.peers(), micOn: m.micOn, camOn: m.camOn, screenOn: m.screenOn, canShareScreen: m.canShareScreen);
   }
 
   Future<void> toggleMic() async {
@@ -337,6 +345,27 @@ class CallEngine extends Notifier<CallUi> {
     if (await _set(() => m.setCamera(on))) {
       _wantCam = on;
       if (on) unawaited(_keep());
+    }
+    if (identical(_media, m)) _refresh();
+  }
+
+  /// «شارك شاشتك»: the person agrees to the capture first (Android's own box), the service takes the capture's kind, then the screen goes into the room.
+  /// A refusal or a capture that could not start says the same line as a refused microphone, and nothing stays half-open.
+  Future<void> toggleScreen() async {
+    final m = _media;
+    if (m == null || !state.running || !m.canShareScreen) return;
+    if (state.screenOn) {
+      await _set(() => m.setScreenShare(false));
+      unawaited(_keeper.screen(false));
+    } else {
+      if (!await _set(() async {
+        if (!await m.requestScreenCapture()) throw StateError('the capture was refused');
+      })) {
+        return;
+      }
+      await _keep();
+      await _keeper.screen(true);
+      if (!await _set(() => m.setScreenShare(true))) unawaited(_keeper.screen(false));
     }
     if (identical(_media, m)) _refresh();
   }

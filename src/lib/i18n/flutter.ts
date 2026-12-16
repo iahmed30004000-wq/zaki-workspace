@@ -1265,6 +1265,8 @@ export const FLUTTER_KEYS: readonly string[] = [
   "calls.pip_card",
   "appshell.call.speaker",
   "appshell.call.flip",
+  "appshell.call.screen_on",
+  "appshell.call.screen_off",
   "appshell.call.elsewhere",
   "appshell.call.no_media",
   // the ring while the app is open (F5b)

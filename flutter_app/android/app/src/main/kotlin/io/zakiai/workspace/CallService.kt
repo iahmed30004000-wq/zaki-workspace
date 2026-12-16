@@ -26,6 +26,17 @@ class CallService : Service() {
 
     private var foreground = false
 
+    /** Sharing the screen: the service also holds the screen capture (Android stops a capture whose app has no foreground service of that kind). */
+    private var sharing = false
+
+    private fun types(): Int {
+        var types = 0
+        if (granted(Manifest.permission.RECORD_AUDIO)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if (granted(Manifest.permission.CAMERA)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (sharing && Build.VERSION.SDK_INT >= 29) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        return types
+    }
+
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     private fun quit() {
@@ -41,12 +52,20 @@ class CallService : Service() {
                 quit()
             }
             ACTION_STOP -> quit()
+            // the screen is shared (or not any more): the service announces the kind again. Only after the person agreed to the capture (the app asks first).
+            ACTION_SCREEN_ON, ACTION_SCREEN_OFF -> {
+                sharing = intent.action == ACTION_SCREEN_ON
+                if (foreground) {
+                    runCatching {
+                        val n = notification(null)
+                        if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, types()) else startForeground(ID, n)
+                    }.onFailure { sharing = false }
+                }
+            }
             else -> {
                 // started with startForegroundService: it becomes a foreground service at once (start() made sure it may)
                 if (!foreground) {
-                    var types = 0
-                    if (granted(Manifest.permission.RECORD_AUDIO)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                    if (granted(Manifest.permission.CAMERA)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+                    val types = types()
                     if (types != 0) {
                         foreground = runCatching {
                             val n = notification(intent)
@@ -89,6 +108,8 @@ class CallService : Service() {
         private const val NOTIFICATION_CHANNEL = "call-ongoing"
         private const val ACTION_LEAVE = "io.zakiai.workspace.call.LEAVE"
         private const val ACTION_STOP = "io.zakiai.workspace.call.STOP"
+        private const val ACTION_SCREEN_ON = "io.zakiai.workspace.call.SCREEN_ON"
+        private const val ACTION_SCREEN_OFF = "io.zakiai.workspace.call.SCREEN_OFF"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_TEXT = "text"
         private const val EXTRA_LEAVE = "leave"
@@ -116,6 +137,14 @@ class CallService : Service() {
                 lastLeave = leave
             }
             return started
+        }
+
+        /** The call's service takes (or lets go of) the screen capture's kind. False when no call service runs. */
+        fun screen(context: Context, on: Boolean): Boolean {
+            if (lastTitle.isEmpty()) return false
+            return runCatching {
+                context.startService(Intent(context, CallService::class.java).setAction(if (on) ACTION_SCREEN_ON else ACTION_SCREEN_OFF))
+            }.isSuccess
         }
 
         /** Through the service's own command: it is a foreground service by then, so it may stop (stopService before that would crash). */
