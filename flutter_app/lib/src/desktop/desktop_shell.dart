@@ -18,6 +18,9 @@ abstract class DesktopShell {
 
   /// A call rings: the window comes up in front (from the tray, from the taskbar, from behind other windows).
   Future<void> bringToFront();
+
+  /// The window is on screen and in use (visible, not minimised, in focus): what it shows itself needs no toast. False where there is no such window.
+  Future<bool> inFront();
 }
 
 class _NoShell implements DesktopShell {
@@ -25,6 +28,8 @@ class _NoShell implements DesktopShell {
   Future<void> start({required bool hidden}) async {}
   @override
   Future<void> bringToFront() async {}
+  @override
+  Future<bool> inFront() async => true;
 }
 
 final desktopShellProvider = Provider<DesktopShell>((ref) => _NoShell());
@@ -96,6 +101,16 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       });
     } catch (_) {
       // the ring still shows and sounds wherever the window is
+    }
+  }
+
+  @override
+  Future<bool> inFront() async {
+    if (!Platform.isWindows) return true;
+    try {
+      return await windowManager.isVisible() && !await windowManager.isMinimized() && await windowManager.isFocused();
+    } catch (_) {
+      return false;
     }
   }
 

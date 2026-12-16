@@ -1404,6 +1404,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.callperm.ok",
   "appshell.callperm.later",
   "desktop.tray.open",
+  "desktop.toast.app",
   "desktop.tray.quit",
   "desktop.tray.tip",
 ];
