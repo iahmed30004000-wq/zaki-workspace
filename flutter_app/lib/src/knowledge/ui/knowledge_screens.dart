@@ -14,6 +14,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../knowledge_models.dart';
+import 'sheet_media.dart';
 import '../knowledge_state.dart';
 import '../../theme/glass_head.dart';
 
@@ -136,6 +137,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
           : RefreshIndicator(
               onRefresh: () => ref.read(sheetProvider(widget.id).notifier).refresh(),
               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: <Widget>[
+                SheetPhotos(id: widget.id, name: s.name),
                 if (s.category != null) Text(s.category!, style: TextStyle(fontSize: 12, color: c.fgMuted)),
                 if (s.tagline.isNotEmpty) _copyable(s.tagline, const Key('copy-tagline'), style: TextStyle(fontSize: 15, color: c.fg)),
                 const SizedBox(height: 8),
@@ -174,6 +176,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
                   SectionHeading(tr('knowledge.faq')),
                   for (var i = 0; i < s.faq.length; i++) ExpansionTile(key: Key('faq-$i'), title: Text(s.faq[i].q), childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8), expandedCrossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[_copyable(s.faq[i].a, Key('copy-faq-$i'))]),
                 ],
+                SheetFeedback(id: widget.id, name: s.name),
               ]),
             ),
     );

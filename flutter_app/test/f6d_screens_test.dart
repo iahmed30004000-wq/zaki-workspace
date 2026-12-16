@@ -85,6 +85,29 @@ void main() {
       expect(find.byKey(const Key('sheet-k1')), findsNothing);
     });
 
+    testWidgets('a sheet shows its photos on top and the customers\' opinions at the bottom; a tap opens them full screen; a sheet with none shows neither', (tester) async {
+      Map<String, dynamic> pic(String id, String caption) => <String, dynamic>{'id': id, 'fileId': 'f$id', 'role': 'GALLERY', 'caption': caption, 'position': 0, 'url': '/api/files/f$id/raw'};
+      final s = await openApp(tester, setUp: (s) {
+        s.rows = <Map<String, dynamic>>[sheetRowJson('k1', 'كريم الليل'), sheetRowJson('k2', 'سيروم')];
+        s.sheets['k1'] = productSheetJson('k1', 'كريم الليل');
+        s.sheets['k2'] = productSheetJson('k2', 'سيروم');
+        s.media['k1'] = <String, dynamic>{'gallery': <Object>[pic('a1', ''), pic('a2', 'من الجنب')], 'feedback': <Object>[pic('o1', ''), pic('o2', '')], 'coverAttachmentId': 'a1', 'canEdit': false};
+      });
+      await openTile(tester, 'home-knowledge');
+      await tapKey(tester, 'sheet-k1');
+      expect(s.calls.where((c) => c.path == '/api/knowledge/k1/media'), hasLength(1));
+      expect(find.byKey(const Key('sheet-photos')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-photo-0')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-photo-1')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('sheet-feedback')), 300, scrollable: find.descendant(of: find.byType(RefreshIndicator), matching: find.byType(Scrollable)).first);
+      expect(find.text(tr('knowledge.feedback_title', <String, Object?>{'n': 2})), findsOneWidget);
+      expect(find.byKey(const Key('sheet-opinion-1')), findsOneWidget);
+      await tapKey(tester, 'sheet-back');
+      await tapKey(tester, 'sheet-k2');
+      expect(find.byKey(const Key('sheet-photos')), findsNothing);
+      expect(find.byKey(const Key('sheet-feedback')), findsNothing);
+    });
+
     testWidgets('the sheet shows its sections, questions, the team note, and copies a text', (tester) async {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
