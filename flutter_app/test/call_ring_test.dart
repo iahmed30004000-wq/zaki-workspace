@@ -258,4 +258,6 @@ class _FrontShell implements DesktopShell {
   Future<void> start({required bool hidden}) async {}
   @override
   Future<void> bringToFront() async => asked++;
+  @override
+  Future<bool> inFront() async => true;
 }

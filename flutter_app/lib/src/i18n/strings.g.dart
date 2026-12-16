@@ -681,6 +681,7 @@ const Map<String, String> zkStrings = <String, String>{
   'desk.myCampaigns': 'حملاتي',
   'desk.noMyCampaigns': 'ما عندك حملات لسا.',
   'desk.noMyTickets': 'ما عندك تذاكر لسا.',
+  'desktop.toast.app': 'زاكي',
   'desktop.tray.open': 'فتح زاكي',
   'desktop.tray.quit': 'إغلاق البرنامج',
   'desktop.tray.tip': 'زاكي شغّال بالخلفية، وبيرنّ لما حدا يتصل',

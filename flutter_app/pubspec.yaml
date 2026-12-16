@@ -60,6 +60,7 @@ dependencies:
   flutter_webrtc: ^1.7.0
   window_manager: ^0.4.3
   tray_manager: ^0.2.4
+  local_notifier: ^0.1.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

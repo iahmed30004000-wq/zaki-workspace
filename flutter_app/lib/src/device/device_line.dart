@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../desktop/desktop_shell.dart';
 import '../i18n/i18n.dart';
 import '../net/api_result.dart';
 import '../auth/session.dart';
 import '../providers.dart';
 import '../work/work_text.dart';
+import 'windows_line.dart';
 
 /// NOTIFICATIONS AND THE RING OF A CALL WHILE THE APP IS CLOSED (F0b; the Kotlin app's `StreamService`, ported to
 /// `android/app/src/main/kotlin/io/zakiai/workspace/LineService.kt`). The phone is paired to the person once (`POST /api/me/app-devices`, the key comes
@@ -154,7 +156,11 @@ class _NoLine implements DeviceLine {
   Future<String?> initialPath() async => null;
 }
 
-final deviceLineProvider = Provider<DeviceLine>((ref) => Platform.isAndroid ? AndroidDeviceLine() : _NoLine());
+final deviceLineProvider = Provider<DeviceLine>((ref) => Platform.isAndroid
+    ? AndroidDeviceLine()
+    : Platform.isWindows
+        ? WindowsDeviceLine(shell: ref.read(desktopShellProvider))
+        : _NoLine());
 
 /// Pairs the phone to the signed-in person and keeps the line running; takes the phone off the person's devices when they sign out.
 class DeviceLineController {

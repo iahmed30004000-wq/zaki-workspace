@@ -93,6 +93,7 @@
   "appshell.callperm.ok": "تمام، اسمح",
   "appshell.callperm.later": "مش هلق",
   "desktop.tray.open": "فتح زاكي",
+  "desktop.toast.app": "زاكي",
   "desktop.tray.quit": "إغلاق البرنامج",
   "desktop.tray.tip": "زاكي شغّال بالخلفية، وبيرنّ لما حدا يتصل"
 }
