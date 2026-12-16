@@ -42,6 +42,8 @@ class FakeKnowledgeServer {
   final Map<String, Map<String, dynamic>> sheets = <String, Map<String, dynamic>>{};
   List<Map<String, dynamic>> campaigns = <Map<String, dynamic>>[];
   final Map<String, Map<String, dynamic>> campaignDetails = <String, Map<String, dynamic>>{};
+  /// `GET /api/knowledge/<id>/media` per sheet: `{gallery: [...], feedback: [...]}`; a sheet with none answers an empty one.
+  final Map<String, Map<String, dynamic>> media = <String, Map<String, dynamic>>{};
   final Map<String, ApiFailure> refuse = <String, ApiFailure>{};
   final List<({String method, String path, Map<String, String> query})> calls = <({String method, String path, Map<String, String> query})>[];
 
@@ -56,6 +58,7 @@ class FakeKnowledgeServer {
     }
     if (path == '/api/campaigns/mine') return Ok(<String, dynamic>{'campaigns': campaigns});
     final p = path.split('/');
+    if (p.length == 5 && p[2] == 'knowledge' && p[4] == 'media') return Ok(media[p[3]] ?? <String, dynamic>{'gallery': <Object>[], 'feedback': <Object>[], 'coverAttachmentId': null, 'canEdit': false});
     if (p.length == 4 && p[2] == 'knowledge') return sheets[p[3]] == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"cards.not_found"}')) : Ok(<String, dynamic>{'sheet': sheets[p[3]]});
     if (p.length == 4 && p[2] == 'campaigns') return campaignDetails[p[3]] == null ? Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found","message":"campaign.not_found"}')) : Ok(<String, dynamic>{'campaign': campaignDetails[p[3]]});
     return null;

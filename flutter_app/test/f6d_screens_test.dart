@@ -4,8 +4,12 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
+import 'package:zaki_workspace/src/filters/filter_state.dart';
+import 'package:zaki_workspace/src/filters/list_filter.dart';
+import 'package:zaki_workspace/src/filters/list_specs.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/knowledge/offer_text.dart';
+import 'package:zaki_workspace/src/knowledge/ui/knowledge_screens.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
 import 'package:zaki_workspace/src/store/kv_store.dart';
 import 'package:zaki_workspace/src/work/work_text.dart';
@@ -85,6 +89,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.calls.last.query['q'], 'سيروم');
       expect(find.byKey(const Key('sheet-k1')), findsNothing);
+    });
+
+    testWidgets('a sheet shows its photos on top and the customers\' opinions at the bottom; a tap opens them full screen; a sheet with none shows neither', (tester) async {
+      Map<String, dynamic> pic(String id, String caption) => <String, dynamic>{'id': id, 'fileId': 'f$id', 'role': 'GALLERY', 'caption': caption, 'position': 0, 'url': '/api/files/f$id/raw'};
+      final s = await openApp(tester, setUp: (s) {
+        s.rows = <Map<String, dynamic>>[sheetRowJson('k1', 'كريم الليل'), sheetRowJson('k2', 'سيروم')];
+        s.sheets['k1'] = productSheetJson('k1', 'كريم الليل');
+        s.sheets['k2'] = productSheetJson('k2', 'سيروم');
+        s.media['k1'] = <String, dynamic>{'gallery': <Object>[pic('a1', ''), pic('a2', 'من الجنب')], 'feedback': <Object>[pic('o1', ''), pic('o2', '')], 'coverAttachmentId': 'a1', 'canEdit': false};
+      });
+      await openTile(tester, 'home-knowledge');
+      await tapKey(tester, 'sheet-k1');
+      expect(s.calls.where((c) => c.path == '/api/knowledge/k1/media'), hasLength(1));
+      expect(find.byKey(const Key('sheet-photos')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-photo-0')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-photo-1')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('sheet-feedback')), 300, scrollable: find.descendant(of: find.byType(RefreshIndicator), matching: find.byType(Scrollable)).first);
+      expect(find.text(tr('knowledge.feedback_title', <String, Object?>{'n': 2})), findsOneWidget);
+      expect(find.byKey(const Key('sheet-opinion-1')), findsOneWidget);
+      await tapKey(tester, 'sheet-back');
+      await tapKey(tester, 'sheet-k2');
+      expect(find.byKey(const Key('sheet-photos')), findsNothing);
+      expect(find.byKey(const Key('sheet-feedback')), findsNothing);
+    });
+
+    testWidgets('a sheet\'s row carries the site\'s badges (تيست · جديد) and a picture box; «نفد» and «تيست» filter the list', (tester) async {
+      Map<String, dynamic> row(String id, String name, {List<String> badges = const <String>[], String stock = 'in', String? cover}) =>
+          <String, dynamic>{...sheetRowJson(id, name, stock: stock), 'badges': badges, 'coverFileId': cover};
+      await openApp(tester, setUp: (s) => s.rows = <Map<String, dynamic>>[row('k1', 'كريم الليل', badges: <String>['test', 'new']), row('k2', 'سيروم', stock: 'out'), row('k3', 'صابون')]);
+      await openTile(tester, 'home-knowledge');
+      expect(find.byKey(const Key('sheet-cover-k1')), findsOneWidget, reason: 'every row has its picture box');
+      expect(find.descendant(of: find.byKey(const Key('sheet-k1')), matching: find.textContaining(tr('knowledge.badge.test'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('sheet-k1')), matching: find.textContaining(tr('knowledge.badge.new'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('sheet-k3')), matching: find.textContaining(tr('knowledge.badge.test'))), findsNothing);
+      final container = ProviderScope.containerOf(tester.element(find.byType(KnowledgeScreen)));
+      container.read(filterProvider(sheetsSpec.key).notifier).set(const ListFilter(states: <String>{'out'}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet-k2')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-k1')), findsNothing);
+      container.read(filterProvider(sheetsSpec.key).notifier).set(const ListFilter(states: <String>{'test'}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet-k1')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-k3')), findsNothing);
     });
 
     group('the copy buttons', () {

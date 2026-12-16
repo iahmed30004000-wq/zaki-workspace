@@ -17,6 +17,12 @@ class KnowledgeRepository {
     return switch (r) { Ok(:final value) => Ok<Sheet>(Sheet(mapOf(value, 'sheet') ?? const <String, dynamic>{})), Err(:final failure) => Err<Sheet>(failure) };
   }
 
+  /// The sheet's photos and customers' opinions; the site answers only somebody who may read the sheet.
+  Future<ApiResult<SheetMedia>> media(String id) async {
+    final r = await api.getJson('/api/knowledge/$id/media');
+    return switch (r) { Ok(:final value) => Ok<SheetMedia>(SheetMedia(value)), Err(:final failure) => Err<SheetMedia>(failure) };
+  }
+
   /// Counts a copy of this sheet for the editors' numbers (`what`: offer · all · link). Best effort: a failure never stops the copy.
   Future<void> copied(String id, String what) async {
     try {

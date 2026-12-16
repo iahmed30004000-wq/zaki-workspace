@@ -20,12 +20,23 @@ class SheetRow {
   bool get stale => boolOf(json, 'stale');
   bool get missing => boolOf(json, 'missing');
   List<String> get badges => listOfStrings(json, 'badges');
+  bool get isTest => badges.contains('test');
+  bool get isNew => badges.contains('new');
+
+  /// The picture that stands for the sheet in the list (its first photo unless the editor chose another), as the file's id: its bytes are `/api/files/<id>/raw`. Null: no picture.
+  String? get coverFileId => strOf(json, 'coverFileId');
+
+  /// What an editor still has to fill in (the site tells editors only); empty for a reader.
+  List<String> get gaps => listOfStrings(json, 'gaps');
 }
 
 class SheetList {
   SheetList(this.json);
   final Map<String, dynamic> json;
   bool get configured => boolOf(json, 'configured');
+
+  /// The person may edit the sheets (the site then also tells what is lacking in each).
+  bool get canEdit => boolOf(json, 'canEdit');
   List<SheetRow> get sheets => listOfMaps(json, 'sheets').map(SheetRow.new).toList(growable: false);
 }
 
@@ -79,4 +90,23 @@ class Sheet {
 
   /// Every section the sheet has (the copy-all text takes all of them, empty ones add nothing).
   List<SheetSection> get allSections => listOfMaps(_data, 'sections').map(SheetSection.new).toList(growable: false);
+}
+
+
+/// One picture of a sheet (`GET /api/knowledge/<id>/media`): a product photo or a customer's opinion. Its bytes are the library file at [url].
+class SheetPicture {
+  SheetPicture(this.json);
+  final Map<String, dynamic> json;
+  String get id => strOr(json, 'id');
+  String get caption => strOr(json, 'caption');
+  String get url => strOr(json, 'url');
+  bool get isCover => boolOf(json, 'isCover');
+}
+
+/// The pictures of one sheet: the photos of the product (the gallery) and the customers' opinions (screenshots).
+class SheetMedia {
+  SheetMedia(this.json);
+  final Map<String, dynamic> json;
+  List<SheetPicture> get gallery => listOfMaps(json, 'gallery').map(SheetPicture.new).where((p) => p.url.isNotEmpty).toList(growable: false);
+  List<SheetPicture> get feedback => listOfMaps(json, 'feedback').map(SheetPicture.new).where((p) => p.url.isNotEmpty).toList(growable: false);
 }

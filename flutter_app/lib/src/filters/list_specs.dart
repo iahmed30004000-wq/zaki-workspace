@@ -140,6 +140,9 @@ final FilterSpec<DocListItem> documentsSpec = FilterSpec<DocListItem>(
 final FilterSpec<SheetRow> sheetsSpec = FilterSpec<SheetRow>(
   key: 'sheets',
   text: (r) => '${r.name} ${r.tagline} ${r.category ?? ''}',
+  // the site's chips «نفد» and «تيست» («ناقص معلومات» is the editors' own, and shows in the row for them)
+  stateOptions: <FilterOption>[FilterOption('out', tr('knowledge.filter.out')), FilterOption('test', tr('knowledge.filter.test'))],
+  states: (r) => <String>{if (r.outOfStock) 'out', if (r.isTest) 'test'},
   space: (r) => r.category == null || r.category!.isEmpty ? null : FilterOption(r.category!, r.category!),
   spaceLabelKey: 'appshell.filter.category',
 );
