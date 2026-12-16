@@ -175,7 +175,7 @@ describe("the frame for the owner, on a project page", () => {
 
   it("«نجمة وطريق»: the wordmark in Lalezar (the space's name, «ذكي» before one is known), the company's name under it, a link home", () => {
     const aside = sidebar(html);
-    expect(aside).toMatch(/<span aria-hidden="true" class="zk-wordmark[^"]*"><bdi>ذكي<\/bdi><\/span>/);
+    expect(aside).toMatch(/<span aria-hidden="true" class="zk-wordmark[^"]*"><bdi>ذكي تيم<\/bdi><\/span>/);
     expect(aside).toContain("<bdi>شركة زكي</bdi>");
     expect(linkTo(aside, "/")).toContain(`aria-label="${AR["app.brand"]}"`);
     expect(aside.split(">")[0]).toContain("zk-side-rule");

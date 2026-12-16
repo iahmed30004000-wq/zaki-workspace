@@ -214,7 +214,7 @@ class _MeCard extends ConsumerWidget {
   }
 }
 
-/// «زاكي — تجريبي»: the test build says what it is, quietly, under the person.
+/// «ذكي تيم — تجريبي»: the test build says what it is, quietly, under the person.
 class _NextNote extends ConsumerWidget {
   const _NextNote();
 

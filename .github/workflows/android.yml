@@ -89,6 +89,6 @@ jobs:
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
           gh release create android-latest zaki-workspace.apk \
-            --title "Zaki Workspace for Android" \
-            --notes "The Android app of Zaki Workspace (native). Install it on the phone: allow installs from this source, open the file. Built from ${GITHUB_SHA}." \
+            --title "Zaki Team for Android" \
+            --notes "The Android app of Zaki Team (native). Install it on the phone: allow installs from this source, open the file. Built from ${GITHUB_SHA}." \
             --target "${GITHUB_SHA}"

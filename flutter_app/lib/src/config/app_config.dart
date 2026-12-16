@@ -1,4 +1,4 @@
-/// The two builds of the app: `next` («زاكي — تجريبي») installs BESIDE the real app under its own id until the owner switches (F7); `prod` is the real one.
+/// The two builds of the app: `next` («ذكي تيم — تجريبي») installs BESIDE the real app under its own id until the owner switches (F7); `prod` is the real one.
 enum Flavor { next, prod }
 
 /// What a build knows about itself: its flavour and the one address it talks to. The address is the site's (https), or a local copy for development
