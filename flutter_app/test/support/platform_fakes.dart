@@ -60,6 +60,12 @@ class FakeRecorder implements VoiceRecorder {
   }
 
   @override
+  Future<void> pause() async => log.add('pause');
+
+  @override
+  Future<void> resume() async => log.add('resume');
+
+  @override
   Future<Recorded?> stop() async {
     log.add('stop');
     return result;

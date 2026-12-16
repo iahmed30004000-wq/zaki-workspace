@@ -19,6 +19,8 @@ import '../../theme/size_reporter.dart';
 import '../../work/ui/work_widgets.dart' show toast;
 import '../../auth/session.dart' show sessionProvider;
 import '../../calls/call_engine.dart' show callRepositoryProvider;
+import '../../desktop/layout/message_menu.dart';
+import '../../desktop/layout/pane.dart' show desktopFrameProvider;
 import 'bubble.dart';
 import 'calls_row.dart';
 import 'composer.dart';
@@ -273,7 +275,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           CallsItem() => CallsChip(key: ValueKey<String>(item.key), item: item),
           MessageItem() => KeyedSubtree(
               key: _keyFor(item.message.id),
-              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
+              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onSecondary: ref.watch(desktopFrameProvider) ? (m, at) => _menu(m, at: at) : null, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
             ),
           PendingItem() => PendingBubble(
               key: ValueKey<String>(item.key),
@@ -369,18 +371,22 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   void _toast(String text) => toast(context, text);
 
-  Future<void> _menu(Message m) async {
+  Future<void> _menu(Message m, {Offset? at}) async {
     final header = ref.read(conversationProvider(widget.id)).header;
     final canPost = header?.me.canPost ?? false;
     final canModerate = header?.me.canModerate ?? false;
     if (m.deleted) return;
-    final choice = await showMessageSheet(
-      context,
-      message: m,
-      canPost: canPost,
-      canModerate: canModerate,
-      canForward: !(header?.me.oversight ?? false),
-    );
+    final canForward = !(header?.me.oversight ?? false);
+    // a right click on a computer: the menu where the mouse is; a long press: the phone's sheet
+    final choice = at != null
+        ? await showMessageMenuAt(context, at: at, colors: ref.zk, message: m, canPost: canPost, canModerate: canModerate, canForward: canForward)
+        : await showMessageSheet(
+            context,
+            message: m,
+            canPost: canPost,
+            canModerate: canModerate,
+            canForward: canForward,
+          );
     if (!mounted || choice == null) return;
     final emoji = choice.emoji;
     if (emoji != null) {
