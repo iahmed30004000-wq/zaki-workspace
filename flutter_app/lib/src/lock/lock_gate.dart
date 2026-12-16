@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,10 +34,13 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lock = ref.read(appLockProvider.notifier);
-    if (state == AppLifecycleState.paused) lock.wentToBackground();
+    // the phone says «paused»; the Windows program never does: its window going away (minimised, or hidden by the close button to the icon by the clock) is «hidden»
+    if (state == AppLifecycleState.paused || (state == AppLifecycleState.hidden && defaultTargetPlatform == TargetPlatform.windows)) lock.wentToBackground();
     if (state == AppLifecycleState.resumed) {
       _prompted = false;
       lock.cameBack();
+      // a lock that closed while the window was away asks now that it is back (never while it is hidden: Windows Hello must not pop up over nothing at sign-in)
+      if (mounted) setState(() {});
     }
   }
 
@@ -44,10 +48,12 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final lock = ref.watch(appLockProvider);
     if (!lock.locked) _prompted = false;
-    if (lock.locked && !_prompted) {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final onScreen = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    if (lock.locked && !_prompted && onScreen) {
       _prompted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(appLockProvider.notifier).unlock(reason: tr('applock.reason'));
+        if (mounted) ref.read(appLockProvider.notifier).unlock(reason: lockWord('reason'));
       });
     }
     return Stack(
@@ -79,15 +85,15 @@ class LockScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Text(tr('applock.title'), style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 8),
-                Text(tr('applock.reason'), textAlign: TextAlign.center),
+                Text(lockWord('reason'), textAlign: TextAlign.center),
                 if (lock.failed) ...<Widget>[
                   const SizedBox(height: 12),
                   Text(tr('applock.failed'), style: TextStyle(color: scheme.error)),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: () => ref.read(appLockProvider.notifier).unlock(reason: tr('applock.reason')),
-                  child: Text(tr('applock.unlock')),
+                  onPressed: () => ref.read(appLockProvider.notifier).unlock(reason: lockWord('reason')),
+                  child: Text(lockWord('unlock')),
                 ),
               ],
             ),
