@@ -18,7 +18,7 @@ abstract final class DeskRow {
 /// the time · ✓✓ · the counter (blue; grey when muted) · @ or the pin. The row that is open is the accent colour with white words. [picturesOnly]: only the
 /// picture, with the counter on its corner.
 class DesktopChatRow extends ConsumerWidget {
-  const DesktopChatRow({super.key, required this.row, required this.selected, required this.picturesOnly, required this.onTap, this.onMenu, this.now});
+  const DesktopChatRow({super.key, required this.row, required this.selected, required this.picturesOnly, required this.onTap, this.onMenu, this.tag, this.now});
 
   final ChatRow row;
   final bool selected;
@@ -27,6 +27,9 @@ class DesktopChatRow extends ConsumerWidget {
 
   /// A right click: where the mouse is.
   final void Function(Offset at)? onMenu;
+
+  /// The name of the person's folder this chat is in (a small coloured line under the row, Telegram's «folder tags»); null for none.
+  final String? tag;
   final DateTime? now;
 
   @override
@@ -51,9 +54,9 @@ class DesktopChatRow extends ConsumerWidget {
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
-            height: DeskRow.height,
+            constraints: BoxConstraints(minHeight: DeskRow.height),
             margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            padding: const EdgeInsets.symmetric(horizontal: DeskRow.pad),
+            padding: const EdgeInsets.symmetric(horizontal: DeskRow.pad, vertical: 8),
             decoration: BoxDecoration(color: selected ? c.accent : const Color(0x00000000), borderRadius: BorderRadius.circular(10)),
             child: picturesOnly
                 ? Center(
@@ -71,10 +74,14 @@ class DesktopChatRow extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Row(children: <Widget>[
-                            if (row.kind != 'DM') Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(row.kind == 'DM' ? Icons.person : Icons.groups_rounded, size: 15, color: sub)),
-                            Flexible(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: fg))),
-                            if (row.muted) Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Icon(Icons.volume_off, size: 14, color: sub)),
-                            const Spacer(),
+                            // the name takes what is left, so the time always stands at the row's end edge
+                            Expanded(
+                              child: Row(children: <Widget>[
+                                if (row.kind != 'DM') Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.groups_rounded, size: 15, color: sub)),
+                                Flexible(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: fg))),
+                                if (row.muted) Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Icon(Icons.volume_off, size: 14, color: sub)),
+                              ]),
+                            ),
                             if (last != null && last.mine && last.status != null)
                               Padding(
                                 padding: const EdgeInsetsDirectional.only(end: 4),
@@ -99,6 +106,15 @@ class DesktopChatRow extends ConsumerWidget {
                             if (shows) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: _Count(key: const Key('row-count'), text: row.unread > 0 ? badgeText(row.unread) : '', color: badge, fg: badgeFg)),
                             if (row.pinnedByMe && !shows) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Icon(Icons.push_pin, size: 16, color: sub)),
                           ]),
+                          if (tag != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: DecoratedBox(
+                                key: const Key('row-tag'),
+                                decoration: BoxDecoration(color: (selected ? c.accentFg : c.accent).withValues(alpha: 0.18), borderRadius: BorderRadius.circular(4)),
+                                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), child: Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: selected ? c.accentFg : c.accent))),
+                              ),
+                            ),
                         ],
                       ),
                     ),
