@@ -80,13 +80,16 @@ List<Map<String, dynamic>> dmMessages() => <Map<String, dynamic>>[
     ];
 
 class Tour {
-  Tour(this.api, this.chat, this.container, this.calls, this.rooms);
+  Tour(this.api, this.chat, this.container, this.calls, this.rooms, this.work);
   final FakeApi api;
   final FakeChatServer chat;
   final ProviderContainer container;
 
   /// The call's doors on the site and its room (F5).
   final FakeCallServer calls;
+
+  /// The site's work doors (today · my work · tasks · instant), scripted.
+  final FakeWorkServer work;
   final FakeRooms rooms;
 
   GoRouter get router => container.read(routerProvider);
@@ -228,5 +231,5 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
   final r = rig(api: api);
   await tester.pumpWidget(ProviderScope(overrides: [...r.overrides, ...extra], child: const ZakiApp()));
   await tester.pumpAndSettle();
-  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))), calls, r.rooms);
+  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))), calls, r.rooms, work);
 }
