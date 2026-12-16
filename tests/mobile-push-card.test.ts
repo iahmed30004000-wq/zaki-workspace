@@ -30,6 +30,6 @@ describe("the key", () => {
     expect(CARD).toMatch(/setText\(""\)/);
   });
   it("the card sits behind the same switch as the integrations' other doors", () => {
-    expect(BODIES).toMatch(/showDoor \? <MobilePushCard \/> : null/);
+    expect(BODIES).toMatch(/pushCard=\{showDoor \? <MobilePushCard \/> : null\}/);
   });
 });

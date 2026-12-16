@@ -26,19 +26,16 @@ export function AutomationBody({ actor }: { actor: Actor }) {
   // «بريد يصير مهمة»: the OWNER's card too (the mailbox password is his alone to type)
   // «ربط نظام الطلبات»: the OWNER's card too (the system token is his alone to paste)
   return (
-    <>
-      <Suspense fallback={null}>
-        <AutomationView
-          ctx={{ orgRole: presentedRole(actor, "integrations.manage") }}
-          doorCard={showDoor ? <ApiDoorCard /> : null}
-          backupCard={showBackup ? <DbBackupCard /> : null}
-          mailCard={showBackup ? <MailToTaskCard /> : null}
-          omsCard={showBackup ? <OmsLinkCard /> : null}
-        />
-      </Suspense>
-      {/* «تنبيهات الجوال»: the push key for a closed phone app, pasted here (`integrations.manage`; its routes decide again) */}
-      {showDoor ? <MobilePushCard /> : null}
-    </>
+    <Suspense fallback={null}>
+      <AutomationView
+        ctx={{ orgRole: presentedRole(actor, "integrations.manage") }}
+        doorCard={showDoor ? <ApiDoorCard /> : null}
+        backupCard={showBackup ? <DbBackupCard /> : null}
+        mailCard={showBackup ? <MailToTaskCard /> : null}
+        omsCard={showBackup ? <OmsLinkCard /> : null}
+        pushCard={showDoor ? <MobilePushCard /> : null}
+      />
+    </Suspense>
   );
 }
 
