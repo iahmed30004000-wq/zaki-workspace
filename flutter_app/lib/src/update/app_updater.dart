@@ -10,9 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 
+import 'package:material_ui/material_ui.dart' show AlertDialog, FilledButton, TextButton, showDialog;
+
 import '../config/app_config.dart';
 import '../desktop/desktop_shell.dart';
 import '../crash/crash_reporter.dart' show appInfoProvider;
+import '../i18n/i18n.dart';
 import '../providers.dart';
 import 'update_models.dart';
 
@@ -279,7 +282,8 @@ final apkInstallerProvider = Provider<ApkInstaller>((ref) => Platform.isAndroid
 /// Where downloaded updates are kept: a folder of the app's cache (the Android side may hand only this folder to the installer). Replaced at start.
 final updateDirProvider = Provider<Directory>((ref) => Directory('${Directory.systemTemp.path}/zaki-updates'));
 
-enum UpdatePhase { none, downloading, ready, needsPermission, failed }
+/// [offered]: a newer version is known and the person has not said yes yet (nothing is downloaded before they do).
+enum UpdatePhase { none, offered, downloading, ready, needsPermission, failed }
 
 /// What the person's own «شيّك على تحديث» found: nothing asked yet, being looked at, this is the newest version, the place of updates could not be reached.
 enum UpdateLook { none, checking, upToDate, unreachable }
@@ -300,8 +304,8 @@ class UpdateState {
       UpdateState(phase: phase ?? this.phase, offer: offer ?? this.offer, progress: progress ?? this.progress, path: path ?? this.path, look: look ?? this.look);
 }
 
-/// How long after a look the next one waits (the app asks when it opens and when it comes back, not every minute).
-const Duration updateLookEvery = Duration(hours: 6);
+/// How long after a look the next one waits when the app only comes back to the front; opening the app and the hourly look always look.
+const Duration updateLookEvery = Duration(hours: 1);
 const String _lookedKey = 'update.looked';
 
 class UpdateController extends Notifier<UpdateState> {
@@ -310,10 +314,14 @@ class UpdateController extends Notifier<UpdateState> {
   @override
   UpdateState build() => const UpdateState();
 
-  /// Looks for a newer version (at most once in [updateLookEvery] unless [force]) and, when there is one, downloads and checks it.
-  Future<void> check({bool force = false}) async {
+  /// The build the person said «مش هلق» to: it is not asked again until the app is opened again (a new run).
+  int? declinedBuild;
+
+  /// Looks for a newer version (at most once in [updateLookEvery] unless [force]) and, when there is one, says so ([UpdatePhase.offered]): nothing is
+  /// downloaded before the person says yes (`accept`). [onOpen]: the app was just opened, so the rest between looks does not apply.
+  Future<void> check({bool force = false, bool onOpen = false}) async {
     final installer = ref.read(apkInstallerProvider);
-    if (!installer.available || _busy || state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.ready) return;
+    if (!installer.available || _busy || state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.ready || state.phase == UpdatePhase.offered) return;
     _busy = true;
     try {
       // the person's own look says it is looking (and what it found); a look the app makes by itself is silent
@@ -321,7 +329,7 @@ class UpdateController extends Notifier<UpdateState> {
       final kv = ref.read(kvStoreProvider);
       final now = DateTime.now().millisecondsSinceEpoch;
       final last = await kv.read(_lookedKey);
-      if (!force && last is int && now - last < updateLookEvery.inMilliseconds && now >= last) return;
+      if (!force && !onOpen && last is int && now - last < updateLookEvery.inMilliseconds && now >= last) return;
       final config = ref.read(appConfigProvider);
       final offer = offerOf(await ref.read(updateSourceProvider).manifest(AppConfig.updateFeed), flavor: config.flavor.name, feed: AppConfig.updateFeed, windows: installer.fileKind == 'exe');
       if (offer == null) {
@@ -335,7 +343,8 @@ class UpdateController extends Notifier<UpdateState> {
         await _clean(keep: null);
         return;
       }
-      await _fetch(offer);
+      // a file already downloaded and checked for this build is kept: it is ready; otherwise the person is asked
+      state = await _checked(_fileOf(offer), offer) ? UpdateState(phase: UpdatePhase.ready, offer: offer, progress: 1, path: _fileOf(offer).path) : UpdateState(phase: UpdatePhase.offered, offer: offer);
     } finally {
       _busy = false;
       // a look that ended without an answer (too soon after the last) is not left «looking»
@@ -412,6 +421,27 @@ class UpdateController extends Notifier<UpdateState> {
     }
   }
 
+  /// «نزّل وثبّت»: downloads and checks the new version, then hands it to the installer (one yes does both).
+  Future<void> accept() async {
+    if (state.phase == UpdatePhase.offered) await download();
+    if (state.phase == UpdatePhase.ready || state.phase == UpdatePhase.needsPermission) await install();
+  }
+
+  /// «مش هلق»: not now — the app asks again the next time it is opened (never again in this run).
+  void decline() => declinedBuild = state.offer?.build;
+
+  /// Downloads and checks the version that was offered (the card's button, or the yes of the window).
+  Future<void> download() async {
+    final offer = state.offer;
+    if (offer == null || _busy || state.phase == UpdatePhase.downloading) return;
+    _busy = true;
+    try {
+      await _fetch(offer);
+    } finally {
+      _busy = false;
+    }
+  }
+
   /// «جرّب»: a failed download starts again.
   Future<void> retry() async {
     final offer = state.offer;
@@ -437,11 +467,16 @@ class UpdateLayer extends ConsumerStatefulWidget {
 }
 
 class _UpdateLayerState extends ConsumerState<UpdateLayer> with WidgetsBindingObserver {
+  Timer? _hourly;
+  bool _asking = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(Future<void>.microtask(() => ref.read(updateProvider.notifier).check()));
+    // looks when the app opens (whatever the last look was) and every hour while it runs
+    unawaited(Future<void>.microtask(() => ref.read(updateProvider.notifier).check(onOpen: true)));
+    _hourly = Timer.periodic(updateLookEvery, (_) => unawaited(ref.read(updateProvider.notifier).check()));
     // the Windows program's icon by the clock has «شيّك على تحديث»: the page that shows the answer opens, and it looks
     _shell = ref.read(desktopShellProvider);
     _shell.onCheckUpdate = () {
@@ -460,11 +495,47 @@ class _UpdateLayerState extends ConsumerState<UpdateLayer> with WidgetsBindingOb
 
   @override
   void dispose() {
+    _hourly?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _shell.onCheckUpdate = null;
     super.dispose();
   }
 
+  /// A new version is known and the person has not decided: the window asks, by itself, without their looking for a button.
+  Future<void> _ask(UpdateState s) async {
+    final offer = s.offer;
+    final ctl = ref.read(updateProvider.notifier);
+    if (_asking || offer == null || ctl.declinedBuild == offer.build || (s.phase != UpdatePhase.offered && s.phase != UpdatePhase.ready)) return;
+    _asking = true;
+    try {
+      final yes = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          key: const Key('update-dialog'),
+          title: Text(tr('appupdate.dialog.title')),
+          content: Text(tr('appupdate.dialog.body', <String, Object?>{'name': offer.name})),
+          actions: <Widget>[
+            TextButton(key: const Key('update-later'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('appupdate.dialog.later'))),
+            FilledButton(key: const Key('update-now'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('appupdate.dialog.now'))),
+          ],
+        ),
+      );
+      if (yes == true) {
+        unawaited(ctl.accept());
+      } else {
+        ctl.decline();
+      }
+    } finally {
+      _asking = false;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen<UpdateState>(updateProvider, (previous, next) {
+      if (previous?.phase != next.phase || previous?.offer?.build != next.offer?.build) unawaited(_ask(next));
+    });
+    return widget.child;
+  }
 }
