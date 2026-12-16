@@ -133,7 +133,7 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> with GlassListSearc
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
                       // «+ مهمة فورية» as the site's «مهامي» has it: drawn only while the site offers it to this person
-                      Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: const EdgeInsets.only(bottom: 6), child: InstantTaskButton(onSent: () => unawaited(ref.read(myWorkProvider.notifier).refresh())))),
+                      InstantTaskButton(onSent: () => unawaited(ref.read(myWorkProvider.notifier).refresh())),
                       GlassTabStrip(
                         key: const Key('mywork-tabs'),
                         children: <Widget>[

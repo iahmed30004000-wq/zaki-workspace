@@ -50,12 +50,19 @@ class _InstantTaskButtonState extends ConsumerState<InstantTaskButton> {
   Widget build(BuildContext context) {
     final info = _info;
     if (info == null || !info.task) return const SizedBox.shrink();
-    return FilledButton.tonalIcon(
-      key: const Key('instant-task'),
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-      onPressed: () => _open(info),
-      icon: const Icon(Icons.add_rounded, size: 20),
-      label: Text(tr('instant.task.button')),
+    // at the start of the line, with room under it: nothing of this is drawn (not even the room) while the site does not offer the button
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: FilledButton.tonalIcon(
+          key: const Key('instant-task'),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+          onPressed: () => _open(info),
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: Text(tr('instant.task.button')),
+        ),
+      ),
     );
   }
 }
@@ -109,7 +116,7 @@ class _InstantTaskSheetState extends ConsumerState<InstantTaskSheet> {
     final initial = parsed ?? now;
     final day = await showDatePicker(context: context, initialDate: initial, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 5), builder: keepPickerSize);
     if (day == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay(hour: parsed?.hour ?? 9, minute: parsed?.minute ?? 0));
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay(hour: parsed?.hour ?? 9, minute: parsed?.minute ?? 0), builder: keepPickerSize);
     if (time == null || !mounted) return;
     String two(int n) => n.toString().padLeft(2, '0');
     setState(() => _due = '${day.year}-${two(day.month)}-${two(day.day)}T${two(time.hour)}:${two(time.minute)}');
