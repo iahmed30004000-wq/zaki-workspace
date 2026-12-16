@@ -26,7 +26,8 @@ abstract class MediaPicker {
   Future<List<LocalFile>> pickFiles({required int limit});
 }
 
-enum RecordStart { started, denied, unavailable, busy }
+/// [granted]: the person was only now asked and said yes — nothing is recording yet (their finger left the button for the system's window): they press again.
+enum RecordStart { started, granted, denied, unavailable, busy }
 
 /// A finished recording: the file on the phone, how long it is, and its wave.
 class Recorded {

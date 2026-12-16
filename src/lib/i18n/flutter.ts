@@ -321,6 +321,7 @@ export const FLUTTER_KEYS: readonly string[] = [
   "appshell.chat.attach.round",
   "appshell.chat.emoji_button",
   "appshell.chat.mic.denied",
+  "appshell.chat.mic.granted",
   "appshell.chat.file_open_failed",
   "appshell.chat.voice_failed",
   "outbox.status.offline.one",

@@ -145,6 +145,7 @@ const Map<String, String> zkStrings = <String, String>{
   'appshell.chat.emoji_button': 'رموز وصور متحركة',
   'appshell.chat.file_open_failed': 'ما قدرنا نفتح الملف. يمكن ما في تطبيق بيفتح هالنوع.',
   'appshell.chat.mic.denied': 'التطبيق ما معه إذن المايكروفون. افتح إعدادات التلفون وسمح له.',
+  'appshell.chat.mic.granted': 'تمام، انعطى الإذن. اضغط على المايك وامسك مرة تانية.',
   'appshell.chat.rec.paused': 'موقوف مؤقتًا',
   'appshell.chat.rec.short': 'التسجيل قصير كتير، ما انبعت.',
   'appshell.chat.reply_to': 'رد على {name}',
