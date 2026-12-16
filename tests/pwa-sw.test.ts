@@ -301,6 +301,27 @@ describe("a chat message is one notification per conversation", () => {
   });
 });
 
+describe("the ring tells the caller it is ringing", () => {
+  it("a ring that the worker shows says «this browser is ringing» once, for the call of its tag or its page; a note or a ring that a visible window shows does not", async () => {
+    const w = world();
+    await w.push({ kind: "ring", title: "فلان عم يرنّ عليك", body: "", url: "/calls/abc", tag: "call-abc" });
+    expect(w.fetched.filter((u) => u.endsWith("/api/calls/abc/ringing"))).toHaveLength(1);
+
+    const page = world();
+    await page.push({ kind: "ring", title: "فلان عم يرنّ عليك", body: "", url: "/go?x=1&next=%2Fcalls%2Fxyz", tag: "other" });
+    expect(page.fetched.filter((u) => u.endsWith("/api/calls/xyz/ringing"))).toHaveLength(1);
+
+    const note = world();
+    await note.push({ kind: "note", title: "مهمة", body: "x", url: "/tasks/t1", tag: "task:1" });
+    expect(note.fetched.filter((u) => u.includes("/ringing"))).toHaveLength(0);
+
+    const seen = world();
+    seen.windows.push({ url: `${ORIGIN}/chat`, visibilityState: "visible", focus: async () => undefined, navigate: async () => undefined, navigated: [] });
+    await seen.push({ kind: "ring", title: "فلان عم يرنّ عليك", body: "", url: "/calls/abc", tag: "call-abc" });
+    expect(seen.fetched.filter((u) => u.includes("/ringing"))).toHaveLength(0);
+  });
+});
+
 describe("the ring on a closed site", () => {
   const ring = { kind: "ring", title: "فلان عم يرنّ عليك", body: "", url: "/calls/abc", tag: "call-abc" };
   const cancel = { kind: "cancel", title: "خلصت المكالمة.", body: "", url: "/calls/abc", tag: "call-abc" };

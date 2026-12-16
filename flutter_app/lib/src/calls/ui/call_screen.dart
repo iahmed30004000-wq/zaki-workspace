@@ -1,3 +1,5 @@
+import 'dart:async' show Timer;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../theme/size_reporter.dart';
 import '../../theme/zk_theme.dart';
 import '../call_engine.dart';
 import '../call_media.dart';
+import '../call_rules.dart';
 
 /// The numbers of the call screen.
 abstract final class CallLook {
@@ -84,8 +87,12 @@ class _CallScreenState extends ConsumerState<CallScreen> {
       CallPhase.idle || CallPhase.connecting => tr('calls.connecting'),
       CallPhase.lost => tr('calls.reconnecting'),
       CallPhase.ended => ui.endText ?? tr('calls.ended'),
-      CallPhase.live => tr(d?.video == true ? 'calls.video' : 'calls.audio'),
+      // the caller of a private call reads where it stands (going out · ringing · busy · no answer · not connected); once they answer, the timer takes its place
+      CallPhase.live => ui.answeredAt == null && d?.startedByMe == true && d?.kind == 'DM' && CallRules.ringKey(d?.ring) != null
+          ? tr(CallRules.ringKey(d?.ring)!)
+          : tr(d?.video == true ? 'calls.video' : 'calls.audio'),
     };
+    final since = ui.phase == CallPhase.live ? ui.answeredAt : null;
     final safe = MediaQuery.paddingOf(context);
     // the controls' row and a gap above it
     final bottomRoom = safe.bottom + 16 + CallLook.leave + 12;
@@ -115,7 +122,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                     Row(children: <Widget>[
                       GlassButton(key: const Key('call-back'), icon: Icons.arrow_back_rounded, label: tr('calls.back'), onPressed: _back),
                       const SizedBox(width: 6),
-                      Expanded(child: _TitlePill(title: title, status: status)),
+                      Expanded(child: _TitlePill(title: title, status: status, since: since)),
                       if (d?.canEnd == true && ui.phase == CallPhase.live) ...<Widget>[
                         const SizedBox(width: 6),
                         _EndAll(onPressed: engine.endForAll),
@@ -149,10 +156,13 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
 /// The title and the state of the call in one pill of glass, as the conversation's header holds the name and the last seen.
 class _TitlePill extends ConsumerWidget {
-  const _TitlePill({required this.title, required this.status});
+  const _TitlePill({required this.title, required this.status, this.since});
 
   final String title;
   final String status;
+
+  /// The other person answered at this moment: the status is the timer from here, `00:00` and up.
+  final DateTime? since;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -166,11 +176,56 @@ class _TitlePill extends ConsumerWidget {
           height: GlassSpec.button,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
             Text(title, key: const Key('call-title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, height: 1.2, fontWeight: FontWeight.w600, color: c.fg)),
-            Text(status, key: const Key('call-status'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted)),
+            since == null
+                ? Text(status, key: const Key('call-status'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted))
+                : _Elapsed(since: since!, style: TextStyle(fontSize: 12, height: 1.2, color: c.fgMuted, fontFeatures: const <FontFeature>[FontFeature.tabularFigures()])),
           ]),
         ),
       ),
     );
+  }
+}
+
+/// The call's timer: `00:00` when they answer, then by the second (`1:02:03` past the hour). Its own clock; nothing else on the screen is rebuilt by it.
+class _Elapsed extends ConsumerStatefulWidget {
+  const _Elapsed({required this.since, required this.style});
+
+  final DateTime since;
+  final TextStyle style;
+
+  @override
+  ConsumerState<_Elapsed> createState() => _ElapsedState();
+}
+
+String callClock(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = d.inHours;
+  final m = d.inMinutes % 60;
+  final s = d.inSeconds % 60;
+  return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+}
+
+class _ElapsedState extends ConsumerState<_Elapsed> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = ref.read(callNowProvider)().difference(widget.since);
+    return Text(callClock(d.isNegative ? Duration.zero : d), key: const Key('call-status'), textDirection: TextDirection.ltr, maxLines: 1, style: widget.style);
   }
 }
 

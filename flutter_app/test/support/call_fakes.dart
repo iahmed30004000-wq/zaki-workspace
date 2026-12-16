@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/calls/call_keeper.dart';
+import 'package:zaki_workspace/src/calls/call_tones.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
 import 'package:zaki_workspace/src/calls/call_ring.dart';
 import 'package:zaki_workspace/src/net/api_result.dart';
@@ -149,6 +150,20 @@ class FakeKeeper implements CallKeeper {
   }
 }
 
+/// The caller's tones, recorded: what would be heard («ringback», «busy», «stop»), and on which route.
+class FakeTones implements CallTones {
+  final List<String> log = <String>[];
+
+  @override
+  Future<void> ringback({required bool speaker}) async => log.add('ringback:${speaker ? 'speaker' : 'ear'}');
+  @override
+  Future<void> busy({required bool speaker}) async => log.add('busy:${speaker ? 'speaker' : 'ear'}');
+  @override
+  Future<void> speaker(bool on) async => log.add('route:${on ? 'speaker' : 'ear'}');
+  @override
+  Future<void> stop() async => log.add('stop');
+}
+
 /// `GET /api/calls/[id]` as the site answers it.
 Map<String, dynamic> callJson({
   String id = 'k1',
@@ -162,6 +177,8 @@ Map<String, dynamic> callJson({
   String? title,
   String startedBy = 'أحمد',
   bool answered = false,
+  String? ring,
+  int ringSeconds = 30,
   List<Map<String, dynamic>> people = const <Map<String, dynamic>>[],
 }) =>
     <String, dynamic>{
@@ -173,6 +190,8 @@ Map<String, dynamic> callJson({
       'video': video,
       'kind': kind,
       'rangCount': 0,
+      'ring': ring,
+      'ringSeconds': ringSeconds,
       'startedByMe': startedByMe,
       'answered': answered,
       'endedHow': endedHow,
