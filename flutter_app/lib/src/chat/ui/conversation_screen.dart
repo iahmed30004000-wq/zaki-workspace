@@ -13,7 +13,7 @@ import '../chat_models.dart';
 import '../chat_state.dart';
 import '../../providers.dart' show appConfigProvider;
 import '../../work/work_state.dart' show workRepositoryProvider;
-import '../../work/ui/task_sheets.dart' show pickReminder;
+import '../../work/ui/task_sheets.dart' show askText, pickReminder;
 import '../local_file.dart';
 import '../items.dart';
 import '../outbox.dart';
@@ -426,6 +426,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         } else if (on) {
           _toast(tr('mustread.badge'));
         }
+      case MessageAction.note:
+        final text = await askText(context, title: tr('chatc.menu.note_title'), hint: tr('chatc.menu.note_hint'), multiline: true, confirm: tr('chatc.save'));
+        if (text == null || text.trim().isEmpty || !mounted) return;
+        final r = await ref.read(chatRepositoryProvider).addNote(m.id, text);
+        if (mounted) _toast(switch (r) { Ok() => tr('chatc.menu.note_saved'), Err(:final failure) => failure.message });
+      case MessageAction.removePreview:
+        final failure = await ref.read(conversationProvider(widget.id).notifier).removePreview(m);
+        if (mounted) _toast(tr(failure == null ? 'chatlp.removed' : 'chatlp.remove_failed'));
       case MessageAction.edit:
         setState(() {
           _editing = m;

@@ -13,7 +13,7 @@ import '../../theme/sheets.dart';
 /// `tests/flutter-quick-reactions.test.ts` fails when they differ).
 const List<String> quickReactions = <String>['👍', '❤️', '😂', '🎉', '🔥', '👀'];
 
-enum MessageAction { reply, copy, copyLink, edit, delete, pin, unpin, forward, select, saveGif, remind, mustRead }
+enum MessageAction { reply, copy, copyLink, edit, delete, pin, unpin, forward, select, saveGif, remind, mustRead, note, removePreview }
 
 /// What the person chose in the message menu: a reaction, or one of the actions.
 class MessageChoice {
@@ -118,6 +118,8 @@ class _MessageSheetState extends ConsumerState<_MessageSheet> {
                 if (widget.canForward && m.kind != 'POLL') ListTile(key: const Key('menu-forward'), leading: const Icon(Icons.forward_rounded), title: Text(tr('chatc.menu.forward')), onTap: () => pop(MessageAction.forward)),
                 if (isGif && canPost) ListTile(key: const Key('menu-save-gif'), leading: const Icon(Icons.bookmark_add_outlined), title: Text(tr('gifs.menu_save')), onTap: () => pop(MessageAction.saveGif)),
                 if (widget.canForward) ListTile(key: const Key('menu-select'), leading: const Icon(Icons.check_circle_outline), title: Text(tr('chatsel.menu.select')), onTap: () => pop(MessageAction.select)),
+                if (widget.canModerate) ListTile(key: const Key('menu-note'), leading: const Icon(Icons.sticky_note_2_outlined), title: Text(tr('chatc.menu.note')), onTap: () => pop(MessageAction.note)),
+                if (m.mine && m.kind == 'TEXT' && m.json['preview'] is Map) ListTile(key: const Key('menu-remove-preview'), leading: const Icon(Icons.link_off_rounded), title: Text(tr('chatlp.menu_remove')), onTap: () => pop(MessageAction.removePreview)),
                 if (widget.canRemind) ListTile(key: const Key('menu-remind'), leading: const Icon(Icons.alarm_rounded), title: Text(tr('chatc.menu.remind')), onTap: () => pop(MessageAction.remind)),
                 if (widget.canMustRead && hasText && m.kind == 'TEXT') ListTile(key: const Key('menu-must-read'), leading: const Icon(Icons.mark_chat_read_outlined), title: Text(tr(m.mustReadOn ? 'mustread.menu.off' : 'mustread.menu.on')), onTap: () => pop(MessageAction.mustRead)),
                 if (m.mine || widget.canModerate) ListTile(key: const Key('menu-delete'), leading: Icon(Icons.delete, color: c.danger), title: Text(tr('chatc.menu.delete'), style: TextStyle(color: c.danger)), onTap: () => pop(MessageAction.delete)),
