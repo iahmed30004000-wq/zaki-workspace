@@ -31,12 +31,12 @@ export function trimUserAgent(userAgent: string | null | undefined): string | nu
   return cleaned === "" ? null : cleaned;
 }
 
-function expiryFromNow(now: Date): Date {
-  return new Date(now.getTime() + env().SESSION_TTL_HOURS * 3600_000);
+function expiryFromNow(now: Date, app = false): Date {
+  return new Date(now.getTime() + (app ? env().APP_SESSION_TTL_HOURS : env().SESSION_TTL_HOURS) * 3600_000);
 }
 
 /** A new live session for a sign-in (or the migration of an old cookie). Returns its id: the cookie carries it. */
-export async function createSession(input: { userId: string; tokenVersion: number; userAgent?: string | null; now?: Date }): Promise<string> {
+export async function createSession(input: { userId: string; tokenVersion: number; userAgent?: string | null; app?: boolean; now?: Date }): Promise<string> {
   const now = input.now ?? new Date();
   const row = await db.userSession.create({
     data: {
@@ -44,7 +44,7 @@ export async function createSession(input: { userId: string; tokenVersion: numbe
       tokenVersion: input.tokenVersion,
       userAgent: trimUserAgent(input.userAgent),
       lastSeenAt: now,
-      expiresAt: expiryFromNow(now),
+      expiresAt: expiryFromNow(now, input.app),
     },
     select: { id: true },
   });
@@ -55,10 +55,10 @@ export async function createSession(input: { userId: string; tokenVersion: numbe
  * The cookie of an existing session was re-issued (a password change, the notice accepted): the row follows the new version and the new expiry.
  * A row that was revoked in the meantime is NOT revived (the count is 0 and the caller's new cookie names a dead session, exactly as it should).
  */
-export async function renewSession(sid: string, userId: string, tokenVersion: number, now = new Date()): Promise<boolean> {
+export async function renewSession(sid: string, userId: string, tokenVersion: number, now = new Date(), app = false): Promise<boolean> {
   const { count } = await db.userSession.updateMany({
     where: { id: sid, userId, revokedAt: null },
-    data: { tokenVersion, expiresAt: expiryFromNow(now) },
+    data: { tokenVersion, expiresAt: expiryFromNow(now, app) },
   });
   return count === 1;
 }
