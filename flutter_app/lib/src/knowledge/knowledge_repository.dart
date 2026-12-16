@@ -16,4 +16,13 @@ class KnowledgeRepository {
     final r = await api.getJson('/api/knowledge/$id');
     return switch (r) { Ok(:final value) => Ok<Sheet>(Sheet(mapOf(value, 'sheet') ?? const <String, dynamic>{})), Err(:final failure) => Err<Sheet>(failure) };
   }
+
+  /// Counts a copy of this sheet for the editors' numbers (`what`: offer · all · link). Best effort: a failure never stops the copy.
+  Future<void> copied(String id, String what) async {
+    try {
+      await api.sendJson('POST', '/api/knowledge/$id/copy', body: <String, String>{'what': what});
+    } catch (_) {
+      // the numbers are the editors' own; the text is already copied
+    }
+  }
 }

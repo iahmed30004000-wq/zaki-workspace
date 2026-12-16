@@ -14,6 +14,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../knowledge_models.dart';
+import 'sheet_copy.dart';
 import '../knowledge_state.dart';
 import '../../theme/glass_head.dart';
 
@@ -155,6 +156,7 @@ class _SheetScreenState extends ConsumerState<SheetScreen> {
                 ] else
                   Text('${tr('knowledge.no_price')} · ${tr('knowledge.no_price_fix')}', key: const Key('sheet-no-price'), style: TextStyle(fontSize: 13, color: c.fgMuted)),
                 if (s.missing) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('appshell.knowledge.missing_warn'), key: const Key('sheet-missing'), style: TextStyle(fontSize: 13, color: c.warn))),
+                SheetCopyBar(sheet: s),
                 if (s.caution != null)
                   Container(
                     key: const Key('sheet-caution'),
