@@ -173,6 +173,20 @@ void main() {
       expect(File('lib/src/calls/call_keeper.dart').readAsStringSync(), contains("MethodChannel('io.zakiai.workspace/call')"), reason: 'the two ends of the channel have the same name');
     });
 
+    test('a ring of the closed app tells the site «this phone is ringing» with the pairing\'s own key, over https, once per ring, and writes no sentence', () {
+      final ack = File('android/app/src/main/kotlin/io/zakiai/workspace/RingAck.kt').readAsStringSync();
+      final notes = File('android/app/src/main/kotlin/io/zakiai/workspace/LineNotes.kt').readAsStringSync();
+      expect(ack, contains('/api/device/call-ringing'));
+      expect(ack, contains('Authorization'));
+      expect(ack, contains('startsWith("https://")'), reason: 'the key never goes over plain http');
+      expect(ack, contains('instanceFollowRedirects = false'));
+      String code(String s) => s.split('\n').where((l) => !l.trimLeft().startsWith('*') && !l.trimLeft().startsWith('//') && !l.trimLeft().startsWith('/**')).join('\n');
+      expect(RegExp('[\u0600-\u06FF]').hasMatch(code(ack)), isFalse);
+      // said where the ring is shown, which returns early for the same call (so once per ring)
+      expect(notes, contains('RingAck.callIdOf(tag, path)'));
+      expect(notes.indexOf('if (tag.isNotEmpty() && tag == LineStore.ringTag(c)) return'), lessThan(notes.indexOf('RingAck.callIdOf')));
+    });
+
     test('the ring\'s sound is the phone\'s own ringtone and the Kotlin app\'s call vibration, asked over the call\'s channel, and writes no sentence', () {
       final ring = File('android/app/src/main/kotlin/io/zakiai/workspace/Ring.kt').readAsStringSync();
       final activity = File('android/app/src/main/kotlin/io/zakiai/workspace/MainActivity.kt').readAsStringSync();

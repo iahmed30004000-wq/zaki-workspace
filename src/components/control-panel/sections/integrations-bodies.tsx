@@ -5,6 +5,7 @@ import { ApiDoorCard } from "@/components/api-door-card";
 import { DbBackupCard } from "@/components/db-backup-card";
 import { MailToTaskCard } from "@/components/mail-to-task-card";
 import { MobilePushCard } from "@/components/mobile-push-card";
+import { CallTimingsCard } from "@/components/call-timings-card";
 import { OmsLinkCard } from "@/components/oms-link-card";
 import { TelegramView } from "@/components/telegram-view";
 import { actorCan, type Actor } from "@/server/policy/actor";
@@ -33,7 +34,14 @@ export function AutomationBody({ actor }: { actor: Actor }) {
         backupCard={showBackup ? <DbBackupCard /> : null}
         mailCard={showBackup ? <MailToTaskCard /> : null}
         omsCard={showBackup ? <OmsLinkCard /> : null}
-        pushCard={showDoor ? <MobilePushCard /> : null}
+        pushCard={
+          showDoor ? (
+            <>
+              <MobilePushCard />
+              <CallTimingsCard />
+            </>
+          ) : null
+        }
       />
     </Suspense>
   );
