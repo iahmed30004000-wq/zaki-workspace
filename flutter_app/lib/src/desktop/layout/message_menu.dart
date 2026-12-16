@@ -30,8 +30,8 @@ Future<MessageChoice?> showMessageMenuAt(
     colors: colors,
     header: canPost
         ? (ctx, choose) => Padding(
-              padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: <Widget>[
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
                 for (final e in quickReactions)
                   InkResponse(
                     key: Key('desk-react-$e'),
@@ -45,6 +45,8 @@ Future<MessageChoice?> showMessageMenuAt(
                       child: Text(e, style: const TextStyle(fontSize: 19)),
                     ),
                   ),
+                // «⌄»: the whole emoji panel (phase 6 draws it; until then it asks the phone's panel through the same choice)
+                InkResponse(key: const Key('desk-react-more'), radius: 18, onTap: () => choose(MessageChoice.action(MessageAction.reactMore)), child: SizedBox(width: 30, height: 30, child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: colors.fgMuted))),
               ]),
             )
         : null,

@@ -13,7 +13,7 @@ import '../../theme/sheets.dart';
 /// `tests/flutter-quick-reactions.test.ts` fails when they differ).
 const List<String> quickReactions = <String>['👍', '❤️', '😂', '🎉', '🔥', '👀'];
 
-enum MessageAction { reply, copy, edit, delete, pin, unpin, forward, select, saveGif }
+enum MessageAction { reply, copy, edit, delete, pin, unpin, forward, select, saveGif, reactMore }
 
 /// What the person chose in the message menu: a reaction, or one of the actions.
 class MessageChoice {

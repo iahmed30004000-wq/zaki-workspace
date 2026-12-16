@@ -39,6 +39,7 @@ class ConversationHeaderBar extends ConsumerWidget {
     this.onInfo,
     this.inPane = false,
     this.infoOpen = false,
+    this.backCount = 0,
   });
 
   final String title;
@@ -57,6 +58,9 @@ class ConversationHeaderBar extends ConsumerWidget {
   final bool inPane;
   final bool infoOpen;
 
+  /// The chats waiting, on the arrow back (the narrow window: one column, the way back to the list says how many).
+  final int backCount;
+
   /// The height of the header's row (a 44 target).
   static const double height = 44;
 
@@ -66,7 +70,23 @@ class ConversationHeaderBar extends ConsumerWidget {
     final sub = subtitle;
     final mark = emoji != null && emoji!.isNotEmpty ? '${emoji!} ' : '';
     return Row(children: <Widget>[
-      if (!inPane) PillIcon(key: const Key('conv-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), size: height, iconSize: 22, onPressed: onBack) else const SizedBox(width: 8),
+      Stack(clipBehavior: Clip.none, children: <Widget>[
+        PillIcon(key: const Key('conv-back'), icon: Icons.arrow_back_rounded, label: tr('chatc.back'), size: height, iconSize: 22, onPressed: onBack),
+        if (backCount > 0)
+          PositionedDirectional(
+            top: 2,
+            start: 2,
+            child: Container(
+              key: const Key('conv-back-count'),
+              constraints: const BoxConstraints(minWidth: 18),
+              height: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(9)),
+              child: Text(backCount > 99 ? '99+' : '$backCount', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.accentFg, height: 1)),
+            ),
+          ),
+      ]),
       Expanded(
         key: const Key('conv-identity'),
         // heard as the page's name and a heading, as the title of every other page (`namesPage`) — the name and the line under it, read as one
