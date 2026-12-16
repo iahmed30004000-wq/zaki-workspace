@@ -236,6 +236,8 @@ void main() {
       screenTest('«مهامي»', (tester) async {
         final t = await openTour(tester, theme: theme);
         await t.go(tester, '/tasks');
+        // the space's picture in the top bar loads from a file: wait for it, as the other pictures of the tour do
+        await settleAssetImages(tester);
         await shot(tester, '$theme/my_tasks');
       });
 

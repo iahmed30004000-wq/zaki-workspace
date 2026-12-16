@@ -34,11 +34,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
-    # The same image family System 7 uses, so `pgvector` (planned for the semantic
-    # search phase) is available the day a migration needs it.
+    # Postgres 16, as production runs it. (`pgvector` was never needed: the vectors are plain numbers.)
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        # Docker Hub refuses anonymous pulls from the runners (toomanyrequests, 2026-12-16): the official image from Amazon's public mirror, which does not.
+        # Nothing here uses the pgvector extension (the vectors are plain numbers, prisma/migrations/20261111100300_search_embedding).
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci-test-password-not-used-anywhere
