@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io' show Platform, exit;
+import 'dart:ui' show Rect, Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../i18n/i18n.dart';
+import 'window_state.dart';
 
 /// THE WINDOWS PROGRAM THAT STAYS (Ahmad's order of 2026-12-16: a call rings even when the program's window is closed). Closing the window does not end the
 /// program: it hides the window and leaves a small icon by the clock; the program goes on holding the site's live line, so a call that rings opens the
@@ -24,6 +27,12 @@ abstract class DesktopShell {
 
   /// The window is on screen and in use (visible, not minimised, in focus): what it shows itself needs no toast. False where there is no such window.
   Future<bool> inFront();
+
+  /// How many chats wait unread: the icon by the clock says so (its tip and its menu), the way Telegram Desktop's does.
+  void setUnread(int count);
+
+  /// The program drew its own title bar (the system's is gone): true only after [start] took it away.
+  bool get ownsTitleBar;
 }
 
 class _NoShell implements DesktopShell {
@@ -35,6 +44,10 @@ class _NoShell implements DesktopShell {
   set onCheckUpdate(void Function()? f) {}
   @override
   Future<bool> inFront() async => true;
+  @override
+  void setUnread(int count) {}
+  @override
+  bool get ownsTitleBar => false;
 }
 
 final desktopShellProvider = Provider<DesktopShell>((ref) => _NoShell());
@@ -45,6 +58,17 @@ bool startedHidden(List<String> args) => args.contains(trayArgument);
 const String trayArgument = '--tray';
 
 class WindowsShell with TrayListener, WindowListener implements DesktopShell {
+  WindowsShell({this.store});
+
+  /// Where the window's place is kept; null: not remembered.
+  final WindowStateStore? store;
+  bool _ownBar = false;
+  Timer? _saving;
+  int _unread = 0;
+
+  @override
+  bool get ownsTitleBar => _ownBar;
+
   /// The window may be hidden by a close only once the icon that brings it back exists: with no icon a hidden program could not be reached.
   bool _ready = false;
   Timer? _onTop;
@@ -65,16 +89,16 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       await windowManager.ensureInitialized();
       await windowManager.setPreventClose(true);
       windowManager.addListener(this);
+      // the system's bar goes (the program draws its own: `DesktopTitleBar`); the frame stays, so the edges still resize and snap
+      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+      _ownBar = true;
+      await windowManager.setMinimumSize(const Size(380, 480));
+      await _restore();
       // the runner shows the window itself on its first frame, and not at all when started with `--tray`
       if (hidden) await windowManager.hide();
       await trayManager.setIcon(_icon);
       await trayManager.setToolTip(tr('desktop.tray.tip'));
-      await trayManager.setContextMenu(Menu(items: <MenuItem>[
-        MenuItem(key: _openKey, label: tr('desktop.tray.open')),
-        MenuItem(key: _updateKey, label: tr('desktop.tray.update')),
-        MenuItem.separator(),
-        MenuItem(key: _quitKey, label: tr('desktop.tray.quit')),
-      ]));
+      await _menu();
       trayManager.addListener(this);
       _ready = true;
     } catch (_) {
@@ -88,6 +112,70 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       }
     }
   }
+
+  Future<void> _menu() => trayManager.setContextMenu(Menu(items: <MenuItem>[
+        MenuItem(key: _openKey, label: _unread > 0 ? '${tr('desktop.tray.open')} · ${tr('desktop.tray.unread', <String, Object?>{'n': _unread})}' : tr('desktop.tray.open')),
+        MenuItem(key: _updateKey, label: tr('desktop.tray.update')),
+        MenuItem.separator(),
+        MenuItem(key: _quitKey, label: tr('desktop.tray.quit')),
+      ]));
+
+  @override
+  void setUnread(int count) {
+    if (!_ready || count == _unread) return;
+    _unread = count;
+    // the tip (hover) and the menu carry the number; the icon itself stays the program's
+    unawaited(trayManager.setToolTip(count > 0 ? '${tr('desktop.tray.tip')}\n${tr('desktop.tray.unread', <String, Object?>{'n': count})}' : tr('desktop.tray.tip')).then((_) => _menu()).catchError((_) {}));
+  }
+
+  /// Puts the window where it was: its saved place, kept inside the screens there are now; maximised again if it was.
+  Future<void> _restore() async {
+    final saved = await store?.read();
+    if (saved == null) return;
+    try {
+      final displays = <Rect>[
+        for (final d in await screenRetriever.getAllDisplays())
+          Rect.fromLTWH(d.visiblePosition?.dx ?? 0, d.visiblePosition?.dy ?? 0, (d.visibleSize ?? d.size).width, (d.visibleSize ?? d.size).height),
+      ];
+      final fit = fitToDisplays(saved.rect, displays);
+      if (fit != null) await windowManager.setBounds(fit);
+      if (saved.maximized && fit != null) await windowManager.maximize();
+    } catch (_) {
+      // the default place
+    }
+  }
+
+  /// Kept a moment after the person stops dragging, not at every pixel; a maximised window keeps the place it had BEFORE (and says it is maximised).
+  void _remember() {
+    final store = this.store;
+    if (store == null) return;
+    _saving?.cancel();
+    _saving = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        final max = await windowManager.isMaximized();
+        if (max) {
+          final before = await store.read();
+          if (before != null) {
+            await store.write(SavedWindow(x: before.x, y: before.y, width: before.width, height: before.height, maximized: true));
+            return;
+          }
+        }
+        final b = await windowManager.getBounds();
+        await store.write(SavedWindow(x: b.left, y: b.top, width: b.width, height: b.height, maximized: max));
+      } catch (_) {
+        // not remembered this time
+      }
+    });
+  }
+
+  @override
+  void onWindowResized() => _remember();
+  @override
+  void onWindowMoved() => _remember();
+  @override
+  void onWindowMaximize() => _remember();
+  @override
+  void onWindowUnmaximize() => _remember();
 
   @override
   Future<void> bringToFront() async {
