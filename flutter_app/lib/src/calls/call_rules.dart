@@ -19,12 +19,28 @@ abstract final class CallRules {
   /// The words of the end (the site's `endKeyOf`): a key of the dictionary.
   static String endKey(CallDetail? detail, {required bool removed}) {
     if (removed) return 'calls.removed_me';
+    // the caller's own words for how it went (the site tells the starter of a private call)
+    final ring = detail?.startedByMe == true ? detail?.ring : null;
+    if (ring == 'busy' || ring == 'noAnswer' || ring == 'offline') return ringKey(ring)!;
     return switch (detail?.endedHow) {
       'declined' => 'calls.declined',
       'missed' => 'calls.no_answer',
       _ => 'calls.ended',
     };
   }
+
+  /// The caller's word under the name for the site's `ring` (null: nothing to say). A key of the dictionary.
+  static String? ringKey(String? ring) => switch (ring) {
+        'calling' => 'appshell.call.st_calling',
+        'ringing' => 'appshell.call.st_ringing',
+        'busy' => 'appshell.call.st_busy',
+        'noAnswer' => 'appshell.call.st_noanswer',
+        'offline' => 'appshell.call.st_offline',
+        _ => null,
+      };
+
+  /// The ring still goes out: a tone is heard.
+  static bool ringGoesOut(String? ring) => ring == 'calling' || ring == 'ringing';
 
   /// The microphone opens at once only in a private chat or for whoever started the call (the site's `micOnAtJoin`); in a group the others join
   /// muted and open it themselves.

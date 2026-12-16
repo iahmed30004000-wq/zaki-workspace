@@ -33,6 +33,9 @@ class CallRepository {
   Future<ApiResult<void>> leave(String callId) async => _done(await api.sendJson('POST', '/api/calls/$callId/leave'));
 
   /// «رفض» on a ringing call: the caller stops ringing at once.
+  /// This device is RINGING for the call: the caller's «عم يتصل…» becomes «عم يرن…». Best effort, said once per ring.
+  Future<ApiResult<void>> ringing(String callId) async => _done(await api.sendJson('POST', '/api/calls/$callId/ringing'));
+
   Future<ApiResult<void>> decline(String callId) async => _done(await api.sendJson('POST', '/api/calls/$callId/decline'));
 
   /// «إنهاء للكل»: the host ends it for everybody.

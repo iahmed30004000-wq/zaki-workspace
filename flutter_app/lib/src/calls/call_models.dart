@@ -32,6 +32,16 @@ class CallDetail {
   String? get endedAt => strOf(json, 'endedAt');
   bool get ended => endedAt != null;
 
+  /// WHAT THE CALLER SEES under the name (the site tells the STARTER of a private call only): `calling` · `ringing` · `busy` · `noAnswer` · `offline` · `answered`.
+  /// Null for everybody else and for every other kind of call.
+  String? get ring => strOf(json, 'ring');
+
+  /// How long a private call rings: the company's own number (the site's `callTimings`), 30 s when the site does not say.
+  int get ringSeconds {
+    final v = json['ringSeconds'];
+    return v is int && v >= 5 && v <= 600 ? v : 30;
+  }
+
   /// I really got into this call, on any device: a ring of it on this phone is over (the site's `ringIsOver`).
   bool get answered => boolOf(json, 'answered');
   String get startedByName => strOr(mapOf(json, 'startedBy') ?? const <String, dynamic>{}, 'name');
