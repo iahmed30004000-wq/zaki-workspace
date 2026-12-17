@@ -11,7 +11,7 @@ import 'package:zaki_workspace/src/shell/router.dart';
 import '../../support/call_fakes.dart';
 import '../../support/chat_fixtures.dart';
 import '../../support/fakes.dart';
-import '../../support/platform_fakes.dart' show FakeRecorder;
+import '../../support/platform_fakes.dart' show FakeRecorder, FakeSpeech;
 import '../../support/files_fixtures.dart';
 import '../../support/projects_fixtures.dart';
 import '../../support/work_fixtures.dart';
@@ -81,7 +81,7 @@ List<Map<String, dynamic>> dmMessages() => <Map<String, dynamic>>[
     ];
 
 class Tour {
-  Tour(this.api, this.chat, this.container, this.calls, this.rooms, this.work, this.recorder);
+  Tour(this.api, this.chat, this.container, this.calls, this.rooms, this.work, this.recorder, this.speech);
   final FakeApi api;
   final FakeChatServer chat;
   final ProviderContainer container;
@@ -94,6 +94,9 @@ class Tour {
 
   /// The microphone's stand-in: a test makes it hear something.
   final FakeRecorder recorder;
+
+  /// The phone's speech recognition's stand-in: a test says what it hears.
+  final FakeSpeech speech;
   final FakeRooms rooms;
 
   GoRouter get router => container.read(routerProvider);
@@ -235,5 +238,5 @@ Future<Tour> openTour(WidgetTester tester, {String theme = 'night', bool signedI
   final r = rig(api: api);
   await tester.pumpWidget(ProviderScope(overrides: [...r.overrides, ...extra], child: const ZakiApp()));
   await tester.pumpAndSettle();
-  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))), calls, r.rooms, work, r.recorder);
+  return Tour(api, chat, ProviderScope.containerOf(tester.element(find.byType(ZakiApp))), calls, r.rooms, work, r.recorder, r.speech);
 }

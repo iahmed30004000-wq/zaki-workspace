@@ -10,6 +10,7 @@ import 'package:zaki_workspace/src/calls/call_keeper.dart';
 import 'package:zaki_workspace/src/calls/call_media.dart';
 import 'package:zaki_workspace/src/calls/call_ring.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
+import 'package:zaki_workspace/src/chat/voice/speech_state.dart';
 import 'package:zaki_workspace/src/config/app_config.dart';
 import 'package:zaki_workspace/src/crash/crash_reporter.dart';
 import 'package:zaki_workspace/src/crash/crash_store.dart';
@@ -200,6 +201,7 @@ class Rig {
     required this.overrides,
     required this.picker,
     required this.recorder,
+    required this.speech,
     required this.playback,
     required this.opener,
     required this.media,
@@ -216,6 +218,7 @@ class Rig {
   final FakeRingTone tone;
   final FakePicker picker;
   final FakeRecorder recorder;
+  final FakeSpeech speech;
   final FakePlayback playback;
   final FakeOpener opener;
   final Directory media;
@@ -229,7 +232,7 @@ class Rig {
 }
 
 /// Everything a screen needs, with stand-ins. [flavor] picks `next` (the banner) or `prod`.
-Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod, FakePicker? picker, FakeRecorder? recorder, FakePlayback? playback, FakeOpener? opener, String home = '/'}) {
+Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? kv, Flavor flavor = Flavor.prod, FakePicker? picker, FakeRecorder? recorder, FakeSpeech? speech, FakePlayback? playback, FakeOpener? opener, String home = '/'}) {
   final fake = api ?? FakeApi();
   final authenticator = auth ?? FakeAuthenticator();
   final lockStore = lock ?? MemoryLockStore();
@@ -237,6 +240,7 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
   final media = tempMediaDir();
   final pick = picker ?? FakePicker();
   final recorderNow = recorder ?? FakeRecorder();
+  final speechNow = speech ?? FakeSpeech();
   final play = playback ?? FakePlayback();
   final open = opener ?? FakeOpener();
   final store = CrashStore(dir);
@@ -254,6 +258,7 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
     dir: dir,
     picker: pick,
     recorder: recorderNow,
+    speech: speechNow,
     playback: play,
     opener: open,
     media: media,
@@ -268,6 +273,7 @@ Rig rig({FakeApi? api, FakeAuthenticator? auth, MemoryLockStore? lock, KvStore? 
       mediaPickerProvider.overrideWithValue(pick),
       voiceRecorderProvider.overrideWithValue(recorderNow),
       audioPlaybackProvider.overrideWithValue(play),
+      speechEngineProvider.overrideWithValue(speechNow),
       fileOpenerProvider.overrideWithValue(open),
       lockStoreProvider.overrideWithValue(lockStore),
       authenticatorProvider.overrideWithValue(authenticator),

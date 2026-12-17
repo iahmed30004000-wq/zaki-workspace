@@ -210,6 +210,11 @@ class ConversationHeader {
   bool? get calls => json['calls'] is bool ? json['calls'] as bool : null;
   bool? get voiceNotes => json['voiceNotes'] is bool ? json['voiceNotes'] as bool : null;
 
+  /// «نص مباشر أثناء التسجيل» (the company's switch `voiceLiveText`, off by default) and the company's transcription service for this person
+  /// (`voiceTranscript`: the switch is on AND a speech-to-text service is set up). Absent: off.
+  bool get voiceLiveText => json['voiceLiveText'] == true;
+  bool get voiceTranscript => json['voiceTranscript'] == true;
+
   /// The call buttons stand in the header (the Kotlin app's rule): the company's calls are on, and I may call — in a topic only when the server says so.
   bool get callable {
     if (calls == false) return false;
