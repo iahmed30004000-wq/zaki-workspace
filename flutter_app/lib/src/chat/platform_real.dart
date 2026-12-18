@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:audioplayers/audioplayers.dart' as ap;
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -86,15 +87,18 @@ class SystemMediaPicker implements MediaPicker {
   }
 }
 
-/// The microphone: AAC in an m4a, mono 44.1 kHz at 64 kbit/s — a voice message a minute long is under half a megabyte.
+/// The microphone, one voice take at a time. A take is one or more PIECES: pausing stops the piece (a finished file, so what was said so far can be heard and
+/// its words written) and going on records the next piece; at the end the pieces are joined into one file by the [AudioJoiner] (Android's muxer, no re-encoding).
 class SystemVoiceRecorder implements VoiceRecorder {
-  SystemVoiceRecorder({required this.dir});
+  SystemVoiceRecorder({required this.dir, this.joiner});
   final Directory dir;
+  final AudioJoiner? joiner;
 
   rec.AudioRecorder? _rec;
   StreamSubscription<rec.Amplitude>? _amp;
   final StreamController<int> _levels = StreamController<int>.broadcast();
   final List<int> _samples = <int>[];
+  final List<({String path, int ms})> _pieces = <({String path, int ms})>[];
   DateTime? _startedAt;
   String? _path;
 
@@ -102,8 +106,9 @@ class SystemVoiceRecorder implements VoiceRecorder {
   Stream<int> get levels => _levels.stream;
 
   @override
-  Future<RecordStart> start() async {
-    if (_rec != null) return RecordStart.busy;
+  bool get canContinue => joiner != null;
+
+  Future<RecordStart> _piece() async {
     final r = rec.AudioRecorder();
     try {
       // the system's window for «RECORD_AUDIO» opens the first time, at the moment of use; the finger that pressed the button is gone by the time it
@@ -114,12 +119,11 @@ class SystemVoiceRecorder implements VoiceRecorder {
         return granted ? RecordStart.granted : RecordStart.denied;
       }
       if (!dir.existsSync()) dir.createSync(recursive: true);
-      final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+      final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}-${_pieces.length}.m4a';
       await r.start(const rec.RecordConfig(encoder: rec.AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100, numChannels: 1), path: path);
       _rec = r;
       _path = path;
       _startedAt = DateTime.now();
-      _samples.clear();
       _amp = r.onAmplitudeChanged(const Duration(milliseconds: 100)).listen((a) {
         final level = peakOfDb(a.current);
         _samples.add(level);
@@ -134,38 +138,83 @@ class SystemVoiceRecorder implements VoiceRecorder {
   }
 
   @override
-  Future<void> pause() async {
-    try {
-      await _rec?.pause();
-    } catch (_) {
-      // a recorder that cannot pause goes on: the person's next press stops it
-    }
+  Future<RecordStart> start() async {
+    if (_rec != null) return RecordStart.busy;
+    await _forget();
+    _samples.clear();
+    return _piece();
   }
 
-  @override
-  Future<void> resume() async {
-    try {
-      await _rec?.resume();
-    } catch (_) {}
-  }
-
-  @override
-  Future<Recorded?> stop() async {
+  /// Closes the piece being recorded and keeps it. False when there was none or it could not be kept.
+  Future<bool> _close() async {
     final r = _rec;
     final started = _startedAt;
-    if (r == null || started == null) return null;
+    if (r == null || started == null) return false;
     _rec = null;
     await _amp?.cancel();
     try {
       final path = await r.stop() ?? _path;
       await r.dispose();
-      if (path == null) return null;
-      final file = File(path);
-      if (!file.existsSync()) return null;
-      return Recorded(path: path, durationMs: DateTime.now().difference(started).inMilliseconds, peaks: takePeaks(_samples), size: file.lengthSync());
+      if (path == null || !File(path).existsSync()) return false;
+      _pieces.add((path: path, ms: DateTime.now().difference(started).inMilliseconds));
+      return true;
     } catch (_) {
-      return null;
+      return false;
     }
+  }
+
+  /// What was recorded so far as one take: the one piece itself, or the pieces joined (and the joined file is a piece of its own from then on).
+  Future<Recorded?> _take() async {
+    if (_pieces.isEmpty) return null;
+    var path = _pieces.first.path;
+    if (_pieces.length > 1) {
+      final j = joiner;
+      final out = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}-joined.m4a';
+      final ok = j != null && await j.join(<String>[for (final p in _pieces) p.path], out) && File(out).existsSync();
+      if (!ok) return null;
+      final ms = _pieces.fold<int>(0, (a, p) => a + p.ms);
+      for (final p in _pieces) {
+        try {
+          File(p.path).deleteSync();
+        } catch (_) {}
+      }
+      _pieces
+        ..clear()
+        ..add((path: out, ms: ms));
+      path = out;
+    }
+    final file = File(path);
+    return Recorded(path: path, durationMs: _pieces.first.ms, peaks: takePeaks(_samples), size: file.lengthSync());
+  }
+
+  @override
+  Future<Recorded?> pause() async {
+    if (!await _close()) return null;
+    return _take();
+  }
+
+  @override
+  Future<bool> resume() async {
+    if (_rec != null || _pieces.isEmpty || joiner == null) return false;
+    return await _piece() == RecordStart.started;
+  }
+
+  @override
+  Future<Recorded?> stop() async {
+    await _close();
+    final take = await _take();
+    // the file now belongs to whoever sends it (an upload may be retried later): the recorder lets go of it
+    _pieces.clear();
+    return take;
+  }
+
+  Future<void> _forget() async {
+    for (final p in _pieces) {
+      try {
+        File(p.path).deleteSync();
+      } catch (_) {}
+    }
+    _pieces.clear();
   }
 
   @override
@@ -173,19 +222,35 @@ class SystemVoiceRecorder implements VoiceRecorder {
     final r = _rec;
     _rec = null;
     await _amp?.cancel();
-    if (r == null) return;
-    try {
-      await r.cancel();
-      await r.dispose();
-    } catch (_) {
-      // nothing to clean
+    if (r != null) {
+      try {
+        await r.cancel();
+        await r.dispose();
+      } catch (_) {
+        // nothing to clean
+      }
     }
+    await _forget();
   }
 
   @override
   Future<void> dispose() async {
     await cancel();
     await _levels.close();
+  }
+}
+
+/// Android's muxer, through the app's own channel (`VoiceJoiner.kt`).
+class SystemAudioJoiner implements AudioJoiner {
+  static const MethodChannel _channel = MethodChannel('io.zakiai.workspace/voice');
+
+  @override
+  Future<bool> join(List<String> paths, String out) async {
+    try {
+      return await _channel.invokeMethod<bool>('join', <String, Object?>{'paths': paths, 'out': out}) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

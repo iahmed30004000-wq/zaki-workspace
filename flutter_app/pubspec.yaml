@@ -63,6 +63,7 @@ dependencies:
   # the screens that exist now (the saved window is kept inside them): already pulled in by window_manager, named here because the program imports it
   screen_retriever: ^0.2.0
   local_notifier: ^0.1.6
+  speech_to_text: ^7.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

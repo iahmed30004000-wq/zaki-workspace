@@ -321,10 +321,13 @@ void main() {
       expect(find.byKey(const Key('conv-call')), findsOneWidget);
       expect(find.byKey(const Key('conv-video')), findsOneWidget);
       expect(find.byKey(const Key('conv-more')), findsOneWidget, reason: 'the search stands in «⋮», as the site\'s');
-      final plus = tester.getRect(find.byKey(const Key('composer-attach')));
-      expect(plus.width, 44, reason: 'the whole ring taps');
-      expect(plus.right, greaterThan(tester.getRect(find.byKey(const Key('composer-field'))).right), reason: '«+» at the start (the right), the field after it');
-      expect(tester.getRect(find.byKey(const Key('composer-mic'))).left, lessThan(tester.getRect(find.byKey(const Key('composer-field'))).left), reason: 'the accent circle at the end (the left)');
+      // the site's phone composer is laid out left to right: the emoji at the start of the box, the words, the paperclip at its end, then the accent circle
+      final clip = tester.getRect(find.byKey(const Key('composer-attach')));
+      final field = tester.getRect(find.byKey(const Key('composer-field')));
+      expect(clip.width, 44, reason: 'the whole button taps');
+      expect(tester.getRect(find.byKey(const Key('composer-emoji'))).right, lessThanOrEqualTo(field.left + 0.5), reason: 'the emoji at the start (the left), the field after it');
+      expect(clip.left, greaterThanOrEqualTo(field.right - 0.5), reason: 'the paperclip at the end of the box');
+      expect(tester.getRect(find.byKey(const Key('composer-mic'))).left, greaterThan(clip.right - 0.5), reason: 'the accent circle at the end of the row (the right)');
       await tester.tap(find.byKey(const Key('conv-more')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('conv-search')), findsOneWidget);

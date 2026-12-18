@@ -48,9 +48,15 @@ abstract class VoiceRecorder {
   /// The loudness of the last moments, 0..100, for the live wave while recording.
   Stream<int> get levels;
 
-  /// Pauses the take (nothing is captured, no time counts) and goes on with it: the locked recording's pause button, as the site's.
-  Future<void> pause();
-  Future<void> resume();
+  /// Pauses the take (nothing is captured, no time counts): what was recorded so far, as a file to listen to and to write the words of (null when it could
+  /// not be kept). The recorder stays open: [resume] goes on with it. The locked recording's pause button, as the site's.
+  Future<Recorded?> pause();
+
+  /// Goes on with a paused take (false: it cannot, and the take so far is all there is).
+  Future<bool> resume();
+
+  /// Can a paused take be gone on with? (On a phone the pieces are joined into one file; where they cannot be, a pause ends the take.)
+  bool get canContinue;
 
   /// Stops and returns the recording (null when there is none).
   Future<Recorded?> stop();
@@ -88,6 +94,11 @@ abstract class FileOpener {
 
 /// Each is replaced at start with the real thing, and in tests with a stand-in; reading one that was not replaced is a programming error, loudly.
 final mediaPickerProvider = Provider<MediaPicker>((ref) => throw UnimplementedError('mediaPickerProvider is overridden at start'));
+/// Joins the pieces of one take into one file, in order, without re-encoding (Android's own muxer). Null path: it could not.
+abstract class AudioJoiner {
+  Future<bool> join(List<String> paths, String out);
+}
+
 final voiceRecorderProvider = Provider<VoiceRecorder>((ref) => throw UnimplementedError('voiceRecorderProvider is overridden at start'));
 final audioPlaybackProvider = Provider<AudioPlayback>((ref) => throw UnimplementedError('audioPlaybackProvider is overridden at start'));
 final fileOpenerProvider = Provider<FileOpener>((ref) => throw UnimplementedError('fileOpenerProvider is overridden at start'));
