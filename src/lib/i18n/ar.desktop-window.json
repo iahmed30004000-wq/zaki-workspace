@@ -28,5 +28,15 @@
   "desktop.info.gifs": "صور متحركة",
   "desktop.mute.for": "كتم لمدة…",
   "desktop.chats.new": "محادثة جديدة",
-  "desktop.mute.forever": "كتم للأبد"
+  "desktop.mute.forever": "كتم للأبد",
+  "desktop.menu.profile": "ملفي",
+  "desktop.menu.new_group": "مجموعة جديدة",
+  "desktop.menu.contacts": "جهات الاتصال",
+  "desktop.menu.saved": "المحفوظات",
+  "desktop.menu.today": "اليوم",
+  "desktop.menu.work": "الشغل",
+  "desktop.menu.library": "المكتبة",
+  "desktop.menu.settings": "الإعدادات",
+  "desktop.menu.night": "الوضع الليلي",
+  "desktop.menu.version": "ذكي تيم — النسخة {version}"
 }

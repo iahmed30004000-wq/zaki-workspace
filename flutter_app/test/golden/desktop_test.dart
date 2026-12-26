@@ -73,6 +73,15 @@ void main() {
         await shot(tester, 'desktop/$theme/phase3_info_panel');
       });
 
+      desktopTest('phase 5: the ☰ panel slid in over the dimmed window', (tester) async {
+        await openTour(tester, theme: theme, extra: on);
+        await tester.tap(find.byKey(const Key('rail-menu')));
+        await tester.pumpAndSettle();
+        await settleAssetImages(tester);
+        expect(find.byKey(const Key('menu-drawer')), findsOneWidget);
+        await shot(tester, 'desktop/$theme/phase5_menu');
+      });
+
       desktopTest('phase 3: a right click on a chat — the menu at the mouse', (tester) async {
         await openTour(tester, theme: theme, extra: on);
         await tester.tap(find.byKey(const ValueKey<String>('dm1')));
