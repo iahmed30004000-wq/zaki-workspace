@@ -418,6 +418,19 @@ class ConversationController extends Notifier<ConvState> {
     return null;
   }
 
+  /// «شيل المعاينة»: the card goes at once; the site's answer follows with the next sync. Null on success.
+  Future<ApiFailure?> removePreview(Message m) async {
+    final r = await ref.read(chatRepositoryProvider).removePreview(m.id);
+    if (!ref.mounted) return null;
+    if (r is Err<void>) {
+      reportIfSignedOut(ref, r.failure);
+      return r.failure;
+    }
+    final now = state.window.messages.where((x) => x.id == m.id);
+    if (now.isNotEmpty) put(now.first.copyWith(<String, dynamic>{'preview': null}));
+    return null;
+  }
+
   Future<void> unpinAll() async {
     final r = await ref.read(chatRepositoryProvider).unpinAll(id);
     if (!ref.mounted) return;

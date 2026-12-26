@@ -10,12 +10,14 @@ import 'support/fakes.dart';
 import 'support/work_fixtures.dart';
 
 /// The site's message menu has more than the phone had (the audit of 2026-12-16): «نسخ الرابط», «ذكّرني» and «لازم ينقرأ».
-Future<({FakeApi api, FakeWorkServer work})> open(WidgetTester tester, {bool canRemind = false, bool canMustRead = false}) async {
+Future<({FakeApi api, FakeWorkServer work})> open(WidgetTester tester, {bool canRemind = false, bool canMustRead = false, bool canModerate = false, bool mineWithPreview = false}) async {
   final api = FakeApi(signedIn: true);
   final server = FakeChatServer(api);
   server.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
-  server.messages['dm1'] = <Map<String, dynamic>>[msg('m1', body: 'جهّزي العرض قبل الغد', at: '2026-12-12T07:00:00.000Z')];
-  server.header('dm1');
+  server.messages['dm1'] = <Map<String, dynamic>>[
+    mineWithPreview ? <String, dynamic>{...msg('m1', body: 'شوفي https://example.com', mine: true, at: '2026-12-12T07:00:00.000Z'), 'preview': <String, dynamic>{'url': 'https://example.com', 'title': 'مثال'}} : msg('m1', body: 'جهّزي العرض قبل الغد', at: '2026-12-12T07:00:00.000Z'),
+  ];
+  server.header('dm1', canModerate: canModerate);
   (server.headers['dm1']!['me'] as Map<String, dynamic>)
     ..['canRemind'] = canRemind
     ..['canMustRead'] = canMustRead;
@@ -80,6 +82,30 @@ void main() {
       await tester.longPress(find.byKey(const Key('bubble-m1')));
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const Key('menu-must-read')), matching: find.text(tr('mustread.menu.off'))), findsOneWidget);
+    });
+
+    testWidgets('«ملاحظة للمشرفين» is not offered to somebody who does not moderate', (tester) async {
+      await open(tester);
+      expect(find.byKey(const Key('menu-note')), findsNothing);
+    });
+
+    testWidgets('«ملاحظة للمشرفين»: a moderator writes the line, it goes to the site and is confirmed', (tester) async {
+      final s = await open(tester, canModerate: true);
+      await tester.tap(find.byKey(const Key('menu-note')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('ask-text')), 'تابعوها');
+      await tester.tap(find.byKey(const Key('ask-ok')));
+      await tester.pumpAndSettle();
+      expect(s.api.calls, contains('POST /api/chat/messages/m1/notes'));
+      expect(find.text(tr('chatc.menu.note_saved')), findsOneWidget);
+    });
+
+    testWidgets('«شيل المعاينة»: my own message with a link card has it; the card goes', (tester) async {
+      final s = await open(tester, mineWithPreview: true);
+      await tester.tap(find.byKey(const Key('menu-remove-preview')));
+      await tester.pumpAndSettle();
+      expect(s.api.calls, contains('DELETE /api/chat/messages/m1/preview'));
+      expect(find.text(tr('chatlp.removed')), findsOneWidget);
     });
   });
 }

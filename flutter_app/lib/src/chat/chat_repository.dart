@@ -144,6 +144,12 @@ class ChatRepository {
     };
   }
 
+  /// `POST /api/chat/messages/[id]/notes` `{ body }`: «ملاحظة للمشرفين» — a line only the space's moderators and the owner read.
+  Future<ApiResult<void>> addNote(String messageId, String body) async => _void(await api.sendJson('POST', '/api/chat/messages/$messageId/notes', body: <String, Object?>{'body': body.trim()}));
+
+  /// `DELETE /api/chat/messages/[id]/preview`: «شيل المعاينة» — the author takes the link card off their own message.
+  Future<ApiResult<void>> removePreview(String messageId) async => _void(await api.sendJson('DELETE', '/api/chat/messages/$messageId/preview'));
+
   /// «احفظ بالصور المتحركة»: keeps the GIF of a message I can read.
   Future<ApiResult<void>> saveGif(String attachmentId) async => _void(await api.sendJson('POST', '/api/chat/gifs', body: <String, Object?>{'attachmentId': attachmentId}));
 
