@@ -77,7 +77,9 @@ jobs:
     # holds nothing but the migrations, and is thrown away.
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        # Docker Hub refuses anonymous pulls from the runners (toomanyrequests, 2026-12-16): the official image from Amazon's public mirror, which does not.
+        # Nothing here uses the pgvector extension (the vectors are plain numbers, prisma/migrations/20261111100300_search_embedding).
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: smoke
           POSTGRES_PASSWORD: smoke-test-password-not-used-anywhere
@@ -102,8 +104,8 @@ jobs:
           echo "name=ghcr.io/$owner/zaki-workspace" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$(echo "${{ github.sha }}" | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
-
+      # No `docker/setup-buildx-action` and no build cache: that action pulls its builder image (moby/buildkit) from Docker Hub, which refuses the
+      # runners' anonymous pulls (toomanyrequests, 2026-12-16). Docker's own builder needs nothing from Docker Hub when the base image comes from the mirror below.
       # Built into THIS runner first, not pushed. An image nobody can start is not an
       # image, and finding that out after publishing it means the registry holds a tag
       # that breaks production the moment it is pulled.
@@ -114,8 +116,8 @@ jobs:
           load: true
           push: false
           tags: zaki-workspace:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # the same base image as the Dockerfile's default, from the mirror that does not rate-limit
+          build-args: NODE_IMAGE=public.ecr.aws/docker/library/node:22-bookworm-slim
 
       # ── THE PROOF IS A QUESTION ASKED OF DOCKER, NOT A READING OF THE DOCKERFILE ──
       - name: Does the image declare a health check?

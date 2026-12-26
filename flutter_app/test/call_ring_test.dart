@@ -275,5 +275,7 @@ class _FrontShell implements DesktopShell {
   @override
   void setUnread(int count) {}
   @override
+  Future<void> quit() async {}
+  @override
   bool get ownsTitleBar => false;
 }

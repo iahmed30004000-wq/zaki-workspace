@@ -43,13 +43,15 @@ class ColumnsPlan {
   double paneOf(double window) => three ? window - Cols.rail - chats : window;
 }
 
-/// The plan for a window [width] when the person asked for a chats column of [wanted] (null: the default; at or under [Cols.snapToPictures]: pictures only).
-ColumnsPlan planOf(double width, {double? wanted}) {
+/// The plan for a window [width] when the person asked for a chats column of [wanted] (null: the default; at or under [Cols.snapToPictures]: pictures only),
+/// keeping [reserve] pixels for the info panel.
+ColumnsPlan planOf(double width, {double? wanted, double reserve = 0}) {
   if (width < Cols.singleBelow) return const ColumnsPlan(three: false, chats: 0, picturesOnly: false);
   final asked = wanted ?? Cols.chatsDefault;
   var chats = asked <= Cols.snapToPictures ? Cols.pictures : asked.clamp(Cols.chatsMin, Cols.chatsMax).toDouble();
   // the pane keeps its room: a chats column that would squeeze it folds to pictures first
-  if (width - Cols.rail - chats < Cols.paneMin) chats = Cols.pictures;
+  // [reserve]: room kept for the info panel the person opened — the list gives way to it before the pane does
+  if (width - Cols.rail - chats - reserve < Cols.paneMin) chats = Cols.pictures;
   return ColumnsPlan(three: true, chats: chats, picturesOnly: chats == Cols.pictures);
 }
 

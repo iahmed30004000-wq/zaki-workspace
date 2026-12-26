@@ -42,6 +42,12 @@ void main() {
       expect(planOf(1100, wanted: 480).picturesOnly, isFalse);
     });
 
+    test('the info panel\'s room: the list gives way to it before the pane does', () {
+      expect(planOf(1100).picturesOnly, isFalse);
+      expect(planOf(1100, reserve: 340).picturesOnly, isTrue);
+      expect(planOf(1500, reserve: 340).picturesOnly, isFalse);
+    });
+
     test('the chat a path opens', () {
       expect(chatIdOfPath('/chat/abc123'), 'abc123');
       expect(chatIdOfPath('/chat/abc123/info'), 'abc123');
@@ -113,10 +119,19 @@ void main() {
       expect(find.byKey(const Key('folders-rail')), findsOneWidget);
     });
 
-    testWidgets('narrower still, it is one column with the phone\'s own screens', (tester) async {
+    testWidgets('narrower still, it is ONE column beside the rail: the list alone, then the chat with an arrow (and the count) back to the list', (tester) async {
       await open(tester, width: 520);
-      expect(find.byKey(const Key('folders-rail')), findsNothing);
-      expect(find.byKey(const Key('chat-rows')), findsOneWidget, reason: 'the phone\'s list');
+      expect(find.byKey(const Key('folders-rail')), findsOneWidget, reason: 'the rail stays (picture 70)');
+      expect(tester.getSize(find.byKey(const Key('chats-column'))).width, 520 - Cols.rail);
+      expect(find.byKey(const Key('empty-pane')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('dm1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chats-column')), findsNothing, reason: 'the chat takes the room (picture 69)');
+      expect(find.byKey(const Key('messages')), findsOneWidget);
+      expect(find.byKey(const Key('conv-back-count')), findsOneWidget, reason: 'the arrow says how many chats wait');
+      await tester.tap(find.byKey(const Key('conv-back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chats-column')), findsOneWidget);
     });
 
     testWidgets('nobody signed in: the door, never the columns', (tester) async {

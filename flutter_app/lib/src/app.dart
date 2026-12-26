@@ -8,8 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth/session.dart';
 import 'desktop/desktop_shell.dart';
-import 'desktop/layout/columns.dart';
-import 'desktop/layout/pane.dart';
 
 export 'desktop/layout/pane.dart' show desktopFrameProvider;
 import 'desktop/title_bar.dart';
@@ -93,10 +91,8 @@ class ZakiApp extends ConsumerWidget {
           child: _withTitleBar(
             context,
             ref.watch(ownTitleBarProvider),
-            // wide enough for the three columns, the shell lays them out itself (`DesktopLayout`); the frame is only for the windows between a phone and that
-            ref.watch(desktopFrameProvider) && MediaQuery.sizeOf(context).width < Cols.singleBelow
-                ? DesktopFrame(ground: zk.colors.surface1, child: LockGate(child: child ?? const SizedBox.shrink()))
-                : LockGate(child: child ?? const SizedBox.shrink()),
+            // the shell lays the columns out itself (`DesktopLayout`); the door and the splash are full width
+            LockGate(child: child ?? const SizedBox.shrink()),
           ),
         ),
       ),

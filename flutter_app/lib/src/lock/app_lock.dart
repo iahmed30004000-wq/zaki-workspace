@@ -111,6 +111,11 @@ class AppLockController extends Notifier<AppLockState> {
     return ok;
   }
 
+  /// Ctrl+L: lock now (only when the person turned the lock on).
+  void lockNow() {
+    if (state.enabled) state = state.copyWith(locked: true, failed: false);
+  }
+
   /// The first moment the app left the screen counts: a second «left» (Android says «hidden» and then «paused») does not push it later.
   void wentToBackground([DateTime? at]) => _wentAt ??= at ?? DateTime.now();
 

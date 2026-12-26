@@ -1,4 +1,5 @@
-# syntax=docker/dockerfile:1
+# (No `# syntax=docker/dockerfile:1` line: it makes the builder pull a frontend image from Docker Hub, which refuses the runners' anonymous pulls
+# since 2026-12-16; nothing here needs a newer Dockerfile syntax than the one built into Docker.)
 
 # Debian bookworm-slim instead of alpine:
 # Prisma 5.x engines need OpenSSL shared libs; Debian provides libssl3 (openssl 3.x)
@@ -8,8 +9,12 @@
 # Node 22: the same major version CI runs the tests on (.github/workflows/ci.yml),
 # and still in LTS (Node 20 reached end of life in April 2026).
 
+# The base image's address is a build argument so the CI can pull the very same image from a mirror that does not
+# rate-limit anonymous pulls (Docker Hub did, 2026-12-16). The default is the Docker Hub name, as always.
+ARG NODE_IMAGE=node:22-bookworm-slim
+
 # ---------- deps ----------
-FROM node:22-bookworm-slim AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 # Dev dependencies stay: they are copied into the runner below on purpose, because
@@ -17,7 +22,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 # ---------- build ----------
-FROM node:22-bookworm-slim AS build
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 # Prisma CLI engine detection + query engine runtime need openssl (libssl3) here.
 RUN apt-get update -qq && apt-get install -y --no-install-recommends openssl ca-certificates \
@@ -29,7 +34,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # ---------- runner (non-root) ----------
-FROM node:22-bookworm-slim AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

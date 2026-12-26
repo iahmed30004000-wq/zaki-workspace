@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaki_workspace/src/app.dart';
 import 'package:zaki_workspace/src/desktop/window_controls.dart';
+import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'support/shots.dart';
 import 'support/tour.dart';
@@ -55,6 +56,21 @@ void main() {
         await tester.pumpAndSettle();
         await settleAssetImages(tester);
         await shot(tester, 'desktop/$theme/phase2_open_chat');
+      });
+
+      desktopTest('phase 3: the conversation\'s bar and the info panel on the right', (tester) async {
+        final t = await openTour(tester, theme: theme, extra: on);
+        final inner = t.api.server!;
+        t.api.server = (method, path, query, body) async => path == '/api/chat/conversations/dm1/media' && query['counts'] == '1'
+            ? const Ok<Map<String, dynamic>>(<String, dynamic>{'counts': <String, dynamic>{'IMAGE': 14, 'VIDEO': 3, 'FILE': 8, 'AUDIO': 6, 'LINK': 21}, 'parts': <String, dynamic>{'GIF': 2, 'MUSIC': 1}})
+            : inner(method, path, query, body);
+        await tester.tap(find.byKey(const ValueKey<String>('dm1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('conv-info-toggle')));
+        await tester.pumpAndSettle();
+        await settleAssetImages(tester);
+        expect(find.byKey(const Key('info-panel')), findsOneWidget);
+        await shot(tester, 'desktop/$theme/phase3_info_panel');
       });
 
       desktopTest('phase 3: a right click on a chat — the menu at the mouse', (tester) async {

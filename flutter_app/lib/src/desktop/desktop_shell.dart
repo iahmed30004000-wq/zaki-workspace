@@ -31,6 +31,9 @@ abstract class DesktopShell {
   /// How many chats wait unread: the icon by the clock says so (its tip and its menu), the way Telegram Desktop's does.
   void setUnread(int count);
 
+  /// Ctrl+Q / «إغلاق البرنامج»: really ends the program (closing the window only hides it).
+  Future<void> quit();
+
   /// The program drew its own title bar (the system's is gone): true only after [start] took it away.
   bool get ownsTitleBar;
 }
@@ -46,6 +49,8 @@ class _NoShell implements DesktopShell {
   Future<bool> inFront() async => true;
   @override
   void setUnread(int count) {}
+  @override
+  Future<void> quit() async {}
   @override
   bool get ownsTitleBar => false;
 }
@@ -249,6 +254,9 @@ class WindowsShell with TrayListener, WindowListener implements DesktopShell {
       // nothing to show
     }
   }
+
+  @override
+  Future<void> quit() => _quit();
 
   Future<void> _quit() async {
     try {
