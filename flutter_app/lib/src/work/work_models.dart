@@ -345,3 +345,16 @@ class Reminder {
   bool get fired => boolOf(json, 'fired');
   String? get taskId => strOf(json, 'taskId');
 }
+
+/// `GET /api/instant`: what «مهمة فورية» may offer this person — whether it is on for them (the owner's switch and the person's right), the people of the
+/// space they are in to hand it to, and the day the date box starts with (the company's own default, on its clock; `YYYY-MM-DDTHH:mm`). Nothing for a guest.
+class InstantInfo {
+  const InstantInfo(this.json);
+  final Map<String, dynamic> json;
+
+  bool get task => boolOf(json, 'task');
+  List<SheetPerson> get people => listOfMaps(json, 'people').map(SheetPerson.new).toList(growable: false);
+
+  /// The company's default due as its wall clock, or null when it chose none.
+  String? get defaultDue => strOf(json, 'defaultDue');
+}

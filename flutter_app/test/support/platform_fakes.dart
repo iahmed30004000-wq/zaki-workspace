@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:zaki_workspace/src/chat/local_file.dart';
+import 'package:zaki_workspace/src/chat/voice/dictation.dart';
 import 'package:zaki_workspace/src/chat/platform.dart';
 
 /// The picker, scripted: a test puts in what the person "chooses".
@@ -44,6 +45,35 @@ class FakePicker implements MediaPicker {
   }
 }
 
+/// The phone's speech recognition, scripted: a test says what it hears.
+class FakeSpeech implements SpeechEngine {
+  bool ready = true;
+  final List<String> log = <String>[];
+  void Function(String words, bool isFinal)? _onWords;
+  void Function(DictationError? error)? _onEnd;
+
+  @override
+  Future<bool> available() async => ready;
+
+  @override
+  Future<bool> listen({required String localeId, required void Function(String words, bool isFinal) onWords, required void Function(DictationError? error) onEnd}) async {
+    log.add('listen:$localeId');
+    _onWords = onWords;
+    _onEnd = onEnd;
+    return true;
+  }
+
+  @override
+  Future<void> abort() async {
+    log.add('abort');
+    _onWords = null;
+    _onEnd = null;
+  }
+
+  void hear(String words, {bool isFinal = false}) => _onWords?.call(words, isFinal);
+  void endTurn([DictationError? error]) => _onEnd?.call(error);
+}
+
 class FakeRecorder implements VoiceRecorder {
   RecordStart startAnswer = RecordStart.started;
   Recorded? result = const Recorded(path: '/cache/voice.m4a', durationMs: 3000, peaks: <int>[10, 60, 90], size: 4000);
@@ -53,17 +83,38 @@ class FakeRecorder implements VoiceRecorder {
   @override
   Stream<int> get levels => _levels.stream;
 
+  /// The microphone hears something at this loudness (0..100).
+  void hear(int level) => _levels.add(level);
+
+  /// Answers for the next starts, one by one (then [startAnswer]): the first press may only ask for the permission.
+  final List<RecordStart> startAnswers = <RecordStart>[];
+
   @override
   Future<RecordStart> start() async {
     log.add('start');
+    if (startAnswers.isNotEmpty) return startAnswers.removeAt(0);
     return startAnswer;
   }
 
+  /// Can a paused take be gone on with (Android's muxer joins the pieces)? A phone can.
   @override
-  Future<void> pause() async => log.add('pause');
+  bool canContinue = true;
 
   @override
-  Future<void> resume() async => log.add('resume');
+  Future<Recorded?> pause() async {
+    log.add('pause');
+    return pauseAnswer ?? result;
+  }
+
+  /// What a pause answers (null: the take so far).
+  Recorded? pauseAnswer;
+  bool resumeAnswer = true;
+
+  @override
+  Future<bool> resume() async {
+    log.add('resume');
+    return resumeAnswer;
+  }
 
   @override
   Future<Recorded?> stop() async {

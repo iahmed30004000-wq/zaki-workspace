@@ -18,6 +18,7 @@ import '../../theme/zk_theme.dart';
 import '../work_models.dart';
 import '../work_state.dart';
 import '../work_text.dart';
+import 'instant_work.dart';
 import 'work_widgets.dart';
 
 /// «مهامي» (F2): the six tabs of the site's page, each with its count; a tick closes or reopens a task through the site's route.
@@ -131,6 +132,8 @@ class _MyWorkScreenState extends ConsumerState<MyWorkScreen> with GlassListSearc
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                      // «+ مهمة فورية» as the site's «مهامي» has it: drawn only while the site offers it to this person
+                      InstantTaskButton(onSent: () => unawaited(ref.read(myWorkProvider.notifier).refresh())),
                       GlassTabStrip(
                         key: const Key('mywork-tabs'),
                         children: <Widget>[

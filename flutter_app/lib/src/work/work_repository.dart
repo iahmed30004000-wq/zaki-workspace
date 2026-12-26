@@ -18,6 +18,25 @@ class WorkRepository {
   /// One of the six tabs (`today`, `overdue`, `upcoming`, `mine`, `created`, `completed`) with the count of every tab.
   Future<ApiResult<MyWorkAnswer>> myWork(String tab) async => _map(await api.getJson('/api/my-work', query: <String, String>{'tab': tab}), MyWorkAnswer.new);
 
+  /// `GET /api/instant`: whether «مهمة فورية» is offered, to whom it can go, and the day the box starts with.
+  Future<ApiResult<InstantInfo>> instant() async => _map(await api.getJson('/api/instant'), InstantInfo.new);
+
+  /// `POST /api/instant/task`: a task made in one go in the space the person is in. [dueDate] is the day and hour as picked (`YYYY-MM-DDTHH:mm`, read on the
+  /// COMPANY's clock by the site), or null for none. Answers whether a person of a higher rank was only ASKED (`requested`).
+  Future<ApiResult<bool>> instantTask({required String title, required List<String> assigneeIds, required String priority, String? dueDate, String? description}) async {
+    final r = await api.sendJson('POST', '/api/instant/task', body: <String, Object?>{
+      'title': title.trim(),
+      'description': description == null || description.trim().isEmpty ? null : description.trim(),
+      'assigneeIds': assigneeIds,
+      'priority': priority,
+      'dueDate': dueDate,
+    });
+    return switch (r) {
+      Ok(:final value) => Ok<bool>(boolOf(mapOf(value, 'task') ?? const <String, dynamic>{}, 'requested')),
+      Err(:final failure) => Err<bool>(failure),
+    };
+  }
+
   Future<ApiResult<TaskSheet>> sheet(String id) async => _map(await api.getJson('/api/tasks/$id/sheet'), TaskSheet.new);
 
   /// Close or reopen a task through the site's own route (the board's «done» column is the site's business).

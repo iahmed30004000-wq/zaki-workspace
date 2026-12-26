@@ -212,6 +212,12 @@ class FakeCallServer {
   ApiFailure? endFailure;
   ApiFailure? startFailure;
 
+  /// `GET …/minutes` as the site answers it: the text record's mark, and the minutes (null · pending · done · empty · failed). Null `recording` = the site sends none.
+  Map<String, dynamic>? recording = <String, dynamic>{'on': false, 'canSet': false, 'days': 30};
+  String? minutesState;
+  Map<String, dynamic>? minutesBody;
+  ApiFailure? minutesFailure;
+
   /// The id `POST …/call` answers (the call started, or the one going on).
   String startsAs = 'k1';
   final List<String> asked = <String>[];
@@ -232,6 +238,15 @@ class FakeCallServer {
       }
       if (path.endsWith('/token')) {
         return passFailure != null ? Err<Map<String, dynamic>>(passFailure!) : const Ok(<String, dynamic>{'url': 'wss://calls.example.test', 'token': 'pass-1', 'room': 'zk-k1', 'noiseFilter': false});
+      }
+      if (path.endsWith('/minutes')) {
+        if (minutesFailure != null) return Err<Map<String, dynamic>>(minutesFailure!);
+        if (method == 'POST') {
+          final b = body is Map ? body : const <String, Object?>{};
+          recording = <String, dynamic>{...?recording, if (b['on'] is bool) 'on': b['on'], if (b['retentionDays'] is int) 'days': b['retentionDays']};
+          return Ok(recording!);
+        }
+        return Ok(<String, dynamic>{if (recording != null) 'recording': recording, 'state': minutesState, 'minutes': minutesBody});
       }
       if (path.endsWith('/end')) return endFailure != null ? Err<Map<String, dynamic>>(endFailure!) : const Ok(<String, dynamic>{'ok': true});
       return const Ok(<String, dynamic>{'ok': true});

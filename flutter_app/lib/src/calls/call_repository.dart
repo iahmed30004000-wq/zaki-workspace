@@ -41,5 +41,26 @@ class CallRepository {
   /// «إنهاء للكل»: the host ends it for everybody.
   Future<ApiResult<void>> end(String callId) async => _done(await api.sendJson('POST', '/api/calls/$callId/end'));
 
+  /// `GET /api/calls/[id]/minutes`: the text record's mark and the minutes, in one answer. The written lines themselves never come from here.
+  Future<ApiResult<({CallRecording? recording, CallMinutes minutes})>> minutes(String callId) async {
+    final r = await api.getJson('/api/calls/$callId/minutes');
+    return switch (r) {
+      Ok(:final value) => Ok((recording: CallRecording.of(value), minutes: CallMinutes.of(value))),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  /// `POST /api/calls/[id]/minutes`: the OWNER turns the text record on or off, or sets the days the lines are kept. The new mark.
+  Future<ApiResult<CallRecording>> setRecording(String callId, {bool? on, int? days}) async {
+    final r = await api.sendJson('POST', '/api/calls/$callId/minutes', body: <String, Object?>{'on': ?on, 'retentionDays': ?days});
+    return switch (r) {
+      Ok(:final value) => switch (CallRecording.of(<String, dynamic>{'recording': value})) {
+          final CallRecording rec => Ok(rec),
+          null => Err(ApiFailure(tr('appshell.net.unreadable'), key: 'PARSE')),
+        },
+      Err(:final failure) => Err(failure),
+    };
+  }
+
   ApiResult<void> _done(ApiResult<Map<String, dynamic>> r) => switch (r) { Ok() => const Ok<void>(null), Err(:final failure) => Err<void>(failure) };
 }

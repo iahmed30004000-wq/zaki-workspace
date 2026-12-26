@@ -205,6 +205,9 @@ class FakeWorkServer {
   /// A slow first read: while set, a task's sheet waits for it before the site answers (the page shows its loading note meanwhile).
   Completer<void>? holdSheet;
 
+  /// `GET /api/instant` as the site answers it: nothing offered until a test says so.
+  Map<String, dynamic> instant = <String, dynamic>{'task': false, 'ticket': false, 'space': null, 'people': <Object>[], 'defaultDue': null};
+
   /// A person of a higher rank: giving them the task answers with a request instead of an assignment.
   final Set<String> higher = <String>{'u9'};
 
@@ -216,7 +219,7 @@ class FakeWorkServer {
   Map<String, dynamic> _task(String id) => (sheets[id]!['task'] as Map<String, dynamic>);
 
   Future<ApiResult<Map<String, dynamic>>?> _handle(String method, String path, Map<String, String> query, Object? body) async {
-    if (!path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders') && path != '/api/control-panel/home' && path != '/api/presence') return null;
+    if (!path.startsWith('/api/instant') && !path.startsWith('/api/today') && !path.startsWith('/api/my-work') && !path.startsWith('/api/tasks') && !path.startsWith('/api/reminders') && path != '/api/control-panel/home' && path != '/api/presence') return null;
     if (method != 'GET') {
       writes.add((method: method, path: path, body: body));
       final slow = hold;
@@ -225,6 +228,11 @@ class FakeWorkServer {
       if (refusal != null) return Err<Map<String, dynamic>>(refusal);
     }
     final p = path.split('/'); // ['', 'api', 'tasks', id, rest...]
+    if (method == 'GET' && path == '/api/instant') return Ok(instant);
+    if (method == 'POST' && path == '/api/instant/task') {
+      final ids = (body is Map ? body['assigneeIds'] : null) as List? ?? const <Object>[];
+      return Ok(<String, dynamic>{'task': <String, dynamic>{'id': 'i1', if (ids.any((x) => higher.contains(x))) 'requested': true}});
+    }
     if (method == 'GET' && path == '/api/today') return todayFailure != null ? Err<Map<String, dynamic>>(todayFailure!) : Ok(today);
     if (method == 'GET' && path == '/api/my-work') {
       final tab = query['tab'] ?? 'today';

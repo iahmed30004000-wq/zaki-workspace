@@ -12,6 +12,7 @@ import '../../theme/zk_theme.dart';
 import '../call_engine.dart';
 import '../call_media.dart';
 import '../call_rules.dart';
+import 'recording_mark.dart';
 
 /// The numbers of the call screen.
 abstract final class CallLook {
@@ -128,6 +129,8 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                         _EndAll(onPressed: engine.endForAll),
                       ],
                     ]),
+                    // «عم يتسجّل النص» and the owner's switch for it, while the call is on
+                    if (ui.phase == CallPhase.live) Align(alignment: AlignmentDirectional.centerStart, child: RecordingMark(callId: widget.id)),
                     if (ui.notice != null && ui.phase != CallPhase.ended)
                       Padding(padding: const EdgeInsets.only(top: 6), child: _Notice(text: ui.notice!, onTap: engine.consumeNotice)),
                   ]),
@@ -140,13 +143,15 @@ class _CallScreenState extends ConsumerState<CallScreen> {
             right: 0,
             bottom: safe.bottom + 16,
             child: ui.phase == CallPhase.ended
-                ? Center(
-                    child: TextButton(
+                ? Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                    // the minutes of the call, once it is over (the owner and the call's own host)
+                    MinutesButton(callId: widget.id),
+                    TextButton(
                       key: const Key('call-done'),
                       onPressed: _back,
                       child: Text(tr('calls.back'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.accent)),
                     ),
-                  )
+                  ])
                 : _Controls(ui: ui, engine: engine),
           ),
         ]),
