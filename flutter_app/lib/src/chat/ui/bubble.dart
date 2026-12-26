@@ -97,10 +97,13 @@ class CenterPill extends ConsumerWidget {
 }
 
 class MessageBubble extends ConsumerWidget {
-  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onSecondary, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
+  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onPress, this.onSecondary, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
 
   final MessageItem item;
   final void Function(Message m) onLongPress;
+
+  /// A long press with where the bubble is on the screen and where the finger is: the phone's message menu grows from there. Absent: [onLongPress].
+  final void Function(Message m, Rect bubble, Offset finger)? onPress;
 
   /// A right click (the Windows program): where the mouse is.
   final void Function(Message m, Offset at)? onSecondary;
@@ -133,8 +136,17 @@ class MessageBubble extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final showAvatar = group && !mine;
     final maxW = BubbleMetrics.maxWidth(width, groupAvatar: showAvatar);
-    final bubble = GestureDetector(
-      onLongPress: () => onLongPress(m),
+    final bubble = Builder(builder: (bubbleContext) => GestureDetector(
+      onLongPressStart: (d) {
+        final press = onPress;
+        // the box of the bubble itself (this Builder's first render object is the detector over it), not of the whole row
+        final box = bubbleContext.findRenderObject();
+        if (press != null && box is RenderBox && box.hasSize) {
+          press(m, box.localToGlobal(Offset.zero) & box.size, d.globalPosition);
+        } else {
+          onLongPress(m);
+        }
+      },
       onSecondaryTapDown: onSecondary == null ? null : (d) => onSecondary!(m, d.globalPosition),
       child: Container(
         key: Key('bubble-${m.id}'),
@@ -160,7 +172,7 @@ class MessageBubble extends ConsumerWidget {
           innerWidth: maxW - 2 * BubbleMetrics.padX - 2,
         ),
       ),
-    );
+    ));
     // the others' name stands over the first bubble of their run, small and quiet, outside it (`mb-0.5 px-1 text-xs font-semibold text-fg-muted`)
     final named = item.showAuthor
         ? Column(

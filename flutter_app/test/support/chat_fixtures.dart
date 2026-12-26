@@ -290,6 +290,8 @@ class FakeChatServer {
       return Ok(<String, dynamic>{'mine': mine});
     }
     if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'notes') return const Ok(<String, dynamic>{'ok': true});
+    // «حذف عندي»: the server only records it for the person; the phone takes the message out of its own list
+    if (p.length == 6 && p[3] == 'messages' && method == 'POST' && p[5] == 'hide') return const Ok(<String, dynamic>{'hidden': true});
     if (p.length == 6 && p[3] == 'messages' && method == 'DELETE' && p[5] == 'preview') {
       final m = _find(p[4]);
       if (m == null) return Err<Map<String, dynamic>>(failureOf(404, '{"error":"not_found"}'));

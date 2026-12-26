@@ -124,6 +124,8 @@ void main() {
         await t.push(tester, '/chat/dm1');
         await tester.longPress(find.byKey(const Key('bubble-m09')));
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('menu-more')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('menu-select')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('select-m10')));

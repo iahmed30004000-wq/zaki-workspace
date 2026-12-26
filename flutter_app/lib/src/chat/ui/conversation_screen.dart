@@ -35,6 +35,7 @@ import 'composer.dart';
 import 'conversation_header.dart';
 import 'emoji_panel.dart';
 import 'forward_sheet.dart';
+import 'message_overlay.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
 import 'search_results.dart';
@@ -298,7 +299,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           CallsItem() => CallsChip(key: ValueKey<String>(item.key), item: item),
           MessageItem() => KeyedSubtree(
               key: _keyFor(item.message.id),
-              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onSecondary: ref.watch(desktopFrameProvider) ? (m, at) => _menu(m, at: at) : null, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
+              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onPress: (m, bubble, finger) => _menu(m, bubble: bubble, finger: finger), onSecondary: ref.watch(desktopFrameProvider) ? (m, at) => _menu(m, at: at) : null, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
             ),
           PendingItem() => PendingBubble(
               key: ValueKey<String>(item.key),
@@ -438,23 +439,29 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   void _toast(String text) => toast(context, text);
 
-  Future<void> _menu(Message m, {Offset? at}) async {
+  Future<void> _menu(Message m, {Offset? at, Rect? bubble, Offset? finger}) async {
     final header = ref.read(conversationProvider(widget.id)).header;
     final canPost = header?.me.canPost ?? false;
     final canModerate = header?.me.canModerate ?? false;
     if (m.deleted) return;
-    final canForward = !(header?.me.oversight ?? false);
-    // a right click on a computer: the menu where the mouse is; a long press: the phone's sheet
+    // the owner reading in silent oversight gets no menu at all (the site's registry: `menuOpen`)
+    if (header?.me.oversight ?? false) return;
+    // a right click on a computer: the menu where the mouse is; a long press: the phone's menu, grown from the bubble (the site's overlay)
     final choice = at != null
-        ? await showMessageMenuAt(context, at: at, colors: ref.zk, message: m, canPost: canPost, canModerate: canModerate, canForward: canForward)
-        : await showMessageSheet(
+        ? await showMessageMenuAt(context, at: at, colors: ref.zk, message: m, canPost: canPost, canModerate: canModerate, canForward: true)
+        : await showMessageOverlay(
             context,
             message: m,
-            canPost: canPost,
-            canModerate: canModerate,
-            canForward: canForward,
-            canRemind: header?.me.canRemind ?? false,
-            canMustRead: header?.me.canMustRead ?? false,
+            anchor: bubble ?? (Offset(MediaQuery.sizeOf(context).width / 2, MediaQuery.sizeOf(context).height / 2) & const Size(1, 1)),
+            tap: finger,
+            offer: MessageMenuOffer(
+              canPost: canPost,
+              canModerate: canModerate,
+              canForward: true,
+              canRemind: header?.me.canRemind ?? false,
+              canMustRead: header?.me.canMustRead ?? false,
+              isDm: header?.kind == 'DM',
+            ),
           );
     if (!mounted || choice == null) return;
     final emoji = choice.emoji;
@@ -527,6 +534,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           builder: (ctx) => SizedBox(height: EmojiPanel.height + 8, child: EmojiPanel(onEmoji: (e) => Navigator.of(ctx).pop(e), onGif: (_) {}, emojiOnly: true)),
         );
         if (more != null && mounted) await _react(m, more);
+      case MessageAction.hide:
+        await _confirmHide(m);
       case MessageAction.saveGif:
         final gif = m.attachments.where((a) => a.isGif).firstOrNull;
         if (gif == null) return;
@@ -842,6 +851,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _flashTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _flashId = null);
     });
+  }
+
+  /// «حذف عندي»: the message leaves MY list only; nothing is deleted for anybody (`POST /api/chat/messages/<id>/hide`, the site asks first as well).
+  Future<void> _confirmHide(Message m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('chatparity.hide.title')),
+        content: Text(tr('chatparity.hide.body')),
+        actions: <Widget>[
+          TextButton(key: const Key('hide-cancel'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('chatc.cancel'))),
+          TextButton(key: const Key('hide-confirm'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('chatparity.hide.confirm'), style: TextStyle(color: ref.zk.danger))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final failure = await ref.read(conversationProvider(widget.id).notifier).hideForMe(m.id);
+    if (mounted) _toast(failure == null ? tr('chatparity.hide.done') : tr('chatparity.hide.failed'));
   }
 
   Future<void> _confirmDelete(Message m) async {
