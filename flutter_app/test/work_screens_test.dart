@@ -38,7 +38,10 @@ Future<Rigged> openApp(WidgetTester tester, {void Function(FakeWorkServer w)? se
   // the person's theme on the site (`Me.theme`), as the tour sets it
   if (theme != null) api.meNow = Me(id: 'u1', name: 'أحمد', username: 'ahmad', theme: theme);
   final chat = FakeChatServer(api);
-  chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة', unread: 2)];
+  // the chat list under the screens is only a backdrop here: its row is from a minute ago (the clock, never a date with or without a year),
+  // so no test of this file changes with the day it runs on — the list writes the year of a date only when it is not this year
+  final justNow = DateTime.now().subtract(const Duration(minutes: 1)).toUtc().toIso8601String();
+  chat.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة', unread: 2, at: justNow)];
   chat.messages['dm1'] = <Map<String, dynamic>>[msg('m1', body: 'صباح الخير', at: '2026-12-12T07:00:00.000Z')];
   chat.header('dm1');
   final work = FakeWorkServer(api);
@@ -624,7 +627,7 @@ void main() {
     testWidgets('the six tabs with their counts; a tab asks the site for itself; a tick closes and reopens', (tester) async {
       final app = await openApp(tester, setUp: (w) {
         w.myWork['today'] = myWorkJson('today', <Map<String, dynamic>>[workRow('t1', 'جهّز العرض', due: inDays(0)), workRow('t2', 'أرسل التقرير', due: inDays(1))]);
-        w.myWork['overdue'] = myWorkJson('overdue', <Map<String, dynamic>>[workRow('t3', 'مهمة قديمة', due: inDays(-4), priority: 'URGENT')]);
+        w.myWork['overdue'] = myWorkJson('overdue', <Map<String, dynamic>>[workRow('t3', 'مهمة قديمة', due: inDays(-1), priority: 'URGENT')]);
         w.myWork['completed'] = myWorkJson('completed', <Map<String, dynamic>>[workRow('t4', 'خلصت', done: true)]);
       });
       await go(tester, 'nav-tasks');
