@@ -44,8 +44,8 @@ Future<Tour> openRestTour(WidgetTester tester, {required String theme}) async {
   shelf.sheets['k1'] = pastYear(productSheetJson('k1', 'كريم الليل'));
   shelf.campaignDetails['m1'] = pastYear(<String, dynamic>{...campaignRowJson('m1', 'حملة الشتاء'), 'description': 'خصومات الموسم', 'items': <Object>[]});
   final docs = FakeDocsServer(t.api);
-  docs.docs['d1'] = docJson('d1', 'خطة الربع الأول', 'الأهداف: زيادة المبيعات وتحسين التوصيل');
-  docs.docs['d2'] = docJson('d2', 'دليل الموظف الجديد', 'أول يوم');
+  docs.docs['d1'] = pastYear(<String, dynamic>{...docJson('d1', 'خطة الربع الأول', 'الأهداف: زيادة المبيعات وتحسين التوصيل'), 'updatedAt': '2026-12-12T10:00:00.000Z'});
+  docs.docs['d2'] = pastYear(<String, dynamic>{...docJson('d2', 'دليل الموظف الجديد', 'أول يوم'), 'updatedAt': '2026-12-12T10:00:00.000Z'});
   FakeGuideServer(t.api);
   return t;
 }

@@ -2,7 +2,7 @@ import 'package:zaki_workspace/src/net/api_result.dart';
 
 import 'fakes.dart';
 
-Map<String, dynamic> docListJson(String id, String title, {String excerpt = 'مقدمة', bool shared = false}) => <String, dynamic>{'id': id, 'title': title, 'excerpt': excerpt, 'version': 1, 'sharedWithPartners': shared, 'updatedAt': '2026-12-12T10:00:00.000Z', 'authorName': 'سارة'};
+Map<String, dynamic> docListJson(String id, String title, {String excerpt = 'مقدمة', bool shared = false, String updatedAt = '2026-12-12T10:00:00.000Z'}) => <String, dynamic>{'id': id, 'title': title, 'excerpt': excerpt, 'version': 1, 'sharedWithPartners': shared, 'updatedAt': updatedAt, 'authorName': 'سارة'};
 
 Map<String, dynamic> docJson(String id, String title, String content, {int version = 1, bool canWrite = true, bool canManage = true, bool shared = false, String? editor}) => <String, dynamic>{'id': id, 'spaceId': 's1', 'title': title, 'content': content, 'version': version, 'sharedWithPartners': shared, 'archived': false, 'canWrite': canWrite, 'canManage': canManage, 'lastEditorName': editor};
 
@@ -55,7 +55,7 @@ class FakeDocsServer {
         docs['dnew'] = docJson('dnew', b['title'] as String, '');
         return Ok(<String, dynamic>{'document': docs['dnew']});
       }
-      return Ok(<String, dynamic>{'documents': <Object>[for (final d in docs.values) docListJson(d['id'] as String, d['title'] as String, shared: d['sharedWithPartners'] == true)], 'canCreate': canCreate, 'spaceId': query['spaceId']});
+      return Ok(<String, dynamic>{'documents': <Object>[for (final d in docs.values) docListJson(d['id'] as String, d['title'] as String, shared: d['sharedWithPartners'] == true, updatedAt: (d['updatedAt'] as String?) ?? '2026-12-12T10:00:00.000Z')], 'canCreate': canCreate, 'spaceId': query['spaceId']});
     }
     if (p.length >= 4) {
       final id = p[3];
