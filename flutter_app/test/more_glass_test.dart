@@ -325,6 +325,8 @@ void main() {
       final button = tester.widget<OutlinedButton>(find.byKey(const Key('everywhere')));
       expect(button.style!.foregroundColor!.resolve(<WidgetState>{}), c.danger);
       final seen = find.byKey(const Key('last-seen-warning'));
+      // the page goes on after this button now (the sounds): the warning above it may be out of the drawn rows, so it is scrolled back to
+      await tester.scrollUntilVisible(seen, -300, scrollable: body);
       expect(find.ancestor(of: seen, matching: find.byType(WarnFixNote)), findsOneWidget);
       expect(tester.widget<Text>(seen).data, withoutSign(tr('lastSeen.hide.warning')), reason: 'one sign: the drawn one');
       expect(tester.widget<Text>(find.byKey(const Key('last-seen-fix'))).data, withoutSign(tr('lastSeen.hide.fix')));
