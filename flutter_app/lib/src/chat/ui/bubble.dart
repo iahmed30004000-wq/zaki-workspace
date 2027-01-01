@@ -16,6 +16,7 @@ import '../emoji_data.dart';
 import 'emoji_panel.dart' show ZakiSticker;
 import 'attachments.dart';
 import 'avatar.dart';
+import 'swipe_reply.dart';
 import 'cards.dart';
 
 /// The measurements of a bubble, from the site's phone chat (`src/components/chat/message/message-item.tsx`: `rounded-2xl border px-3 py-2`, text 14, the time 12,
@@ -97,13 +98,16 @@ class CenterPill extends ConsumerWidget {
 }
 
 class MessageBubble extends ConsumerWidget {
-  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onPress, this.onSecondary, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
+  const MessageBubble({super.key, required this.item, required this.onLongPress, this.onPress, this.onSwipeReply, this.onSecondary, this.onReplyTap, this.onReact, this.onVote, this.onTick, this.onSelectTap, this.selecting = false, this.selected = false, this.flash = false, this.group = false});
 
   final MessageItem item;
   final void Function(Message m) onLongPress;
 
   /// A long press with where the bubble is on the screen and where the finger is: the phone's message menu grows from there. Absent: [onLongPress].
   final void Function(Message m, Rect bubble, Offset finger)? onPress;
+
+  /// A swipe toward the end of the line past the trigger (the site's swipe-to-reply): set only where I may reply to this message; absent: no swipe.
+  final void Function(Message m)? onSwipeReply;
 
   /// A right click (the Windows program): where the mouse is.
   final void Function(Message m, Offset at)? onSecondary;
@@ -226,7 +230,11 @@ class MessageBubble extends ConsumerWidget {
       ),
     );
     final tint = selected ? c.accent.withValues(alpha: 0.16) : (flash ? c.accent.withValues(alpha: 0.12) : Colors.transparent);
-    if (!selecting) return AnimatedContainer(duration: const Duration(milliseconds: 300), color: tint, child: row);
+    if (!selecting) {
+      final swipe = onSwipeReply;
+      final lane = SwipeReply(enabled: swipe != null && !m.deleted, onReply: () => swipe?.call(m), child: row);
+      return AnimatedContainer(duration: const Duration(milliseconds: 300), color: tint, child: lane);
+    }
     return GestureDetector(
       key: Key('select-${m.id}'),
       behavior: HitTestBehavior.opaque,

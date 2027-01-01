@@ -36,6 +36,7 @@ import 'conversation_header.dart';
 import 'emoji_panel.dart';
 import 'forward_sheet.dart';
 import '../../sounds/chat_sounds.dart';
+import '../../sounds/haptics.dart';
 import 'message_overlay.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
@@ -301,7 +302,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           CallsItem() => CallsChip(key: ValueKey<String>(item.key), item: item),
           MessageItem() => KeyedSubtree(
               key: _keyFor(item.message.id),
-              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onPress: (m, bubble, finger) => _menu(m, bubble: bubble, finger: finger), onSecondary: ref.watch(desktopFrameProvider) ? (m, at) => _menu(m, at: at) : null, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
+              child: MessageBubble(key: ValueKey<String>(item.key), item: item, group: group, onLongPress: _menu, onSwipeReply: _canSwipeReply ? _swipeReply : null, onPress: (m, bubble, finger) => _menu(m, bubble: bubble, finger: finger), onSecondary: ref.watch(desktopFrameProvider) ? (m, at) => _menu(m, at: at) : null, onReplyTap: _jumpTo, onReact: _react, onVote: _vote, onTick: _tick, selecting: _selecting, selected: _picked.contains(item.message.id), onSelectTap: _toggleSelected, flash: _flashId == item.message.id),
             ),
           PendingItem() => PendingBubble(
               key: ValueKey<String>(item.key),
@@ -442,6 +443,20 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   void _toast(String text) => toast(context, text);
 
+  /// Swipe to reply: where I may write and am not reading in silent oversight (the site's `enabled`).
+  bool get _canSwipeReply {
+    final me = ref.read(conversationProvider(widget.id)).header?.me;
+    return (me?.canPost ?? false) && !(me?.oversight ?? false);
+  }
+
+  void _swipeReply(Message m) {
+    if (m.deleted || m.isSystem) return;
+    setState(() {
+      _replyTo = m;
+      _editing = null;
+    });
+  }
+
   Future<void> _menu(Message m, {Offset? at, Rect? bubble, Offset? finger}) async {
     final header = ref.read(conversationProvider(widget.id)).header;
     final canPost = header?.me.canPost ?? false;
@@ -450,6 +465,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     // the owner reading in silent oversight gets no menu at all (the site's registry: `menuOpen`)
     if (header?.me.oversight ?? false) return;
     // a right click on a computer: the menu where the mouse is; a long press: the phone's menu, grown from the bubble (the site's overlay)
+    if (at == null) Haptics.tick();
     final choice = at != null
         ? await showMessageMenuAt(context, at: at, colors: ref.zk, message: m, canPost: canPost, canModerate: canModerate, canForward: true)
         : await showMessageOverlay(
@@ -560,6 +576,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _react(Message m, String emoji) async {
+    Haptics.tick();
     final failure = await ref
         .read(conversationProvider(widget.id).notifier)
         .react(m, emoji);
