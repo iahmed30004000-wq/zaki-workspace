@@ -7,6 +7,7 @@ import 'package:zaki_workspace/src/chat/chat_models.dart';
 import 'package:zaki_workspace/src/chat/merge.dart';
 import 'package:zaki_workspace/src/chat/ui/forward_sheet.dart';
 import 'package:zaki_workspace/src/chat/ui/conversation_header.dart' show HeadStrip;
+import 'package:zaki_workspace/src/chat/ui/message_overlay.dart' show sevenReactions;
 import 'package:zaki_workspace/src/chat/ui/message_sheet.dart';
 import 'package:zaki_workspace/src/i18n/i18n.dart';
 import 'package:zaki_workspace/src/net/api_result.dart' show failureOf;
@@ -51,6 +52,12 @@ Future<void> openMenu(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
+/// «المزيد»: the rest of the site's list (حدّد, نسخ الرابط…) is behind it, as on the site's phone.
+Future<void> openMore(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('menu-more')));
+  await tester.pumpAndSettle();
+}
+
 String? chip(WidgetTester tester, String emoji) {
   final f = find.byKey(Key('reaction-$emoji'));
   if (f.evaluate().isEmpty) return null;
@@ -92,13 +99,13 @@ void main() {
       expect(s.api.calls.where((c) => c == 'POST /api/chat/messages/m1/react'), hasLength(2));
     });
 
-    testWidgets('on a phone 320 wide the six reactions and «+» fit the row: nothing overflows, each stands whole inside the screen', (tester) async {
+    testWidgets('on a phone 320 wide the seven reactions and «⌄» fit the bar: nothing overflows, each stands whole inside the screen', (tester) async {
       await openChat(tester);
       tester.view.physicalSize = const Size(640, 1600);
       await tester.pumpAndSettle();
       await openMenu(tester, 'm1');
       expect(tester.takeException(), isNull, reason: 'the row spilled');
-      final keys = <String>[...quickReactions.map((e) => 'react-$e'), 'react-more'];
+      final keys = <String>[...sevenReactions(quickReactions).map((e) => 'react-$e'), 'react-more'];
       Rect? prev;
       for (final k in keys) {
         final r = tester.getRect(find.byKey(Key(k)));
@@ -107,7 +114,7 @@ void main() {
         prev = r;
         expect(r.left, greaterThanOrEqualTo(0), reason: k);
         expect(r.right, lessThanOrEqualTo(320), reason: k);
-        expect(r.width, greaterThanOrEqualTo(40), reason: '$k stays a target of at least 40');
+        expect(r.width, greaterThanOrEqualTo(30), reason: '$k stays a target of at least 30 (the site\'s are 38 where there is room)');
       }
     });
 
@@ -133,10 +140,12 @@ void main() {
       expect(chip(tester, '😀'), '😀 1');
     });
 
-    testWidgets('a chat I may not write in has no reaction bar', (tester) async {
+    testWidgets('a chat I may not write in keeps the site\'s bar (the server decides a reaction) but has no «رد» and no «تعديل»', (tester) async {
       await openChat(tester, setUp: (s) => s.header('dm1', canPost: false));
       await openMenu(tester, 'm1');
-      expect(find.byKey(const Key('react-👍')), findsNothing);
+      expect(find.byKey(const Key('react-👍')), findsOneWidget);
+      expect(find.byKey(const Key('menu-reply')), findsNothing);
+      expect(find.byKey(const Key('menu-edit')), findsNothing);
     });
   });
 
@@ -356,6 +365,7 @@ void main() {
     testWidgets('«حدّد» turns the screen into selection mode: a tick per message, a counter, and the composer steps aside; the close button leaves it', (tester) async {
       await openChat(tester);
       await openMenu(tester, 'm1');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       expect(find.text(trPlural('chatsel.bar.count', 1)), findsOneWidget);
@@ -390,6 +400,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await openChat(tester);
       await openMenu(tester, 'm1');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       expect(tester.getSemantics(find.byKey(const Key('sel-count'))), isSemantics(isHeader: true, namesRoute: true, label: trPlural('chatsel.bar.count', 1)));
@@ -401,6 +412,7 @@ void main() {
       await openMenu(tester, 'm1');
       IconData iconOf(String key) => tester.widget<Icon>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Icon))).icon!;
       expect(iconOf('menu-forward').matchTextDirection, isTrue, reason: 'the message\'s menu');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       expect(iconOf('sel-forward').matchTextDirection, isTrue, reason: 'the selection\'s head');
@@ -415,6 +427,7 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await openChat(tester);
       await openMenu(tester, 'm3');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('select-m1')));
@@ -435,6 +448,7 @@ void main() {
             'recents': <Object>[],
           });
       await openMenu(tester, 'm1');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('select-m2')));
@@ -453,6 +467,7 @@ void main() {
     testWidgets('deleting a selection asks first, deletes only what is mine, and says «انحذفت 1 من 2»', (tester) async {
       final s = await openChat(tester);
       await openMenu(tester, 'm2');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('select-m1')));
@@ -479,6 +494,7 @@ void main() {
     testWidgets('the system back button leaves selection mode first, not the conversation', (tester) async {
       await openChat(tester);
       await openMenu(tester, 'm1');
+      await openMore(tester);
       await tester.tap(find.byKey(const Key('menu-select')));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();

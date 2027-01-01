@@ -10,7 +10,7 @@ import 'support/fakes.dart';
 import 'support/work_fixtures.dart';
 
 /// The site's message menu has more than the phone had (the audit of 2026-12-16): «نسخ الرابط», «ذكّرني» and «لازم ينقرأ».
-Future<({FakeApi api, FakeWorkServer work})> open(WidgetTester tester, {bool canRemind = false, bool canMustRead = false, bool canModerate = false, bool mineWithPreview = false}) async {
+Future<({FakeApi api, FakeWorkServer work})> open(WidgetTester tester, {bool canRemind = false, bool canMustRead = false, bool canModerate = false, bool mineWithPreview = false, bool more = true}) async {
   final api = FakeApi(signedIn: true);
   final server = FakeChatServer(api);
   server.rows = <Map<String, dynamic>>[row('dm1', title: 'سارة')];
@@ -32,6 +32,11 @@ Future<({FakeApi api, FakeWorkServer work})> open(WidgetTester tester, {bool can
   await tester.pumpAndSettle();
   await tester.longPress(find.byKey(const Key('bubble-m1')));
   await tester.pumpAndSettle();
+  // the site's phone menu: the six on top, the rest behind «المزيد»
+  if (more) {
+    await tester.tap(find.byKey(const Key('menu-more')));
+    await tester.pumpAndSettle();
+  }
   return (api: api, work: work);
 }
 
@@ -80,6 +85,8 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const Key('bubble-m1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menu-more')));
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const Key('menu-must-read')), matching: find.text(tr('mustread.menu.off'))), findsOneWidget);
     });
