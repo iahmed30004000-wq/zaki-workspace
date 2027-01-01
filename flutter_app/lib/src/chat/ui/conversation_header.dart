@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
 import '../../theme/glass.dart';
 import '../../theme/glass_head.dart' show namesPage;
+import '../../sounds/ui/topic_sound_sheet.dart';
 import '../../theme/zk_theme.dart';
 
 /// The solid strip every head of the conversation stands on, as the site's `border-b border-border` header: the page's own surface with a hairline
@@ -40,6 +43,7 @@ class ConversationHeaderBar extends ConsumerWidget {
     this.inPane = false,
     this.infoOpen = false,
     this.backCount = 0,
+    this.soundOf,
   });
 
   final String title;
@@ -60,6 +64,9 @@ class ConversationHeaderBar extends ConsumerWidget {
 
   /// The chats waiting, on the arrow back (the narrow window: one column, the way back to the list says how many).
   final int backCount;
+
+  /// The conversation whose «صوت هالموضوع» the menu may set (a topic or a group, where the company's message tones are on); null: no such row.
+  final String? soundOf;
 
   /// The height of the header's row (a 44 target).
   static const double height = 44;
@@ -120,15 +127,16 @@ class ConversationHeaderBar extends ConsumerWidget {
       if (showCalls) PillIcon(key: const Key('conv-call'), icon: Icons.call_outlined, label: tr('calls.audio'), size: height, onPressed: onCall),
       if (inPane) PillIcon(key: const Key('conv-search-btn'), icon: Icons.search_rounded, label: tr('chatc.search.open'), size: height, onPressed: onSearch),
       if (inPane) PillIcon(key: const Key('conv-info-toggle'), icon: infoOpen ? Icons.view_sidebar : Icons.view_sidebar_outlined, label: tr('desktop.info.toggle'), size: height, onPressed: onInfo),
-      _MoreMenu(onSearch: onSearch),
+      _MoreMenu(onSearch: onSearch, soundOf: soundOf),
     ]);
   }
 }
 
 /// «⋮» of the header: the site's menu on a phone (`DropdownMenu`) — here the search of the conversation, the only item the app has a place for.
 class _MoreMenu extends ConsumerWidget {
-  const _MoreMenu({required this.onSearch});
+  const _MoreMenu({required this.onSearch, this.soundOf});
   final VoidCallback onSearch;
+  final String? soundOf;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -140,6 +148,7 @@ class _MoreMenu extends ConsumerWidget {
       constraints: const BoxConstraints(minWidth: 160),
       onSelected: (v) {
         if (v == 'search') onSearch();
+        if (v == 'sound' && soundOf != null) unawaited(showTopicSoundSheet(context, soundOf!));
       },
       itemBuilder: (_) => <PopupMenuEntry<String>>[
         PopupMenuItem<String>(
@@ -152,6 +161,18 @@ class _MoreMenu extends ConsumerWidget {
             Text(tr('chatc.search.open'), style: TextStyle(fontSize: 15, color: c.fg)),
           ]),
         ),
+        // the site's info panel: «صوت هالموضوع» (on this phone only), drawn while the company's message tones are on
+        if (soundOf != null)
+          PopupMenuItem<String>(
+            key: const Key('conv-sound'),
+            value: 'sound',
+            height: 48,
+            child: Row(children: <Widget>[
+              Icon(Icons.notifications_active_outlined, size: 20, color: c.fgMuted),
+              const SizedBox(width: 10),
+              Text(tr('chatsound.mode.title'), style: TextStyle(fontSize: 15, color: c.fg)),
+            ]),
+          ),
       ],
     );
   }

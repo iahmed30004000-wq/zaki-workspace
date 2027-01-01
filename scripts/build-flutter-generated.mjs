@@ -1,5 +1,5 @@
 /**
- * Writes the Flutter app's generated Dart files from the site: the palettes (src/lib/themes/palettes.ts) and the Arabic words (src/lib/i18n).
+ * Writes the Flutter app's generated Dart files from the site: the palettes (src/lib/themes/palettes.ts), the Arabic words (src/lib/i18n) and the tones (src/lib/sound-library/flutter.ts).
  *
  *   npx tsx scripts/build-flutter-generated.mjs           write the files
  *   npx tsx scripts/build-flutter-generated.mjs --check   write nothing; exit 1 if one is stale
@@ -11,12 +11,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FLUTTER_PALETTES_FILE, renderFlutterPalettes } from "../src/lib/themes/flutter.ts";
 import { FLUTTER_STRINGS_FILE, renderFlutterStrings } from "../src/lib/i18n/flutter.ts";
+import { FLUTTER_SOUNDS_FILE, renderFlutterSounds } from "../src/lib/sound-library/flutter.ts";
 import { AR } from "../src/lib/i18n/dict.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const files = [
   [FLUTTER_PALETTES_FILE, renderFlutterPalettes(AR)],
   [FLUTTER_STRINGS_FILE, renderFlutterStrings(AR)],
+  [FLUTTER_SOUNDS_FILE, renderFlutterSounds()],
 ];
 const check = process.argv.includes("--check");
 let stale = 0;

@@ -364,7 +364,7 @@ Doors in use: `requireActor` 212 · `activeOrgCtx` 140 · `(none)` 56 · `requir
 | GET | `/api/manufacturing/reports/csv` | requireActor | `manufacturing-reports`: readReports, reportQuerySchema |
 | POST | `/api/manufacturing/suppliers` | requireActor | `manufacturing`: createSupplier, createSupplierSchema |
 | PATCH | `/api/manufacturing/suppliers/[id]` | requireActor | `manufacturing`: updateSupplier, updateSupplierSchema |
-| GET, PATCH | `/api/me` | requireUser | `users`: updateProfile |
+| GET, PATCH | `/api/me` | requireUser | `users`: updateProfile<br>`features`: isFeatureOn |
 | GET, POST | `/api/me/app-devices` | activeOrgCtx | `integrations`: activeOrgCtx<br>`features`: assertFeatureOn |
 | DELETE | `/api/me/app-devices/[id]` | activeOrgCtx | `integrations`: activeOrgCtx |
 | GET, PATCH | `/api/me/automation` | requireActor | — |
@@ -597,7 +597,7 @@ high count is a wide surface: changing its signature reaches all of them.
 
 | Service | Lines | Imported by | What it owns |
 |---|---|---|---|
-| `features` | 87 | 196 | «الميزات» on the server: the company's switches (`Organization.settings.features`), read on every request. |
+| `features` | 87 | 197 | «الميزات» on the server: the company's switches (`Organization.settings.features`), read on every request. |
 | `integrations` | 180 | 157 | Connect/disconnect/config changes (org-level assets): the `integrations.manage` capability. |
 | `current-space` | 155 | 78 | THE SPACE YOU ARE IN — the owner's decision (2026-10-25, «العزل شامل… كأني بفتح سايت جديد»): entering a space is like opening a separate site. |
 | `team-scope` | 299 | 54 | TEAMS INSIDE A SPACE — the one place that says which projects and tasks a person may see. |
@@ -1028,7 +1028,7 @@ before it. A switch is only honest if something reads it, so this is the list of
 | `settingsOneDoor` | 4 — `components/settings-me/server-data.ts`, `lib/nav/shell-v2.ts`, `server/services/control-panel.ts`, `server/services/first-steps.ts` |
 | `verifiedBadge` | 5 — `server/chat/list.ts`, `server/chat/redact.ts`, `server/chat/space-people.ts`, `server/chat/topics.ts`, `server/services/org-members.ts` |
 | `meetingMinutes` | 3 — `server/calls/assistant-agent.ts`, `server/calls/minutes.ts`, `server/calls/transcripts.ts` |
-| `chatSounds` | 0 —  |
+| `chatSounds` | 1 — `app/api/me/route.ts` |
 | `spaceBadges` | 1 — `app/api/workspaces/route.ts` |
 | `themeV2Default` | 1 — `server/services/chat-prefs.ts` |
 | `expenseForms` | 2 — `server/services/approval-forms.ts`, `server/services/approval-notify.ts` |
@@ -1152,7 +1152,7 @@ before it. A switch is only honest if something reads it, so this is the list of
 | `settingsOneDoor` | 4 — `components/settings-me/server-data.ts`, `lib/nav/shell-v2.ts`, `server/services/control-panel.ts`, `server/services/first-steps.ts` |
 | `verifiedBadge` | 5 — `server/chat/list.ts`, `server/chat/redact.ts`, `server/chat/space-people.ts`, `server/chat/topics.ts`, `server/services/org-members.ts` |
 | `meetingMinutes` | 3 — `server/calls/assistant-agent.ts`, `server/calls/minutes.ts`, `server/calls/transcripts.ts` |
-| `chatSounds` | 0 —  |
+| `chatSounds` | 1 — `app/api/me/route.ts` |
 | `spaceBadges` | 1 — `app/api/workspaces/route.ts` |
 | `voiceTelegram` | 1 — `server/chat/topics.ts` |
 | `voiceLiveText` | 2 — `app/(app)/settings/me/[section]/page.tsx`, `server/chat/topics.ts` |

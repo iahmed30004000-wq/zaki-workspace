@@ -12,6 +12,7 @@ class Me {
     this.hue,
     this.mustChangePassword = false,
     this.transparencyPending = false,
+    this.chatSounds = false,
   });
 
   final String id;
@@ -28,8 +29,11 @@ class Me {
   final bool mustChangePassword;
   final bool transparencyPending;
 
+  /// The company's switch «نغمات الرسائل» (`chatSounds`): the chosen tone sounds for a message in every chat, not only the open one. Absent (an older server): off.
+  final bool chatSounds;
+
   /// The same person with another theme key (what `POST /api/me/theme` saved).
-  Me withTheme(String key) => Me(id: id, username: username, email: email, name: name, jobTitle: jobTitle, rank: rank, theme: key, avatarUrl: avatarUrl, hue: hue, mustChangePassword: mustChangePassword, transparencyPending: transparencyPending);
+  Me withTheme(String key) => Me(id: id, username: username, email: email, name: name, jobTitle: jobTitle, rank: rank, theme: key, avatarUrl: avatarUrl, hue: hue, mustChangePassword: mustChangePassword, transparencyPending: transparencyPending, chatSounds: chatSounds);
 
   /// A temporary password or the notice is still owed: the onboarding comes before anything else.
   bool get owesOnboarding => mustChangePassword || transparencyPending;
@@ -48,6 +52,7 @@ class Me {
       hue: json['hue'] is num ? (json['hue'] as num).toInt() : null,
       mustChangePassword: json['mustChangePassword'] == true,
       transparencyPending: json['transparencyPending'] == true,
+      chatSounds: json['chatSounds'] == true,
     );
   }
 }

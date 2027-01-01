@@ -19,6 +19,7 @@ import '../../theme/palettes.g.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../../update/about_app.dart';
+import '../../sounds/ui/sound_settings.dart';
 import '../../update/update_card.dart';
 import '../account_models.dart';
 import '../account_state.dart';
@@ -256,6 +257,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     ),
                   ),
                 ),
+                line(),
+                const SoundSettingsSection(),
               ],
             ),
             SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
