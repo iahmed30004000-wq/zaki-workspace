@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import '../../projects/ui/projects_widgets.dart';
 import '../../theme/zk_theme.dart';
 import '../../work/ui/work_widgets.dart';
 import '../chat_sounds.dart';
+import '../ring_choice.dart';
 import '../sound_prefs.dart';
 import '../sounds.g.dart';
 
@@ -78,6 +81,42 @@ class SoundSettingsSection extends ConsumerWidget {
           ),
         ),
       ),
+      const RingSettingsSection(),
+    ]);
+  }
+}
+
+
+/// «نغمة المكالمات الواردة» — the site's block of the same name (`notifications-section.tsx`): «افتراضي» (what this phone always rang), then the site's eight, each with its own
+/// «جرّبها» (a few seconds). A tap chooses AND tries it. ⚠️ With the app closed the phone rings its own ringtone; 🔧 the way round is said under the list.
+class RingSettingsSection extends ConsumerWidget {
+  const RingSettingsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.zk;
+    final chosen = ref.watch(soundPrefsProvider).ring;
+    final notifier = ref.read(soundPrefsProvider.notifier);
+    final preview = ref.read(ringPreviewProvider);
+    void pick(String? id) {
+      notifier.setRing(id);
+      unawaited(preview.play(id));
+    }
+
+    Widget row(String? id, String label) => ListRow(
+          key: Key('ring-${id ?? 'default'}'),
+          title: label,
+          strong: chosen == id,
+          leading: chosen == id ? Icon(Icons.check_rounded, color: c.accent) : const SizedBox(width: 24),
+          trailing: id == null ? null : TextButton(key: Key('ring-try-$id'), onPressed: () => unawaited(preview.play(id)), child: Text(tr('calls.tone.try'))),
+          onTap: () => pick(id),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+      SectionHeading(tr('calls.tone.title')),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text(tr('calls.tone.hint_app'), style: TextStyle(fontSize: 12, color: c.fgMuted))),
+      row(null, tr('tgsheets.sounds.default')),
+      for (final id in ringTones) row(id, tr(ringToneLabelKey[id]!)),
+      WarnFixNote(warning: tr('calls.tone.warn_app'), fix: tr('calls.tone.fix_app'), warningKey: const Key('ring-warning'), fixKey: const Key('ring-fix'), margin: const EdgeInsets.fromLTRB(16, 8, 16, 8)),
     ]);
   }
 }

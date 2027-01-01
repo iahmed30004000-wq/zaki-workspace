@@ -9,7 +9,7 @@ import 'sounds.g.dart';
 /// WHAT THIS PHONE CHOOSES FOR THE CHAT'S SOUNDS — the site's `src/lib/chat/chime/prefs.ts` (`zk-chat-sound`) and the master switch «أصوات الدردشة» (`zk.chat.sounds`),
 /// kept per device, never sent anywhere: which message tone, how loud, and which topics sound only for a mention. Only the exceptions of the topics are stored.
 class SoundPrefs {
-  const SoundPrefs({this.tone = defaultChatTone, this.volume = 0.5, this.topics = const <String, TopicSoundMode>{}, this.enabled = true, this.ring = defaultRingTone});
+  const SoundPrefs({this.tone = defaultChatTone, this.volume = 0.5, this.topics = const <String, TopicSoundMode>{}, this.enabled = true, this.ring});
 
   /// The message tone's id.
   final String tone;
@@ -23,13 +23,13 @@ class SoundPrefs {
   /// «أصوات الدردشة»: on until the person turns it off.
   final bool enabled;
 
-  /// The incoming ring's tone (`file` is the recorded one).
-  final String ring;
+  /// The incoming ring's tone (`file` is the recorded one); null: «افتراضي», what this phone always rang (its own ringtone; the program's recorded one on Windows).
+  final String? ring;
 
   TopicSoundMode topicMode(String conversationId) => topics[conversationId] ?? TopicSoundMode.all;
 
-  SoundPrefs copyWith({String? tone, double? volume, Map<String, TopicSoundMode>? topics, bool? enabled, String? ring}) =>
-      SoundPrefs(tone: tone ?? this.tone, volume: volume ?? this.volume, topics: topics ?? this.topics, enabled: enabled ?? this.enabled, ring: ring ?? this.ring);
+  SoundPrefs copyWith({String? tone, double? volume, Map<String, TopicSoundMode>? topics, bool? enabled, String? ring, bool clearRing = false}) =>
+      SoundPrefs(tone: tone ?? this.tone, volume: volume ?? this.volume, topics: topics ?? this.topics, enabled: enabled ?? this.enabled, ring: clearRing ? null : (ring ?? this.ring));
 
   /// The prefs after one topic's choice: «كل الرسائل» forgets the topic; the oldest choices go when there are more than [maxTopicChoices].
   SoundPrefs withTopicMode(String conversationId, TopicSoundMode mode) {
@@ -46,7 +46,7 @@ class SoundPrefs {
         'volume': volume,
         'topics': <String, String>{for (final e in topics.entries) if (e.value == TopicSoundMode.mentions) e.key: 'mentions'},
         'enabled': enabled,
-        'ring': ring,
+        if (ring != null) 'ring': ring,
       };
 
   /// Read tolerantly, as the site does: whatever is missing or invalid keeps its default.
@@ -67,7 +67,7 @@ class SoundPrefs {
       volume: volume is num && volume.isFinite ? volume.toDouble().clamp(0.0, 1.0) : 0.5,
       topics: topics,
       enabled: raw['enabled'] != false,
-      ring: ring is String && ringTones.contains(ring) ? ring : defaultRingTone,
+      ring: ring is String && ringTones.contains(ring) ? ring : null,
     );
   }
 }
@@ -102,7 +102,8 @@ class SoundPrefsNotifier extends Notifier<SoundPrefs> {
   void setTone(String id) => _keep(state.copyWith(tone: id));
   void setVolume(double v) => _keep(state.copyWith(volume: v.clamp(0.0, 1.0)));
   void setEnabled(bool on) => _keep(state.copyWith(enabled: on));
-  void setRing(String id) => _keep(state.copyWith(ring: id));
+  /// The incoming ring's tone; null goes back to «افتراضي».
+  void setRing(String? id) => _keep(id == null ? state.copyWith(clearRing: true) : state.copyWith(ring: id));
   void setTopic(String conversationId, TopicSoundMode mode) => _keep(state.withTopicMode(conversationId, mode));
 }
 

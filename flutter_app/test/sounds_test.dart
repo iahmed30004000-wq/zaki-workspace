@@ -206,7 +206,8 @@ void main() {
       expect(p.volume, 1.0, reason: 'clamped');
       expect(p.topics.keys, <String>['a'], reason: 'only the exceptions');
       expect(p.enabled, isTrue);
-      expect(p.ring, 'file');
+      expect(p.ring, isNull, reason: 'a ring that is not one of the site\'s is «افتراضي»');
+      expect(SoundPrefs.parse(<String, Object?>{'ring': 'bell'}).ring, 'bell');
       expect(SoundPrefs.parse('garbage').volume, 0.5);
     });
 

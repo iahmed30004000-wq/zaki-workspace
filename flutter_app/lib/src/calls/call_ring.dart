@@ -9,6 +9,7 @@ import '../desktop/desktop_shell.dart';
 import '../net/api_result.dart';
 import 'call_engine.dart';
 import 'call_models.dart';
+import '../sounds/ring_choice.dart';
 
 /// A ring stops by itself after this long: the site's `RING_FOR_MS` (an unanswered private call then ends on the site by itself).
 const Duration ringFor = Duration(seconds: 30);
@@ -95,7 +96,8 @@ class _NoTone implements RingTone {
   Future<void> stop() async {}
 }
 
-final ringToneProvider = Provider<RingTone>((ref) {
+/// The phone's own ringtone, or the program's recorded one: what rings when the person chose nothing (`ChosenRingTone` puts their choice over it).
+final deviceRingToneProvider = Provider<RingTone>((ref) {
   if (Platform.isAndroid) return AndroidRingTone();
   if (Platform.isWindows) {
     final tone = WindowsRingTone();
@@ -104,6 +106,8 @@ final ringToneProvider = Provider<RingTone>((ref) {
   }
   return _NoTone();
 });
+
+final ringToneProvider = Provider<RingTone>((ref) => ChosenRingTone(ref, ref.watch(deviceRingToneProvider)));
 
 /// THE INCOMING CALL while the app is open — the site's `CallRing`: somebody rang this person (a private call, a topic's call that «رنّ على الكل», or
 /// «ضيف حدا»). The live line's frame carries ids only; the site's detail of the call decides, and it answers only somebody who may join: a call that

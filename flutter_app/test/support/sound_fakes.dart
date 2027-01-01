@@ -25,5 +25,8 @@ class FakeSoundOut implements SoundOut {
   }
 
   @override
+  Future<void> loopAsset(String path, {required double volume}) async => log.add('loop-asset:$path@${_v(volume)}');
+
+  @override
   Future<void> stop() async => log.add('stop');
 }

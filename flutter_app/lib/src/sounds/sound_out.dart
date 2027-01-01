@@ -17,6 +17,9 @@ abstract class SoundOut {
   /// A sound that goes round and round (an incoming ring) until [stop].
   Future<void> loopWav(Uint8List wav, {required double volume});
 
+  /// One of the app's own sound files, round and round until [stop].
+  Future<void> loopAsset(String path, {required double volume});
+
   Future<void> stop();
 }
 
@@ -64,6 +67,17 @@ class PlayerSoundOut implements SoundOut {
   }
 
   @override
+  Future<void> loopAsset(String path, {required double volume}) async {
+    try {
+      final p = _loop ??= ap.AudioPlayer();
+      await p.setReleaseMode(ap.ReleaseMode.loop);
+      await p.play(ap.AssetSource(path), volume: volume.clamp(0.0, 1.0));
+    } catch (_) {
+      // see _once
+    }
+  }
+
+  @override
   Future<void> stop() async {
     try {
       await _loop?.stop();
@@ -93,6 +107,8 @@ class _NoSoundOut implements SoundOut {
   Future<void> playAsset(String path, {required double volume}) async {}
   @override
   Future<void> loopWav(Uint8List wav, {required double volume}) async {}
+  @override
+  Future<void> loopAsset(String path, {required double volume}) async {}
   @override
   Future<void> stop() async {}
 }
