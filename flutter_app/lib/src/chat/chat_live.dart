@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../net/api_result.dart';
+import '../auth/session.dart' show sessionProvider;
+import '../sounds/chat_sounds.dart';
 import 'chat_state.dart';
 
 /// THE LIVE LINE WHILE THE APP IS ON SCREEN: it asks the site «what changed after my cursor?» (`GET /api/chat/sync`: ids and presented messages, never more than the
@@ -68,6 +70,9 @@ class ChatLive {
       await reloadAll();
       return false;
     }
+    // the chat's sounds: a message that just arrived here or in another chat (the site's `ChatSoundsHost` and the open conversation's own arrival sound)
+    final me = ref.read(sessionProvider).me?.id;
+    if (me != null && me.isNotEmpty) ref.read(chatSoundsProvider).onSync(rows: s.rows, messages: s.messages, open: registry.open, meId: me);
     final list = ref.read(chatListProvider.notifier);
     list.apply(s.rows, s.removed);
     for (final id in registry.alive.toList()) {

@@ -5,6 +5,7 @@ import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { updateProfile } from "@/server/services/users";
 import { avatarHue } from "@/lib/format";
+import { isFeatureOn } from "@/server/services/features";
 
 /**
  * Own profile (never includes passwordHash), plus what the onboarding still asks for. Usable while
@@ -35,12 +36,15 @@ export async function GET() {
     const membership = await db.organizationMember.findFirst({
       where: { userId: user.id, status: "ACTIVE" },
       orderBy: { createdAt: "asc" },
-      select: { role: true },
+      select: { role: true, organizationId: true },
     });
+    // the company's «نغمات الرسائل» switch (`chatSounds`): the phone app plays the chosen tone for a message in every chat only while it is on (the site's layout reads the same switch)
+    const chatSounds = membership ? await isFeatureOn(membership.organizationId, "chatSounds") : false;
     return NextResponse.json({
       user: {
         ...me,
         rank: membership?.role ?? null,
+        chatSounds,
         hue: avatarHue(me.name),
         mustChangePassword: user.mustChangePassword,
         transparencyPending: user.transparencyPending,

@@ -40,6 +40,7 @@ claim more than the code does: do not rely on them.
 - **Never accept a database reset.** If `prisma migrate dev` or any tool offers to reset,
   drop or wipe a database: answer no, stop, and report.
 - **Written deliverables for the owner are Word (.docx) plus a PDF** he can read on a phone.
+- **Read `docs/LESSONS.md` first thing in every step** (the book of mistakes that really happened: what happened · why · the rule; 20 lines at most). When Ahmad or the supervisor corrects you, or a mistake repeats, add its line **in the same pull request**; when the book is full, merge two lines. No secret, no customer data, no employee name in it.
 - **Phases run back to back.** The owner's instruction (2026-10-22): move from one phase to the
   next without waiting for approval. A phase still ends only when every gate is green and an
   independent review has been answered, and it is committed in small commits. Pushing, merging and

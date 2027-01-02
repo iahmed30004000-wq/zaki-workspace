@@ -35,6 +35,7 @@ import 'composer.dart';
 import 'conversation_header.dart';
 import 'emoji_panel.dart';
 import 'forward_sheet.dart';
+import '../../sounds/chat_sounds.dart';
 import 'message_overlay.dart';
 import 'message_sheet.dart';
 import 'pin_bar.dart';
@@ -202,6 +203,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     subtitle: _subtitle(header, row),
                                     onBack: () => context.canPop() ? context.pop() : context.go('/'),
                                     inPane: ref.watch(inPaneProvider),
+                                    soundOf: (header?.kind ?? row?.kind) != 'DM' && (ref.watch(sessionProvider).me?.chatSounds ?? false) ? widget.id : null,
                                     backCount: ref.watch(paneSingleProvider) ? ref.watch(trayUnreadProvider) : 0,
                                     infoOpen: ref.watch(infoOpenProvider),
                                     onInfo: ref.watch(inPaneProvider) ? () => ref.read(infoOpenProvider.notifier).toggle() : null,
@@ -403,6 +405,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       return;
     }
     setState(() => _replyTo = null);
+    ref.read(chatSoundsProvider).sent();
     // the new message is at the bottom: the person sees it
     if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
   }
